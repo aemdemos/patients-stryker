@@ -1,15 +1,16 @@
 ---
 title: "stryker.com authoring model"
 subtitle: "Variants, Block options, section styles and Text style: what an author picks where in Experience Workspace"
-date: "November 26, 2026"
+date: "November 27, 2026"
 ---
 
 # Authoring model: variants, Block options, section styles, Text style
 
 What an author picks where, for every standardised stryker.com block. The tables are generated from the
-panels' own configuration (tools/block-options/options.js, scripts/span-markers.js), so they match what
-the two Experience Workspace extensions, **Block options** and **Text style**, offer today. The Block
-Library itself is not changed yet.
+panels' own configuration (tools/block-options/options.js, tools/section-style, the Text style rows of the
+Block Library sheet), so they match what the three Experience Workspace extensions, **Block options**,
+**Section style** and **Text style**, offer today. The screenshots are from the review pages in
+/us/en/drafts/.
 
 ## How the layers fit together
 
@@ -17,11 +18,14 @@ Library itself is not changed yet.
 |---|---|---|---|
 | 1. Pick the **variant** | Block Library (insert a block) | choose the block in the structure it needs: one library entry per variant | Columns *Two equal* |
 | 2. Add **properties** | Block options panel | click in the block; pick colours, boxes, spacing, borders, switches | Cell box *Gold* in the *First cell* |
-| 3. Style the **section** | Block options → Section | side by side, background, tab / accordion / carousel, line above … (copied into Section Metadata) | *Side by side, wide + narrow* |
+| 3. Style the **section** | Section style panel (or Block options → Section) | colour behind it, side by side, line above, spacer, tab / accordion / carousel … (copied into Section Metadata) | *Gold*, *Full width (a band)* |
 | 4. Style a **few words** | Text style panel | select the words; pick colour, font, size or a look | *Gold* name, *Serif* sentence |
+| 5. **Format** text | the editor's own Bold, Italic, Underline, heading level | buttons, links and heading rules come from plain formatting (see Formatting conventions) | Bold + Italic link alone on its line = gold button |
+| 6. Page **metadata** | Metadata table at the end of the page | page-wide parts such as the template and the ProCare tile | `procare: acute-care` |
 
 Rules of thumb for authors: **the structure comes from the variant**; **the whole block → Block options**;
-**the whole section → Section**; **a few words → Text style**.
+**the whole section → Section style**; **a few words → Text style**; **buttons and heading lines →
+formatting**; **only the nearest standard value**, never a measured pixel size.
 
 ## The Block options panel, step by step
 
@@ -78,15 +82,60 @@ Cards blocks also list **Card colours**: one list per card, named by the card's 
 
 ### 7. The section
 
-Below the block's options, **Section** styles the part of the page the block sits in (between two
-section breaks): side by side, background, centred text, narrow column, line above, and showing on
-desktop or phones only. *Tab*, *accordion panel* and *carousel slide* are folded away unless the
-section or a neighbour already is one. The panel copies a Section Metadata table to paste at the
-end of the section.
+Below the block's options, **Section** offers the same section choices as the Section style panel
+(next chapter), from the same list: side by side, background, centred text, narrow column, line
+above, and showing on desktop or phones only. *Tab*, *accordion panel* and *carousel slide* are
+folded away unless the section or a neighbour already is one. It copies a Section Metadata table to
+paste at the end of the section.
 
 ![Section: side by side](img/authoring/bo-section-top.png){width=48%}
 
 ![Section: text and width, show on, tab / accordion / carousel, copy](img/authoring/bo-section-bottom.png){width=48%}
+
+## The Section style panel, step by step
+
+Section style is for the whole part of the page between two section breaks (`---`), whatever it
+holds: blocks, text or both. It shows the choices by what the author wants to do, each with a
+stryker.com example.
+
+### 1. Point at the section
+
+Click in one of its blocks, or select a few words of its text. The panel names the section
+("This section: 5 of 28, “20 anatomic plates …”"), says what it holds and previews it at *Desktop*
+or *Phone* width, pinned at the top. A change shows in the preview first: **Not applied yet**.
+
+![Pangea's numbers band, previewed with Blue picked instead of Gold](img/authoring/ss-section.png){width=48%}
+
+### 2. What do you want to do?
+
+Only the tasks that fit the section show; a task the section already uses is open with its current
+value selected.
+
+| Task | Choices | stryker.com example |
+|---|---|---|
+| Colour behind it | the 17 box colours; full width (a band) or a box; soft shadow; gradient direction | Pangea's gold band with the numbers |
+| Put its parts side by side | equal parts · wide + narrow · narrow + wide; side by side on phones too | text beside a Panel box |
+| Line above / more space | Line above (divider); spacer sections to copy: Small (about 30px) · Large (about 60px) · X-large (about 90px) · XX-large (about 120px) | Connected OR's separators |
+| Centre or narrow the text | Centred text · Narrow column | — |
+| Button colour | As authored (gold, teal) · Purple · Blue | the section's buttons (a link alone on its line) in another colour |
+| Show only on desktop or on phones | Desktop and phones · Desktop only · Phones only | — |
+| Make it a tab, accordion panel or carousel slide | A tab · An accordion panel (starts open) · A carousel slide (autoplay, cross-fade, split slide) | Pangea's resources accordion |
+
+![Colour behind it: the current colour is selected; Blue picked](img/authoring/ss-colour.png){width=48%}
+
+More space between two sections is an **empty section of its own** with the style `spacer`, never
+an empty section without a style and never a fixed height. Picking a size copies the spacer section
+to paste between the two sections.
+
+![Line above / more space: the divider and the spacer sizes](img/authoring/ss-space.png){width=48%}
+
+### 3. Copy and paste
+
+*Copy section style*, then paste where the picture shows: over the Style row of the section's
+Section Metadata table, or as a new table at the end of the section. The panel doesn't write the
+section itself: the editor lets an extension replace only the block or line at the cursor.
+
+![Copy and paste: where the style goes](img/authoring/ss-copy.png){width=48%}
 
 ## The Text style panel, step by step
 
@@ -128,16 +177,35 @@ For a few words inside a sentence only colour, font and size apply; the line loo
 
 ## How the panels behave (summary)
 
-| Behaviour | Block options | Text style |
-|---|---|---|
-| Only what fits is shown | choices that would do nothing for the selected block or section are not shown (e.g. *Image border* without images, *Which cell* without a box); a choice the block already has always shows, so it can be removed | looks that don't fit the selected words are not shown (e.g. a line box only for a whole line, the gold rule only in a heading) |
-| Follow-up choices | appear once their main choice is made (*Text spacing in a box* after a box; *Gradient direction* after a gradient; *Starts open* after *An accordion panel*) | — |
-| Current values pre-selected | the block's applied options are the selected choices when the panel opens | selecting styled words selects their colour, font, size and look |
-| Defaults marked | the choice used when nothing is set reads "… — default" (e.g. *Medium (5%) — default*) | — |
-| Colours | swatches in four rows: **Light** (white, greys) · **Accent** (gold, blue, purple, teal, dark gold) · **Dark** (dark grey, black) · **Gradients**; every colour exact from stryker.com | the same four rows for text colours and line boxes |
-| Preview | pinned at the top while scrolling; *Desktop* (1200px) or *Phone* (375px) width; a tall preview (e.g. a block stacked on phones) scrolls inside its frame to the end | the same; words inside a block are previewed in that block |
-| What is applied | "On the block: …" or "Not applied yet: …" under the preview; the button reads *Apply options* or *No changes* | *Style selected text*; *Remove style* takes a style off |
-| Section | only the section choices that fit the selected block's section; tab / accordion / carousel roles folded away unless the section or a neighbour uses one | — |
+| Behaviour | Block options | Section style | Text style |
+|---|---|---|---|
+| Only what fits is shown | choices that would do nothing for the selected block are not shown (e.g. *Image border* without images, *Which cell* without a box); a choice the block already has always shows, so it can be removed | only the tasks that fit the section (e.g. no *Button colour* without buttons, no *Put its parts side by side* for a section with only one part) | looks that don't fit the selected words are not shown (a line box only for a whole line, the gold rule only in a heading) |
+| Follow-up choices | appear once their main choice is made (*Text spacing in a box* after a box; *Gradient direction* after a gradient) | the same (*Starts open* after *An accordion panel*) | — |
+| Current values pre-selected | the block's applied options are selected | the section's styles are selected; their tasks are open | selecting styled words selects their colour, font, size and look |
+| Defaults marked | "… — default" (e.g. *Medium (5%) — default*) | the same | — |
+| Colours | four rows: **Light** (white, greys) · **Accent** (gold, blue, purple, teal, dark gold) · **Dark** (dark grey, black) · **Gradients**; every colour exact from stryker.com | the same 17 box colours | the same rows for the 11 text colours and line boxes |
+| Preview | pinned at the top; *Desktop* (1200px) or *Phone* (375px); a tall preview scrolls inside its frame | the whole section, the same widths | words inside a block are previewed in that block |
+| What is applied | "On the block: …" or "Not applied yet: …"; *Apply options* writes into the block | *Copy section style*, then paste into Section Metadata | *Style selected text*; *Remove style* |
+| Where the lists come from | the Block Library sheet rows; a new choice shows only once its sheet row is updated | the same list as Block options → Section | the Text style rows of the Block Library sheet |
+
+## Formatting conventions (no panel needed)
+
+Buttons, links and heading lines come from the editor's own formatting, as on the authoring
+conventions page. On stryker.com pages they render as follows (checked on the review pages):
+
+| Author writes | Renders as |
+|---|---|
+| A link alone on its line, **Bold + Italic** | gold button |
+| A link alone on its line, **Bold** | teal button (Section style → *Button colour* turns a section's buttons purple or blue) |
+| A link, **Bold + Underline** | bold teal text link (Futura), e.g. *Learn more*, *LINKEDIN* |
+| A **Bold** link inside a sentence | bold teal text link in the sentence's font |
+| A heading, **Underline** | the heading with a grey line below it (no underlined text) |
+| A Heading 2 in the text | grey line below it automatically, except a Bold + Italic heading 2 (a gold label) |
+| **Bold** words | Futura bold (Stryker's display font) |
+| Bold words in the body font | Text style *Body* around the bold words: Humanist bold (e.g. the Pangea video captions) |
+
+Never add a class, a block or a measured size to get one of these looks; if stryker.com shows a
+look none of the layers carries, ask before adding a choice.
 
 ## Blocks with variants and Block options
 
@@ -147,7 +215,7 @@ For a few words inside a sentence only colour, font and size apply; the line loo
 
 | Block options group | Kind | Choices | Shown when |
 |---|---|---|---|
-| Headline box | one choice | None (text on the image) · White · Gold · Blue · Light grey · Dark grey · Gold gradient · Purple gradient · Blue gradient · Purple · Teal · Black · Pale grey · Mid grey · Dark gold · Grey gradient · Dark teal gradient · Dark orange gradient | layout image-slide |
+| Headline box | one choice | None (text on the image) · White · Gold · Blue · Light grey · Dark grey · Gold gradient · Purple gradient · Dark slate gradient · Purple · Teal · Black · Pale grey · Mid grey · Dark gold · Grey gradient · Dark teal gradient · Dark orange gradient | layout image-slide |
 | Headline column | one choice | Not set · Left (about 45% wide) · Right (about 40% wide) · Wide (almost full width) | layout image-slide |
 | Headline height | one choice | Not set · Top (5%) · Upper (18%) · Middle (30%) · Lower (45%) | layout image-slide |
 | Title colour (bold words) | one choice | As set in the text · Gold · White · Light grey · Blue | layout image-slide |
@@ -239,12 +307,12 @@ For a few words inside a sentence only colour, font and size apply; the line loo
 
 | Block options group | Kind | Choices | Shown when |
 |---|---|---|---|
-| Cell box | one choice | None · White with soft shadow · Light grey · Gold · Blue · Purple · Teal · Dark blue gradient · Dark grey · Dark purple gradient · Gold gradient · Black · Pale grey · Mid grey · Dark gold · Grey gradient · Dark teal gradient · Dark orange gradient | always |
+| Cell box | one choice | None · White with soft shadow · Light grey · Gold · Blue · Purple · Teal · Dark slate gradient · Dark grey · Dark purple gradient · Gold gradient · Black · Pale grey · Mid grey · Dark gold · Grey gradient · Dark teal gradient · Dark orange gradient | always |
 | Which cell | one choice | Last cell · First cell · Every cell | layout box |
 | Text spacing in a box | one choice | Medium (5%) · None · Small (3%) · Large (10%) | needs a box chosen first |
 | Image border | one choice | None · Grey · Teal · Black | needs images in the block |
-| Text | switches | Centred · Text centred beside the image · First cell right-aligned (labels) · Page title beside a photo | needs text / exactly 2 cells / images in the block / an image in the first cell |
-| First line of the text | one choice | As written · In a light grey box · In a gold bar · In a dark grey bar · In a blue bar | needs text |
+| Text | switches | Centred · Text centred beside the image or video · First cell right-aligned (labels) · Page title beside a photo | needs text / exactly 2 cells / an image or video / an image in the first cell |
+| First line of the text | one choice | As written · In a light grey box · In a gold bar · In a dark grey bar · In a blue bar · In a white box with a soft shadow | needs text |
 | Text look | switches | Large headline · Serif lead paragraph · Serif captions · Pull quote in the last cell · Large pull quote beside a photo · Numbered quotes | needs text / a photo with a caption / 2 or more cells / an image in the first cell / 3 cells |
 | Images | switches | Linked images · Images centred at their size · Photo two thirds wide on phones · Icon beside text · Caption right under the photo | needs images in the block / an image in the first cell / a photo with a caption |
 | On phones | switches | One per row on phones | needs 3 or more cells |
@@ -257,7 +325,7 @@ For a few words inside a sentence only colour, font and size apply; the line loo
 
 | Block options group | Kind | Choices | Shown when |
 |---|---|---|---|
-| Box colour | one choice | White · Gold · Light grey · Gold gradient · Blue · Blue gradient · Teal · Purple · Dark grey · Purple gradient · Black · Pale grey · Mid grey · Dark gold · Grey gradient · Dark teal gradient · Dark orange gradient | always |
+| Box colour | one choice | White · Gold · Light grey · Gold gradient · Blue · Dark slate gradient · Teal · Purple · Dark grey · Purple gradient · Black · Pale grey · Mid grey · Dark gold · Grey gradient · Dark teal gradient · Dark orange gradient | always |
 | Gradient direction | one choice | Left to right · Right to left · Bottom to top | needs a gradient box |
 | Inner spacing | one choice | Medium (5%) · None · Small (3%) · Large (10%) | always |
 | Options | switches | Soft shadow · Centred text | needs text |
@@ -270,28 +338,29 @@ For a few words inside a sentence only colour, font and size apply; the line loo
 |---|---|---|---|
 | Cards per row | one choice | Four · Two · Three · Five · Six | always |
 | Image border | one choice | None · Grey · Teal · Black | needs images in the block |
-| Card box | one choice | None · White · Gold · Light grey · Blue · Teal · Purple · Dark grey · Gold gradient · Blue gradient · Purple gradient · Black · Pale grey · Mid grey · Dark gold · Grey gradient · Dark teal gradient · Dark orange gradient | needs text |
+| Card box | one choice | None · White · Gold · Light grey · Blue · Teal · Purple · Dark grey · Gold gradient · Dark slate gradient · Purple gradient · Black · Pale grey · Mid grey · Dark gold · Grey gradient · Dark teal gradient · Dark orange gradient | needs text |
 | Text spacing in a box | one choice | Medium (5%) · None · Small (3%) · Large (10%) | needs a box chosen first |
 | Options | switches | Soft shadow · Centred text · Title above the image · Image only · Images centred at their size · Card text in a box | needs a box chosen first / text / images in the block |
 | Teaser | switches | No description | layout teaser |
 | Card colours | one list per card | Row colour (the Card box) or any of the 17 box colours, per card | needs text; written as the card's first cell |
 
-### Section (Block options → Section)
+### Section (Section style panel, and Block options → Section)
 
 | Group | Kind | Choices |
 |---|---|---|
 | Side by side | one choice | No (one under the other) · Equal parts · Wide + narrow (2/3 + 1/3) · Narrow + wide (1/3 + 2/3) |
 | On phones | switches | Side by side on phones too |
-| Background | one choice | None · White · Light grey · Gold · Blue · Purple · Teal · Dark grey · Gold gradient · Blue gradient · Purple gradient · Black · Pale grey · Mid grey · Dark gold · Grey gradient · Dark teal gradient · Dark orange gradient |
+| Background | one choice | None · White · Light grey · Gold · Blue · Purple · Teal · Dark grey · Gold gradient · Dark slate gradient · Purple gradient · Black · Pale grey · Mid grey · Dark gold · Grey gradient · Dark teal gradient · Dark orange gradient |
 | The background | switches | Full width (a band) · Soft shadow |
 | Gradient direction | one choice | Left to right · Right to left · Bottom to top |
-| Text and width | switches | Centred text · Narrow column · Line above |
+| Text and width | switches | Centred text · Narrow column · Line above (divider) |
 | Buttons | one choice | As authored (gold, teal) · Purple · Blue |
 | Show on | one choice | Desktop and phones · Desktop only · Phones only |
 | Section is | one choice | A normal section · A tab · An accordion panel · A carousel slide |
 | Accordion panel | switches | Starts open |
 | Carousel | switches | Autoplay (5 seconds) · Cross-fade · Split slide |
-| Split slide band | one choice | Purple gradient (default) · Blue gradient · Dark grey |
+| Split slide band | one choice | Purple gradient (default) · Dark slate gradient · Dark grey |
+| More space (a spacer section) | copy | Small (about 30px) · Large (about 60px) · X-large (about 90px) · XX-large (about 120px) |
 
 
 ### Blocks without Block options
@@ -315,4 +384,17 @@ For a few words inside a sentence only colour, font and size apply; the line loo
 | Special look | gold rule under a heading; a box around one whole line in gold, blue, purple, teal, dark grey, dark purple gradient, dark gold, gold gradient, grey gradient, dark teal gradient, dark orange gradient, mid grey, pale grey, black |
 
 Selecting words that already have a style shows that style as the current choice; *Remove style*
-takes it off.
+takes it off. Text style is for words and lines only: a whole section's size or font is set line by
+line with Text style, not as a section style. The nearest size step is used, never a pixel size.
+
+## Page metadata and review pages
+
+| Metadata | What it does |
+|---|---|
+| `site: corp` | the page uses the stryker.com design |
+| `template: product-detail` (or the page's own stryker.com template) | the template's styles and parts |
+| `procare: <business unit>` (e.g. `acute-care`) | product pages: the business unit's shared ProCare tile, after the page content and before the small print; the tile opens its pop-up (fragment `stryker/<unit>/en/procare-tile`) |
+
+Review pages live under **/us/en/drafts/** (and /drafts/): there the standardised blocks, section
+styles and Text style apply, and each page uses the fragments in the **fragments** folder next to
+it. Every Experience Fragment stryker.com places on a page is a **Fragment** block on EDS.
