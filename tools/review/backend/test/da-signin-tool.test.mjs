@@ -117,6 +117,54 @@ try {
   const went = p.url();
   check('a ?backend= on the sign-in page goes along to the review it opens', open && /\/tools\/review\/status\.html\?backend=production#session=/.test(went), went);
 
+  // 1c. an AOE member: a second button opens the review as a reviewer, with the test session
+  p = await fresh();
+  await p.route(/\/signin\?/, (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    headers: { 'access-control-allow-origin': '*' },
+    body: JSON.stringify({
+      session: 'zz-simulated-aoe', expires: new Date(Date.now() + 3600000).toISOString(), email: 'someone@example.com', name: 'ZZ Simulated', role: 'aoe', paths: ['/'], reviewerTest: { session: 'zz-simulated-as-reviewer', viewOnly: false },
+    }),
+  }));
+  await p.goto(`${base}/tools/review/zz-stand-in-for-da`);
+  await p.evaluate(() => {
+    document.body.replaceChildren();
+    const f = document.createElement('iframe');
+    f.style.cssText = 'width:1200px;height:800px';
+    f.addEventListener('load', () => setTimeout(() => {
+      const { port2 } = new MessageChannel();
+      f.contentWindow.postMessage({
+        ready: true, token: 'aaa.eyJjbGllbnRfaWQiOiJkYXJrYWxsZXkifQ.bbb', email: 'someone@example.com', context: { org: 'strykerenterprise', repo: 'stryker-com', ref: 'local' },
+      }, '*', [port2]);
+    }, 750), { once: true });
+    f.src = '/tools/review/start.html?next=%2Ftools%2Freview%2Fstatus.html';
+    document.body.append(f);
+  });
+  const two = await p.waitForFunction(() => document.querySelector('iframe')?.contentDocument?.querySelector('.sg-as-reviewer')?.textContent, null, { timeout: 30000 }).then((h) => h.jsonValue()).catch(() => '');
+  if (two) {
+    const nav = p.waitForEvent('framenavigated', { predicate: (fr) => fr === p.mainFrame(), timeout: 15000 }).catch(() => null);
+    await p.frames().find((fr) => /start\.html/.test(fr.url())).click('.sg-as-reviewer');
+    await nav;
+  }
+  check('AOE member: "Open as a reviewer (test)" opens the review with the reviewer test session', two === 'Open as a reviewer (test)' && /#session=zz-simulated-as-reviewer$/.test(p.url()), `${two} | ${p.url()}`);
+
+  // 1d. testing as a reviewer: the top bar says so; a reviewer's view (no People)
+  await admin({
+    op: 'person-put', email: 'zz-tool-tester@example.com', name: 'ZZ Tool Tester', role: 'aoe', paths: ['/'],
+  });
+  const tester = (await admin({ op: 'test-session', email: 'zz-tool-tester@example.com', asReviewer: true })).session;
+  p = await fresh();
+  await p.goto(`${base}/tools/review/status.html#session=${encodeURIComponent(tester)}`);
+  await p.waitForFunction(() => /pages/.test(document.querySelector('.st-count')?.textContent || ''), null, { timeout: 60000 }).catch(() => null);
+  const bar = await p.evaluate(() => ({
+    who: document.querySelector('.ui-who')?.textContent || '',
+    marker: document.querySelector('.ui-testing')?.textContent || '',
+    people: !document.querySelector('.ui-nav-people')?.hidden,
+  }));
+  check('testing as a reviewer: the top bar says "Test", Reviewer, no People', bar.marker === 'Test' && /ZZ Tool TesterReviewer/.test(bar.who) && !bar.people, JSON.stringify(bar));
+  await admin({ op: 'person-forget', email: 'zz-tool-tester@example.com' });
+
   // 2. no session: a tool page goes to the sign-in, with itself as the page to come back to
   p = await fresh();
   await p.goto(`${base}/tools/review/status.html`);

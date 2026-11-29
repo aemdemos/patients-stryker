@@ -34,7 +34,8 @@ export async function loadDesign() {
   return G;
 }
 
-export const TEST_REVIEWERS = /^(tool test( b)?|save-route test|browser test|screenshot|sample .*)$/i;
+// (and an AOE member testing as a reviewer: "<name> (testing as reviewer)", 29 Nov 2026)
+export const TEST_REVIEWERS = /^(tool test( b)?|save-route test|browser test|screenshot|sample .*|.* \(testing as reviewer\))$/i;
 export const AOE = 'AOE';
 export const KINDS = {
   decision: 'Design decisions (apply step)',

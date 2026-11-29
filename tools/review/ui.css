@@ -179,6 +179,8 @@
   .ui-role { display: inline-block; padding: 1px 9px; border-radius: var(--r-pill); color: #fff; font-size: var(--fs-2xs); font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
   .ui-role-aoe { background: var(--c-aoe); }
   .ui-role-reviewer { background: var(--c-reviewer); }
+  /* an AOE member testing as a reviewer (bar.js) */
+  .ui-testing { display: inline-block; padding: 1px 9px; border: 1px dashed #fff; border-radius: var(--r-pill); color: #fff; font-size: var(--fs-2xs); font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
 
   /* the page's own head below the bar: its title, when it was read, its actions */
   .ui-pagehead { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); align-items: flex-end; justify-content: space-between; max-width: 1200px; margin: 0 auto; padding: var(--sp-5) 20px var(--sp-3); }

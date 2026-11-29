@@ -231,7 +231,8 @@ async function run(params) {
       if (!/-stage$/.test(process.env.__OW_NAMESPACE || '')) return bad('test sessions are made on Stage only');
       const person = await getPerson(state, space, params.email);
       if (!person || person.removed) return bad('no such person (add them first: person-put)');
-      return ok({ ...(await issueSession(files, space, person.email)), person });
+      // (asReviewer: an AOE member's reviewer test; viewOnly: as it is on Production)
+      return ok({ ...(await issueSession(files, space, person.email, { asReviewer: params.asReviewer === true, viewOnly: params.viewOnly === true })), person });
     }
     if (op === 'invites') {
       // (the invitations of every space, each with its space)

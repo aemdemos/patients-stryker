@@ -204,12 +204,16 @@ async function sessionIdentity(state, payload) {
   const stored = await state.get(personKey(payload.sp, payload.e));
   const person = stored && JSON.parse(stored.value);
   if (!person || person.removed) return { error: 'removed' };
-  const role = person.role === 'aoe' ? 'aoe' : 'reviewer';
+  // (an AOE member testing as a reviewer, 29 Nov 2026: a reviewer's rights, a name of its own,
+  // which the summary counts as a test reviewer's; view only on Production: saves refused)
+  const testing = payload.r === 'reviewer' && person.role === 'aoe';
+  const role = person.role === 'aoe' && !testing ? 'aoe' : 'reviewer';
   return {
     invite: {
-      id: `p:${person.email}`,
-      name: person.name,
+      id: testing ? `p:${person.email}#reviewer` : `p:${person.email}`,
+      name: testing ? `${person.name} (testing as reviewer)` : person.name,
       email: person.email,
+      ...(testing ? { testing: true, viewOnly: !!payload.vo || !/-stage$/.test(process.env.__OW_NAMESPACE || '') } : {}),
       // (as an invitation's scope: the results for everyone, groups shown)
       scope: {
         paths: person.paths?.length ? person.paths : ['/'],

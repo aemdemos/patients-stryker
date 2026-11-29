@@ -4,14 +4,18 @@
  * the review (?space=main); Adobe IMS says whose token it is (people.mjs adobeId), the review's
  * people list says whether that email may review and how; a review session of 12 hours comes back
  * (people.mjs issueSession), the Adobe token is not kept.
- * GET ?space=… → { session, expires, email, name, role, paths }
+ * GET ?space=… → { session, expires, email, name, role, paths }; an AOE member's answer has
+ * reviewerTest too: a second session with a reviewer's rights, to test as a reviewer (29 Nov
+ * 2026; view only on Production)
  *   401 the sign-in not accepted · 403 { error: not-in-review, email } signed in, not on the list
  */
 import {
   open, reply, fail, isPreflight, SPACES,
 } from '../lib/core.mjs';
 import { movedMessage } from '../lib/move.mjs';
-import { adobeId, getPerson, issueSession } from '../lib/people.mjs';
+import {
+  adobeId, getPerson, issueSession, isProduction,
+} from '../lib/people.mjs';
 
 export async function main(params) {
   if (isPreflight(params)) return reply(params, 204, '');
@@ -31,8 +35,11 @@ export async function main(params) {
       });
     }
     const { session, expires } = await issueSession(stores.files, space, who.email);
+    const reviewerTest = person.role === 'aoe'
+      ? { ...(await issueSession(stores.files, space, who.email, { asReviewer: true })), viewOnly: isProduction() }
+      : undefined;
     return reply(params, 200, {
-      session, expires, email: person.email, name: person.name, role: person.role, paths: person.paths,
+      session, expires, email: person.email, name: person.name, role: person.role, paths: person.paths, reviewerTest,
     });
   } catch (e) {
     return fail(params, 500, 'server', String(e.message || e).slice(0, 200));

@@ -35,7 +35,7 @@ const LOCAL = ['localhost', '127.0.0.1'].includes(hostname) || /^preview-aemcode
 const PREVIEW = LOCAL || /\.aem\.(page|live)$/.test(hostname);
 // the pages under review (config.js): the migrated pages at their final paths, or /std
 const BASE = LOCAL ? REVIEW.base.localPrefix : REVIEW.base.prefix;
-const TEST_REVIEWERS = /^(tool test( b)?|save-route test|browser test|screenshot)$/i;
+const TEST_REVIEWERS = /^(tool test( b)?|save-route test|browser test|screenshot|.* \(testing as reviewer\))$/i;
 const NAMES = {
   columns: 'Columns', 'cards-corp': 'Cards', 'hero-corp': 'Hero', video: 'Video', 'page-nav': 'Page Nav',
 };

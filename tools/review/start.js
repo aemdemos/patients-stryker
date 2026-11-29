@@ -45,7 +45,7 @@ function hostFor(role, ref) {
 function show(state, detail = '', actions = []) {
   $('.sg-state').textContent = state;
   $('.sg-detail').textContent = detail;
-  $('.sg-actions').replaceChildren(...actions);
+  $('.sg-actions').replaceChildren(...actions.filter(Boolean));
 }
 
 /** DA's hello within the time given (null: not in DA) */
@@ -95,6 +95,15 @@ async function run() {
   const open = new URL(`${hostFor(body.role, ref)}${next}`);
   open.searchParams.set('backend', REVIEW.backendEnv);
   const target = `${open}#session=${encodeURIComponent(body.session)}`;
+  // (an AOE member: a second session with a reviewer's rights, on the reviewers' host, to test
+  // what they see; view only on Production: backend signin, 29 Nov 2026)
+  const test = body.reviewerTest;
+  let asReviewer = '';
+  if (test) {
+    const t = new URL(`${hostFor('reviewer', ref)}${next}`);
+    t.searchParams.set('backend', REVIEW.backendEnv);
+    asReviewer = `${t}#session=${encodeURIComponent(test.session)}`;
+  }
   const role = body.role === 'aoe' ? 'AOE team' : 'Reviewer';
   show(
     `Signed in as ${body.name}`,
@@ -104,6 +113,12 @@ async function run() {
       class: 'sg-btn sg-open',
       onclick: () => window.open(target, '_top'),
     }, 'Open the review'),
+    asReviewer ? el('button', {
+      type: 'button',
+      class: 'sg-btn sg-btn-light sg-as-reviewer',
+      title: test.viewOnly ? 'See the review as a reviewer sees it (the published site, their pages): view only, nothing is saved on the live review' : 'See and use the review as a reviewer (the published site, their pages): what you write is marked as a test',
+      onclick: () => window.open(asReviewer, '_top'),
+    }, test.viewOnly ? 'Open as a reviewer (test, view only)' : 'Open as a reviewer (test)') : null,
     // (Chrome's lookalike check: the address holds the site's name, stryker-com, which reads like
     // stryker.com; it asks once per browser)
     el('span', { class: 'sg-note' }, `Your browser may ask whether you meant stryker.com: the review's address (${new URL(target).host}) contains the site's name. It is the review's: continue to it (once per browser).`)],

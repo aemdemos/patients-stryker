@@ -146,6 +146,7 @@ const MESSAGES = {
   expired: 'Your sign-in has ended: opening the sign-in…',
   revoked: 'Your sign-in was withdrawn: opening the sign-in…',
   removed: 'You are no longer part of this review: ask the AOE team',
+  'test-view': 'Testing as a reviewer on the live review: nothing is saved',
   'out-of-scope': 'This page is not part of your review',
   'no-results': 'Your access does not include the results',
   moved: 'The review has moved: reload the page to continue (nothing was saved)',

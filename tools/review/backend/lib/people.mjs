@@ -95,10 +95,18 @@ export async function removePerson(state, space, email, by) {
 }
 
 /** a review session for a person of the space → { session, expires } */
-export async function issueSession(files, space, email) {
+export async function issueSession(files, space, email, { asReviewer = false, viewOnly = false } = {}) {
   const exp = new Date(Date.now() + SESSION_HOURS * 3600000).toISOString();
-  return { session: sign({ k: 's', sp: space, e: cleanEmail(email), exp }, await secretOf(files)), expires: exp };
+  // (an AOE member testing as a reviewer, 29 Nov 2026: r = reviewer; vo = view only, as on
+  // Production; core.mjs sessionIdentity)
+  const payload = {
+    k: 's', sp: space, e: cleanEmail(email), exp, ...(asReviewer ? { r: 'reviewer' } : {}), ...(viewOnly ? { vo: 1 } : {}),
+  };
+  return { session: sign(payload, await secretOf(files)), expires: exp };
 }
+
+/** the Production workspace: an AOE member's reviewer test there is view only */
+export const isProduction = () => !/-stage$/.test(process.env.__OW_NAMESPACE || '');
 
 /** the token's claims, read only to see which app it was issued to (Adobe checks the rest) */
 function claimsOf(token) {

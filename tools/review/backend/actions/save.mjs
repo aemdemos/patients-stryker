@@ -28,6 +28,8 @@ export async function main(params) {
     const stores = await open(params);
     const { invite, error } = await checkInvite(stores, inviteOf(params));
     if (error) return fail(params, 401, error, 'This review link is not valid (any more): ask for a new one.');
+    // (an AOE member testing as a reviewer on Production: view only)
+    if (invite.viewOnly) return fail(params, 403, 'test-view', 'Testing as a reviewer on the live review: nothing is saved.');
     const page = String(params.page || '');
     const changes = Array.isArray(params.changes) ? params.changes : [];
     if (!page.startsWith('/') || page.length > 400) return fail(params, 400, 'bad-page', 'page must be a path');

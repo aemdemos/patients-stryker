@@ -112,6 +112,7 @@ export async function main(params) {
     const { invite, error } = await checkInvite(stores, inviteOf(params));
     if (error) return fail(params, 401, error, 'This review link is not valid (any more): ask for a new one.');
     const method = (params.__ow_method || '').toLowerCase();
+    if (method === 'post' && invite.viewOnly) return fail(params, 403, 'test-view', 'Testing as a reviewer on the live review: nothing is saved.');
     if (method === 'post' && params.op === 'part') return upload(params, stores, invite);
     if (method === 'get') return links(params, stores, invite);
     return fail(params, 400, 'bad-op', 'POST op part, or GET ids');

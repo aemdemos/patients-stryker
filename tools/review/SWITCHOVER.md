@@ -47,8 +47,8 @@ redeploying `client-review-v3`'s backend.
 5. [ ] **Try the sign-in against Production before the merge:** the AOE member opens
    `https://da.live/app/strykerenterprise/stryker-com/tools/review/start?ref=da-app-v3&backend=production`.
    They should be greeted with the AOE role and land on the branch preview, Production's data
-   showing. A reviewer: the same address, a person switched to `reviewer` for the test, then back
-   (as on 27 Nov 2026).
+   showing. The reviewer's side: **Open as a reviewer (test, view only)** on the same sign-in page
+   (an AOE member sees what a reviewer sees; on Production nothing is saved in that mode).
 
 ## Wednesday: go live
 
@@ -56,8 +56,8 @@ redeploying `client-review-v3`'s backend.
 7. [ ] **Check on main:** `https://da.live/app/strykerenterprise/stryker-com/tools/review/start`
    (no `ref`): sign-in, Production, the AOE member's start page, Status page (all pages), People
    page, a review page with its source screenshot.
-8. [ ] **Reviewer check on main:** one reviewer (or the role switch): the published site, only
-   published pages, the screenshot shows.
+8. [ ] **Reviewer check on main:** an AOE member's **Open as a reviewer (test, view only)** (or a
+   real reviewer): the published site, only published pages, the screenshot shows.
 9. [ ] **Optional, the card in DA:** a row in the site's apps sheet (`da.live/config#/strykerenterprise/stryker-com/`,
    sheet `apps`: title, description, image, path
    `https://da.live/app/strykerenterprise/stryker-com/tools/review/start`).
@@ -67,6 +67,17 @@ redeploying `client-review-v3`'s backend.
     and the old addresses send people to the sign-in.
 12. [ ] **First day:** someone signed in "not part of this review" (often another email): the AOE
     team adds that email on the People page.
+
+## Testing as a reviewer (29 Nov 2026)
+
+An AOE member's sign-in page has a second button, **Open as a reviewer (test)**: a session with a
+reviewer's rights on the reviewers' host, marked "Test" in the top bar. On Stage it can do
+everything a reviewer can; what it writes carries the name "<name> (testing as reviewer)", which
+the Summary hides with test entries, and is removed with admin `purge-invite` id
+`p:<email>#reviewer`. On Production it is **view only** (saves and pictures refused): the live
+review's statuses can't be changed by a test. (Leaving such entries out of every status, so they
+could be written on Production too, needs the status rules changed in the backend and the tool:
+after the go-live, if wanted.)
 
 ## Going back (if the sign-in fails on Wednesday)
 

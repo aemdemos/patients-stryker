@@ -5,6 +5,7 @@
  * mountBar(page, bar) → { setRole(role, name) }; page: review | status | summary | people | invites
  */
 import { mountHelp } from './help.js';
+import { REVIEW } from './config.js';
 
 const css = document.createElement('link');
 css.rel = 'stylesheet';
@@ -59,9 +60,12 @@ export function mountBar(page, bar) {
       const key = `${aoe}|${name || ''}`;
       if (key === shown) return;
       shown = key;
+      // (an AOE member testing as a reviewer: said plainly; view only on Production)
+      const testing = /\(testing as reviewer\)$/.test(name || '');
       who.replaceChildren(...[
-        name ? el('span', { class: 'ui-who-name' }, name) : null,
+        name ? el('span', { class: 'ui-who-name' }, testing ? name.replace(/ \(testing as reviewer\)$/, '') : name) : null,
         el('span', { class: `ui-role ui-role-${aoe ? 'aoe' : 'reviewer'}` }, aoe ? 'AOE team' : 'Reviewer'),
+        testing ? el('span', { class: 'ui-testing', title: 'An AOE member seeing the review as a reviewer does' }, REVIEW.backendEnv === 'production' ? 'Test · view only' : 'Test') : null,
       ].filter(Boolean));
       who.hidden = false;
     },
