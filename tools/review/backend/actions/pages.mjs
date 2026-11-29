@@ -12,11 +12,15 @@
  * stands in (lib/scope.mjs); the AOE team's answer has scopeCopy { at, hash, used } and its
  * Status page, which can read the table, hands it over when it differs:
  * POST { op: 'scope-copy', data: [{ source, eds, template }] } (the AOE team) → { at, rows, hash }
+ * POST { op: 'published', pages: { <path>: { live, preview } } } (the AOE team, 29 Nov 2026: when
+ *   the pages were last published and previewed, as Adobe's admin service told their browser;
+ *   lib/published.mjs) → { pages, changed }
  */
 import {
   open, checkInvite, inScope, reply, fail, isPreflight, inviteOf, spaceOf,
 } from '../lib/core.mjs';
 import { movedMessage } from '../lib/move.mjs';
+import { writePublished } from '../lib/published.mjs';
 import {
   pageList, readScopeCopy, writeScopeCopy, scopeRows,
 } from '../lib/scope.mjs';
@@ -33,6 +37,9 @@ export async function main(params) {
     const space = spaceOf(invite.scope);
     if ((params.__ow_method || 'get').toLowerCase() === 'post') {
       if (invite.role !== 'aoe') return fail(params, 403, 'aoe-only', 'Only the AOE team hands over the scope table.');
+      if (params.op === 'published') {
+        return reply(params, 200, await writePublished(stores.files, space, params.pages, { name: invite.name, inv: invite.id }));
+      }
       if (params.op !== 'scope-copy' || !scopeRows(params.data).length) return fail(params, 400, 'bad-copy', 'op scope-copy with the table\'s rows (data) is needed');
       const copy = await writeScopeCopy(stores.files, space, params.data, { name: invite.name, inv: invite.id });
       await pageList(space, { fresh: true, files: stores.files }).catch(() => null);

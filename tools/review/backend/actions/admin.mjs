@@ -57,6 +57,7 @@ import {
 } from '../lib/core.mjs';
 import { createInvite, listInvites, revokeInvite } from '../lib/invites.mjs';
 import { readScopeCopy, writeScopeCopy } from '../lib/scope.mjs';
+import { readPublished, writePublished } from '../lib/published.mjs';
 import {
   listPeople, putPerson, removePerson, personProblem, issueSession, getPerson, cleanEmail,
 } from '../lib/people.mjs';
@@ -145,6 +146,12 @@ async function run(params) {
     }
     if (op === 'capture-state') return ok(await readCaptureState(files, space));
     // the daily source change check (lib/changes.mjs)
+    if (op === 'published') {
+      // the pages' last publish and preview times (lib/published.mjs): written with pages, else read
+      if (params.pages && typeof params.pages === 'object') return ok(await writePublished(files, space, params.pages, { name: 'developers (admin)' }));
+      const data = await readPublished(files, space, { fresh: true });
+      return ok({ at: data.at || null, pages: Object.keys(data.pages || {}).length });
+    }
     if (op === 'scope-copy') {
       // the backend's copy of the scope table (lib/scope.mjs): written with data, else read
       if (Array.isArray(params.data)) return ok(await writeScopeCopy(files, space, params.data, { name: 'developers (admin)' }));

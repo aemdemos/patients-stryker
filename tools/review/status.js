@@ -12,6 +12,7 @@ import { mountBar } from './bar.js';
 import ask, { askMessage } from './ask.js';
 import { REVIEW, storageKey } from './config.js';
 import loadPages, { editUrl, scopeFacts, handOverScope } from './pages.js';
+import { bulkTimes, handOverTimes } from './published.js';
 import {
   getFilters, setFilters, pagesOf, markOrg, makeRepresentatives, areaLabel, orgLabel,
   markFirstRepresentatives, clearRepresentatives, STATE_ORDER, clearFilters, filtersSet,
@@ -590,6 +591,17 @@ async function load({ quick = false, rebuild = false, quiet = false } = {}) {
   if (me.role === 'aoe' && !scopeHanded) {
     scopeHanded = true;
     handOverScope().then((r) => { if (r?.rows) load({ quiet: true }); });
+    // (and every page's publish and preview times, read from Adobe through Sidekick, at most
+    // every 10 minutes per browser: the backend gives them to the reviewers; published.js)
+    const key = storageKey('times-handed');
+    if (Date.now() - Number(window.localStorage.getItem(key) || 0) > 600000) {
+      window.localStorage.setItem(key, String(Date.now()));
+      // (the review's pages only: the site has many more, e.g. fragments and drafts)
+      bulkTimes().then((times) => {
+        const inScope = new Set(all.map((p) => p.path));
+        return handOverTimes(Object.fromEntries(Object.entries(times || {}).filter(([path]) => inScope.has(path))));
+      }).catch(() => null);
+    }
   }
   const states = new Map(body.pages.map((p) => [p.page, p]));
   all = pages.filter((p) => inScope(body.scope, p.path)).map((p) => {

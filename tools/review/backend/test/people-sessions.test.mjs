@@ -44,7 +44,10 @@ const cors = await fetch(`${webBase(TEST.ns)}/pages`, { method: 'OPTIONS', heade
 check('the published site may call the backend (CORS)', cors.headers.get('access-control-allow-origin') === 'https://da-app-v3--stryker-com--strykerenterprise.aem.live', cors.status);
 const si = await web('signin?space=main', { headers: { authorization: 'Bearer a.b.c' } });
 check('signin: a token not from DA is refused', si.status === 401 && si.body.error.code === 'other-app', si.body);
-const forged = (await admin({ op: 'test-session', email: aoe })).session.replace(/.$/, (c) => (c === 'A' ? 'B' : 'A'));
+// (a character in the middle of the signature: the last one carries bits that don't count)
+const real = (await admin({ op: 'test-session', email: aoe })).session;
+const cut = real.lastIndexOf('.') + 10;
+const forged = `${real.slice(0, cut)}${real[cut] === 'A' ? 'B' : 'A'}${real.slice(cut + 1)}`;
 check('a forged session is refused', (await web(`state?page=${encodeURIComponent('/us/en/about/news/2024/stryker-s-stiles-shares-how-our-latest-orthopaedic-innovations-d')}`, H(forged))).status === 401);
 // an AOE member testing as a reviewer (29 Nov 2026): a reviewer's rights, a name of its own; on
 // Stage it saves (marked: "(testing as reviewer)"), view only (as on Production) it doesn't

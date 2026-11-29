@@ -239,6 +239,8 @@ export function createStore(onStatus = () => {}) {
     send(rows);
   };
 
+  // a page's last publish and preview, as the backend said with its entries (state)
+  const published = new Map();
   async function load(path) {
     page = path;
     let rows = [];
@@ -250,6 +252,7 @@ export function createStore(onStatus = () => {}) {
           name: body.reviewer, role: body.role || 'reviewer', scope: body.scope, expires: body.expires,
         });
         rows = body.rows;
+        published.set(path, body.published || null);
         // (the links of the page's pictures came with it)
         rememberLinks(body.pictures);
         rows.forEach((r) => revs.set(`${r.page}|${r.item}|${r.kind}`, r.rev));
@@ -309,7 +312,14 @@ export function createStore(onStatus = () => {}) {
   }
 
   return {
-    load, save, retry, status, identity, pendingOf, busy: () => sending > 0 || queue.length > 0,
+    load,
+    save,
+    retry,
+    status,
+    identity,
+    pendingOf,
+    busy: () => sending > 0 || queue.length > 0,
+    publishedOf: (path) => published.get(path),
   };
 }
 

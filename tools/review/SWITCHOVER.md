@@ -41,6 +41,11 @@ redeploying `client-review-v3`'s backend.
    strykerenterprise/stryker-com/review-snapshots-main`. The tiles come from Document Authoring,
    each SHA-256 checked against the history; checked in full on 29 Nov 2026 with `--verify-only`.
    The live review then shows them from the backend too, the same pictures.
+3b. [ ] **Publish times into Production** (the migrated side's label, "Migrated (published …)"):
+   `node tools/review/backend/publish-times.mjs production <scope table JSON>` (a bulk status job
+   of Adobe's admin service, this machine's credentials). Afterwards the AOE team's Status page
+   keeps them current (every 10 minutes while it is open), and so do the review page and the
+   "send back to the reviewer" check.
 4. [ ] **People:** the AOE members (role `aoe`, all pages) and the client's reviewers (role
    `reviewer`, their pages), with the admin op `person-put` on Production. Adding people sends
    nothing to anyone.

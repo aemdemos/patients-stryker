@@ -17,6 +17,7 @@ import { createNotes, CATEGORIES } from './notes.js';
 import { keepFresh } from './live.js';
 import { mountBar } from './bar.js';
 import ask, { askMessage } from './ask.js';
+import { adminTimes, handOverTimes } from './published.js';
 import {
   picturesOf, picturesIn, prepare, upload, keepPicture, MAX_PICTURES, TYPES as PICTURE_TYPES,
 } from './pictures.js';
@@ -1313,6 +1314,12 @@ async function publishedForReviewer() {
   } catch (e) {
     info = { refused: 0 };
   }
+  // (the exact times, handed to the backend on the way: the reviewer's label shows them)
+  if (info.refused === undefined) {
+    const at = (x) => (x?.status === 200 && x.lastModified
+      ? new Date(x.lastModified).toISOString() : null);
+    handOverTimes({ [page]: { live: at(info.live), preview: at(info.preview) } }).catch(() => null);
+  }
   const t = (x) => (x ? new Date(x).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '');
   let why = '';
   if (info.refused !== undefined) {
@@ -1830,6 +1837,24 @@ const keysOf = (page) => fetch(`${BASE}${page}.plain.html`)
 // the page of the address: its saved reviews and its document, asked for at once (25 Nov 2026)
 let early = null;
 
+/**
+ * the migrated side's label: when the page was last published, like the source side's
+ * screenshot date (29 Nov 2026); on the branch preview (the AOE team) also its preview when it is
+ * newer than what is live (the pane shows the preview)
+ */
+function showPublished(page, fresh = null) {
+  const tag = panes.std.querySelector('.rv-tag');
+  const p = fresh || store.publishedOf(page);
+  const t = (iso) => new Date(iso).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+  if (!p) {
+    tag.textContent = BASE_LABEL;
+    return;
+  }
+  const preview = /\.aem\.page$/.test(window.location.hostname) && p.preview
+    && (!p.live || Date.parse(p.preview) > Date.parse(p.live)) ? `; preview of ${t(p.preview)}` : '';
+  tag.textContent = `${BASE_LABEL} (${p.live ? `published ${t(p.live)}` : 'not published yet'}${preview})`;
+}
+
 function loadPage() {
   if (!state.page) return;
   ready.std = false;
@@ -1881,6 +1906,18 @@ function loadPage() {
   const keysLoad = pre ? pre.keys : keysOf(loading);
   savedLoad = Promise.all([pre ? pre.saved : store.load(loading), keysLoad]).then(([m, keys]) => {
     if (state.page !== loading) return;
+    showPublished(loading);
+    // (the AOE team: the exact times from Adobe through Sidekick, handed to the backend when they
+    // differ from what it has: so reviewers see them too)
+    if (me.role === 'aoe') {
+      adminTimes(loading).then((times) => {
+        if (!times || state.page !== loading) return;
+        showPublished(loading, times);
+        const kept = store.publishedOf(loading);
+        const known = kept?.live === times.live && kept?.preview === times.preview;
+        if (!known) handOverTimes({ [loading]: times });
+      });
+    }
     pageKeys = keys;
     saved = positioned(m, keys);
     renderPageBox();
