@@ -598,8 +598,9 @@ async function load({ quick = false, rebuild = false, quiet = false } = {}) {
       window.localStorage.setItem(key, String(Date.now()));
       // (the review's pages only: the site has many more, e.g. fragments and drafts)
       bulkTimes().then((times) => {
-        const inScope = new Set(all.map((p) => p.path));
-        return handOverTimes(Object.fromEntries(Object.entries(times || {}).filter(([path]) => inScope.has(path))));
+        const review = new Set(all.map((p) => p.path));
+        const mine = Object.entries(times || {}).filter(([path]) => review.has(path));
+        return handOverTimes(Object.fromEntries(mine));
       }).catch(() => null);
     }
   }
