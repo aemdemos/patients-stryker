@@ -90,7 +90,11 @@ async function run() {
     return;
   }
   const ref = branchOf(hello.context);
-  const target = `${hostFor(body.role, ref)}${next}#session=${encodeURIComponent(body.session)}`;
+  // (the backend that gave the session goes along: the review's host keeps its own choice of
+  // backend, and a ?backend= on this page would otherwise not reach it; config.js)
+  const open = new URL(`${hostFor(body.role, ref)}${next}`);
+  open.searchParams.set('backend', REVIEW.backendEnv);
+  const target = `${open}#session=${encodeURIComponent(body.session)}`;
   const role = body.role === 'aoe' ? 'AOE team' : 'Reviewer';
   show(
     `Signed in as ${body.name}`,

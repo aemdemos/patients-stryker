@@ -83,6 +83,40 @@ try {
   const faked = await standIn('aaa.eyJjbGllbnRfaWQiOiJkYXJrYWxsZXkifQ.bbb');
   check('in DA, a faked DA sign-in: refused by Adobe, said why', /could not be signed in/.test(faked) && /Adobe did not accept/.test(faked), faked);
 
+  // 1b. a ?backend= on the sign-in page reaches the review it opens (the backend's answer
+  // simulated: a real Adobe sign-in can't be made in a test)
+  p = await fresh();
+  await p.route(/\/signin\?/, (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    headers: { 'access-control-allow-origin': '*' },
+    body: JSON.stringify({
+      session: 'zz-simulated', expires: new Date(Date.now() + 3600000).toISOString(), email: 'someone@example.com', name: 'ZZ Simulated', role: 'reviewer', paths: ['/'],
+    }),
+  }));
+  await p.goto(`${base}/tools/review/zz-stand-in-for-da`);
+  await p.evaluate(() => {
+    document.body.replaceChildren();
+    const f = document.createElement('iframe');
+    f.style.cssText = 'width:1200px;height:800px';
+    f.addEventListener('load', () => setTimeout(() => {
+      const { port2 } = new MessageChannel();
+      f.contentWindow.postMessage({
+        ready: true, token: 'aaa.eyJjbGllbnRfaWQiOiJkYXJrYWxsZXkifQ.bbb', email: 'someone@example.com', context: { org: 'strykerenterprise', repo: 'stryker-com', ref: 'local' },
+      }, '*', [port2]);
+    }, 750), { once: true });
+    f.src = '/tools/review/start.html?backend=production&next=%2Ftools%2Freview%2Fstatus.html';
+    document.body.append(f);
+  });
+  const open = await p.waitForFunction(() => document.querySelector('iframe')?.contentDocument?.querySelector('.sg-open'), null, { timeout: 30000 }).then(() => true).catch(() => false);
+  if (open) {
+    const nav = p.waitForEvent('framenavigated', { predicate: (fr) => fr === p.mainFrame(), timeout: 15000 }).catch(() => null);
+    await p.frames().find((fr) => /start\.html/.test(fr.url())).click('.sg-open');
+    await nav;
+  }
+  const went = p.url();
+  check('a ?backend= on the sign-in page goes along to the review it opens', open && /\/tools\/review\/status\.html\?backend=production#session=/.test(went), went);
+
   // 2. no session: a tool page goes to the sign-in, with itself as the page to come back to
   p = await fresh();
   await p.goto(`${base}/tools/review/status.html`);
