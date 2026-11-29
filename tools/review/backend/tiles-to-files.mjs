@@ -9,7 +9,11 @@
  * tiles-upload); then the version marked as stored in Files (tiles-mark: every tile there).
  * Pages one after the other, a few tiles at a time; a page that fails is reported and left as it
  * was (its tiles keep coming from Document Authoring).
- * usage: node tools/review/backend/tiles-to-files.mjs <stage|production> <capture folder>
+ * The tiles come from the local capture folder, or (--from-da <org/site/folder>, 29 Nov 2026: the
+ * local folder was gone) from Document Authoring, where upload-snapshots.sh put them (the source
+ * API; the same SHA-256 check). --verify-only: every tile fetched and checked, nothing uploaded
+ * or marked.
+ * usage: node tools/review/backend/tiles-to-files.mjs <stage|production> <capture folder | ->
  *   <scope table, JSON (the DA sheet)> [--limit N] [--page /us/en/…]
  */
 import { readFileSync, existsSync } from 'fs';
@@ -22,7 +26,9 @@ const opt = (name) => {
   const i = process.argv.indexOf(name);
   return i > 0 ? process.argv[i + 1] : null;
 };
-if (!WORKSPACES[where] || !folder || !existsSync(folder) || !existsSync(table)) {
+const fromDa = opt('--from-da');
+const verifyOnly = process.argv.includes('--verify-only');
+if (!WORKSPACES[where] || (!fromDa && (!folder || !existsSync(folder))) || !existsSync(table)) {
   console.log('usage: tiles-to-files.mjs <stage|production> <capture folder> <scope table JSON> [--limit N] [--page /us/en/…]');
   process.exit(2);
 }
@@ -37,8 +43,24 @@ const dirOf = (page) => join(folder, page.replace(/^\/+|\/+$/g, ''));
 const rows = JSON.parse(readFileSync(table, 'utf8')).data || [];
 let pages = opt('--page') ? [opt('--page')]
   : [...new Set(rows.map((r) => String(r.eds || '').trim()).filter((p) => p.startsWith('/')))]
-    .filter((p) => existsSync(join(dirOf(p), '1440', 'meta.json')));
-console.log(`${pages.length} pages with a local capture`);
+    .filter((p) => fromDa || existsSync(join(dirOf(p), '1440', 'meta.json')));
+console.log(`${pages.length} pages${fromDa ? ` of the scope (tiles from Document Authoring: ${fromDa})` : ' with a local capture'}${verifyOnly ? ', verify only' : ''}`);
+/** a tile's bytes: the local file, or Document Authoring's copy (source API) */
+async function tileOf(page, vp, file) {
+  if (!fromDa) {
+    const local = join(dirOf(page), String(vp), file);
+    if (!existsSync(local)) throw new Error(`no local tile ${vp}/${file}`);
+    return readFileSync(local);
+  }
+  const url = `https://admin.da.live/source/${fromDa}/${page.replace(/^\/+|\/+$/g, '')}/${vp}/${file}`;
+  for (let i = 0; i < 3; i += 1) {
+    const r = await fetch(url);
+    if (r.ok) return Buffer.from(await r.arrayBuffer());
+    if (r.status === 404) throw new Error(`not in Document Authoring: ${vp}/${file}`);
+    await new Promise((ok) => { setTimeout(ok, 2000 * (i + 1)); });
+  }
+  throw new Error(`Document Authoring didn't answer for ${vp}/${file}`);
+}
 const limit = Number(opt('--limit')) || pages.length;
 pages = pages.slice(0, limit);
 const sha = (buf) => crypto.createHash('sha256').update(buf).digest('hex');
@@ -56,13 +78,16 @@ for (const page of pages) {
     for (const v of first) {
       // the local tiles, checked against the history
       const tiles = Object.entries(v.widths || {}).flatMap(([vp, w]) => (w.tiles || []).map((t) => ({ vp, ...t })));
-      const local = tiles.map((t) => {
-        const file = join(dirOf(page), String(t.vp), t.file);
-        if (!existsSync(file)) throw new Error(`no local tile ${t.vp}/${t.file}`);
-        const buf = readFileSync(file);
+      const local = [];
+      for (const t of tiles) {
+        const buf = await tileOf(page, t.vp, t.file);
         if (t.sha256 && sha(buf) !== t.sha256) throw new Error(`${t.vp}/${t.file}: SHA-256 differs from the history`);
-        return { ...t, buf };
-      });
+        local.push({ ...t, buf });
+      }
+      if (verifyOnly) {
+        copied += 1;
+        continue;
+      }
       const { links, already } = await admin({ op: 'tiles-upload', page, id: v.id });
       if (already) continue;
       if (!links) throw new Error('no upload links');
@@ -82,8 +107,8 @@ for (const page of pages) {
   } catch (e) {
     failed.push({ page, error: String(e.message || e) });
   }
-  if ((copied + skipped + failed.length) % 25 === 0) console.log(`… ${copied} copied, ${skipped} already / none, ${failed.length} failed`);
+  if ((copied + skipped + failed.length) % 25 === 0) console.log(`… ${copied} ${verifyOnly ? 'verified' : 'copied'}, ${skipped} already / none, ${failed.length} failed`);
 }
-console.log(`${where}: ${copied} versions copied, ${skipped} pages with none to copy, ${failed.length} failed`);
+console.log(`${where}: ${copied} versions ${verifyOnly ? 'verified (all tiles there, SHA-256 as in the history)' : 'copied'}, ${skipped} pages with none to copy, ${failed.length} failed`);
 failed.slice(0, 20).forEach((f) => console.log(`  ${f.page}: ${f.error}`));
 process.exit(failed.length ? 1 : 0);
