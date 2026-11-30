@@ -8,8 +8,9 @@
  * Messages (kind `reply:<comment|note>:<id>`) are written once (rev 0); their value is checked for
  * the writer's role (core.mjs replyProblem); page statuses per side (stateProblem); Done marks.
  * Withdrawing (25 Nov 2026): a message, or a comment's own text, written by this invitation
- * may become { withdrawn: true } (its rev, the author only: the stored entry's invitation); the
- * audit keeps the original.
+ * gets withdrawn: true (its rev, the author only: the stored entry's invitation). Since 30 Nov
+ * 2026 it keeps what it said (threads.js withdrawnOf: the tool folds it away, anyone may open it);
+ * a withdrawal that changes anything else is refused.
  */
 import {
   open, checkInvite, inScope, saveChanges, reply, fail, isPreflight, inviteOf,
@@ -17,7 +18,9 @@ import {
 } from '../lib/core.mjs';
 import { movedMessage } from '../lib/move.mjs';
 import { updateSummary, readSummary } from '../lib/summary.mjs';
-import { ORG_KINDS, orgProblem, isWithdrawn } from '../../threads.js';
+import {
+  ORG_KINDS, orgProblem, isWithdrawn, withdrawalProblem,
+} from '../../threads.js';
 import { entryOf } from '../lib/dbstate.mjs';
 
 export async function main(params) {
@@ -43,7 +46,7 @@ export async function main(params) {
       || (c.page !== undefined && c.page !== '*' && c.page !== page
         && !(org(c) && typeof c.page === 'string' && c.page.startsWith('/') && c.page.length <= 400)));
     if (bad) return fail(params, 400, 'bad-change', `not allowed: ${JSON.stringify(bad).slice(0, 120)}`);
-    // a withdrawal: a message (or a comment's own text) already there becomes { withdrawn: true }
+    // a withdrawal: a message (or a comment's own text) already there gets withdrawn: true
     const withdrawal = (c) => (REPLY_KIND.test(c.kind) || c.kind === 'comment') && (c.rev ?? 0) > 0 && isWithdrawn(c.value);
     const badReply = changes.filter((c) => REPLY_KIND.test(c.kind) && !withdrawal(c))
       .map((c) => ({ c, problem: (c.rev ?? 0) !== 0 ? 'a reply is written once' : replyProblem(c.value, invite.role) }))
@@ -55,6 +58,8 @@ export async function main(params) {
       const space0 = spaceOf(invite.scope);
       const stored = await Promise.all(withdrawals.map((c) => entryOf(stores.client, space0, c.page || page, c.item, c.kind)));
       if (stored.some((e) => !e || e.inv !== invite.id)) return fail(params, 403, 'not-yours', 'Only its author can withdraw a message.');
+      const kept = withdrawals.map((c, i) => withdrawalProblem(stored[i].v, c.value)).find(Boolean);
+      if (kept) return fail(params, 400, 'bad-withdrawal', kept);
     }
     const badState = changes.filter((c) => c.kind === 'state')
       .map((c) => (c.item !== 'page' ? 'a page state is on item page' : stateProblem(c.value, invite.role)))

@@ -46,6 +46,9 @@ redeploying `client-review-v3`'s backend.
    of Adobe's admin service, this machine's credentials). Afterwards the AOE team's Status page
    keeps them current (every 10 minutes while it is open), and so do the review page and the
    "send back to the reviewer" check.
+3c. [ ] **Summary rebuilt** (since 30 Nov 2026 a deleted QA note counts as done): admin
+   `rebuild-summary` on Production, space main, so the Status page counts the pages with deleted
+   notes the new way.
 4. [ ] **People:** the AOE members (role `aoe`, all pages) and the client's reviewers (role
    `reviewer`, their pages), with the admin op `person-put` on Production. Adding people sends
    nothing to anyone.
@@ -62,7 +65,8 @@ redeploying `client-review-v3`'s backend.
    (no `ref`): sign-in, Production, the AOE member's start page, Status page (all pages), People
    page, a review page with its source screenshot.
 8. [ ] **Reviewer check on main:** an AOE member's **Open as a reviewer (test, view only)** (or a
-   real reviewer): the published site, only published pages, the screenshot shows.
+   real reviewer): the published site, only published pages, the screenshot shows, and the
+   **⬇ Extension** button at the top right (its box: the download, the install steps).
 9. [ ] **Optional, the card in DA:** a row in the site's apps sheet (`da.live/config#/strykerenterprise/stryker-com/`,
    sheet `apps`: title, description, image, path
    `https://da.live/app/strykerenterprise/stryker-com/tools/review/start`).
@@ -72,6 +76,20 @@ redeploying `client-review-v3`'s backend.
     and the old addresses send people to the sign-in.
 12. [ ] **First day:** someone signed in "not part of this review" (often another email): the AOE
     team adds that email on the People page.
+
+## The review extension (30 Nov 2026)
+
+Reviewers get the review extension too (mostly for them): **⬇ Extension** at the top right of the
+review tool, for every role, and the start page's box. With it, **Live** shows the real, clickable
+stryker.com page instead of **Render** (which is then gone); without it, Render carries a "!"
+saying it may not always be 1:1 with the live site.
+
+- [ ] **Before Wednesday (the team):** loading it needs the browser's Developer mode, which a
+  company's browser policy can block. Ask the client whether their reviewers can load an unpacked
+  extension in Chrome or Edge. If not, they review with Screenshot and Render, as before.
+- [ ] **AOE members on 0.4.0:** the button shows an update (0.4.1 only changes the extension's
+  description); unzip the new version over the old folder, then Reload on its card.
+- [ ] **Welcome message:** the paragraph below on the extension goes with it.
 
 ## Testing as a reviewer (29 Nov 2026)
 
@@ -103,3 +121,8 @@ after the go-live, if wanted.)
 > You stay signed in for 12 hours; after that the review asks again (one click while you are
 > signed in to Adobe). If it says your email isn't part of the review, reply with the email you
 > signed in with.
+>
+> **The live stryker.com page next to the migrated one:** in the review, click **⬇ Extension**
+> at the top right and follow its steps (Chrome or Edge, about a minute). Then **Live** under
+> Compare with shows the real, clickable page. Without it, **Render** shows a drawn copy, which may
+> not always be 1:1 with the live site.

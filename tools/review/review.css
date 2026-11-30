@@ -588,3 +588,13 @@ body.mode-opacity :is(.rv-live, .rv-real) { pointer-events: none; }
 .rv-appbar .rv-ext[open] summary, .rv-appbar .rv-ext summary:hover { border-color: #fff; }
 .rv-appbar .rv-ext summary.rv-ext-update { border-color: #d4a72c; background: rgb(212 167 44 / 25%); color: #fff; }
 .rv-appbar .rv-ext-body { right: 0; left: auto; color: var(--c-ink); font-size: var(--fs-s); }
+
+/* withdrawn messages and deleted QA notes (30 Nov 2026): folded away, anyone may open them */
+.rv-fold { margin-inline-start: 8px; padding: 0 8px; border: 1px solid var(--c-line-2); border-radius: var(--r-pill); background: var(--c-surface); color: var(--c-ink); font: inherit; font-size: var(--fs-2xs); font-style: normal; font-weight: 700; cursor: pointer; }
+.rv-fold:hover { border-color: var(--c-ink); }
+.rv-msg-withdrawn.rv-unfolded { opacity: 0.8; }
+.rv-msg-withdrawn.rv-unfolded .rv-msg-text:not(.rv-msg-gone) { color: var(--c-ink-2); }
+.rv-note-fold { display: flex; gap: 8px; align-items: center; padding: 8px 12px; color: var(--c-ink-2); }
+.rv-note-deleted { border-top-color: var(--c-line-2); opacity: 0.7; }
+.rv-note-deleted .rv-note-fold .rv-note-n { background: var(--c-line-2); }
+.rv-note-deleted .rv-note-fold .rv-meta { flex: 1 1 auto; }

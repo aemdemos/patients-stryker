@@ -11,7 +11,7 @@ import { leaves, buildAnchors, mapY } from './sync.js';
 import { createStore, call } from './store.js';
 import { keysOfHtml, toPosition, toKey } from './blockkeys.js';
 import {
-  threadState, roleOf, pageState, STATES_BY_ROLE, isWithdrawn, firstText,
+  threadState, roleOf, pageState, STATES_BY_ROLE, isWithdrawn, withdrawnOf, firstText,
 } from './threads.js';
 import { createNotes, CATEGORIES } from './notes.js';
 import { keepFresh } from './live.js';
@@ -564,6 +564,9 @@ const sendingOf = (item, kind) => store.pendingOf(item.startsWith('group:') ? '*
 
 // the chats shown open (kept across redraws; the page's own chat is always open)
 const openChats = new Set();
+// withdrawn messages and deleted QA notes opened on this side (30 Nov 2026: folded away for
+// everyone, anyone may open them; item|kind)
+const unfolded = new Set();
 /** the attachment icon (a paper clip) of the message box's picture button */
 function clipIcon() {
   const NS = 'http://www.w3.org/2000/svg';
@@ -607,11 +610,14 @@ function chatParts(item, kind) {
   const messages = entries.filter((e) => e.kind !== kind || (kind === 'comment' && e.value));
   const standing = messages.filter((e) => !isWithdrawn(e.value));
   const doneMark = savedOf(item, `done:${kind}`);
-  const done = doneMark ? doneMark.value === true : threadState(entries.map((e, i) => ({ ...e, time: e.time || `9${i}` }))).done;
+  // (a deleted QA note is done, whatever its tick said)
+  const deletedNote = kind === 'note' && !!savedOf(item, 'note')?.value?.deleted;
+  const done = deletedNote || (doneMark ? doneMark.value === true : threadState(entries.map((e, i) => ({ ...e, time: e.time || `9${i}` }))).done);
   const count = standing.length;
   const open = always || openChats.has(key);
   const tick = el('input', { type: 'checkbox', class: 'rv-done', 'aria-label': 'Done' });
   tick.checked = done;
+  tick.disabled = deletedNote;
   tick.addEventListener('change', () => {
     saveRow(item, `done:${kind}`, tick.checked);
     threadHooks.redraw();
@@ -640,25 +646,48 @@ function chatParts(item, kind) {
     const gone = isWithdrawn(r.value);
     const v = (typeof r.value === 'object' && r.value) || {};
     const isStatusRow = r.kind.startsWith('status:');
+    // (a withdrawn message: folded away, kept whole since 30 Nov 2026; opened on this side only)
+    const foldKey = `${item}|${r.kind}`;
+    const shown = gone && unfolded.has(foldKey);
+    const pics = Array.isArray(v.images) && v.images.length;
+    const keptWords = gone && (v.text || v.reason || v.status || pics);
     let text = '';
     if (!gone) text = r.kind === kind ? r.value : (v.text || (isStatusRow && v.reason) || '');
+    else if (shown) text = v.text || (isStatusRow && v.reason) || '';
     let statusOf = null;
-    if (!gone) statusOf = isStatusRow ? v : v.status;
+    if (!gone || shown) statusOf = isStatusRow ? v : v.status;
     const status = statusOf && AOE_STATES[statusOf.state];
     const mine = isMine(r);
-    // (its author may withdraw a message once it is saved: everyone then sees "withdrawn")
+    // (its author may withdraw a message once it is saved: folded away for everyone, kept)
     const withdraw = mine && !gone && !r.kind.startsWith('status:') ? el('button', {
       type: 'button',
       class: 'rv-msg-withdraw',
-      title: 'Withdraw this message: everyone sees that it was withdrawn',
+      title: 'Withdraw this message: it is folded away for everyone (anyone can still open it)',
       onclick: async () => {
-        const sure = await ask('Withdraw this message? Everyone then sees "Message withdrawn" instead of it.', [['Withdraw', true, 'danger'], ['Keep it', false]]);
-        if (sure) saveRow(item, r.kind, { withdrawn: true });
+        const sure = await ask('Withdraw this message? It is folded away for everyone as "Message withdrawn", and no longer counts. Anyone can still open it to read it.', [['Withdraw', true, 'danger'], ['Keep it', false]]);
+        // (the same value, withdrawn: compared as saved, so it goes as JSON first)
+        if (sure) saveRow(item, r.kind, withdrawnOf(JSON.stringify(r.value)));
       },
     }, 'Withdraw') : null;
+    const fold = gone ? el(
+      'p',
+      { class: 'rv-msg-text rv-msg-gone' },
+      'Message withdrawn',
+      keptWords ? el('button', {
+        type: 'button',
+        class: 'rv-fold',
+        'aria-expanded': String(shown),
+        title: shown ? 'Fold it away again (on your side only)' : 'Read it (on your side only: it stays withdrawn)',
+        onclick: () => {
+          if (shown) unfolded.delete(foldKey);
+          else unfolded.add(foldKey);
+          threadHooks.redraw();
+        },
+      }, shown ? 'Hide' : 'Show') : el('span', { class: 'rv-meta' }, ' (before 30 Nov: its text wasn\'t kept)'),
+    ) : null;
     list.append(el(
       'div',
-      { class: `rv-bubble${mine ? ' rv-mine' : ''}${roleOf(r) === 'aoe' ? ' rv-msg-aoe' : ''}${gone ? ' rv-msg-withdrawn' : ''}` },
+      { class: `rv-bubble${mine ? ' rv-mine' : ''}${roleOf(r) === 'aoe' ? ' rv-msg-aoe' : ''}${gone ? ' rv-msg-withdrawn' : ''}${shown ? ' rv-unfolded' : ''}` },
       el(
         'div',
         { class: 'rv-bubble-head' },
@@ -666,9 +695,9 @@ function chatParts(item, kind) {
         el('span', { class: 'rv-meta' }, when(r.time), ' ', el('span', { class: 'rv-msg-state', 'data-sending': `${item}|${r.kind}` }), withdraw),
       ),
       status ? el('p', { class: `rv-aoe rv-aoe-${statusOf.state}` }, el('b', {}, `AOE: ${status}`), statusOf.release ? ` in ${statusOf.release}` : '') : null,
-      gone ? el('p', { class: 'rv-msg-text rv-msg-gone' }, 'Message withdrawn') : null,
+      fold,
       text ? el('p', { class: 'rv-msg-text' }, text) : null,
-      !gone && Array.isArray(v.images) && v.images.length ? picturesOf(v.images) : null,
+      (!gone || shown) && Array.isArray(v.images) && v.images.length ? picturesOf(v.images) : null,
     ));
   });
   if (!messages.length) list.append(el('p', { class: 'rv-chat-empty' }, kind === 'note' ? 'No messages about this note yet.' : 'No comments yet: write the first one below.'));
@@ -1111,8 +1140,11 @@ function savedNotes() {
       // (a note is resolved when its thread is ticked Done; before Done marks: its own status)
       const mark = savedOf(`note:${e.value.id}`, 'done:note');
       const words = firstText(threadEntries(`note:${e.value.id}`, 'note').map((x, i) => ({ ...x, time: x.time || `9${i}` })));
+      // (a deleted note: done; folded away unless opened on this side)
+      let status = mark ? (mark.value === true && 'resolved') || 'open' : e.value.status;
+      if (e.value.deleted) status = 'resolved';
       return {
-        ...e.value, words, status: mark ? (mark.value === true && 'resolved') || 'open' : e.value.status, reviewer: e.reviewer, time: e.time, unsaved: !!e.unsaved,
+        ...e.value, words, status, reviewer: e.reviewer, time: e.time, unsaved: !!e.unsaved, shown: !!e.value.deleted && unfolded.has(`note:${e.value.id}|note`),
       };
     });
 }
@@ -1149,7 +1181,8 @@ function openEditor(note) {
   cat.value = note.cat || 'text';
   const isNew = !note.id;
   // a new note: what it is about is the first message of its chat (no subject of its own); an
-  // existing note: its category, or delete it (its messages are withdrawn one by one)
+  // existing note: its category, or delete it (folded away for everyone, its chat kept: anyone
+  // can open it; it counts as done)
   const text = isNew ? el('textarea', { rows: '4', placeholder: 'What is wrong or should change here? (the first message of this note\'s subject)' }) : null;
   box.replaceChildren(
     el('div', { class: 'rv-note-editor-head' }, isNew ? 'New QA note' : `QA note ${notes.list().find((n) => n.id === note.id)?.n || ''}`, el('span', { class: 'rv-meta' }, ` ${WIDTH_NAMES[note.vp] || note.vp}${note.side === 'src' ? ', on the source screenshot' : ''}`)),
@@ -1180,7 +1213,9 @@ function openEditor(note) {
       isNew ? null : el('button', {
         type: 'button',
         class: 'rv-btn-light rv-danger',
-        onclick: () => {
+        onclick: async () => {
+          const sure = await ask('Delete this QA note? It is folded away for everyone and counts as done; its chat is kept, and anyone can still open it.', [['Delete', true, 'danger'], ['Keep it', false]]);
+          if (!sure) return;
           saveNote({ ...note, deleted: true });
           closeEditor();
         },
@@ -1195,9 +1230,33 @@ function renderNotes() {
   const list = $('.rv-notes');
   const all = notes.list();
   $('.rv-notes-count').textContent = all.length ? `(${all.filter((n) => n.status !== 'resolved').length} open)` : '';
-  list.replaceChildren(...all.map((n) => el(
+  // (a deleted note: one folded line, opened on this side only)
+  const folded = (n) => {
+    const key = `note:${n.id}|note`;
+    const open = unfolded.has(key);
+    return el(
+      'div',
+      { class: 'rv-note-fold' },
+      el('span', { class: 'rv-note-n' }, n.n),
+      el('span', { class: 'rv-meta' }, `QA note deleted by ${n.reviewer === 'you' ? (me.name || 'you') : (n.reviewer || 'someone')} · ${when(n.time)}`),
+      el('button', {
+        type: 'button',
+        class: 'rv-fold',
+        'aria-expanded': String(open),
+        title: open ? 'Fold it away again (on your side only)' : 'Show the note, its pin and its chat (on your side only: it stays deleted)',
+        onclick: () => {
+          if (open) unfolded.delete(key);
+          else unfolded.add(key);
+          notes.setNotes(savedNotes());
+          noteHooks.render();
+        },
+      }, open ? 'Hide' : 'Show'),
+    );
+  };
+  list.replaceChildren(...all.map((n) => (n.deleted && !n.shown ? el('li', { class: 'rv-note rv-note-deleted', 'data-note': n.id }, folded(n)) : el(
     'li',
-    { class: `rv-note${n.status === 'resolved' ? ' rv-note-resolved' : ''}`, 'data-note': n.id },
+    { class: `rv-note${n.status === 'resolved' ? ' rv-note-resolved' : ''}${n.deleted ? ' rv-note-deleted' : ''}`, 'data-note': n.id },
+    n.deleted ? folded(n) : null,
     el('button', {
       type: 'button',
       class: 'rv-note-main',
@@ -1217,10 +1276,10 @@ function renderNotes() {
       'div',
       { class: 'rv-item-foot' },
       el('span', { class: 'rv-meta' }, n.side === 'src' ? el('b', { class: 'rv-note-side' }, 'On the source · ') : '', `${WIDTH_NAMES[n.vp] || n.vp} · ${n.reviewer === 'you' ? (me.name || 'you') : (n.reviewer || 'someone')} · ${when(n.time)}`),
-      el('button', { type: 'button', class: 'rv-comment-toggle', onclick: () => openEditor(n) }, 'Edit'),
+      n.deleted ? null : el('button', { type: 'button', class: 'rv-comment-toggle', onclick: () => openEditor(n) }, 'Edit'),
     ),
     ...chatParts(`note:${n.id}`, 'note'),
-  )));
+  ))));
   settleChats();
   if (!all.length) list.append(el('li', { class: 'rv-none' }, 'No QA notes yet. "Add QA note" (or N), then click the spot on the page.'));
 }

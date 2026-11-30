@@ -6,7 +6,8 @@
  * owns the editor, the list and saving.
  * A note: { id, created, vp, cat, status: open | resolved, anchor: { key, fx, fy } | null,
  *   at: { x, y }, deleted } (since 25 Nov 2026 no text of its own: its chat's first message says
- *   what it is about; older notes keep their `text`).
+ *   what it is about; older notes keep their `text`). A deleted note (30 Nov 2026) is folded away
+ *   in the list, its pin hidden, until someone opens it on their side (shown: true, the shell's).
  * On the source (25 Nov 2026): side 'src', shot (the screenshot's version id, 'first' for the
  * first shots), at: { x, y } in that screenshot's pixels at its width: for what the source has and
  * the migrated page hasn't. Its pin is on that screenshot only (fixed: it never moves).
@@ -46,12 +47,13 @@ export function createNotes({
   let attachedTo = null;
 
   const onSource = (n) => n.side === 'src';
-  const visible = () => notes.filter((n) => !n.deleted && n.vp === vp() && !onSource(n));
-  const onShot = () => notes.filter((n) => !n.deleted && n.vp === vp() && onSource(n)
+  // (a deleted note's pin: only while it is opened on this side)
+  const showing = (n) => !n.deleted || n.shown;
+  const visible = () => notes.filter((n) => showing(n) && n.vp === vp() && !onSource(n));
+  const onShot = () => notes.filter((n) => showing(n) && n.vp === vp() && onSource(n)
     && n.shot === src?.shot());
   // (every note numbered, deleted ones too: a number never moves to another note)
   const byCreation = () => [...notes].sort((a, b) => (a.created < b.created ? -1 : 1));
-  const numbered = () => byCreation().filter((n) => !n.deleted);
   const numberOf = (id) => byCreation().findIndex((n) => n.id === id) + 1;
 
   /** the page position of a note: from its anchor when the anchor is on the page */
@@ -210,7 +212,8 @@ export function createNotes({
       notes = list;
       render();
     },
-    list: () => numbered().map((n) => ({ ...n, n: numberOf(n.id) })),
+    // (every note, deleted ones too: the list folds those away)
+    list: () => byCreation().map((n) => ({ ...n, n: numberOf(n.id) })),
     get adding() { return adding; },
     setAdding(on) {
       adding = on;

@@ -14,8 +14,11 @@
  * data: a thread whose last move was `action: resolve` counts as done; `status:<kind>` rows (the
  * command line, before) count as AOE messages with a status.
  * Saved at once (since 25 Nov 2026, no Save button): a message sent is final, but its author may
- * withdraw it: its value becomes { withdrawn: true } (the audit keeps the original); a withdrawn
- * message counts for nothing (no reply, no status, not the last move). A comment's own text is
+ * withdraw it: its value keeps everything and gets withdrawn: true (since 30 Nov 2026; before, it
+ * became { withdrawn: true } alone, the audit keeping the original). The chat folds it away, and
+ * anyone may open it on their side. A withdrawn message counts for nothing (no reply, no status,
+ * not the last move). A deleted QA note (deleted: true) works the same way: folded away, kept
+ * whole, and its thread counts as done. A comment's own text is
  * the first message of its chat; a QA note (since 25 Nov 2026) has no text of its own: its chat
  * starts with the note, the first message says what it is about (older notes: their `text`).
  */
@@ -80,11 +83,37 @@ export function threadKindOf(kind) {
 const isOpener = (r) => r.kind === 'comment' || r.kind === 'note';
 const isMessage = (r) => (r.kind || '').startsWith('reply:') || (r.kind || '').startsWith('status:');
 
-/** a message (or a comment's own text) withdrawn by its author: { withdrawn: true } */
+/** a message (or a comment's own text) withdrawn by its author: withdrawn: true */
 export const isWithdrawn = (value) => {
   const v = json(value);
   return !!v && typeof v === 'object' && v.withdrawn === true;
 };
+
+/**
+ * the value a message gets when its author withdraws it: everything kept, withdrawn: true (a
+ * comment's own text, a string: { withdrawn: true, text })
+ */
+export function withdrawnOf(value) {
+  const v = json(value);
+  if (typeof v === 'string') return { withdrawn: true, text: v };
+  return { ...(v && typeof v === 'object' ? v : {}), withdrawn: true };
+}
+
+// (key order never matters when two values are compared)
+const canonical = (v) => {
+  if (Array.isArray(v)) return `[${v.map(canonical).join(',')}]`;
+  if (v && typeof v === 'object') return `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canonical(v[k])}`).join(',')}}`;
+  return JSON.stringify(v);
+};
+
+/** what is wrong with a withdrawal (the stored value → the one sent), or null */
+export function withdrawalProblem(stored, sent) {
+  if (isWithdrawn(stored)) return 'this message is withdrawn already';
+  return canonical(withdrawnOf(stored)) === canonical(json(sent)) ? null : 'a withdrawn message keeps what it said';
+}
+
+/** a QA note deleted (folded away, its thread done) */
+export const isDeletedNote = (r) => r?.kind === 'note' && !!(json(r.value) || {}).deleted;
 
 /**
  * a thread's first words (its rows: opener and messages, any order): a comment's own text, an
@@ -125,7 +154,9 @@ export function threadState(rows) {
   const msgs = sorted.filter(isMessage).filter((r) => !isWithdrawn(r.value));
   const marks = sorted.filter((r) => (r.kind || '').startsWith('done:'));
   let done = false;
-  if (marks.length) done = json(marks[marks.length - 1].value) === true;
+  // (a deleted QA note: done, whatever its Done tick says)
+  if (isDeletedNote(opener)) done = true;
+  else if (marks.length) done = json(marks[marks.length - 1].value) === true;
   else {
     // (before Done marks: a thread closed with `action: resolve`)
     const moves = msgs.filter((r) => ['resolve', 'handover'].includes((json(r.value) || {}).action));
@@ -187,8 +218,9 @@ export function pageState(allRows) {
     if (!isOpener(r)) return;
     const own = rows
       .filter((x) => x.item === r.item && threadKindOf(x.kind) === r.kind && !isOpener(x));
-    // (a comment whose own text was withdrawn stays a thread while a message of it stands)
-    const live = opens(r) || (r.kind === 'comment' && isWithdrawn(r.value)
+    // (a comment whose own text was withdrawn stays a thread while a message of it stands; a
+    // deleted QA note counts as done)
+    const live = opens(r) || isDeletedNote(r) || (r.kind === 'comment' && isWithdrawn(r.value)
       && own.some((x) => isMessage(x) && !isWithdrawn(x.value)));
     if (!live) return;
     threads[threadState([r, ...own]).done ? 'done' : 'open'] += 1;

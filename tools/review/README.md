@@ -71,9 +71,11 @@ keeps the invitation, later visits need no link.
   it, *not sent* (Retry in the toolbar) when it failed; what is typed and not sent stays in the
   browser; a change kept in the browser and not sent (the tab closed at once) is sent on the next
   visit to the page.
-- **Withdraw**: a message sent is final, but its author may withdraw it (asked first): everyone
-  then sees "Message withdrawn", it counts for nothing, the audit keeps the original. The backend
-  allows it to the invitation that wrote it only.
+- **Withdraw**: a message sent is final, but its author may withdraw it (asked first). Since 30 Nov
+  2026 it is folded away for everyone as "Message withdrawn" and kept whole: anyone can open it
+  (**Show**, on their side only) and read it. It counts for nothing. The backend allows it to the
+  author only, and only as the same message with `withdrawn: true` (`threads.js`
+  `withdrawalProblem`); messages withdrawn before 30 Nov kept nothing but the audit's copy.
 - **The start page** (`launch.html`, 25 Nov 2026): where new invitation links open (a link to one
   page still opens the review tool on it; older links keep opening the tool). The viewer's name
   and role, the review in numbers (pages in the review, waiting for the AOE team, waiting for the
@@ -139,7 +141,7 @@ keeps the invitation, later visits need no link.
   send the invitation, so the tool asks the backend for short-lived links (only for pictures of
   pages in the viewer's review). A click shows the picture in the viewer: − + (or Ctrl+wheel,
   − + 0 1 keys), Fit, 100%, dragged around when larger than the window, ‹ › for the message's
-  others, Esc closes. A withdrawn message hides its pictures (the files are kept, like the audit);
+  others, Esc closes. A withdrawn message folds its pictures away with it (Show shows them);
   `purge-invite` removes a test invitation's pictures. Not kept across a reload: pictures added
   but not sent yet. Tests: `pictures-live.test.mjs`, `pictures-tool.test.mjs`.
 - **Fast loading** (25 Nov 2026, measured on Stage: pictures shown on a reload 1.25 s → 0.3 s,
@@ -180,7 +182,10 @@ keeps the invitation, later visits need no link.
 - **QA notes start their chat**: a new note asks for its first message (no subject of its own);
   "Add note" saves the note and that message at once and opens the chat. A note is referred to by
   its number ("note 4 on page X"): numbered by creation, deleted notes included, so a number never
-  moves. Edit changes the category or deletes the note. The rules: `threads.js` (`isWithdrawn`,
+  moves. Edit changes the category or deletes the note (asked first). Since 30 Nov 2026 a deleted
+  note is folded away for everyone ("QA note deleted by …"), its pin hidden: anyone can open it
+  (**Show**, on their side only) with its chat. It counts as done, not open (a page approved after
+  it counts as resolved). The rules: `threads.js` (`isWithdrawn`, `withdrawnOf`, `isDeletedNote`,
   `firstText`), used by the backend, the tool, the summary page and the AOE summary.
 
 ## The status page (customer and AOE team)

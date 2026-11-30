@@ -6,7 +6,7 @@
  * usage: node tools/review/backend/test/states.test.mjs
  */
 import {
-  pageState, threadState, stateAllowed, batchProblem, orgProblem,
+  pageState, threadState, stateAllowed, batchProblem, orgProblem, withdrawnOf, withdrawalProblem,
 } from '../../threads.js';
 
 let n = 0;
@@ -54,7 +54,7 @@ const cases = [
   ['skip', [opener, row('page', 'state', 'skip')], 'skipped'],
   ['skip taken back', [row('page', 'state', 'skip'), row('page', 'state', '')], 'in-review'],
   ['the older reviewed mark counts as approved', [row('page', 'reviewed', true)], 'approved'],
-  ['a deleted QA note is no thread', [row('note:n1', 'note', { id: 'n1', text: 'x', deleted: true }), row('page', 'state', 'approved')], 'approved'],
+  ['a deleted QA note counts as done (feedback: resolved)', [row('note:n1', 'note', { id: 'n1', text: 'x', deleted: true }), row('page', 'state', 'approved')], 'resolved'],
   ['a removed comment (empty) is no thread', [row(B, 'comment', 'x'), row(B, 'comment', ''), row('page', 'state', 'approved')], 'approved'],
 ];
 cases.forEach(([label, rows, want]) => {
@@ -64,6 +64,19 @@ cases.forEach(([label, rows, want]) => {
 const p = pageState([opener, msg, row(B, 'done:comment', true), row('note:n1', 'note', { id: 'n1', text: 'odd' }), aoe('page', 'state', 'waiting-customer')]);
 check('counts open / done threads; who set the status', p.threads.open === 1 && p.threads.done === 1 && p.set?.by === 'Iustin' && p.set.role === 'aoe'
   && p.reviewers.join() === 'Jane', JSON.stringify(p));
+// a deleted QA note (30 Nov 2026): a done thread, whatever its tick said
+const del = pageState([row('note:n2', 'note', { id: 'n2' }), row('note:n2', 'done:note', false), row('note:n2', 'note', { id: 'n2', deleted: true })]);
+check('a deleted QA note: done, not open', del.threads.open === 0 && del.threads.done === 1, JSON.stringify(del.threads));
+check('its thread: done', threadState([row('note:n3', 'note', { id: 'n3', deleted: true }), row('note:n3', 'done:note', false)]).done === true);
+// a withdrawn message (30 Nov 2026): kept whole, counts for nothing
+const said = { text: 'Oops.', images: [{ id: 'img-aaaaaaaaaaaaaaaa', w: 10, h: 10 }] };
+check('withdrawn: everything kept', JSON.stringify(withdrawnOf(JSON.stringify(said))) === JSON.stringify({ ...said, withdrawn: true }));
+check('a comment\'s own text withdrawn: kept as text', withdrawnOf(JSON.stringify('123')).text === '123' && withdrawnOf(JSON.stringify('123')).withdrawn === true);
+check('a withdrawal: the same message only (any key order)', !withdrawalProblem(JSON.stringify(said), JSON.stringify({ withdrawn: true, images: said.images, text: 'Oops.' }))
+  && withdrawalProblem(JSON.stringify(said), JSON.stringify({ withdrawn: true })) && withdrawalProblem(JSON.stringify(said), JSON.stringify({ ...said, text: 'x', withdrawn: true }))
+  && withdrawalProblem(JSON.stringify({ ...said, withdrawn: true }), JSON.stringify({ ...said, withdrawn: true })));
+const gone = threadState([row(B, 'comment', 'hi'), row(B, 'reply:comment:m1', { text: 'Oops.', withdrawn: true })]);
+check('a withdrawn message counts for nothing', gone.replies === 0, JSON.stringify(gone));
 // batches: organisation, not activity
 const onlyBatch = pageState([aoe('page', 'batch', 3)]);
 check('a batch mark alone: not reviewed yet, no activity, its batch', onlyBatch.state === 'unreviewed' && onlyBatch.last === null && onlyBatch.batch === 3, JSON.stringify(onlyBatch));
