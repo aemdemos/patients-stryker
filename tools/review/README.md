@@ -126,9 +126,10 @@ keeps the invitation, later visits need no link.
 - **The review page's panels, 30 Nov 2026:** no "Open in a new tab" section any more (its links
   are in the toolbar: EDS ↗, As-is ↗ where the review has it, Source ↗, DA ↗ for the AOE team; the
   status and summary pages are in the top bar). The **Source shot** box (the shots' dates, Refresh
-  for the AOE team, what the change check found) opens from the **▾** joined to Screenshot, which
-  works as before; the ▾ shows while Screenshot is the view, and the box closes on Esc, a click
-  anywhere else (inside the pages too) or another view. The group line under the page status takes the banner's text colour (white on
+  for the AOE team, what the change check found) opens from the **▾** joined to Screenshot (one
+  button, always there), which works as before; the box closes on Esc, a click anywhere else
+  (inside the pages too) or another view. Every dropdown triangle on the page (page box, Filter,
+  Extension, Screenshot) is the same ▾, one size (`.rv-caret`). The group line under the page status takes the banner's text colour (white on
   Waiting for the AOE team, Waiting for the reviewer and Skipped).
 - **Render's warning** (30 Nov 2026): without the extension, Render has a "!" badge and, on hover
   or focus, a tooltip: may not always be 1:1 with the live site; for the real page, the extension

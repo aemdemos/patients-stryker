@@ -65,7 +65,7 @@ export function mountPicker(box, hooks) {
   const title = el('span', { class: 'rv-pick-title' });
   const button = el('button', {
     type: 'button', class: 'rv-pick-open', 'aria-haspopup': 'listbox', 'aria-expanded': 'false', title: 'Choose a page (/)',
-  }, title, el('span', { class: 'rv-pick-caret', 'aria-hidden': 'true' }, '▾'));
+  }, title, el('span', { class: 'rv-pick-caret rv-caret', 'aria-hidden': 'true' }, '▾'));
   // (the page's full path, never cut: selectable with the mouse, and a Copy button)
   const path = el('span', { class: 'rv-pick-path' });
   const copy = el('button', {

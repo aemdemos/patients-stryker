@@ -484,6 +484,8 @@ body.mode-opacity .rv-rs { pointer-events: none; }
 .rv-ext summary { display: flex; gap: 6px; align-items: center; min-block-size: 30px; padding: 4px 12px; border: 1px solid var(--c-line-2); border-radius: var(--r-pill); background: var(--c-surface); font-weight: 700; white-space: nowrap; list-style: none; cursor: pointer; }
 .rv-ext summary::-webkit-details-marker { display: none; }
 .rv-ext summary::after { content: "▾"; opacity: 0.6; }
+/* the triangles of every dropdown on the page (page box, Filter, Extension, Screenshot): one size */
+.rv-caret, .rv-filter summary::after, .rv-ext summary::after { font-size: var(--fs-l); line-height: 1; }
 .rv-ext[open] summary, .rv-ext summary:hover { border-color: var(--c-ink); }
 .rv-ext summary.rv-ext-update { border-color: #d4a72c; background: #fff6db; }
 .rv-ext-body { position: absolute; top: calc(100% + 6px); left: 0; z-index: 30; display: flex; flex-direction: column; gap: 8px; inline-size: min(440px, 90vw); padding: 14px 16px; border: 1px solid var(--c-line); border-radius: var(--r-m); background: var(--c-surface); box-shadow: var(--shadow-pop); }
@@ -604,13 +606,13 @@ body.mode-opacity :is(.rv-live, .rv-real) { pointer-events: none; }
 .rv-note-deleted .rv-note-fold .rv-meta { flex: 1 1 auto; }
 
 /* the source shot box: a dropdown from the chevron after Screenshot (a split button) */
-.rv-group[role="group"] > .rv-shot-more { display: inline-grid; place-items: center; padding-inline: 9px 10px; }
-.rv-shot-chevron { inline-size: 16px; block-size: 16px; fill: none; stroke: currentcolor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.15s ease; }
-.rv-shot-more[aria-expanded="true"] .rv-shot-chevron { transform: rotate(180deg); }
-/* part of Screenshot: its colours, a thin line between them; gone while another view is chosen */
-.rv-group[role="group"] > .rv-btn[data-cmp="src"][aria-pressed="true"] + .rv-shot-more { position: relative; z-index: 1; border-color: var(--c-ink); border-inline-start-color: rgb(255 255 255 / 35%); background: var(--c-ink); color: #fff; }
-.rv-group[role="group"] > .rv-btn[data-cmp="src"][aria-pressed="true"] + .rv-shot-more:hover { background: var(--c-ink-2); }
-.rv-group[role="group"] > .rv-btn[data-cmp="src"]:not([aria-pressed="true"]) + .rv-shot-more { display: none; }
+.rv-group[role="group"] > .rv-btn[data-cmp="src"] { padding-inline-end: 6px; border-inline-end-width: 0; }
+.rv-group[role="group"] > .rv-shot-more { display: inline-grid; place-items: center; margin-inline-start: 0; padding-inline: 2px 9px; border-inline-start-width: 0; }
+.rv-shot-more .rv-caret { transition: transform 0.15s ease; }
+.rv-shot-more[aria-expanded="true"] .rv-caret { transform: rotate(180deg); }
+/* one button with Screenshot: its colours when chosen, both halves lit under the pointer */
+.rv-group[role="group"] > .rv-btn[data-cmp="src"][aria-pressed="true"] + .rv-shot-more { position: relative; z-index: 1; border-color: var(--c-ink); background: var(--c-ink); color: #fff; }
+.rv-group[role="group"] > .rv-btn[data-cmp="src"]:hover + .rv-shot-more, .rv-group[role="group"] > .rv-btn[data-cmp="src"]:has(+ .rv-shot-more:hover) { border-color: var(--c-ink); }
 .rv-shot-menu { position: fixed; z-index: 60; inline-size: min(380px, calc(100vw - 16px)); max-block-size: min(70vh, 560px); margin: 0; padding: 12px 14px; overflow: auto; border: 1px solid var(--c-line-2); border-radius: var(--r-m); background: var(--c-surface); box-shadow: var(--shadow-pop); }
 .rv-shot-menu[hidden] { display: none; }
 .rv-shot-menu h3 { margin: 0 0 8px; }
