@@ -4,8 +4,10 @@
  * extension loaded, the review tool offers Compare with: Live, the real stryker.com page (framed:
  * the extension lifts its framing headers for review pages only), with its own scripts running;
  * Scroll Sync both ways through the extension's bridge; note mode switches Live to Screenshot.
- * Without the extension: no Live. At phone width (the pages drawn full size: they scroll). On a
- * published page (test invitation only, nothing written).
+ * Without the extension: no Live, Render with its warning; with it, Render is gone. The Extension
+ * button (30 Nov 2026: everyone's, in the top bar before the name) and the start page's box, for
+ * the AOE team and reviewers alike. At phone width (the pages drawn full size: they scroll). On a
+ * published page (test people only, removed after; nothing written).
  * usage: node tools/review/backend/test/live-extension-tool.test.mjs <dev server, e.g. http://localhost:3220>
  */
 import { createRequire } from 'module';
@@ -13,6 +15,7 @@ import { mkdtempSync, cpSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { REVIEW } from '../../config.js';
 import { TEST, actionUrl } from '../target.mjs';
+import { testPerson } from './test-person.mjs';
 
 const S = '/home/node/.excat-marketplaces/excat-marketplace/excat/skills/excat-content-import/scripts';
 const { chromium } = createRequire(`${S}/package.json`)('playwright');
@@ -35,15 +38,16 @@ const list = await (await fetch(index)).json().catch(() => null);
 const pages = list?.data?.map((p) => p.path) || (list?.pages || []).map((p) => p.path);
 const PAGE = pages.find((p) => /\/news\/20/.test(p)) || pages[0];
 console.log(`test page: ${PAGE}`);
-const rev = await admin({
-  op: 'invite', name: 'tool test live extension', paths: [PAGE], days: 1,
+const rev = await testPerson(admin, {
+  name: 'tool test live extension', paths: [PAGE], days: 1,
 });
-const url = `${base}/tools/review/index.html?page=${encodeURIComponent(PAGE)}&mode=side&vp=375&invite=${encodeURIComponent(rev.token)}`;
-const aoeInv = await admin({
-  op: 'invite', name: 'tool test live extension AOE', paths: [PAGE], days: 1, role: 'aoe',
+const url = `${base}/tools/review/index.html?page=${encodeURIComponent(PAGE)}&mode=side&vp=375#session=${encodeURIComponent(rev.token)}`;
+const aoeInv = await testPerson(admin, {
+  name: 'tool test live extension AOE', paths: [PAGE], days: 1, role: 'aoe',
 });
 const aoeUrl = url.replace(encodeURIComponent(rev.token), encodeURIComponent(aoeInv.token));
-// the review page's Extension button (the AOE team's): its panel under it
+// the review page's Extension button (everyone's, in the top bar before the name): its panel under
+// it, opening to the left (its right edge under the button's)
 const extensionPanel = async (page) => {
   await page.waitForFunction(() => document.querySelector('.rv-pagebox-body .rv-chat'), null, { timeout: 90000 });
   await page.waitForTimeout(1500);
@@ -56,7 +60,8 @@ const extensionPanel = async (page) => {
     const body = document.querySelector('.rv-ext-body').getBoundingClientRect();
     return {
       shown: true,
-      below: body.top >= b.bottom && Math.abs(body.left - b.left) < 2,
+      below: body.top >= b.bottom && Math.abs(body.right - b.right) < 2,
+      inBar: !!document.querySelector('.rv-appbar > .rv-ext + .ui-who'),
       state: document.querySelector('.rv-ext-state').textContent,
       href: document.querySelector('.rv-ext-download').getAttribute('href'),
       steps: document.querySelectorAll('.rv-ext-body .pl-steps li').length,
@@ -72,10 +77,12 @@ try {
   await pp.goto(url);
   await pp.waitForSelector('[data-cmp="src"]', { timeout: 60000 });
   check('without the extension: no Live', !(await pp.$('[data-cmp="real"]')) && !(await pp.$('.rv-real')));
-  check('… a reviewer: no Extension button', !(await extensionPanel(pp)).shown);
+  check('… Render with its warning (the badge, the tooltip)', !!(await pp.$('[data-cmp="live"] .rv-render-badge')) && /May not always be 1:1/.test(await pp.textContent('.rv-render-tip')));
+  const rv = await extensionPanel(pp);
+  check('… a reviewer: the Extension button too, in the top bar, its panel under it: not installed, the download', rv.shown && rv.below && rv.inBar && /Not installed/.test(rv.state) && rv.href === './review-live-extension.zip', JSON.stringify(rv));
   await pp.goto(aoeUrl);
   const off = await extensionPanel(pp);
-  check('… the AOE team: the Extension button, its panel under it: not installed, the steps, the download', off.shown && off.below && /Not installed/.test(off.state) && off.href === './review-live-extension.zip' && off.steps === 4, JSON.stringify(off));
+  check('… the AOE team: the Extension button, in the top bar, its panel under it: not installed, the steps, the download', off.shown && off.below && off.inBar && /Not installed/.test(off.state) && off.href === './review-live-extension.zip' && off.steps === 4, JSON.stringify(off));
   await plain.close();
 
   // 2. with it
@@ -130,10 +137,11 @@ try {
     await ap.goto(aoeUrl);
     const on = await extensionPanel(ap);
     check('with the extension, the Extension button: installed (its version)', on.shown && /Installed in this browser \(version \d/.test(on.state), JSON.stringify(on));
+    check('… and no Render (Live shows the real page)', !(await ap.$('[data-cmp="live"]')) && !!(await ap.$('[data-cmp="real"]')));
     await ap.close();
-    // 5. the start page: the pilot box for the AOE team (installed), none for reviewers
-    for (const [who, token, shownTo] of [['AOE member', aoeInv.token, true], ['reviewer', rev.token, false]]) {
-      await p.goto(`${base}/tools/review/launch.html?invite=${encodeURIComponent(token)}`);
+    // 5. the start page: the extension's box for everyone (installed here)
+    for (const [who, token, shownTo] of [['AOE member', aoeInv.token, true], ['reviewer', rev.token, true]]) {
+      await p.goto(`${base}/tools/review/launch.html#session=${encodeURIComponent(token)}`);
       await p.waitForFunction(() => /Welcome/.test(document.querySelector('.ln-hello')?.textContent || ''), null, { timeout: 60000 });
       const box = await p.evaluate(() => ({ hidden: document.querySelector('.ln-pilot').hidden, on: !!document.querySelector('.ln-pilot-on'), zip: document.querySelector('.ln-pilot a[download]')?.getAttribute('href') }));
       check(`start page, ${who}: the pilot box ${shownTo ? 'shown, "installed", with the download' : 'not shown'}`, shownTo ? (!box.hidden && box.on && box.zip === './review-live-extension.zip') : box.hidden, JSON.stringify(box));
@@ -146,9 +154,8 @@ try {
   }
 
 } finally {
-  await admin({ op: 'revoke', id: aoeInv.id });
-  await admin({ op: 'revoke', id: rev.id });
-  await admin({ op: 'forget-test-invites' });
+  await admin({ op: 'person-forget', email: aoeInv.email });
+  await admin({ op: 'person-forget', email: rev.email });
 }
 console.log(failed ? `${failed} FAILED` : 'all passed');
 process.exit(failed ? 1 : 0);

@@ -14,6 +14,7 @@
 import { createRequire } from 'module';
 import { REVIEW } from '../../config.js';
 import { TEST, actionUrl, webBase } from '../target.mjs';
+import { testPerson } from './test-person.mjs';
 
 const S = '/home/node/.excat-marketplaces/excat-marketplace/excat/skills/excat-content-import/scripts';
 const { chromium } = createRequire(`${S}/package.json`)('playwright');
@@ -35,11 +36,11 @@ const index = REVIEW.pages?.index
 const list = await (await fetch(index)).json().catch(() => null);
 const pages = (list?.data?.map((p) => p.path) || (list?.pages || []).map((p) => p.path)).filter((p) => !used.has(p));
 const [A, B, C] = pages.filter((p) => /\/news\/20/.test(p)).concat(pages).slice(0, 3);
-const aoe = await admin({
-  op: 'invite', name: 'tool test representative AOE', paths: ['/'], days: 1, role: 'aoe',
+const aoe = await testPerson(admin, {
+  name: 'tool test representative AOE', paths: ['/'], days: 1, role: 'aoe',
 });
-const rev = await admin({
-  op: 'invite', name: 'tool test representative reviewer', paths: ['/'], days: 1,
+const rev = await testPerson(admin, {
+  name: 'tool test representative reviewer', paths: ['/'], days: 1,
 });
 const save = (page, changes) => fetch(`${webBase(TEST.ns)}/save`, {
   method: 'POST',
@@ -69,7 +70,7 @@ try {
   const NO_REP = 'No representative has been established or migrated for this page yet';
   // the button: { shown, enabled, title }
   const open = async (page, extra = '') => {
-    await p.goto(`${base}/tools/review/index.html?page=${encodeURIComponent(page)}&mode=side&vp=375${extra}&invite=${encodeURIComponent(rev.token)}`);
+    await p.goto(`${base}/tools/review/index.html?page=${encodeURIComponent(page)}&mode=side&vp=375${extra}#session=${encodeURIComponent(rev.token)}`);
     await p.waitForFunction(() => document.querySelector('.rv-pagebox-body .rv-chat'), null, { timeout: 90000 });
     await p.waitForTimeout(1500);
     return p.evaluate(() => {
@@ -153,9 +154,8 @@ try {
   await browser.close();
   for (const i of [aoe, rev]) {
     await admin({ op: 'purge-invite', id: i.id });
-    await admin({ op: 'revoke', id: i.id });
+    await admin({ op: 'person-forget', email: i.email });
   }
-  await admin({ op: 'forget-test-invites' });
   const left = (await admin({ op: 'export' })).rows.filter((r) => [A, B, C, unpublished].includes(r.page)).length;
   check('clean-up: nothing left on the test pages', left === 0, left);
 }

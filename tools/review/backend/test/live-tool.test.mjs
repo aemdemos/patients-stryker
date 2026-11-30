@@ -3,12 +3,13 @@
  * The review tool's Live comparison in the browser, read only: the live copy of the source page
  * (backend action live) in the Live pane, its fonts, no scripts, the tag with its time, scroll
  * sync with the page under review, links opening the real page in a new tab, a new copy for
- * another width, Render again. A test invitation, revoked and forgotten after. Needs the dev
+ * another width, Render again. A test person (removed after). Needs the dev
  * server of the branch.
  * usage: node tools/review/backend/test/live-tool.test.mjs <base> <page> [space main|std] [shot.png]
  */
 import { createRequire } from 'module';
 import { actionUrl } from '../target.mjs';
+import { testPerson } from './test-person.mjs';
 
 const S = '/home/node/.excat-marketplaces/excat-marketplace/excat/skills/excat-content-import/scripts';
 const { chromium } = createRequire(`${S}/package.json`)('playwright');
@@ -25,8 +26,8 @@ const check = (what, ok, detail = '') => {
   if (!ok) failed += 1;
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}${ok ? '' : ` ${detail}`}`);
 };
-const rev = await admin({
-  op: 'invite', name: 'tool test live reviewer', paths: ['/'], days: 1, ...(SPACE === 'std' ? {} : { space: SPACE }),
+const rev = await testPerson(admin, {
+  name: 'tool test live reviewer', paths: ['/'], days: 1, ...(SPACE === 'std' ? {} : { space: SPACE }),
 });
 const browser = await chromium.launch();
 const errors = [];
@@ -35,7 +36,7 @@ try {
   const p = await ctx.newPage();
   p.setDefaultTimeout(60000);
   p.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
-  await p.goto(`${base}/tools/review/index.html?invite=${encodeURIComponent(rev.token)}&page=${encodeURIComponent(PAGE)}&mode=side&vp=1440`, { waitUntil: 'load' });
+  await p.goto(`${base}/tools/review/index.html?page=${encodeURIComponent(PAGE)}&mode=side&vp=1440#session=${encodeURIComponent(rev.token)}`, { waitUntil: 'load' });
   await p.waitForTimeout(6000);
   await p.click('[data-cmp="live"]');
   await p.waitForFunction(() => /Render of stryker\.com, /.test(document.querySelector('.rv-live .rv-tag').textContent), null, { timeout: 60000 });
@@ -98,8 +99,7 @@ try {
   await ctx.close();
 } finally {
   await browser.close();
-  await admin({ op: 'revoke', id: rev.id });
-  await admin({ op: 'forget-test-invites' });
+  await admin({ op: 'person-forget', email: rev.email });
   check('no page errors', !errors.length, errors.join(' | '));
 }
 console.log(failed ? `${failed} FAILED` : 'all passed');

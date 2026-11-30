@@ -6,14 +6,15 @@
  * typing kept (text, focus); the status page shows the new activity the same way; the summary
  * page opens for the reviewer (no test-entries switch) and the AOE member (with it);
  * results.html forwards to summary.html; the start page (launch.html) for both (greeting, role,
- * numbers, the pages' cards: Invitations for the AOE team only, the way of working) and the help
+ * numbers, the pages' cards: People for the AOE team only, the way of working) and the help
  * on every page (ⓘ: the viewer's side first). On a published page nobody used (its entries
- * purged after), test invitations only.
+ * purged after), test people (removed after) only.
  * usage: node tools/review/backend/test/refresh-tool.test.mjs <dev server, e.g. http://localhost:3220>
  */
 import { createRequire } from 'module';
 import { REVIEW } from '../../config.js';
 import { TEST, actionUrl, webBase } from '../target.mjs';
+import { testPerson } from './test-person.mjs';
 
 const S = '/home/node/.excat-marketplaces/excat-marketplace/excat/skills/excat-content-import/scripts';
 const { chromium } = createRequire(`${S}/package.json`)('playwright');
@@ -34,11 +35,11 @@ const used = new Set((await admin({ op: 'export' })).rows.filter((r) => !ORG.inc
 const live = await (await fetch('https://main--stryker-com--strykerenterprise.aem.live/us/en/query-index.json?limit=2000')).json();
 const PAGE = live.data.map((p) => p.path).find((p) => !used.has(p) && /\/news\//.test(p));
 console.log(`test page: ${PAGE}`);
-const aoe = await admin({
-  op: 'invite', name: 'tool test refresh AOE', paths: [PAGE], days: 1, role: 'aoe',
+const aoe = await testPerson(admin, {
+  name: 'tool test refresh AOE', paths: [PAGE], days: 1, role: 'aoe',
 });
-const rev = await admin({
-  op: 'invite', name: 'tool test refresh reviewer', paths: [PAGE], days: 1,
+const rev = await testPerson(admin, {
+  name: 'tool test refresh reviewer', paths: [PAGE], days: 1,
 });
 const browser = await chromium.launch();
 const open = async (token, path) => {
@@ -46,7 +47,7 @@ const open = async (token, path) => {
   const p = await ctx.newPage();
   p.setDefaultTimeout(60000);
   await p.route(/altcha|captcha/, (r) => r.abort());
-  await p.goto(`${base}/tools/review/${path}${path.includes('?') ? '&' : '?'}invite=${encodeURIComponent(token)}`);
+  await p.goto(`${base}/tools/review/${path}#session=${encodeURIComponent(token)}`);
   return { ctx, p };
 };
 try {
@@ -126,7 +127,7 @@ try {
       && r.who.join() === 'AOE team:rgb(235, 16, 0),Reviewer:rgb(9, 105, 218),Reviewer:rgb(9, 105, 218),AOE team:rgb(235, 16, 0),Reviewer:rgb(9, 105, 218)'
       && !r.customer, JSON.stringify(r));
     check('… the buttons in the order of the work: summary, pages, review tool', r.buttons.join('|') === `Get the Summary ./summary.html|${aoeSide ? 'See every page' : 'See my pages'} ./status.html|Open the review tool ./index.html`, JSON.stringify(r.buttons));
-    check(`… the cards in the order of the work (Summary, Status page, Review tool), Invitations ${aoeSide ? 'last, for the AOE team' : 'not for a reviewer'}`, r.cards.map((c) => c.replace('AOE team', '')).join('|') === ['Summary', 'Status page', 'Review tool', ...(aoeSide ? ['Invitations'] : [])].join('|'), JSON.stringify(r.cards));
+    check(`… the cards in the order of the work (Summary, Status page, Review tool), People ${aoeSide ? 'last, for the AOE team' : 'not for a reviewer'}`, r.cards.map((c) => c.replace('AOE team', '')).join('|') === ['Summary', 'Status page', 'Review tool', ...(aoeSide ? ['People'] : [])].join('|'), JSON.stringify(r.cards));
     await l.p.click('.hp-info');
     const h = await l.p.evaluate(() => {
       const d = document.querySelector('.hp-dialog');
@@ -155,9 +156,8 @@ try {
   await browser.close();
   for (const i of [aoe, rev]) {
     await admin({ op: 'purge-invite', id: i.id });
-    await admin({ op: 'revoke', id: i.id });
+    await admin({ op: 'person-forget', email: i.email });
   }
-  await admin({ op: 'forget-test-invites' });
   const left = (await admin({ op: 'export' })).rows.filter((r) => r.page === PAGE && !ORG.includes(r.kind)).length;
   check('clean-up: nothing left on the test page', left === 0, left);
 }

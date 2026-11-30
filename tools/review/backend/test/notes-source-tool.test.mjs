@@ -11,6 +11,7 @@
 import { createRequire } from 'module';
 import { REVIEW } from '../../config.js';
 import { TEST, actionUrl } from '../target.mjs';
+import { testPerson } from './test-person.mjs';
 
 const S = '/home/node/.excat-marketplaces/excat-marketplace/excat/skills/excat-content-import/scripts';
 const { chromium } = createRequire(`${S}/package.json`)('playwright');
@@ -34,8 +35,8 @@ const live = await (await fetch(index)).json().catch(() => null);
 const pages = live?.data?.map((p) => p.path) || (live?.pages || []).map((p) => p.path);
 const PAGE = pages.find((p) => !used.has(p) && /\/news\/20/.test(p)) || pages.find((p) => !used.has(p));
 console.log(`test page: ${PAGE}`);
-const rev = await admin({
-  op: 'invite', name: 'tool test source notes', paths: [PAGE], days: 1,
+const rev = await testPerson(admin, {
+  name: 'tool test source notes', paths: [PAGE], days: 1,
 });
 const browser = await chromium.launch();
 const errors = [];
@@ -46,7 +47,7 @@ try {
   const p = await ctx.newPage();
   p.setDefaultTimeout(60000);
   p.on('pageerror', (e) => errors.push(String(e.stack || e).split('\n').slice(0, 2).join(' ').slice(0, 300)));
-  const open = () => p.goto(`${base}/tools/review/index.html?page=${encodeURIComponent(PAGE)}&mode=side&invite=${encodeURIComponent(rev.token)}`);
+  const open = () => p.goto(`${base}/tools/review/index.html?page=${encodeURIComponent(PAGE)}&mode=side#session=${encodeURIComponent(rev.token)}`);
   await open();
   await p.waitForFunction(() => document.querySelector('.rv-src-page img') && document.querySelector('.rv-pagebox-body .rv-chat'), null, { timeout: 90000 });
   await p.waitForTimeout(2500);
@@ -115,8 +116,7 @@ try {
 } finally {
   await browser.close();
   await admin({ op: 'purge-invite', id: rev.id });
-  await admin({ op: 'revoke', id: rev.id });
-  await admin({ op: 'forget-test-invites' });
+  await admin({ op: 'person-forget', email: rev.email });
   const left = (await admin({ op: 'export' })).rows.filter((r) => r.page === PAGE && !ORG.includes(r.kind)).length;
   check('clean-up: nothing left on the test page', left === 0, left);
 }

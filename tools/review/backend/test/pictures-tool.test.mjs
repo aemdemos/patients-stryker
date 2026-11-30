@@ -10,6 +10,7 @@
 import { createRequire } from 'module';
 import { REVIEW } from '../../config.js';
 import { TEST, actionUrl } from '../target.mjs';
+import { testPerson } from './test-person.mjs';
 
 const S = '/home/node/.excat-marketplaces/excat-marketplace/excat/skills/excat-content-import/scripts';
 const { chromium } = createRequire(`${S}/package.json`)('playwright');
@@ -34,11 +35,11 @@ const live = await (await fetch(index)).json().catch(() => null);
 const pages = live?.data?.map((p) => p.path) || (live?.pages || []).map((p) => p.path);
 const PAGE = pages.find((p) => !used.has(p) && /\/news\//.test(p)) || pages.find((p) => !used.has(p));
 console.log(`test page: ${PAGE}`);
-const aoe = await admin({
-  op: 'invite', name: 'tool test pictures AOE', paths: [PAGE], days: 1, role: 'aoe',
+const aoe = await testPerson(admin, {
+  name: 'tool test pictures AOE', paths: [PAGE], days: 1, role: 'aoe',
 });
-const rev = await admin({
-  op: 'invite', name: 'tool test pictures reviewer', paths: [PAGE], days: 1,
+const rev = await testPerson(admin, {
+  name: 'tool test pictures reviewer', paths: [PAGE], days: 1,
 });
 const browser = await chromium.launch();
 const open = async (token) => {
@@ -46,7 +47,7 @@ const open = async (token) => {
   const p = await ctx.newPage();
   p.setDefaultTimeout(60000);
   await p.route(/altcha|captcha/, (r) => r.abort());
-  await p.goto(`${base}/tools/review/index.html?page=${encodeURIComponent(PAGE)}&invite=${encodeURIComponent(token)}`);
+  await p.goto(`${base}/tools/review/index.html?page=${encodeURIComponent(PAGE)}#session=${encodeURIComponent(token)}`);
   await p.waitForFunction(() => document.querySelector('.rv-pagebox-body .rv-composer textarea'), null, { timeout: 90000 });
   await p.waitForTimeout(1500);
   return { ctx, p };
@@ -152,10 +153,9 @@ try {
   await browser.close();
   for (const i of [aoe, rev]) {
     const purged = await admin({ op: 'purge-invite', id: i.id });
-    if (i === aoe) check('clean-up: the pictures removed with the test invitation', purged.images >= 2, JSON.stringify(purged));
-    await admin({ op: 'revoke', id: i.id });
+    if (i === aoe) check('clean-up: the pictures removed with the test person', purged.images >= 2, JSON.stringify(purged));
+    await admin({ op: 'person-forget', email: i.email });
   }
-  await admin({ op: 'forget-test-invites' });
   const left = (await admin({ op: 'export' })).rows.filter((x) => x.page === PAGE && !ORG.includes(x.kind)).length;
   check('clean-up: nothing left on the test page', left === 0, left);
 }

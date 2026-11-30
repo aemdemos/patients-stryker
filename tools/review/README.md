@@ -508,6 +508,14 @@ saves of one item at the same moment: one written, five conflicts.
 
 ## Tests
 
+**The browser tests (`*-tool.test.mjs`, `status-view`)** sign in the DA way (30 Nov 2026): each adds
+test people (`backend/test/test-person.mjs`: `zz-…@example.com`, with a review session in the
+tool's address as `#session=`) and removes them and their entries after. Their `<dev server>` is
+the review branch's code with stryker.com's pages: start it in the branch's folder with
+`aem up --port 3223 --url https://main--stryker-com--strykerenterprise.aem.live`. A dev server
+that serves another site's pages (e.g. the patients site's) shows the migrated pages as 404, and
+the Scroll Sync checks fail.
+
 ```
 node tools/review/backend/test/states.test.mjs        # the shared rules
 node tools/review/backend/test/spaces.test.mjs        # the space keys (link backend/node_modules first, see the file)

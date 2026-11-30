@@ -4,11 +4,12 @@
  * the history, the tiles shown); the rest on a test page with a test history of two versions: the
  * history select (newest first, an earlier shot shown and said so), Refresh for the AOE team
  * (the request shown, the button off), reviewers without the button. Then purge-test and the
- * invitations revoked. Needs the dev server of the review branch and the workspace credential.
+ * test people removed. Needs the dev server of the review branch and the workspace credential.
  * usage: node tools/review/backend/test/shots-tool.test.mjs <base, e.g. http://localhost:3220> [real page]
  */
 import { createRequire } from 'module';
 import { TEST as WORKSPACE, actionUrl } from '../target.mjs';
+import { testPerson } from './test-person.mjs';
 
 const S = '/home/node/.excat-marketplaces/excat-marketplace/excat/skills/excat-content-import/scripts';
 const { chromium } = createRequire(`${S}/package.json`)('playwright');
@@ -42,11 +43,11 @@ const version = (id, dir, captured) => ({
   }])),
 });
 
-const aoe = await admin({
-  op: 'invite', name: 'tool test shots ui aoe', paths: ['/'], days: 1, space: SPACE, role: 'aoe',
+const aoe = await testPerson(admin, {
+  name: 'tool test shots ui aoe', paths: ['/'], days: 1, space: SPACE, role: 'aoe',
 });
-const rev = await admin({
-  op: 'invite', name: 'tool test shots ui reviewer', paths: ['/'], days: 1, space: SPACE,
+const rev = await testPerson(admin, {
+  name: 'tool test shots ui reviewer', paths: ['/'], days: 1, space: SPACE,
 });
 const browser = await chromium.launch();
 const errors = [];
@@ -55,7 +56,7 @@ const open = async (token, page) => {
   const p = await ctx.newPage();
   p.setDefaultTimeout(40000);
   p.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
-  await p.goto(`${base}/tools/review/index.html?invite=${encodeURIComponent(token)}&page=${encodeURIComponent(page)}`, { waitUntil: 'load' });
+  await p.goto(`${base}/tools/review/index.html?page=${encodeURIComponent(page)}#session=${encodeURIComponent(token)}`, { waitUntil: 'load' });
   await p.waitForFunction(() => document.querySelector('.rv-shotbox-body')?.children.length > 0 && !/shows with your review link/.test(document.querySelector('.rv-shotbox-body').textContent));
   await p.waitForTimeout(1500);
   return { ctx, p };
@@ -81,7 +82,9 @@ try {
     const b = await box(p);
     check('real page: one shot, the first', b.options.length === 1 && /first shot/.test(b.options[0]), JSON.stringify(b.options));
     check('real page: date and source URL', /Taken .* of www\.stryker\.com\/us\/en\/about\/news\/2020\//.test(b.info) && /One shot so far/.test(b.info), b.info);
-    check('real page: tiles from the first shot\'s place, loaded', b.tiles.length > 0 && b.tiles.every((t) => t.src.endsWith(`${REAL}/1440/0.jpg`) && t.ok), JSON.stringify(b.tiles));
+    // (since the DA sign-in the first shots are in the backend too: its tile action serves them)
+    check('real page: tiles of the first shot from the backend, loaded', b.tiles.length > 0 && b.tiles.every((t) => t.ok && /\/tile\?/.test(t.src)
+      && new URL(t.src).searchParams.get('page') === REAL && new URL(t.src).searchParams.get('vp') === '1440'), JSON.stringify(b.tiles));
     check('real page: AOE sees Refresh', b.button?.visible && !b.button.disabled && b.button.text === 'Refresh source shot', JSON.stringify(b.button));
     await ctx.close();
   }
@@ -121,8 +124,8 @@ try {
   await admin({ op: 'purge-test', page: TEST, space: SPACE });
   const gone = await admin({ op: 'shot-history', page: TEST, space: SPACE });
   check('test shots removed', gone.versions.length === 0);
-  await admin({ op: 'revoke', id: aoe.id });
-  await admin({ op: 'revoke', id: rev.id });
+  await admin({ op: 'person-forget', email: aoe.email });
+  await admin({ op: 'person-forget', email: rev.email });
   check('no page errors', !errors.length, errors.join(' | '));
 }
 console.log(failed ? `${failed} FAILED` : 'all passed');

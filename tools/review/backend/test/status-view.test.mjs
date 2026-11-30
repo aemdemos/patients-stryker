@@ -2,12 +2,13 @@
 /*
  * The status page in the browser, read only: what a customer (reviewer invitation) sees and can
  * use (none of the AOE team's parts), the pages opening in a new tab, and the page's state kept
- * on refresh (status tiles, search, order, template, state, only new, scroll). Test invitations,
+ * on refresh (status tiles, search, order, template, state, only new, scroll). Test people (removed after),
  * revoked and forgotten after. Needs the dev server of the review branch.
  * usage: node tools/review/backend/test/status-view.test.mjs <base, e.g. http://localhost:3220>
  */
 import { createRequire } from 'module';
 import { actionUrl } from '../target.mjs';
+import { testPerson } from './test-person.mjs';
 
 const S = '/home/node/.excat-marketplaces/excat-marketplace/excat/skills/excat-content-import/scripts';
 const { chromium } = createRequire(`${S}/package.json`)('playwright');
@@ -24,8 +25,8 @@ const check = (what, ok, detail = '') => {
   if (!ok) failed += 1;
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}${ok ? '' : ` ${detail}`}`);
 };
-const rev = await admin({
-  op: 'invite', name: 'tool test status view customer', paths: ['/'], days: 1, space: 'main',
+const rev = await testPerson(admin, {
+  name: 'tool test status view customer', paths: ['/'], days: 1, space: 'main',
 });
 const browser = await chromium.launch();
 const errors = [];
@@ -35,7 +36,7 @@ try {
   p.setDefaultTimeout(60000);
   p.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
   const ready = () => p.waitForFunction(() => /pages/.test(document.querySelector('.st-count')?.textContent || ''));
-  await p.goto(`${base}/tools/review/status.html?invite=${encodeURIComponent(rev.token)}`, { waitUntil: 'load' });
+  await p.goto(`${base}/tools/review/status.html#session=${encodeURIComponent(rev.token)}`, { waitUntil: 'load' });
   await ready();
   const seen = await p.evaluate(() => {
     const visible = (sel) => [...document.querySelectorAll(sel)].some((e) => e.offsetParent !== null || (e.tagName === 'DETAILS' && !e.hidden));
@@ -101,8 +102,7 @@ try {
   await ctx.close();
 } finally {
   await browser.close();
-  await admin({ op: 'revoke', id: rev.id });
-  await admin({ op: 'forget-test-invites' });
+  await admin({ op: 'person-forget', email: rev.email });
   check('no page errors', !errors.length, errors.join(' | '));
 }
 console.log(failed ? `${failed} FAILED` : 'all passed');

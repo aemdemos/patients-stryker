@@ -4,11 +4,12 @@
  * AOE team (the whole scope, "Not published yet", the scope box, the template filter) and for a
  * reviewer (published pages only, no scope box); the tool showing a shot the backend took (the
  * tiles through the tile action); the first page of a group as representative (batches.js).
- * Test invitations, revoked and forgotten after. Needs the dev server of the review branch.
+ * Test people (removed after). Needs the dev server of the review branch.
  * usage: node tools/review/backend/test/scope-tool.test.mjs <base> [page with a backend shot]
  */
 import { createRequire } from 'module';
 import { actionUrl } from '../target.mjs';
+import { testPerson } from './test-person.mjs';
 
 const S = '/home/node/.excat-marketplaces/excat-marketplace/excat/skills/excat-content-import/scripts';
 const { chromium } = createRequire(`${S}/package.json`)('playwright');
@@ -25,11 +26,11 @@ const check = (what, ok, detail = '') => {
   if (!ok) failed += 1;
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}${ok ? '' : ` ${detail}`}`);
 };
-const aoe = await admin({
-  op: 'invite', name: 'tool test scope ui aoe', paths: ['/'], days: 1, space: 'main', role: 'aoe',
+const aoe = await testPerson(admin, {
+  name: 'tool test scope ui aoe', paths: ['/'], days: 1, space: 'main', role: 'aoe',
 });
-const rev = await admin({
-  op: 'invite', name: 'tool test scope ui reviewer', paths: ['/'], days: 1, space: 'main',
+const rev = await testPerson(admin, {
+  name: 'tool test scope ui reviewer', paths: ['/'], days: 1, space: 'main',
 });
 const browser = await chromium.launch();
 const errors = [];
@@ -38,7 +39,7 @@ const open = async (token, path) => {
   const p = await ctx.newPage();
   p.setDefaultTimeout(60000);
   p.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));
-  await p.goto(`${base}/tools/review/${path}${path.includes('?') ? '&' : '?'}invite=${encodeURIComponent(token)}`, { waitUntil: 'load' });
+  await p.goto(`${base}/tools/review/${path}#session=${encodeURIComponent(token)}`, { waitUntil: 'load' });
   return { ctx, p };
 };
 try {
@@ -98,9 +99,8 @@ try {
   }
 } finally {
   await browser.close();
-  await admin({ op: 'revoke', id: aoe.id });
-  await admin({ op: 'revoke', id: rev.id });
-  await admin({ op: 'forget-test-invites' });
+  await admin({ op: 'person-forget', email: aoe.email });
+  await admin({ op: 'person-forget', email: rev.email });
   check('no page errors', !errors.length, errors.join(' | '));
 }
 console.log(failed ? `${failed} FAILED` : 'all passed');
