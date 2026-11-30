@@ -114,6 +114,11 @@ All on `da-app-v3` and Stage; they reach Production with step 1 (backend) and st
    `node tools/review/import-statuses.mjs <export.csv> --by "<name for rows without one>" --target production`
    (a dry run: check what changes and the rows not understood), then the same with `--apply`. Keep
    the file it saves (`migration-work/status-imports/`): `--undo` with it puts the statuses back.
+4c. [ ] **After the AOE team's own tests on Production (30 Nov):** test writes closed (admin
+   `test-writes { off: true }`; opened 30 Nov 18:26 UTC for 8 hours, it closes by itself at 02:26
+   UTC) and the test entries removed (admin `purge-invite` with `p:<email>` and
+   `p:<email>#reviewer` for each tester, then `rebuild-summary`), so the client starts on an empty
+   review.
 5. [ ] **Try the sign-in against Production before the merge:** the AOE member opens
    `https://da.live/app/strykerenterprise/stryker-com/tools/review/start?ref=da-app-v3&backend=production`.
    They should be greeted with the AOE role and land on the branch preview, Production's data
