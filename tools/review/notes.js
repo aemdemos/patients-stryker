@@ -35,7 +35,8 @@ body.rv-adding, body.rv-adding * { cursor: crosshair !important; }
 /**
  * src (the source screenshot, in the shell): { page() (its element while a screenshot is shown,
  * else null), shot() (its version id), scrollTo(y), show(note) (to the note's screenshot, width,
- * comparison; resolves once it is there) }
+ * comparison; resolves once it is there), blocked() (true: no pin on it now, e.g. while the
+ * shell checks that it is still the live page's; 30 Nov 2026), onBlocked() (a click then) }
  */
 export function createNotes({
   doc, vp, onPlace, onSelect, src = null,
@@ -106,6 +107,11 @@ export function createNotes({
     sourcePage = page;
     page.addEventListener('click', (e) => {
       if (!adding || e.target.closest('.rv-src-pins')) return;
+      // (not while the shell checks the screenshot against the live page: said, not placed)
+      if (src.blocked?.()) {
+        src.onBlocked?.();
+        return;
+      }
       const r = page.getBoundingClientRect();
       const scale = page.offsetWidth ? r.width / page.offsetWidth : 1;
       draft = {

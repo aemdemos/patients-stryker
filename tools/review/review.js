@@ -115,6 +115,9 @@ const shots = {
 };
 // (the shot box reloads the snapshot, defined after it)
 const shotHooks = { reload: () => {}, wait: () => {}, box: () => {} };
+// (the check before a note on the screenshot, defined after the notes: whether it runs now, the
+// card's flash when the screenshot is clicked meanwhile)
+const checkHooks = { busy: () => false, flash: () => {} };
 // the source site's name in texts
 const SOURCE_NAME = 'stryker.com';
 // live source URLs of the pages with a snapshot (the meta's url)
@@ -244,6 +247,9 @@ const notes = createNotes({
     shot: () => (snapshot ? snapshot.id || 'first' : null),
     scrollTo: (y) => scroller.scrollTo({ top: Math.max(0, y - scroller.clientHeight / 3), behavior: 'smooth' }),
     show: (note) => noteHooks.showSource(note),
+    // (30 Nov 2026: no note on the screenshot until it is known to be the live page's)
+    blocked: () => checkHooks.busy(),
+    onBlocked: () => checkHooks.flash(),
   },
 });
 
@@ -1288,47 +1294,67 @@ function renderNotes() {
 }
 
 /**
- * before a QA note on the source screenshot (30 Nov 2026): has the live source page changed since
- * the newest screenshot? The backend checks now (the daily check's steps for this page) and takes
- * a new screenshot for a confirmed change, which then shows here; said on the source pane. Only for
- * the newest screenshot (an earlier one chosen stays), at most once per page every 10 minutes.
+ * before a QA note on the source screenshot (30 Nov 2026): a new note goes on the newest screenshot
+ * (an older one shown is replaced by it), once it is known to show the live page: the backend
+ * checks now (the daily check's steps for this page) and takes a new screenshot for a confirmed
+ * change, shown here at once. Until then no note goes on the screenshot (notes on the migrated page
+ * can be placed); said in a card over it. At most once per page every 10 minutes (the backend).
  */
 let checking = '';
-function sourceCheckSay(text, kind) {
-  let line = panes.src.querySelector('.rv-src-check');
-  if (!line) {
-    line = el('p', { class: 'rv-src-check', role: 'status', title: 'Click to close' });
-    line.addEventListener('click', () => { line.hidden = true; });
-    panes.src.append(line);
+function sourceCheckSay(text, kind, more = '') {
+  let card = panes.src.querySelector('.rv-src-check');
+  if (!card) {
+    card = el('div', { class: 'rv-src-check', role: 'status', title: 'Click to close' });
+    card.addEventListener('click', () => {
+      if (!card.classList.contains('rv-src-check-busy')) card.hidden = true;
+    });
+    panes.src.append(card);
   }
-  window.clearTimeout(line.hideTimer);
-  line.className = `rv-src-check rv-src-check-${kind}`;
-  line.textContent = text;
-  line.hidden = !text;
-  if (kind === 'ok') line.hideTimer = window.setTimeout(() => { line.hidden = true; }, 8000);
+  window.clearTimeout(card.hideTimer);
+  card.className = `rv-src-check rv-src-check-${kind}`;
+  card.replaceChildren(...[
+    kind === 'busy' ? el('span', { class: 'rv-src-check-spin', 'aria-hidden': 'true' }) : null,
+    el('span', { class: 'rv-src-check-text' }, el('b', {}, text), more ? el('small', {}, more) : null),
+  ].filter(Boolean));
+  card.hidden = !text;
+  card.title = kind === 'busy' ? '' : 'Click to close';
+  panes.src.classList.toggle('rv-src-checking', kind === 'busy');
+  if (kind === 'ok') card.hideTimer = window.setTimeout(() => { card.hidden = true; }, 8000);
 }
+/** a click on the screenshot while it is checked: the card says why nothing happened */
+function sourceCheckFlash() {
+  const card = panes.src.querySelector('.rv-src-check');
+  if (!card) return;
+  card.classList.remove('rv-src-check-flash');
+  // (restarted: the animation runs again on every click)
+  window.requestAnimationFrame(() => card.classList.add('rv-src-check-flash'));
+}
+checkHooks.busy = () => checking === state.page;
+checkHooks.flash = sourceCheckFlash;
 async function checkSourceNow() {
   const { page } = state;
-  const { data } = shots;
-  if (!REVIEW.compare.includes('src') || state.cmp !== 'src' || checking === page || !data?.versions.length) return;
-  const newest = data.versions[data.versions.length - 1];
-  if (shots.chosen && shots.chosen !== newest.id) return;
+  if (!REVIEW.compare.includes('src') || state.cmp !== 'src' || checking === page || !shots.data?.versions.length) return;
   checking = page;
   const day = (iso) => new Date(iso).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
-  sourceCheckSay(`Checking whether the live ${SOURCE_NAME} page has changed since this screenshot (${day(newest.captured)})…`, 'busy');
-  // (a note being written stays where it is: the new screenshot waits in the screenshot list)
-  const writing = () => !!$('.rv-note-editor')?.childElementCount;
-  const finish = (result, { kept = false, earlier = false } = {}) => {
+  // (a new note goes on the newest screenshot, not on an older one chosen in the screenshot list)
+  let newest = shots.data.versions[shots.data.versions.length - 1];
+  if (shots.chosen && shots.chosen !== newest.id) {
+    shots.chosen = null;
+    shotHooks.box();
+    await shotHooks.reload();
+    newest = shots.data.versions[shots.data.versions.length - 1];
+  }
+  const { data } = shots;
+  sourceCheckSay(`Checking the live ${SOURCE_NAME} page against this screenshot (${day(newest.captured)})…`, 'busy', 'Notes go on the screenshot once this is done (usually under a minute); a note on the migrated page can be placed now.');
+  const finish = (result, { earlier = false } = {}) => {
     checking = '';
     if (state.page !== page) return;
     if (!result || result.state === 'failed') {
-      sourceCheckSay(`The live page couldn't be checked just now: this screenshot is from ${day(newest.captured)}.`, 'warn');
-    } else if (result.result === 'changed' && result.shot && kept) {
-      sourceCheckSay(`The live ${SOURCE_NAME} page has changed: a new screenshot was taken. Finish this note, then choose the newest screenshot in the screenshot list.`, 'new');
+      sourceCheckSay(`The live page couldn't be checked just now: this screenshot is from ${day(newest.captured)}.`, 'warn', 'You can place the note; if the live page shows something this screenshot doesn\'t, say so in the note.');
     } else if (result.result === 'changed' && result.shot && !earlier) {
-      sourceCheckSay(`The live ${SOURCE_NAME} page has changed since the screenshot of ${day(newest.captured)}: this is a new one, taken now.`, 'new');
+      sourceCheckSay(`The live ${SOURCE_NAME} page has changed since the screenshot of ${day(newest.captured)}: this is a new one, taken now.`, 'new', 'Place the note on it.');
     } else {
-      sourceCheckSay(`${earlier ? `Checked at ${day(result.done || result.at)}` : 'Checked now'}: this screenshot matches the live ${SOURCE_NAME} page.`, 'ok');
+      sourceCheckSay(`${earlier ? `Checked at ${day(result.done || result.at)}` : 'Checked now'}: this screenshot matches the live ${SOURCE_NAME} page.`, 'ok', 'Place the note.');
     }
   };
   const r = await checkSource(page);
@@ -1351,18 +1377,15 @@ async function checkSourceNow() {
     const now = await loadShots(page);
     const c = now?.check;
     if (c && c.at >= since && c.state !== 'running') {
+      // (a new screenshot: shown at once, the note goes on it)
       const fresh = c.result === 'changed' && c.shot && now.versions.length > data.versions.length;
-      const kept = fresh && writing();
       shots.data = now;
-      if (fresh && !kept) {
+      if (fresh) {
         shots.chosen = null;
         shotHooks.box();
         await shotHooks.reload();
-      } else if (kept) {
-        shots.chosen = shots.chosen || newest.id;
-        shotHooks.box();
       }
-      finish(c, { kept });
+      finish(c);
       return;
     }
     if (tries <= 0) {
@@ -2542,7 +2565,9 @@ function setUpShell() {
   document.querySelectorAll('[data-mode]').forEach((b) => {
     b.title = b.title.replace(/the standard page/g, `the ${BASE_WORD} page`);
   });
-  $('[data-action="note"]').title = `Then click the spot on the ${BASE_WORD} page (N; Esc to stop)`;
+  $('[data-action="note"]').title = REVIEW.compare.includes('src')
+    ? `Then click the spot on the ${BASE_WORD} page or on the source screenshot (N; Esc to stop)`
+    : `Then click the spot on the ${BASE_WORD} page (N; Esc to stop)`;
   // the source shot box (its history, Refresh): a dropdown from the chevron after Screenshot
   setUpShotMenu();
   if (!PANEL) $('.rv-panel-left').remove();

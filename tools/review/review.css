@@ -575,12 +575,22 @@ body.mode-opacity :is(.rv-live, .rv-real) { pointer-events: none; }
 .rv-msg-gone { color: var(--rv-muted); font-style: italic; }
 
 /* before a QA note on the source screenshot: the live page checked now (review.js checkSourceNow) */
-.rv-src-check { position: absolute; inset: 34px 8px auto; z-index: 6; margin: 0; cursor: pointer; padding: 6px 10px; border-radius: var(--r-s); background: var(--c-surface); box-shadow: var(--shadow-1); font-size: var(--fs-xs); font-weight: 600; }
+/* the check before a note on the screenshot (30 Nov 2026): a card over it, its colour the outcome;
+   the screenshot dimmed while it runs (no note goes on it then) */
+.rv-src-check { position: absolute; top: 44px; left: 50%; z-index: 8; display: flex; gap: 12px; align-items: flex-start; inline-size: min(520px, calc(100% - 24px)); margin: 0; padding: 12px 16px; border: 2px solid var(--c-line-2); border-radius: var(--r-m); background: var(--c-surface); box-shadow: var(--shadow-pop); color: var(--c-ink); font-size: var(--fs-s); line-height: 1.4; cursor: pointer; translate: -50% 0; }
 .rv-src-check[hidden] { display: none; }
-.rv-src-check-busy { border-left: 4px solid var(--c-line-2); }
-.rv-src-check-ok { border-left: 4px solid var(--c-ok); }
-.rv-src-check-new { border-left: 4px solid var(--c-reviewer); }
-.rv-src-check-warn { border-left: 4px solid var(--c-red); }
+.rv-src-check-text { display: flex; flex-direction: column; gap: 4px; }
+.rv-src-check-text small { color: var(--c-ink-2); font-size: var(--fs-xs); font-weight: 500; }
+.rv-src-check-busy { border-color: #d4a72c; background: #fff6db; cursor: progress; }
+.rv-src-check-ok { border-color: var(--c-ok); background: #dcf3e2; }
+.rv-src-check-new { border-color: var(--c-reviewer); background: #ddf4ff; }
+.rv-src-check-warn { border-color: var(--c-red); background: #ffebe9; }
+.rv-src-check-spin { flex: none; inline-size: 18px; block-size: 18px; margin-top: 1px; border: 3px solid #e7cf86; border-top-color: #9a6700; border-radius: 50%; animation: rv-spin 0.9s linear infinite; }
+.rv-src-check-flash { animation: rv-src-flash 0.5s ease 2; }
+.rv-src-checking .rv-src-scroller { opacity: 0.55; transition: opacity 0.2s ease; }
+.rv-stage.rv-adding .rv-src-checking .rv-src-page { cursor: progress; }
+@keyframes rv-src-flash { 50% { box-shadow: 0 0 0 6px rgb(212 167 44 / 55%), var(--shadow-pop); } }
+@media (prefers-reduced-motion: reduce) { .rv-src-check-spin, .rv-src-check-flash { animation: none; } }
 
 /* Render (without the review extension): a warning badge, and on hover / focus what it is not */
 .rv-btn[data-cmp="live"] { position: relative; }
