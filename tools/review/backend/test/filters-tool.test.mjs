@@ -60,7 +60,7 @@ try {
   check(`the status page's search and status filter the tool's list at once (${statusShows} of ${total})`, got && statusShows > 0 && statusShows < total, await tool.textContent('.rv-count'));
   check('… the Filter button dark, with how many filters', btn.on && btn.n === '2', JSON.stringify(btn));
   // 2. the picker: the filtered list, the current page marked, search marks the words
-  await tool.click('.rv-pick');
+  await tool.click('.rv-pick-open');
   const pick = await tool.evaluate(() => ({
     open: !document.querySelector('.rv-pick-pop').hidden,
     items: document.querySelectorAll('.rv-pick-item').length,
@@ -83,8 +83,28 @@ try {
   await tool.keyboard.press('Escape');
   const esc = await tool.evaluate(() => document.querySelector('.rv-pick-pop').hidden);
   check('… / opens it, Esc closes it', slash && esc, JSON.stringify({ slash, esc }));
-  const box = await tool.evaluate(() => ({ path: document.querySelector('.rv-pick-path').textContent }));
-  check('… the box shows the path without its shared start', box.path && !box.path.startsWith('/us/en/'), JSON.stringify(box));
+  const box = await tool.evaluate(() => {
+    const path = document.querySelector('.rv-pick-path');
+    const item = document.querySelector('.rv-pick-item-path');
+    return {
+      path: path.textContent, select: getComputedStyle(path).userSelect, cut: path.scrollWidth > path.clientWidth, copy: !!document.querySelector('.rv-pick-copy:not([hidden])'), item: item?.textContent || '',
+    };
+  });
+  check('… the box shows the full path, never cut, selectable, with Copy', box.path.startsWith('/us/en/') && box.select !== 'none' && !box.cut && box.copy, JSON.stringify(box));
+  // (a drag over a path in the list selects it and doesn't open the page)
+  await tool.keyboard.press('/');
+  const first = tool.locator('.rv-pick-item-path').first();
+  const r = await first.boundingBox();
+  const at = await tool.textContent('.rv-pick-title');
+  await tool.mouse.move(r.x + 2, r.y + r.height / 2);
+  await tool.mouse.down();
+  await tool.mouse.move(r.x + r.width - 2, r.y + r.height / 2, { steps: 8 });
+  await tool.mouse.up();
+  await tool.waitForTimeout(800);
+  const drag = await tool.evaluate(() => ({ sel: String(window.getSelection()), open: !document.querySelector('.rv-pick-pop').hidden }));
+  check('… a path in the list: a drag selects it (the list stays, the page too)', drag.sel.startsWith('/us/en/') && drag.open && (await tool.textContent('.rv-pick-title')) === at, JSON.stringify(drag));
+  await tool.keyboard.press('Escape');
+  await tool.click('.rv-pick-path');
   // 3. the order, from the tool to the status page
   await tool.click('.rv-filter summary');
   await tool.selectOption('.rv-filter-body select[aria-label="Order"]', 'title');

@@ -62,13 +62,27 @@ function marked(text, words) {
 }
 
 export function mountPicker(box, hooks) {
-  let start = '/';
-  const short = (path) => (path.startsWith(start) ? path.slice(start.length) : path) || path;
   const title = el('span', { class: 'rv-pick-title' });
-  const path = el('span', { class: 'rv-pick-path' });
   const button = el('button', {
-    type: 'button', class: 'rv-pick', 'aria-haspopup': 'listbox', 'aria-expanded': 'false', title: 'Choose a page (/)',
-  }, title, path, el('span', { class: 'rv-pick-caret', 'aria-hidden': 'true' }, '▾'));
+    type: 'button', class: 'rv-pick-open', 'aria-haspopup': 'listbox', 'aria-expanded': 'false', title: 'Choose a page (/)',
+  }, title, el('span', { class: 'rv-pick-caret', 'aria-hidden': 'true' }, '▾'));
+  // (the page's full path, never cut: selectable with the mouse, and a Copy button)
+  const path = el('span', { class: 'rv-pick-path' });
+  const copy = el('button', {
+    type: 'button',
+    class: 'rv-pick-copy',
+    title: 'Copy the path',
+    onclick: async () => {
+      try {
+        await navigator.clipboard.writeText(hooks.current() || '');
+        copy.textContent = 'Copied';
+      } catch (e) {
+        copy.textContent = 'Select it to copy';
+      }
+      window.setTimeout(() => { copy.textContent = 'Copy'; }, 1500);
+    },
+  }, 'Copy');
+  const frame = el('div', { class: 'rv-pick' }, button, el('div', { class: 'rv-pick-pathrow' }, path, copy));
   const search = el('input', {
     type: 'search',
     class: 'rv-pick-search',
@@ -83,7 +97,7 @@ export function mountPicker(box, hooks) {
   });
   const foot = el('p', { class: 'rv-pick-foot' });
   const pop = el('div', { class: 'rv-pick-pop', hidden: true }, search, shows, list, foot);
-  box.replaceChildren(button, pop);
+  box.replaceChildren(frame, pop);
   let items = [];
   let active = -1;
   const hooksGo = (p) => {
@@ -114,8 +128,16 @@ export function mountPicker(box, hooks) {
         role: 'option',
         class: `rv-pick-item${p.path === current ? ' rv-pick-current' : ''}`,
         'aria-selected': String(p.path === current),
-        onmousedown: (e) => e.preventDefault(),
-        onclick: () => choose(p.path),
+        // (the search box keeps the focus; a path can be selected with the mouse: a drag there
+        // selects, a click opens the page)
+        onmousedown: (e) => {
+          if (!e.target.closest('.rv-pick-item-path')) e.preventDefault();
+        },
+        onclick: (e) => {
+          const sel = window.getSelection();
+          if (sel && !sel.isCollapsed && e.currentTarget.contains(sel.anchorNode)) return;
+          choose(p.path);
+        },
         onmousemove: () => { if (active !== i) setActive(i, false); },
       },
       el('span', { class: `rv-dot st-${p.state || 'unreviewed'}`, title: p.stateLabel || '' }),
@@ -123,7 +145,7 @@ export function mountPicker(box, hooks) {
         'span',
         { class: 'rv-pick-text' },
         el('span', { class: 'rv-pick-item-title' }, ...marked(p.title || p.path, words)),
-        el('span', { class: 'rv-pick-item-path' }, ...marked(short(p.path), words)),
+        el('span', { class: 'rv-pick-item-path' }, ...marked(p.path, words)),
       ),
       hooks.extra?.(p) ? el('span', { class: 'rv-pick-extra' }, hooks.extra(p)) : null,
       p.path === current ? el('span', { class: 'rv-pick-here' }, 'current') : null,
@@ -153,7 +175,6 @@ export function mountPicker(box, hooks) {
   };
   // (the current page in the middle, its neighbours around it)
   const open = () => {
-    start = commonStart(hooks.paths());
     pop.hidden = false;
     button.setAttribute('aria-expanded', 'true');
     search.value = '';
@@ -202,12 +223,12 @@ export function mountPicker(box, hooks) {
     open();
   });
   return {
-    /** the box: the current page's title and short path; the list again when it is open */
+    /** the box: the current page's title and full path; the list again when it is open */
     update() {
-      start = commonStart(hooks.paths());
       const p = hooks.find(hooks.current());
       title.textContent = p?.title || hooks.current() || 'Choose a page';
-      path.textContent = hooks.current() ? short(hooks.current()) : '';
+      path.textContent = hooks.current() || '';
+      copy.hidden = !hooks.current();
       button.title = `${hooks.current() || ''}\nChoose a page (/)`;
       if (!pop.hidden) draw();
     },
