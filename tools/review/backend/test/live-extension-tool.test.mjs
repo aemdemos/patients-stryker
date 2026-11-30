@@ -154,8 +154,8 @@ try {
   }
 
 } finally {
-  await admin({ op: 'person-forget', email: aoeInv.email });
-  await admin({ op: 'person-forget', email: rev.email });
+  await admin({ op: 'person-forget', email: aoeInv.email, ...aoeInv.where });
+  await admin({ op: 'person-forget', email: rev.email, ...rev.where });
 }
 console.log(failed ? `${failed} FAILED` : 'all passed');
 process.exit(failed ? 1 : 0);

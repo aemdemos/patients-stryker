@@ -124,8 +124,8 @@ try {
   await admin({ op: 'purge-test', page: TEST, space: SPACE });
   const gone = await admin({ op: 'shot-history', page: TEST, space: SPACE });
   check('test shots removed', gone.versions.length === 0);
-  await admin({ op: 'person-forget', email: aoe.email });
-  await admin({ op: 'person-forget', email: rev.email });
+  await admin({ op: 'person-forget', email: aoe.email, ...aoe.where });
+  await admin({ op: 'person-forget', email: rev.email, ...rev.where });
   check('no page errors', !errors.length, errors.join(' | '));
 }
 console.log(failed ? `${failed} FAILED` : 'all passed');

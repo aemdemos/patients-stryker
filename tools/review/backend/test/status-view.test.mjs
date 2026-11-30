@@ -102,7 +102,7 @@ try {
   await ctx.close();
 } finally {
   await browser.close();
-  await admin({ op: 'person-forget', email: rev.email });
+  await admin({ op: 'person-forget', email: rev.email, ...rev.where });
   check('no page errors', !errors.length, errors.join(' | '));
 }
 console.log(failed ? `${failed} FAILED` : 'all passed');

@@ -152,9 +152,9 @@ try {
 } finally {
   await browser.close();
   for (const i of [aoe, rev]) {
-    const purged = await admin({ op: 'purge-invite', id: i.id });
+    const purged = await admin({ op: 'purge-invite', id: i.id, ...i.where });
     if (i === aoe) check('clean-up: the pictures removed with the test person', purged.images >= 2, JSON.stringify(purged));
-    await admin({ op: 'person-forget', email: i.email });
+    await admin({ op: 'person-forget', email: i.email, ...i.where });
   }
   const left = (await admin({ op: 'export' })).rows.filter((x) => x.page === PAGE && !ORG.includes(x.kind)).length;
   check('clean-up: nothing left on the test page', left === 0, left);

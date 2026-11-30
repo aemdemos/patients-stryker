@@ -115,8 +115,8 @@ try {
   await ctx.close();
 } finally {
   await browser.close();
-  await admin({ op: 'purge-invite', id: rev.id });
-  await admin({ op: 'person-forget', email: rev.email });
+  await admin({ op: 'purge-invite', id: rev.id, ...rev.where });
+  await admin({ op: 'person-forget', email: rev.email, ...rev.where });
   const left = (await admin({ op: 'export' })).rows.filter((r) => r.page === PAGE && !ORG.includes(r.kind)).length;
   check('clean-up: nothing left on the test page', left === 0, left);
 }
