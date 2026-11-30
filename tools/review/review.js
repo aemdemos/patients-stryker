@@ -1640,7 +1640,7 @@ function whenSwitcher() {
 
 /* ---------- frames ---------- */
 
-/** the Source shot box (Feedback panel): the history, the shot's details, Refresh (AOE team) */
+/** the Source shot box (the dropdown of ▾ after Screenshot): the history, Refresh (AOE team) */
 function renderShotBox() {
   const box = $('.rv-shotbox-body');
   if (!box) return;
@@ -1668,7 +1668,7 @@ function renderShotBox() {
   if (req?.status === 'failed') reqText = `The new shot asked for by ${req.by} could not be taken: ${req.reason}`;
   const refresh = el('button', {
     type: 'button',
-    class: 'rv-shot-refresh rv-aoe-only',
+    class: 'rv-btn rv-shot-refresh rv-aoe-only',
     ...(req?.status === 'pending' ? { disabled: '' } : {}),
     title: 'Take a new shot of the source page at every width; every earlier shot is kept',
     onclick: async (e) => {
@@ -1769,8 +1769,6 @@ async function loadSnapshot() {
   }
   snapshot = meta;
   SOURCE[state.page] = meta.url;
-  const liveLink = [...document.querySelectorAll('.rv-links a')].find((a) => a.textContent === 'Live stryker.com page');
-  if (liveLink) liveLink.href = meta.url;
   $('.rv-open-link[data-open="src"]').href = meta.url;
   pageEl.style.height = `${meta.height}px`;
   // (newer shots only in Document Authoring: through the preview, also on the workspace)
@@ -2025,16 +2023,12 @@ function loadPage() {
   // (the source: from the shot, else the scope's row)
   if (!SOURCE[state.page] && page?.source) SOURCE[state.page] = page.source;
   $('.rv-open-link[data-open="src"]').href = SOURCE[state.page] || 'https://www.stryker.com/';
-  $('.rv-links').replaceChildren(...[
-    el('li', {}, el('a', { href: `${BASE}${state.page}`, target: '_blank', rel: 'noopener' }, `${BASE_LABEL} page`)),
-    REVIEW.compare.includes('rs') ? el('li', {}, el('a', { href: `${CONTENT}/rs${state.page}`, target: '_blank', rel: 'noopener' }, 'As-is page')) : null,
-    el('li', {}, el('a', { href: SOURCE[state.page] || 'https://www.stryker.com/', target: '_blank', rel: 'noopener' }, 'Live stryker.com page')),
-    el('li', {}, el('a', { href: './status.html', target: '_blank', rel: 'noopener' }, 'Review status of every page')),
-    el('li', {}, el('a', { href: './summary.html', target: '_blank', rel: 'noopener' }, 'Review summary')),
-    // (the AOE team's: editing needs Document Authoring rights anyway)
-    editUrl(state.page) ? el('li', { class: 'rv-aoe-only' }, el('a', { href: editUrl(state.page), target: '_blank', rel: 'noopener' }, 'Edit in Document Authoring')) : null,
-    el('li', { class: 'rv-aoe-only' }, el('a', { href: './people.html', target: '_blank', rel: 'noopener' }, 'People: who takes part in the review')),
-  ].filter(Boolean));
+  const asIs = $('.rv-open-link[data-open="rs"]');
+  if (asIs) asIs.href = `${CONTENT}/rs${state.page}`;
+  // (the AOE team's: editing needs Document Authoring rights anyway)
+  const da = $('.rv-open-link[data-open="da"]');
+  da.hidden = !editUrl(state.page);
+  if (editUrl(state.page)) da.href = editUrl(state.page);
   if (PANEL) $('.rv-blocks').replaceChildren(el('li', { class: 'rv-none' }, 'Loading…'));
   $('.rv-pagebox-body').replaceChildren(el('p', { class: 'rv-none' }, 'Loading the saved reviews…'));
   const loading = state.page;
@@ -2405,6 +2399,60 @@ function renderWarning() {
   b.replaceChildren('Render', el('span', { class: 'rv-render-badge', 'aria-hidden': 'true' }, '!'), tip);
 }
 
+/**
+ * the source shot box as a dropdown (30 Nov 2026): Screenshot works as before; the chevron after
+ * it opens the shots of the page (their dates, which one is shown, Refresh for the AOE team, what
+ * the change check found). Closes on a click elsewhere or Esc.
+ */
+function setUpShotMenu() {
+  const shot = $('[data-cmp="src"]');
+  if (!shot) return;
+  const body = el('div', { class: 'rv-shotbox-body' });
+  const menu = el(
+    'div',
+    {
+      class: 'rv-shotbox rv-shot-menu', id: 'rv-shot-menu', role: 'dialog', 'aria-label': 'Source shot', hidden: '',
+    },
+    el('h3', {}, 'Source shot'),
+    body,
+  );
+  const chevron = el('button', {
+    type: 'button',
+    class: 'rv-btn rv-shot-more',
+    'aria-haspopup': 'dialog',
+    'aria-expanded': 'false',
+    'aria-controls': menu.id,
+    title: 'The source shot: its date, the earlier shots, a new one',
+    'aria-label': 'Source shot: dates and refresh',
+  }, el('span', { 'aria-hidden': 'true' }, '▾'));
+  const place = () => {
+    const r = chevron.getBoundingClientRect();
+    menu.style.top = `${Math.round(r.bottom + 6)}px`;
+    menu.style.left = `${Math.round(Math.max(8, Math.min(r.left, window.innerWidth - menu.offsetWidth - 8)))}px`;
+  };
+  const show = (on) => {
+    menu.hidden = !on;
+    chevron.setAttribute('aria-expanded', String(on));
+    if (on) {
+      renderShotBox();
+      place();
+    }
+  };
+  chevron.addEventListener('click', () => show(menu.hidden));
+  document.addEventListener('mousedown', (e) => {
+    if (!menu.hidden && !menu.contains(e.target) && !chevron.contains(e.target)) show(false);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !menu.hidden) {
+      show(false);
+      chevron.focus();
+    }
+  });
+  window.addEventListener('resize', () => { if (!menu.hidden) place(); });
+  shot.after(chevron);
+  document.body.append(menu);
+}
+
 /** the toolbar and the panels of this review (config.js) */
 function setUpShell() {
   document.title = REVIEW.title;
@@ -2419,16 +2467,25 @@ function setUpShell() {
     if (filter.open) filterPanel();
   });
   $('.rv-count').after(filter);
-  // the page's two pages in a new tab, by the page box (the panel's links scroll away)
+  // the page in a new tab, by the page box: the migrated page, the as-is copy (where the review
+  // has one), the source, its document in DA (the AOE team's)
   $('.rv-page-badge').after(el(
     'span',
     { class: 'rv-open', role: 'group', 'aria-label': 'Open in a new tab' },
-    el('a', {
-      class: 'rv-open-link', 'data-open': 'eds', target: '_blank', rel: 'noopener', title: `The ${BASE_WORD} page (EDS) in a new tab`,
-    }, 'EDS ↗'),
-    el('a', {
-      class: 'rv-open-link', 'data-open': 'src', target: '_blank', rel: 'noopener', title: 'The stryker.com page in a new tab',
-    }, 'Source ↗'),
+    ...[
+      el('a', {
+        class: 'rv-open-link', 'data-open': 'eds', target: '_blank', rel: 'noopener', title: `The ${BASE_WORD} page (EDS) in a new tab`,
+      }, 'EDS ↗'),
+      REVIEW.compare.includes('rs') ? el('a', {
+        class: 'rv-open-link', 'data-open': 'rs', target: '_blank', rel: 'noopener', title: 'The as-is page (as migrated, before standardisation) in a new tab',
+      }, 'As-is ↗') : null,
+      el('a', {
+        class: 'rv-open-link', 'data-open': 'src', target: '_blank', rel: 'noopener', title: 'The stryker.com page in a new tab',
+      }, 'Source ↗'),
+      el('a', {
+        class: 'rv-open-link rv-aoe-only', 'data-open': 'da', target: '_blank', rel: 'noopener', title: 'Edit the page\'s document in Document Authoring (a new tab)',
+      }, 'DA ↗'),
+    ].filter(Boolean),
   ));
   $('.rv-page-badge').after(el('span', { class: 'rv-batch-badge', 'aria-live': 'polite' }));
   // the page picker: the page's title and short path; its list right below it (picker.js)
@@ -2471,14 +2528,9 @@ function setUpShell() {
     b.title = b.title.replace(/the standard page/g, `the ${BASE_WORD} page`);
   });
   $('[data-action="note"]').title = `Then click the spot on the ${BASE_WORD} page (N; Esc to stop)`;
-  // the source shot box (its history, Refresh), in the feedback panel
-  $('.rv-panel-right .rv-panel-body').append(el('section', { class: 'rv-shotbox' }, el('h3', {}, 'Source shot'), el('div', { class: 'rv-shotbox-body' })));
-  // no design panel: its links go to the feedback panel
-  if (!PANEL) {
-    const links = $('.rv-links');
-    $('.rv-panel-right .rv-panel-body').append(el('section', { class: 'rv-linksbox' }, el('h3', {}, 'Open in a new tab'), links));
-    $('.rv-panel-left').remove();
-  }
+  // the source shot box (its history, Refresh): a dropdown from the chevron after Screenshot
+  setUpShotMenu();
+  if (!PANEL) $('.rv-panel-left').remove();
 }
 
 /**

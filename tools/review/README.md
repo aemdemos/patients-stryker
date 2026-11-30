@@ -27,7 +27,7 @@ keeps the invitation, later visits need no link.
 | `space` | `main`: its entries and invitations in the review backend are its own (the standard-pages review is `std`; never mixed) |
 | `base` | the page at its final path on the same host (prefix `''`; the workspace preview proxies those paths to main) |
 | `compare` | `src`: the source snapshot, `live`: a live copy of the source page (as-is `rs` hidden) |
-| `design` | off: no design panel (variants, widths, backgrounds, text sets, groups); its "Open in a new tab" links are in the Feedback panel |
+| `design` | off: no design panel (variants, widths, backgrounds, text sets, groups) |
 | `widths` | Desktop 1440, Tablet 860 (source and EDS both in their tablet layouts), Phone 375 |
 | `mode` | side by side (flip and overlay stay available) |
 | `pages` | the site's query index `/us/en/query-index.json`, read on every visit: new pages appear at once; fragments left out |
@@ -123,6 +123,12 @@ keeps the invitation, later visits need no link.
   one's own, pasted into the chat.) Without the extension nothing changes. After changing the extension: bump its
   version, `node tools/review/extension-zip.mjs`. Test: `live-extension-tool.test.mjs` (Chromium
   with the extension, from a copy: Chrome writes into the folder it loads).
+- **The review page's panels, 30 Nov 2026:** no "Open in a new tab" section any more (its links
+  are in the toolbar: EDS ↗, As-is ↗ where the review has it, Source ↗, DA ↗ for the AOE team; the
+  status and summary pages are in the top bar). The **Source shot** box (the shots' dates, Refresh
+  for the AOE team, what the change check found) opens from **▾** right after Screenshot, which
+  works as before. The group line under the page status takes the banner's text colour (white on
+  Waiting for the AOE team, Waiting for the reviewer and Skipped).
 - **Render's warning** (30 Nov 2026): without the extension, Render has a "!" badge and, on hover
   or focus, a tooltip: may not always be 1:1 with the live site; for the real page, the extension
   (the Extension button, top right). With the extension, Render and its pane are
@@ -352,8 +358,8 @@ page**: the only page the customer reviews, to approve the whole group. Set by h
 
 ## Edit in Document Authoring (AOE team)
 
-AOE invitations get a link to the page's document in the DA editor: "Edit in Document
-Authoring" in the tool's Feedback panel ("Open in a new tab") and "Edit in DA" next to each page
+The AOE team gets a link to the page's document in the DA editor: **DA ↗** in the tool's
+toolbar (next to EDS ↗ and Source ↗, since 30 Nov 2026) and "Edit in DA" next to each page
 on the status page. `editUrl(path)` (`pages.js`): `config.edit` + the base prefix + the path (a
 folder's page: `…/index`). Reviewers don't see the links; editing needs DA rights anyway. A page
 whose document is no longer in DA (it is still published) opens an empty document: don't save it
@@ -361,8 +367,8 @@ there by mistake.
 
 ## Invitations (AOE team)
 
-The **Invitations** page (`invites.html`; linked from the status page's bar and the tool's
-"Open in a new tab", AOE invitations only) lets the AOE team manage the invitations of its own
+The **Invitations** page (`invites.html`; linked from the status page's bar, AOE invitations
+only) lets the AOE team manage the invitations of its own
 review without the developers (backend web action `invites`, `backend/lib/invites.mjs`, shared
 with `backend/admin.mjs`):
 
@@ -522,7 +528,7 @@ node tools/review/backend/test/spaces.test.mjs        # the space keys (link bac
 node tools/review/backend/test/spaces-live.test.mjs   # deployed: a main invitation sees only main (test page, cleans up)
 node tools/review/backend/test/backend.test.mjs       # the actions (std space, test page)
 node tools/review/backend/test/shots-live.test.mjs    # deployed: shot history and requests (test page, cleans up)
-node tools/review/backend/test/shots-tool.test.mjs <dev server>   # the tool's Source shot box (read only on a real page; test page); the client review's dev server (its shots)
+node tools/review/backend/test/shots-tool.test.mjs <dev server>   # the tool's Source shot box, ▾ after Screenshot (read only on a real page; test page); the client review's dev server (its shots)
 node tools/review/backend/test/invites-live.test.mjs  # deployed: the AOE team's invitations (test invitations, forgotten after)
 node tools/review/backend/test/invites-tool.test.mjs <dev server> # the Invitations page and its links
 node tools/review/backend/test/scope-live.test.mjs    # deployed: scope pages, a capture by the backend, tiles, group approval (test pages)

@@ -61,7 +61,10 @@ const open = async (token, page) => {
   await p.waitForTimeout(1500);
   return { ctx, p };
 };
-const box = (p) => p.evaluate(() => ({
+// (the box is the dropdown of ▾ after Screenshot since 30 Nov 2026: opened to be read)
+const box = (p) => p.evaluate(() => {
+  if (document.querySelector('.rv-shot-menu')?.hidden) document.querySelector('.rv-shot-more').click();
+  return {
   options: [...document.querySelectorAll('.rv-shot-pick option')].map((o) => o.textContent),
   info: document.querySelector('.rv-shot-info')?.textContent || '',
   req: document.querySelector('.rv-shot-req')?.textContent || '',
@@ -71,7 +74,8 @@ const box = (p) => p.evaluate(() => ({
   })(),
   tag: document.querySelector('.rv-src .rv-tag')?.textContent || '',
   tiles: [...document.querySelectorAll('.rv-src-page img')].map((i) => ({ src: i.getAttribute('src'), ok: i.complete && i.naturalWidth > 0 })),
-}));
+  };
+});
 try {
   await admin({ op: 'purge-test', page: TEST, space: SPACE });
   // a real page, read only: its first shot
