@@ -40,6 +40,8 @@
  *   page-states { rows: [{ page, status, by? }], by, import, apply? }  page statuses imported
  *                                           (import-statuses.mjs; a dry run unless apply)
  *   groups-rename { apply? }                groups from before (numbers) → template ids
+ *   test-writes { hours | off }             an AOE member's reviewer test may save on Production
+ *                                           for a while (closes by itself); nothing: read
  *   import { rows: [{ page, item, kind, value, reviewer, time, inv?, role? }] }  rows from elsewhere (e.g. a CSV), as they were
  *   rekey { page, moves: [{ from, to }] }  entries moved to another item name (e.g. position → block key)
  *   audit { date, page }                    the audit files of one day (default today), optionally one page
@@ -56,7 +58,7 @@
 import crypto from 'crypto';
 import {
   open, secretOf, readAll, saveChanges, entryKey, pagePattern, groupPattern, parseKey, replyProblem, SPACES,
-  personKey, MAX_ORG_CHANGES,
+  personKey, MAX_ORG_CHANGES, setTestWrites, testWritesUntil,
 } from '../lib/core.mjs';
 import { createInvite, listInvites, revokeInvite } from '../lib/invites.mjs';
 import { readScopeCopy, writeScopeCopy, pageList } from '../lib/scope.mjs';
@@ -206,6 +208,18 @@ async function run(params) {
     if (op === 'restore') {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(params.day || '')) return bad('day: YYYY-MM-DD');
       return ok(await restore(stores, params.day, { only: Array.isArray(params.only) ? params.only : null }));
+    }
+    if (op === 'test-writes') {
+      // an AOE member's reviewer test may save on Production for a while (30 Nov 2026): { hours }
+      // opens it (1 to 48, default 8; it closes by itself), { off: true } closes it, nothing: read
+      if (params.off === true) return ok({ ...(await setTestWrites(files, '')), open: false });
+      if (params.hours !== undefined) {
+        const hours = Math.min(48, Math.max(1, Number(params.hours) || 8));
+        const until = new Date(Date.now() + hours * 3600000).toISOString();
+        return ok({ ...(await setTestWrites(files, until)), open: true });
+      }
+      const until = await testWritesUntil(files);
+      return ok({ until, open: !!until && Date.parse(until) > Date.now() });
     }
     if (op === 'page-states') {
       // page statuses imported (30 Nov 2026: from the spreadsheet the review used before), for

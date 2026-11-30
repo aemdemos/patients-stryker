@@ -192,6 +192,36 @@ export async function secretOf(files, create = false) {
   }
 }
 
+/*
+ * Test writes on Production (30 Nov 2026): an AOE member's reviewer test is view only there,
+ * unless the developers open it for a while (admin test-writes { hours }; it closes by itself at
+ * `until`, or with { off: true }). test-writes.json { until, at, by }; read at most every 30 s.
+ */
+const TEST_WRITES_FILE = 'test-writes.json';
+let testWritesKept = { at: 0, until: '' };
+export async function testWritesUntil(files) {
+  if (Date.now() - testWritesKept.at < 30000) return testWritesKept.until;
+  let until = '';
+  try {
+    until = JSON.parse((await files.read(TEST_WRITES_FILE)).toString()).until || '';
+  } catch (e) {
+    until = '';
+  }
+  testWritesKept = { at: Date.now(), until };
+  return until;
+}
+export const testWritesOpen = async (files) => {
+  const until = await testWritesUntil(files);
+  return !!until && Date.parse(until) > Date.now();
+};
+/** opened until a time (ISO), or closed ('') → what is kept */
+export async function setTestWrites(files, until) {
+  const kept = { until, at: new Date().toISOString(), by: 'developers (admin)' };
+  await files.write(TEST_WRITES_FILE, JSON.stringify(kept));
+  testWritesKept = { at: 0, until: '' };
+  return kept;
+}
+
 /** an invitation token → its reviewer, or an error code */
 /** a person's key (people.mjs; dbstate.mjs: the people collection): u.<space>.<email, base64url> */
 export const personKey = (space, email) => `u.${space}.${Buffer.from(String(email).toLowerCase()).toString('base64url')}`;
@@ -200,7 +230,7 @@ export const personKey = (space, email) => `u.${space}.${Buffer.from(String(emai
  * a review session's person (people.mjs; branch da-app-v3, 27 Nov 2026), read on every call (a
  * removed person is refused at once), in the shape of an invitation
  */
-async function sessionIdentity(state, payload) {
+async function sessionIdentity(state, payload, files) {
   const stored = await state.get(personKey(payload.sp, payload.e));
   const person = stored && JSON.parse(stored.value);
   if (!person || person.removed) return { error: 'removed' };
@@ -208,12 +238,15 @@ async function sessionIdentity(state, payload) {
   // which the summary counts as a test reviewer's; view only on Production: saves refused)
   const testing = payload.r === 'reviewer' && person.role === 'aoe';
   const role = person.role === 'aoe' && !testing ? 'aoe' : 'reviewer';
+  // (on Production view only, unless test writes are open: testWritesOpen)
+  const production = !/-stage$/.test(process.env.__OW_NAMESPACE || '');
+  const viewOnly = testing && (!!payload.vo || (production && !(await testWritesOpen(files))));
   return {
     invite: {
       id: testing ? `p:${person.email}#reviewer` : `p:${person.email}`,
       name: testing ? `${person.name} (testing as reviewer)` : person.name,
       email: person.email,
-      ...(testing ? { testing: true, viewOnly: !!payload.vo || !/-stage$/.test(process.env.__OW_NAMESPACE || '') } : {}),
+      ...(testing ? { testing: true, viewOnly } : {}),
       // (as an invitation's scope: the results for everyone, groups shown)
       scope: {
         paths: person.paths?.length ? person.paths : ['/'],
@@ -235,7 +268,7 @@ export async function checkInvite({ state, files }, token) {
   if (!payload) return { error: 'bad-invite' };
   if (payload.exp && Date.parse(payload.exp) < Date.now()) return { error: 'expired' };
   // (a review session: the DA sign-in's, for a person of the review)
-  if (payload.k === 's') return sessionIdentity(state, payload);
+  if (payload.k === 's') return sessionIdentity(state, payload, files);
   const stored = await state.get(`i.${payload.id}`);
   const invite = stored && JSON.parse(stored.value);
   if (!invite || invite.revoked) return { error: 'revoked' };

@@ -10,7 +10,7 @@
  *   401 the sign-in not accepted · 403 { error: not-in-review, email } signed in, not on the list
  */
 import {
-  open, reply, fail, isPreflight, SPACES,
+  open, reply, fail, isPreflight, SPACES, testWritesOpen,
 } from '../lib/core.mjs';
 import { movedMessage } from '../lib/move.mjs';
 import {
@@ -36,7 +36,7 @@ export async function main(params) {
     }
     const { session, expires } = await issueSession(stores.files, space, who.email);
     const reviewerTest = person.role === 'aoe'
-      ? { ...(await issueSession(stores.files, space, who.email, { asReviewer: true })), viewOnly: isProduction() }
+      ? { ...(await issueSession(stores.files, space, who.email, { asReviewer: true })), viewOnly: isProduction() && !(await testWritesOpen(stores.files)) }
       : undefined;
     return reply(params, 200, {
       session, expires, email: person.email, name: person.name, role: person.role, paths: person.paths, reviewerTest,
