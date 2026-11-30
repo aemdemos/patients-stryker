@@ -60,6 +60,7 @@ var CustomImportScript = (() => {
     const isNewsDetail = !!(payload && payload.template && [
       "news-detail",
       "news-detail-xf",
+      "text-only",
       "long-page-detail-corp",
       "long-page-detail-corp-fragments",
       "event-detail",
