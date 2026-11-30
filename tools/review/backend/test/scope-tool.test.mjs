@@ -89,12 +89,12 @@ try {
     const reps = await p.evaluate(async () => {
       const { markFirstRepresentatives, orgLabel } = await import('./batches.js');
       const items = [
-        { path: '/b', group: 1 }, { path: '/a', group: 1 }, { path: '/c', group: 2, representative: true }, { path: '/d', group: 2 },
+        { path: '/b', group: 'base-g1' }, { path: '/a', group: 'base-g1' }, { path: '/c', group: 'base-g2', representative: true }, { path: '/d', group: 'base-g2' },
       ];
       markFirstRepresentatives(items);
       return items.map((i) => orgLabel(i));
     });
-    check('groups: the first page stands in (☆), a chosen one wins (★)', JSON.stringify(reps) === JSON.stringify(['Group 1', 'Group 1 ☆', 'Group 2 ★', 'Group 2']), JSON.stringify(reps));
+    check('groups: the first page stands in (☆), a chosen one wins (★)', JSON.stringify(reps) === JSON.stringify(['base-g1', 'base-g1 ☆', 'base-g2 ★', 'base-g2']), JSON.stringify(reps));
     await ctx.close();
   }
 } finally {

@@ -340,6 +340,26 @@ page**: the only page the customer reviews, to approve the whole group. Set by h
 - **The representative is a suggestion** (user, 23 Nov 2026): chosen or changed any time, or
   none; a group without one has its **first published page** (path order) as representative,
   shown ☆ ("Group 5 ☆"; ★ = chosen) and counted by "Representative pages only".
+- **Groups by template, with a description (30 Nov 2026):** a group's id is its template and its
+  number within the template, `product-detail-g3` (the `g` keeps the number apart from the
+  template's name; `threads.js` `GROUP_ID`, `nextGroupId`). Groups are chosen from a list (their id,
+  description and page count) or made new ("New group": the next number for the selected pages'
+  template, numbered after every group in use, `overview` `groupIds`). What a group consists of:
+  its **description**, written by whoever defines it (`backend/lib/groups.mjs`, `groups.json`; the
+  overview's `groups`, written with overview POST `group-info`; a reviewer for groups with a page of
+  theirs). Pages of other templates in one group are allowed but said first. Older groups (numbers)
+  read as `g<N>` until admin `groups-rename` gives them their template ids (dry run by default,
+  `apply: true` to write; Stage done on 30 Nov 2026).
+- **Who organises what (30 Nov 2026):** batches are the AOE team's (their plan); groups and
+  representatives both sides', within their own pages (`threads.js` `ORG_BY_ROLE`, checked by the
+  save action). On the status page both sides tick rows, edit a row's group and use the Groups box.
+- **Bulk statuses (30 Nov 2026):** the selection bar sets one status for the ticked pages, each
+  side its own (reviewers: In review, Send to the AOE team, Approve, Skip; the AOE team: Send back
+  to the reviewer), asked first with their status now and what is left out. Sending back: only
+  pages published with their newest version (a bulk status job of Adobe's admin service through
+  the AOE team's Sidekick), the others left out and listed. Approving pages of groups says how many
+  other pages count as approved with them. The save action takes up to 3,000 status changes, each
+  with its own page, reads each page's status as stored and saves with the usual rev check.
 - **Approving one page approves its group:** when a page of a group is approved, every other page
   of the group shows "Approved with its group" (status page, tool); those not reviewed yet or in
   review count as approved, the others keep their own state too (`withGroupApproval` in

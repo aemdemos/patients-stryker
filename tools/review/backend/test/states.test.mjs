@@ -7,7 +7,7 @@
  */
 import {
   pageState, threadState, stateAllowed, batchProblem, orgProblem, withdrawnOf, withdrawalProblem,
-  withGroupApproval, approvedWithGroup,
+  withGroupApproval, approvedWithGroup, nextGroupId, compareGroups, groupOf, ORG_BY_ROLE,
 } from '../../threads.js';
 
 let n = 0;
@@ -70,11 +70,11 @@ const member = (page, rows) => ({ page, ...pageState(rows) });
 const approvedRow = row('page', 'state', 'approved');
 const inReviewAfter = row('page', 'state', 'in-review');
 const group = withGroupApproval([
-  member('/a', [aoe('page', 'group', 4), approvedRow]),
-  member('/b', [aoe('page', 'group', 4)]),
-  member('/c', [aoe('page', 'group', 4), row('page', 'comment', 'hi')]),
-  member('/d', [aoe('page', 'group', 4), inReviewAfter]),
-  member('/e', [aoe('page', 'group', 4), row('page', 'state', 'waiting-aoe')]),
+  member('/a', [aoe('page', 'group', 'news-detail-g4'), approvedRow]),
+  member('/b', [aoe('page', 'group', 'news-detail-g4')]),
+  member('/c', [aoe('page', 'group', 'news-detail-g4'), row('page', 'comment', 'hi')]),
+  member('/d', [aoe('page', 'group', 'news-detail-g4'), inReviewAfter]),
+  member('/e', [aoe('page', 'group', 'news-detail-g4'), row('page', 'state', 'waiting-aoe')]),
 ]);
 const byPage = Object.fromEntries(group.map((s) => [s.page, s]));
 check('group approved: a page not reviewed yet counts as approved', byPage['/b'].state === 'approved' && byPage['/b'].groupApproved?.page === '/a', JSON.stringify(byPage['/b']));
@@ -104,10 +104,15 @@ check('the newest batch wins; activity still counts', moved.batch === 5 && moved
 check('unmarked (null): no batch', pageState([aoe('page', 'batch', 2), aoe('page', 'batch', null)]).batch === null);
 check('batch values: 1–999 or null', !batchProblem('1') && !batchProblem('999') && !batchProblem('null') && ['0', '1000', '2.5', '"3"', 'x'].every((v) => batchProblem(v)));
 // groups and representatives
-const g = pageState([aoe('page', 'group', 7), aoe('page', 'representative', true)]);
-check('a group and its representative: organisation, no activity', g.group === 7 && g.representative === true && g.state === 'unreviewed' && g.last === null, JSON.stringify(g));
+const g = pageState([aoe('page', 'group', 'product-detail-g7'), aoe('page', 'representative', true)]);
+check('a group and its representative: organisation, no activity', g.group === 'product-detail-g7' && g.representative === true && g.state === 'unreviewed' && g.last === null, JSON.stringify(g));
+check('a group from before (a number) reads as g<N>', pageState([aoe('page', 'group', 7)]).group === 'g7');
 check('a representative only within a group', pageState([aoe('page', 'representative', true)]).representative === false);
-check('out of the group: no representative', pageState([aoe('page', 'group', 7), aoe('page', 'representative', true), aoe('page', 'group', null)]).representative === false);
-check('group / representative values', !orgProblem('group', '12') && orgProblem('group', '"a"') && !orgProblem('representative', 'false') && orgProblem('representative', '1'));
+check('out of the group: no representative', pageState([aoe('page', 'group', 'base-g7'), aoe('page', 'representative', true), aoe('page', 'group', null)]).representative === false);
+check('group / representative values: a group is an id (template-gN) or null', !orgProblem('group', '"product-detail-g12"') && !orgProblem('group', 'null') && !orgProblem('group', '"g3"')
+  && ['12', '"a"', '"product-detail-12"', '"Product-g1"', '"product-detail-g0"'].every((v) => orgProblem('group', v)) && !orgProblem('representative', 'false') && orgProblem('representative', '1'));
+check('group ids: the next of a template, in order', nextGroupId('Product detail', ['product-detail-g1', 'product-detail-g4', 'news-detail-g9']) === 'product-detail-g5' && nextGroupId('base', []) === 'base-g1'
+  && ['news-detail-g10', 'base-g2', 'news-detail-g2'].sort(compareGroups).join() === 'base-g2,news-detail-g2,news-detail-g10' && groupOf(4) === 'g4' && groupOf('x') === null);
+check('who organises: batches the AOE team, groups and representatives both sides', ORG_BY_ROLE.batch.join() === 'aoe' && ORG_BY_ROLE.group.includes('reviewer') && ORG_BY_ROLE.representative.includes('reviewer'));
 console.log(failures ? `${failures} failures` : 'all passed');
 process.exit(failures ? 1 : 0);

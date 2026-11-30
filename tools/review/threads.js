@@ -28,10 +28,41 @@ export const ANSWER_STATES = ['progress', 'done', 'wontdo', 'open'];
 export const PAGE_STATES = ['in-review', 'waiting-aoe', 'waiting-customer', 'approved', 'skip'];
 // how the AOE team organises the pages (kind on item `page`): not review activity, so they never
 // change a page's state, its threads or its latest activity. batch: the review batch (a number);
-// group: the pages of exactly the same structure (a number); representative: the group's page
+// group: the pages of exactly the same structure (an id, below); representative: the group's page
 // the customer reviews for the whole group (true / false)
 export const ORG_KINDS = ['batch', 'group', 'representative'];
 export const isOrg = (r) => ORG_KINDS.includes(r.kind);
+// who organises what (30 Nov 2026): batches are the AOE team's plan; groups and their
+// representatives both sides' (the customer often knows best which pages are alike)
+export const ORG_BY_ROLE = { batch: ['aoe'], group: ['aoe', 'reviewer'], representative: ['aoe', 'reviewer'] };
+
+/*
+ * A group's id (30 Nov 2026): its template and its number within the template, e.g.
+ * 'product-detail-g3' (g: not to be read as part of the template's name). 'g3' alone: a group
+ * from before, when groups were numbers, not renamed yet (admin groups-rename). What a group
+ * consists of: its description (backend groups.json), written by whoever defines it.
+ */
+export const GROUP_ID = /^(?:[a-z0-9]+(?:-[a-z0-9]+)*-)?g[1-9]\d{0,3}$/;
+/** a stored group value → its id ('g<N>' for an older number), or null */
+export function groupOf(v) {
+  if (typeof v === 'string' && GROUP_ID.test(v)) return v;
+  if (Number.isInteger(v) && v >= 1 && v <= 999) return `g${v}`;
+  return null;
+}
+/** a template's name as group ids carry it */
+export const templateSlug = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+/** a group id's template ('' for an older group) and number */
+export const groupTemplate = (id) => (/^(.*)-g\d+$/.exec(id || '') || [])[1] || '';
+export const groupNumber = (id) => Number((/g(\d+)$/.exec(id || '') || [])[1]) || 0;
+/** the next free id of a template's groups, given every id in use */
+export function nextGroupId(template, ids) {
+  const t = templateSlug(template);
+  const used = ids.filter((id) => groupTemplate(id) === t).map(groupNumber);
+  return `${t ? `${t}-` : ''}g${Math.max(0, ...used) + 1}`;
+}
+/** group ids in order: by template, then number */
+export const compareGroups = (a, b) => groupTemplate(a).localeCompare(groupTemplate(b))
+  || groupNumber(a) - groupNumber(b);
 /** a batch value: a whole number 1–999, or null (no batch) */
 export const batchProblem = (value) => {
   let v;
@@ -42,15 +73,16 @@ export const batchProblem = (value) => {
   }
   return v === null || (Number.isInteger(v) && v >= 1 && v <= 999) ? null : 'a batch is a whole number from 1 to 999 (or null)';
 };
-/** an organisation value: batch and group a number 1–999 or null, representative a boolean */
+/** an organisation value: batch 1–999 or null, group an id or null, representative a boolean */
 export const orgProblem = (kind, value) => {
-  if (kind === 'representative') {
+  if (kind === 'representative' || kind === 'group') {
     let v;
     try {
       v = JSON.parse(value);
     } catch (e) {
       v = undefined;
     }
+    if (kind === 'group') return v === null || (typeof v === 'string' && GROUP_ID.test(v)) ? null : 'a group is an id like product-detail-g3 (or null)';
     return typeof v === 'boolean' ? null : 'representative is true or false';
   }
   const problem = batchProblem(value);
@@ -254,9 +286,9 @@ export function pageState(allRows) {
     last: lastAny ? { by: lastAny.reviewer, role: roleOf(lastAny), at: lastAny.time } : null,
     lastAoe: lastAoe ? { by: lastAoe.reviewer, at: lastAoe.time } : null,
     batch: Number.isInteger(batch) ? batch : null,
-    group: Number.isInteger(group) ? group : null,
+    group: groupOf(group),
     // (a representative only of a group)
-    representative: Number.isInteger(group) && orgValue('representative') === true,
+    representative: !!groupOf(group) && orgValue('representative') === true,
   };
 }
 

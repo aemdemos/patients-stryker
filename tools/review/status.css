@@ -66,7 +66,7 @@
 .st-filters .st-clear { margin-inline-start: auto; }
 .st-filters .st-clear:disabled { opacity: 0.45; }
 
-/* the AOE team's folding boxes: organise, groups, the migration scope */
+/* the folding boxes: organise and the migration scope (the AOE team's), groups (both sides) */
 :is(.st-mark, .st-groups, .st-scope) {
   margin: 0 0 var(--sp-3);
   border: 1px solid var(--c-line);
@@ -89,7 +89,7 @@
 :is(.st-mark, .st-groups, .st-scope) > summary::-webkit-details-marker { display: none; }
 :is(.st-mark, .st-groups, .st-scope) > summary::before { content: "›"; display: inline-grid; place-items: center; inline-size: 20px; block-size: 20px; border-radius: 50%; background: var(--c-ink); color: #fff; font-size: var(--fs-s); transition: transform 0.2s var(--ease); }
 :is(.st-mark, .st-groups, .st-scope)[open] > summary::before { transform: rotate(90deg); }
-:is(.st-mark, .st-groups, .st-scope) > summary::after { content: "AOE team"; margin-inline-start: auto; padding: 1px 8px; border-radius: var(--r-pill); background: var(--c-aoe); color: #fff; font-size: var(--fs-2xs); font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
+:is(.st-mark, .st-scope) > summary::after { content: "AOE team"; margin-inline-start: auto; padding: 1px 8px; border-radius: var(--r-pill); background: var(--c-aoe); color: #fff; font-size: var(--fs-2xs); font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
 :is(.st-mark, .st-groups, .st-scope)[open] { box-shadow: var(--shadow-1); }
 :is(.st-mark, .st-groups, .st-scope) > :not(summary) { margin-inline: 14px; }
 :is(.st-mark, .st-groups, .st-scope)[open] > :last-child { margin-bottom: 14px; }
@@ -162,3 +162,14 @@
 @media (width >= 900px) {
   .st-bulk { top: calc(var(--bar-h) + 6px); }
 }
+
+/* groups by id and description (30 Nov 2026): the picker (existing groups, a new one with its
+   description), the description of each group in the groups box; the status for the selection */
+.st-group-choose { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.st-group-pick { max-inline-size: 340px; }
+.st-group-about { inline-size: min(360px, 60vw); }
+.st-group-desc { display: flex; flex: 1 1 100%; flex-wrap: wrap; gap: 6px; align-items: center; }
+.st-group-desc .st-group-about { flex: 1 1 320px; }
+.st-group-desc .rs-btn { min-block-size: 26px; padding: 2px 10px; font-size: var(--fs-xs); }
+.st-status-pick { max-inline-size: 240px; }
+.st-ed .st-group-pick, .st-ed .st-group-about { max-inline-size: 260px; }

@@ -207,6 +207,54 @@ check('a reviewer approves the page', r.json?.results?.[0].ok === true, JSON.str
 ov = await web('overview', { invite: T });
 const mine = ov.json?.pages?.find((p) => p.page === PAGE);
 check('overview: resolved (approved after feedback), threads counted', mine?.state === 'resolved' && mine.threads.open + mine.threads.done >= 1, JSON.stringify(mine));
+
+// bulk statuses (30 Nov 2026, the status page's selection): page statuses on many pages in one
+// save; each side its own statuses, each page within the person's pages, the rev read by the backend
+const bulk = (invite, pages, value) => save(invite, pages.map((p) => ({
+  page: p, item: 'page', kind: 'state', value: JSON.stringify(value),
+})));
+r = await bulk(T, [PAGE], 'in-review');
+check('bulk: a reviewer sets In review (no rev given: the stored one is used)', r.json?.results?.[0].ok === true, JSON.stringify(r.json));
+r = await bulk(T, [PAGE, '/test/backend-elsewhere'], 'skip');
+check('bulk: a page outside the reviewer\'s pages: refused', r.status === 403 && r.json?.error.code === 'out-of-scope', `${r.status} ${JSON.stringify(r.json)}`);
+r = await bulk(T, [PAGE], 'waiting-customer');
+check('bulk: a reviewer cannot send back to the reviewer', r.status === 400 && r.json?.error.code === 'bad-state', r.status);
+r = await bulk(aoe.token, [PAGE], 'approved');
+check('bulk: the AOE team cannot approve', r.status === 400 && r.json?.error.code === 'bad-state', r.status);
+r = await bulk(aoe.token, [PAGE], 'waiting-customer');
+check('bulk: the AOE team sends back to the reviewer', r.json?.results?.[0].ok === true, JSON.stringify(r.json));
+ov = await web('overview', { invite: T });
+check('… the overview shows it', ov.json?.pages?.find((p) => p.page === PAGE)?.state === 'waiting-customer', JSON.stringify(ov.json?.pages?.find((p) => p.page === PAGE)));
+
+// groups (30 Nov 2026): ids by template (template-gN), both sides; batches the AOE team's;
+// what a group consists of, described by whoever defines it
+const orgSave = (invite, kind, value) => save(invite, [{
+  page: PAGE, item: 'page', kind, value: JSON.stringify(value), rev: 0,
+}]);
+r = await orgSave(T, 'group', 'backend-test-g1');
+check('a reviewer puts a page in a group', r.json?.results?.[0].ok === true, `${r.status} ${JSON.stringify(r.json)}`);
+r = await orgSave(T, 'representative', true);
+check('… and makes it the representative', r.json?.results?.[0].ok === true, `${r.status} ${JSON.stringify(r.json)}`);
+r = await orgSave(T, 'batch', 3);
+check('a reviewer cannot plan batches', r.status === 403 && r.json?.error.code === 'aoe-only', `${r.status} ${JSON.stringify(r.json)}`);
+r = await orgSave(aoe.token, 'group', 4);
+check('a group is an id, not a number any more', r.status === 400 && r.json?.error.code === 'bad-org', `${r.status} ${JSON.stringify(r.json)}`);
+const info = (invite, id, description) => web('overview', { method: 'POST', invite, body: { op: 'group-info', id, description } });
+r = await info(T, 'backend-test-g1', 'Test pages: a hero and a table');
+check('a reviewer describes a group of theirs', r.status === 200 && r.json?.group?.description === 'Test pages: a hero and a table', `${r.status} ${JSON.stringify(r.json)}`);
+r = await info(T, 'news-detail-g999', 'Not mine');
+check('… not a group without a page of theirs', r.status === 403 && r.json?.error.code === 'not-your-group', `${r.status} ${JSON.stringify(r.json)}`);
+r = await info(aoe.token, 'not a group id', 'x');
+check('… a group id only', r.status === 400 && r.json?.error.code === 'bad-group-info', r.status);
+ov = await web('overview', { invite: aoe.token });
+const grouped = ov.json?.pages?.find((p) => p.page === PAGE);
+check('the overview: the page\'s group, its representative, the group\'s description', grouped?.group === 'backend-test-g1' && grouped.representative === true
+  && ov.json?.groups?.['backend-test-g1']?.description === 'Test pages: a hero and a table' && ov.json.groups['backend-test-g1'].by === 'backend test', JSON.stringify({ grouped, groups: ov.json?.groups }));
+r = await info(aoe.token, 'backend-test-g1', '');
+await orgSave(aoe.token, 'group', null);
+ov = await web('overview', { invite: aoe.token });
+check('clean-up: the description and the group gone', r.status === 200 && r.json.group === null && !ov.json?.groups?.['backend-test-g1']
+  && !ov.json?.pages?.find((p) => p.page === PAGE)?.group, JSON.stringify(r.json));
 await admin({ op: 'revoke', id: aoe.id });
 
 // the summary page (since 25 Nov 2026): every invitation, its pages, with its role

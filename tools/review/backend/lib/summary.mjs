@@ -14,7 +14,7 @@
 import { readAll } from './core.mjs';
 import { pageRows } from './dbstate.mjs';
 import { pageState, pageStates } from './states.mjs';
-import { ORG_KINDS } from '../../threads.js';
+import { ORG_KINDS, groupOf } from '../../threads.js';
 
 const pre = (space) => (!space || space === 'std' ? '' : `${space}/`);
 export const summaryFile = (space) => `${pre(space)}summary/overview.json`;
@@ -95,10 +95,10 @@ export async function updateSummary({ state, files }, space, changes) {
     const v = json(c.value);
     if (c.kind === 'batch') s.batch = Number.isInteger(v) ? v : null;
     if (c.kind === 'group') {
-      s.group = Number.isInteger(v) ? v : null;
+      s.group = groupOf(v);
       if (!s.group) s.representative = false;
     }
-    if (c.kind === 'representative') s.representative = v === true && Number.isInteger(s.group);
+    if (c.kind === 'representative') s.representative = v === true && !!groupOf(s.group);
     s._at = at;
     pages[c.page] = s;
   });

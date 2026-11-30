@@ -7,6 +7,11 @@
  * A change's own `page` is `*` for a group choice (needs the invitation's group right).
  * Messages (kind `reply:<comment|note>:<id>`) are written once (rev 0); their value is checked for
  * the writer's role (core.mjs replyProblem); page statuses per side (stateProblem); Done marks.
+ * Bulk statuses (30 Nov 2026, the status page's selection): changes all of kind `state`, each
+ * with its own `page`, up to MAX_ORG_CHANGES; each side its own statuses (stateProblem), each
+ * page within the person's pages; each saved with the usual rev check against the page's status
+ * as stored now. Organising: batches the AOE team's, groups and representatives both sides'
+ * (threads.js ORG_BY_ROLE).
  * Withdrawing (25 Nov 2026): a message, or a comment's own text, written by this invitation
  * gets withdrawn: true (its rev, the author only: the stored entry's invitation). Since 30 Nov
  * 2026 it keeps what it said (threads.js withdrawnOf: the tool folds it away, anyone may open it);
@@ -21,9 +26,9 @@ import {
 import { movedMessage } from '../lib/move.mjs';
 import { updateSummary, readSummary } from '../lib/summary.mjs';
 import {
-  ORG_KINDS, orgProblem, isWithdrawn, withdrawalProblem, withdrawnOf,
+  ORG_KINDS, ORG_BY_ROLE, orgProblem, isWithdrawn, withdrawalProblem, withdrawnOf,
 } from '../../threads.js';
-import { entryOf } from '../lib/dbstate.mjs';
+import { entryOf, entriesOf } from '../lib/dbstate.mjs';
 
 export async function main(params) {
   if (isPreflight(params)) return reply(params, 204, '');
@@ -40,13 +45,16 @@ export async function main(params) {
     if (!page.startsWith('/') || page.length > 400) return fail(params, 400, 'bad-page', 'page must be a path');
     // (organisation entries may name other pages: a batch marks many pages in one save)
     const org = (c) => ORG_KINDS.includes(c.kind);
-    const max = changes.every(org) ? MAX_ORG_CHANGES : MAX_CHANGES;
+    // (the status page's bulk statuses: every change a page status, each its own page)
+    const bulkStates = changes.length > 0 && changes.every((c) => c.kind === 'state' && typeof c.page === 'string');
+    const many = (c) => org(c) || (bulkStates && c.kind === 'state');
+    const max = changes.every(org) || bulkStates ? MAX_ORG_CHANGES : MAX_CHANGES;
     if (!changes.length || changes.length > max) return fail(params, 400, 'bad-changes', `1 to ${max} changes`);
     const bad = changes.find((c) => typeof c.item !== 'string' || !c.item || c.item.length > 300
       || !(REVIEW_KINDS.includes(c.kind) || REPLY_KIND.test(c.kind || ''))
       || typeof c.value !== 'string' || c.value.length > MAX_VALUE
       || (c.page !== undefined && c.page !== '*' && c.page !== page
-        && !(org(c) && typeof c.page === 'string' && c.page.startsWith('/') && c.page.length <= 400)));
+        && !(many(c) && typeof c.page === 'string' && c.page.startsWith('/') && c.page.length <= 400)));
     if (bad) return fail(params, 400, 'bad-change', `not allowed: ${JSON.stringify(bad).slice(0, 120)}`);
     // a withdrawal: a message (or a comment's own text) already there gets withdrawn: true
     const withdrawal = (c) => (REPLY_KIND.test(c.kind) || c.kind === 'comment') && (c.rev ?? 0) > 0 && isWithdrawn(c.value);
@@ -74,9 +82,9 @@ export async function main(params) {
     if (badState) return fail(params, 400, 'bad-state', badState);
     const badDone = changes.filter((c) => c.kind.startsWith('done:')).map((c) => doneProblem(c.value)).find(Boolean);
     if (badDone) return fail(params, 400, 'bad-done', badDone);
-    // batches, groups, representatives: the AOE team's, on the page item
+    // batches the AOE team's; groups and representatives both sides' (on the page item)
     const orgChanges = changes.filter(org);
-    if (orgChanges.length && invite.role !== 'aoe') return fail(params, 403, 'aoe-only', 'Only the AOE team organises the pages.');
+    if (orgChanges.some((c) => !ORG_BY_ROLE[c.kind].includes(invite.role))) return fail(params, 403, 'aoe-only', 'Only the AOE team plans the batches.');
     const badOrg = orgChanges.map((c) => (c.item !== 'page' ? `a ${c.kind} is on item page` : orgProblem(c.kind, c.value))).find(Boolean);
     if (badOrg) return fail(params, 400, 'bad-org', badOrg);
     orgChanges.forEach((c) => Object.assign(c, { org: true }));
@@ -84,6 +92,11 @@ export async function main(params) {
     const outside = pages.find((p) => !inScope(invite.scope, p));
     if (outside) return fail(params, 403, 'out-of-scope', outside === '*' ? 'Choices for all pages are not part of your review.' : 'This page is not part of your review.');
     const space = spaceOf(invite.scope);
+    // bulk statuses: each page's status as stored now, its rev the one the change starts from
+    if (bulkStates) {
+      const now = await entriesOf(stores.client, space, pages, 'page', 'state');
+      changes.forEach((c) => Object.assign(c, { rev: now.get(c.page)?.rev ?? 0 }));
+    }
     // organisation changes: their values before from the review's summary (not read one by one)
     const summary = orgChanges.length ? await readSummary(stores.files, space) : null;
     const orgBefore = summary ? (p, kind) => {

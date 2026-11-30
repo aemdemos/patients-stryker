@@ -3,7 +3,10 @@
  * for the status page (lib/states.mjs). Any valid invitation (reviewers and the AOE team).
  * GET with header x-review-invite → { at, reviewer, role, scope, pages: [{ page, state, threads,
  * choices, reviewed, reviewers, last, lastAoe }] }; pages without entries are not listed (the
- * status page shows them as not reviewed yet).
+ * status page shows them as not reviewed yet). groups: what each group consists of (30 Nov 2026,
+ * lib/groups.mjs: { <id>: { description, by, at } }).
+ * POST { op: 'group-info', id, description } → { id, group } (the AOE team; a reviewer for a group
+ * with a page of theirs; empty: removed).
  */
 import {
   open, checkInvite, inScope, reply, fail, isPreflight, inviteOf, spaceOf,
@@ -11,6 +14,7 @@ import {
 import { movedMessage } from '../lib/move.mjs';
 import { withGroupApproval } from '../lib/states.mjs';
 import { summaryFor } from '../lib/summary.mjs';
+import { readGroups, writeGroupInfo, groupInfoProblem } from '../lib/groups.mjs';
 
 export async function main(params) {
   if (isPreflight(params)) return reply(params, 204, '');
@@ -19,12 +23,33 @@ export async function main(params) {
     const stores = await open(params);
     const { invite, error } = await checkInvite(stores, inviteOf(params));
     if (error) return fail(params, 401, error, 'This review link is not valid (any more): ask for a new one.');
+    const space = spaceOf(invite.scope);
+    // POST { op: 'group-info', id, description } (30 Nov 2026): what a group consists of, written
+    // by the AOE team or a reviewer with a page of the group (empty: removed)
+    if ((params.__ow_method || 'get').toLowerCase() === 'post') {
+      if (invite.viewOnly) return fail(params, 403, 'test-view', 'Testing as a reviewer on the live review: nothing is saved.');
+      if (params.op !== 'group-info') return fail(params, 400, 'bad-op', 'op group-info');
+      const problem = groupInfoProblem(params.id, params.description);
+      if (problem) return fail(params, 400, 'bad-group-info', problem);
+      if (invite.role !== 'aoe') {
+        const summary = await summaryFor(stores, space);
+        const mine = Object.values(summary.pages).some((p) => p.group === params.id && inScope(invite.scope, p.page));
+        if (!mine) return fail(params, 403, 'not-your-group', 'This group has none of your pages.');
+      }
+      const entry = await writeGroupInfo(stores.files, space, params.id, params.description, invite.name);
+      return reply(params, 200, { id: params.id, group: entry });
+    }
     // (the review's summary: one file instead of every entry; rebuild=1 builds it again)
-    const summary = await summaryFor(stores, spaceOf(invite.scope), { rebuild: params.rebuild === '1' });
+    const [summary, groups] = await Promise.all([
+      summaryFor(stores, space, { rebuild: params.rebuild === '1' }),
+      readGroups(stores.files, space),
+    ]);
     const pages = Object.values(summary.pages).filter((p) => inScope(invite.scope, p.page))
       .map(({ _at, ...p }) => p);
     return reply(params, 200, {
-      at: new Date().toISOString(), built: summary.built, reviewer: invite.name, role: invite.role, scope: invite.scope, pages: withGroupApproval(pages),
+      at: new Date().toISOString(), built: summary.built, reviewer: invite.name, role: invite.role, scope: invite.scope, pages: withGroupApproval(pages), groups: groups.groups,
+      // (every group id in use, pages outside the scope's too: a new group's number never repeats one)
+      groupIds: [...new Set(Object.values(summary.pages).map((p) => p.group).filter(Boolean))],
     });
   } catch (e) {
     return fail(params, 500, 'server', String(e.message || e).slice(0, 200));

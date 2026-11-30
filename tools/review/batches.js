@@ -11,6 +11,7 @@
  */
 import { call } from './store.js';
 import { storageKey } from './config.js';
+import { groupOf, compareGroups } from './threads.js';
 
 const FILTER_KEY = storageKey('filters');
 // (an organising save takes at most this many changes: backend MAX_ORG_CHANGES)
@@ -90,7 +91,8 @@ export function getFilters() {
   }
   return {
     batches: Array.isArray(f.batches) ? f.batches : [],
-    group: Number.isInteger(f.group) || f.group === 'none' ? f.group : '',
+    // (a group's id since 30 Nov 2026; an older number as its g<N>)
+    group: f.group === 'none' ? 'none' : groupOf(f.group) || '',
     reps: f.reps === true,
     area: typeof f.area === 'string' ? f.area : '',
     template: typeof f.template === 'string' ? f.template : '',
@@ -167,7 +169,7 @@ export const orgLabel = (o) => {
   else if (o?.representativeAuto) mark = ' ☆';
   return [
     o?.batch ? `Batch ${o.batch}` : '',
-    o?.group ? `Group ${o.group}${mark}` : '',
+    o?.group ? `${o.group}${mark}` : '',
   ].filter(Boolean).join(' · ');
 };
 
@@ -206,6 +208,51 @@ export function pagesOf(text, paths, bySource = new Map()) {
 }
 
 /** organisation changes ({ page, kind, value }) saved in chunks; the AOE team only */
+/** a group's name for lists: its id, then what it consists of (its description), if given */
+export const groupName = (id, info = {}) => (info[id]?.description
+  ? `${id} · ${info[id].description}` : id);
+/** the groups of some pages, in order (by template, then number) */
+export const groupsOf = (pages) => [...new Set(pages.map((p) => p.group).filter(Boolean))]
+  .sort(compareGroups);
+
+/** a group's description set (30 Nov 2026; empty: removed) → { ok, error } */
+export async function describeGroup(id, description) {
+  const { status, body } = await call('overview', {
+    method: 'POST', body: JSON.stringify({ op: 'group-info', id, description }),
+  });
+  if (status === 200) return { ok: true, group: body.group };
+  return { ok: false, error: body?.error?.message || String(status) };
+}
+
+/**
+ * one status for many pages (30 Nov 2026, the status page's selection): each page's status as
+ * the backend has it is the one changed (no rev here) → { done, failed: ['<page> (why)'] }
+ */
+export async function saveStates(pages, value) {
+  const failed = [];
+  let done = 0;
+  const chunks = [];
+  for (let i = 0; i < pages.length; i += CHUNK) chunks.push(pages.slice(i, i + CHUNK));
+  await chunks.reduce((chain, part) => chain.then(async () => {
+    const { status, body } = await call('save', {
+      method: 'POST',
+      body: JSON.stringify({
+        page: part[0],
+        changes: part.map((page) => ({
+          page, item: 'page', kind: 'state', value: JSON.stringify(value),
+        })),
+      }),
+    });
+    if (status === 200) {
+      body.results.forEach((r) => {
+        if (r.ok) done += 1;
+        else failed.push(`${r.page} (changed by ${r.by || 'someone'} meanwhile: try again)`);
+      });
+    } else failed.push(...part.map((p) => `${p} (${body?.error?.message || status})`));
+  }), Promise.resolve());
+  return { done, failed };
+}
+
 async function saveOrg(changes) {
   const failed = [];
   const okPages = new Set();

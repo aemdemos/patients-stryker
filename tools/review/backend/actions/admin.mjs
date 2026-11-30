@@ -53,10 +53,13 @@
 import crypto from 'crypto';
 import {
   open, secretOf, readAll, saveChanges, entryKey, pagePattern, groupPattern, parseKey, replyProblem, SPACES,
-  personKey,
+  personKey, MAX_ORG_CHANGES,
 } from '../lib/core.mjs';
 import { createInvite, listInvites, revokeInvite } from '../lib/invites.mjs';
-import { readScopeCopy, writeScopeCopy } from '../lib/scope.mjs';
+import { readScopeCopy, writeScopeCopy, pageList } from '../lib/scope.mjs';
+import {
+  templateSlug, groupTemplate, groupNumber, nextGroupId,
+} from '../../threads.js';
 import { readPublished, writePublished } from '../lib/published.mjs';
 import {
   listPeople, putPerson, removePerson, personProblem, issueSession, getPerson, cleanEmail,
@@ -199,6 +202,63 @@ async function run(params) {
     if (op === 'restore') {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(params.day || '')) return bad('day: YYYY-MM-DD');
       return ok(await restore(stores, params.day, { only: Array.isArray(params.only) ? params.only : null }));
+    }
+    if (op === 'groups-rename') {
+      // groups from before (numbers, until 30 Nov 2026) → template ids (product-detail-g3): each
+      // group's template is the one most of its pages have (the migration scope table), numbered
+      // after the template's groups there are; a dry run unless apply: true
+      const rows = await readAll(state, space);
+      const newest = new Map();
+      rows.filter((r) => r.kind === 'group' && r.item === 'page').sort((x, y) => (x.time < y.time ? -1 : 1))
+        .forEach((r) => {
+          let v = null;
+          try {
+            v = JSON.parse(r.value);
+          } catch (e) {
+            v = null;
+          }
+          newest.set(r.page, v);
+        });
+      const { pages: scopePages } = await pageList(space, { files });
+      const templateOf = new Map(scopePages.map((p) => [p.path, p.template || '']));
+      const ids = [...newest.values()].filter((v) => typeof v === 'string' && groupTemplate(v));
+      const legacy = new Map();
+      newest.forEach((v, p) => {
+        const n = Number.isInteger(v) ? v : groupNumber(typeof v === 'string' && !groupTemplate(v) ? v : '');
+        if (!n) return;
+        if (!legacy.has(n)) legacy.set(n, []);
+        legacy.get(n).push(p);
+      });
+      const plan = [...legacy].sort((x, y) => x[0] - y[0]).map(([n, members]) => {
+        const counts = new Map();
+        members.forEach((p) => {
+          const t = templateSlug(templateOf.get(p));
+          counts.set(t, (counts.get(t) || 0) + 1);
+        });
+        const [t] = [...counts].sort((x, y) => y[1] - x[1])[0];
+        const to = nextGroupId(t, ids);
+        ids.push(to);
+        return {
+          from: n, to, pages: members, templates: Object.fromEntries(counts),
+        };
+      });
+      let saved = 0;
+      if (params.apply === true) {
+        const changes = plan.flatMap((g) => g.pages.map((p) => ({
+          page: p, item: 'page', kind: 'group', value: JSON.stringify(g.to), org: true,
+        })));
+        for (let i = 0; i < changes.length; i += MAX_ORG_CHANGES) {
+          const part = changes.slice(i, i + MAX_ORG_CHANGES);
+          const r = await saveChanges(stores, {
+            page: part[0].page, changes: part, by: 'developers (admin)', inv: 'admin', role: 'aoe', space,
+          });
+          saved += r.results.filter((x) => x.ok).length;
+        }
+        if (saved) await rebuildSummary(stores, space);
+      }
+      return ok({
+        space, apply: params.apply === true, saved, groups: plan,
+      });
     }
     if (op === 'rebuild-summary') {
       const s = await rebuildSummary(stores, space);

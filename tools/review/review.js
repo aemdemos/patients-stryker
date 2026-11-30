@@ -12,7 +12,7 @@ import { createStore, call } from './store.js';
 import { keysOfHtml, toPosition, toKey } from './blockkeys.js';
 import {
   threadState, roleOf, pageState, STATES_BY_ROLE, isWithdrawn, withdrawnOf, firstText,
-  approvedWithGroup,
+  approvedWithGroup, compareGroups,
 } from './threads.js';
 import { createNotes, CATEGORIES } from './notes.js';
 import { keepFresh } from './live.js';
@@ -29,7 +29,7 @@ import {
 } from './shots.js';
 import {
   loadOrganisation, getFilters, setFilters, areaOf, areaLabel, orgLabel, ORDERS, STATE_ORDER,
-  clearFilters, filtersSet, onFiltersChange, matches, sortPages,
+  groupName, clearFilters, filtersSet, onFiltersChange, matches, sortPages,
 } from './batches.js';
 import { mountPicker } from './picker.js';
 import {
@@ -124,6 +124,8 @@ let allPages = [];
 let pages = [];
 // every page's organisation: path → { batch, group, representative } (batches.js)
 let orgOf = new Map();
+// what each group consists of (its description, the overview's groups: { <id>: { description } })
+let groupInfo = {};
 // every page's status and latest activity (the overview): for the filters and the order
 let infoOf = new Map();
 let picker = null;
@@ -1502,7 +1504,7 @@ async function confirmGroupApproval() {
   const kept = others.filter((m) => !counted.includes(m) && !approved.includes(m));
   const items = (list) => list.map((m) => `${name(m.path)} — ${stateName(stateOf(m.path))}`);
   const message = askMessage({
-    head: `This page is in group ${own.group}, with ${others.length} other page${others.length > 1 ? 's' : ''}. Approving it approves the whole group:`,
+    head: `This page is in group ${groupName(own.group, groupInfo)}, with ${others.length} other page${others.length > 1 ? 's' : ''}. Approving it approves the whole group:`,
     parts: [
       counted.length && { title: `${counted.length} will count as approved (their status now: not reviewed yet or in review)`, items: items(counted) },
       kept.length && { title: `${kept.length} keep${kept.length > 1 ? '' : 's'} its status, shown with the group's approval`, items: items(kept) },
@@ -2330,7 +2332,7 @@ function filterPanel() {
   const areas = [...new Set(allPages.map((p) => areaOf(p.path)))].sort();
   const templates = [...new Set(allPages.map((p) => p.template).filter(Boolean))].sort();
   const groups = [...new Set(allPages.map((p) => orgOf.get(p.path)?.group).filter(Boolean))]
-    .sort((a, b) => a - b);
+    .sort(compareGroups);
   const inGroup = (g) => allPages.filter((p) => orgOf.get(p.path)?.group === g).length;
   const stateCount = (st) => allPages.filter((p) => withInfo(p).state === st).length;
   const search = el('input', {
@@ -2374,7 +2376,7 @@ function filterPanel() {
     count('none') && numbers.length ? box('none', `No batch (${count('none')})`) : null,
     numbers.length ? null : el('p', { class: 'rv-none' }, 'No batches yet.'),
     el('p', { class: 'rv-filter-head' }, 'Group'),
-    select('Group', String(f.group), [['', 'All groups'], ...groups.map((g) => [String(g), `Group ${g} (${inGroup(g)})`]), ['none', 'In no group']], (v) => set({ group: v === '' || v === 'none' ? v : Number(v) })),
+    select('Group', String(f.group), [['', 'All groups'], ...groups.map((g) => [g, `${groupName(g, groupInfo)} (${inGroup(g)})`]), ['none', 'In no group']], (v) => set({ group: v })),
     el('label', { class: 'rv-check' }, el('input', {
       type: 'checkbox',
       ...(f.reps ? { checked: '' } : {}),
@@ -2673,6 +2675,7 @@ async function start() {
   // (the first page of a group without a chosen representative: among the pages shown)
   const organisation = await loadOrganisation(allPages.map((p) => p.path));
   orgOf = organisation.org;
+  groupInfo = organisation.body?.groups || {};
   infoOf = new Map((organisation.body?.pages || []).map((p) => [p.page, p]));
   applyFilters();
   showRepChoice();

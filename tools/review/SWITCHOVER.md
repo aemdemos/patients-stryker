@@ -29,6 +29,8 @@ All on `da-app-v3` and Stage; they reach Production with step 1 (backend) and st
 | **The review extension for everyone** (⬇ Extension at the top right, the start page's box); Render with a "!" (may not always be 1:1), gone with the extension | the section below; step 8 |
 | **The review page:** the page box shows the whole path (selectable, Copy) with a wider page list; no "Open in a new tab" section (**DA ↗** for the AOE team and **As-is ↗** join EDS ↗ / Source ↗); the Source shot box opens from the **▾** on Screenshot; the group line under the status readable on every colour | step 7 |
 | **The browser tests sign in the DA way** (test people with review sessions) | step 0 |
+| **Bulk statuses on the status page** (each side its own statuses; sending back only for pages published with their newest version) and **groups for both sides** (batches stay the AOE team's) | step 7 |
+| **Groups named by template** (`product-detail-g3`) with a description of what each consists of; Production's one test group is still a number | step 3d |
 
 ## Decisions before Tuesday (the team)
 
@@ -81,6 +83,13 @@ All on `da-app-v3` and Stage; they reach Production with step 1 (backend) and st
 3c. [ ] **Summary rebuilt** (since 30 Nov 2026 a deleted QA note counts as done): admin
    `rebuild-summary` on Production, space main, so the Status page counts the pages with deleted
    notes the new way.
+3d. [ ] **Groups renamed:** admin `groups-rename` on Production, space main: first without
+   `apply` (it lists each numbered group and the id it gets), then with `apply: true`. Production
+   had one test group on 30 Nov 2026 (2 pages, one news-detail and one long-page-detail: the dry
+   run says which id it gets); remove it instead if it is no longer wanted (both pages out of it on
+   the status page, after step 6).
+   **Until step 6 (the merge), don't change groups:** the live status page still sends group
+   numbers, which the new backend refuses (batches keep working).
 4. [ ] **People:** the AOE members (role `aoe`, all pages) and the client's reviewers (role
    `reviewer`, their pages), with the admin op `person-put` on Production. Adding people sends
    nothing to anyone.
@@ -98,7 +107,10 @@ All on `da-app-v3` and Stage; they reach Production with step 1 (backend) and st
    page, a review page with its source screenshot. On that review page: the whole path in the page
    box (Copy), **DA ↗** next to EDS ↗ and Source ↗, the **▾** on Screenshot (the shots' dates,
    Refresh), and **+ Add QA note** with the Screenshot shown: a line over it says it is checking
-   the live page, then that the screenshot matches (or that a new one was taken).
+   the live page, then that the screenshot matches (or that a new one was taken). On the status
+   page: tick a row, the selection bar's **Status** (the AOE team: Send back to the reviewer) and
+   **Group** (the groups listed with their descriptions; New group gives the next id of the page's
+   template).
 8. [ ] **Reviewer check on main:** an AOE member's **Open as a reviewer (test, view only)** (or a
    real reviewer): the published site, only published pages, the screenshot shows, and the
    **⬇ Extension** button at the top right (its box: the download, the install steps).

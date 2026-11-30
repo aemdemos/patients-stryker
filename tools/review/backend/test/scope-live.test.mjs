@@ -76,11 +76,11 @@ try {
   });
   check('capture: a missing source refused with the reason', /answers 404/.test(bad.error?.message || ''), JSON.stringify(bad));
 
-  // group approval: two test pages in group 990, one approved
+  // group approval: two test pages in group zz-test-g990, one approved
   const org = await call('save', aoe.token, {
     page: GA[0],
     changes: GA.map((page) => ({
-      page, item: 'page', kind: 'group', value: '990', rev: 0,
+      page, item: 'page', kind: 'group', value: '"zz-test-g990"', rev: 0,
     })),
   });
   check('groups: both test pages in one group', org.status === 200 && org.body.results.every((r) => r.ok));

@@ -5,6 +5,9 @@
  * reviewed yet; filters (template, business unit, state, search, new since my last visit); the
  * order puts what waits for the viewer first (reviewers: answered by the AOE team; the AOE team:
  * open feedback); links into the review tool. State = a colour and a label.
+ * Both sides tick rows (30 Nov 2026): one status for many pages (each side its own), groups and
+ * representatives (both sides), batches (the AOE team); groups named by template with a
+ * description of what they consist of.
  */
 import { call, inviteToken } from './store.js';
 import { keepFresh } from './live.js';
@@ -16,8 +19,11 @@ import { bulkTimes, handOverTimes } from './published.js';
 import {
   getFilters, setFilters, pagesOf, markOrg, makeRepresentatives, areaLabel, orgLabel,
   markFirstRepresentatives, clearRepresentatives, STATE_ORDER, clearFilters, filtersSet,
-  onFiltersChange, matches, sortPages,
+  onFiltersChange, matches, sortPages, groupName, groupsOf, describeGroup, saveStates,
 } from './batches.js';
+import {
+  STATES_BY_ROLE, GROUP_ID, nextGroupId, compareGroups, groupTemplate, templateSlug,
+} from './threads.js';
 
 const { hostname } = window.location;
 const LOCAL = ['localhost', '127.0.0.1'].includes(hostname) || /^preview-aemcoder\.adobe\.io$/.test(hostname);
@@ -45,6 +51,14 @@ const STATES = {
 };
 // (each side's "what waits for me first": batches.js, shared with the tool)
 const ORDER = STATE_ORDER;
+// the statuses as the review page's buttons name them (each side sets its own: threads.js)
+const STATE_ACTIONS = {
+  'in-review': 'In review',
+  'waiting-aoe': 'Send to the AOE team',
+  'waiting-customer': 'Send back to the reviewer',
+  approved: 'Approve',
+  skip: 'Skip: don\'t migrate',
+};
 
 function el(tag, attrs = {}, ...children) {
   const e = document.createElement(tag);
@@ -77,6 +91,9 @@ const selected = new Set();
 // the list the filters show now (all of it): for the selection
 let listed = [];
 let editing = null;
+// what each group consists of ({ <id>: { description, by, at } }) and every group id in use
+let groupInfo = {};
+let groupIds = [];
 // the groups whose page list is open (kept across redraws)
 const openGroups = new Set();
 
@@ -107,31 +124,119 @@ async function organise(steps, done) {
   msg.textContent = problems.length ? `${done}, except: ${problems.join('; ')}` : done;
 }
 
-/** the editor in a page's Batch / group cell: batch, group, representative of its group */
+/** a page of the list by its path */
+const pageAt = (path) => all.find((p) => p.path === path);
+
+/** the templates of some pages: the most common one, and each with its count */
+function templatesOf(paths) {
+  const counts = new Map();
+  paths.forEach((path) => {
+    const t = pageAt(path)?.template || '';
+    counts.set(t, (counts.get(t) || 0) + 1);
+  });
+  const list = [...counts].sort((a, b) => b[1] - a[1]);
+  return { main: list[0]?.[0] || '', list };
+}
+
+/** every group id in use (the review's, pages outside the list's too), in order */
+const knownGroups = () => [...new Set([...groupsOf(all), ...groupIds])].sort(compareGroups);
+
+/**
+ * a group to choose (30 Nov 2026): the groups there are (id and what they consist of), a new one
+ * for the pages' template (its next number) with its description, or none
+ * → { el, choice() → { id, isNew, description } | { none: true } }
+ */
+function groupPicker(paths, { current = '', none = false } = {}) {
+  const { main } = templatesOf(paths);
+  const fresh = nextGroupId(main, knownGroups());
+  const count = (id) => all.filter((p) => p.group === id).length;
+  const pick = el(
+    'select',
+    { class: 'st-group-pick', 'aria-label': 'Group' },
+    ...[
+      none ? el('option', { value: '' }, 'No group') : el('option', { value: '' }, 'Choose a group…'),
+      ...knownGroups().map((id) => el('option', { value: id }, `${groupName(id, groupInfo)} (${count(id)} page${count(id) === 1 ? '' : 's'})`)),
+      el('option', { value: '__new' }, `New group: ${fresh}${main ? '' : ' (no template)'}`),
+    ],
+  );
+  pick.value = current || '';
+  const about = el('input', {
+    type: 'text',
+    class: 'st-group-about',
+    maxlength: '400',
+    placeholder: 'What the group consists of (for colleagues and the other side)',
+    'aria-label': 'Description of the new group',
+    hidden: '',
+  });
+  pick.addEventListener('change', () => {
+    about.hidden = pick.value !== '__new';
+    if (!about.hidden) about.focus();
+  });
+  return {
+    el: el('span', { class: 'st-group-choose' }, pick, about),
+    choice: () => {
+      if (pick.value === '__new') return { id: fresh, isNew: true, description: about.value.trim() };
+      if (!pick.value) return { none: true };
+      return { id: pick.value, isNew: false, description: '' };
+    },
+  };
+}
+
+/** what moving pages into a group warns about: other templates, an approved group */
+function groupWarnings(paths, id) {
+  const out = [];
+  const { list } = templatesOf(paths);
+  if (list.length > 1) {
+    out.push({ title: `These pages come from ${list.length} templates (a group is meant for one)`, items: list.map(([t, c]) => `${t || 'no template'}: ${c} page${c === 1 ? '' : 's'}`) });
+  }
+  const t = groupTemplate(id);
+  const others = t ? paths.filter((path) => templateSlug(pageAt(path)?.template) !== t) : [];
+  if (t && others.length && list.length === 1) {
+    out.push({ title: `${id} is a group of the template ${t}; ${others.length} of these pages ${others.length === 1 ? 'is' : 'are'} not`, items: others.map((path) => pageAt(path)?.title || path) });
+  }
+  const approved = all.find((p) => p.group === id && p.approved);
+  if (approved) {
+    out.push({ title: `${id} is approved (${approved.title} by ${approved.approved.by}, ${when(approved.approved.at)})`, items: ['The pages moved into it count as approved with it, unless sent to the AOE team, skipped or set to In review since.'] });
+  }
+  return out;
+}
+
+/** the steps of a group choice for some pages: the group, then the new group's description */
+function groupSteps(paths, choice) {
+  if (choice.none) return [() => markOrg(paths, 'group', null)];
+  return [
+    () => markOrg(paths, 'group', choice.id),
+    choice.isNew && choice.description ? async () => {
+      const r = await describeGroup(choice.id, choice.description);
+      return r.ok ? {} : { failed: [`the description of ${choice.id}: ${r.error}`] };
+    } : null,
+  ].filter(Boolean);
+}
+
+/** the editor in a page's Batch / group cell: batch (the AOE team), group, representative */
 function orgEditor(p) {
-  const batch = el('input', {
+  const aoe = me.role === 'aoe';
+  const batch = aoe ? el('input', {
     type: 'number', min: '1', max: '999', class: 'st-ed-num', value: p.batch ?? '', 'aria-label': 'Batch (empty: none)',
-  });
-  const group = el('input', {
-    type: 'number', min: '1', max: '999', class: 'st-ed-num', value: p.group ?? '', 'aria-label': 'Group (empty: none)',
-  });
+  }) : null;
+  const group = groupPicker([p.path], { current: p.group || '', none: true });
   const rep = el('input', { type: 'checkbox', ...(p.representative ? { checked: '' } : {}) });
-  rep.disabled = !p.group;
-  group.addEventListener('input', () => {
-    rep.disabled = !group.value.trim();
-    if (rep.disabled) rep.checked = false;
-  });
   const err = el('span', { class: 'st-ed-err', 'aria-live': 'polite' });
   const save = async () => {
-    const nb = numberOf(batch);
-    const ng = numberOf(group);
-    if (nb === undefined || ng === undefined) {
-      err.textContent = 'A batch or group is a number from 1 to 999 (empty: none).';
+    const nb = aoe ? numberOf(batch) : (p.batch || null);
+    if (nb === undefined) {
+      err.textContent = 'A batch is a number from 1 to 999 (empty: none).';
       return;
     }
+    const choice = group.choice();
+    const ng = choice.none ? null : choice.id;
     const steps = [];
-    if (nb !== (p.batch || null)) steps.push(() => markOrg([p.path], 'batch', nb));
-    if (ng !== (p.group || null)) steps.push(() => markOrg([p.path], 'group', ng));
+    if (aoe && nb !== (p.batch || null)) steps.push(() => markOrg([p.path], 'batch', nb));
+    if (ng !== (p.group || null)) {
+      const warn = ng ? groupWarnings([p.path], ng) : [];
+      if (warn.length && !(await ask(askMessage({ head: `Put ${p.title} in ${ng}?`, parts: warn }), [['Put it in', true, 'primary'], ['Cancel', false]]))) return;
+      steps.push(...groupSteps([p.path], choice));
+    }
     const wantRep = rep.checked && !!ng;
     if (wantRep && (!p.representative || ng !== p.group)) {
       steps.push(() => makeRepresentatives([p.path], orgMap({ [p.path]: ng })));
@@ -149,8 +254,8 @@ function orgEditor(p) {
   return el(
     'div',
     { class: 'st-ed' },
-    el('label', {}, 'Batch ', batch),
-    el('label', {}, 'Group ', group),
+    aoe ? el('label', {}, 'Batch ', batch) : null,
+    el('label', {}, 'Group ', group.el),
     el('label', { class: 'st-check' }, rep, ' Representative of its group'),
     el('div', {}, el('button', { type: 'button', class: 'rs-btn st-ed-save', onclick: save }, 'Save'), ' ', el('button', {
       type: 'button',
@@ -164,24 +269,92 @@ function orgEditor(p) {
   );
 }
 
+/**
+ * one status for the ticked pages (30 Nov 2026): each side its own statuses (as on the review
+ * page); asked first, with what changes. Sending back to the reviewer: only published pages whose
+ * newest version is live (Adobe's admin service, through Sidekick), the others left out and said.
+ */
+async function setStatuses(paths, value) {
+  const msg = $('.st-org-msg');
+  const name = STATE_ACTIONS[value];
+  const pages = paths.map(pageAt).filter(Boolean);
+  const already = pages.filter((p) => p.pageState === value);
+  let targets = pages.filter((p) => p.pageState !== value);
+  const left = [];
+  if (already.length) left.push({ title: `${already.length} already "${name}": left as they are`, items: already.map((p) => p.title) });
+  if (value === 'waiting-customer' && targets.length) {
+    const unpublished = targets.filter((p) => p.published === false);
+    targets = targets.filter((p) => p.published !== false);
+    msg.textContent = `Checking with Adobe which of the ${targets.length} pages are published, and newest…`;
+    const times = targets.length ? await bulkTimes({ paths: targets.map((p) => p.path) }) : {};
+    if (!times) {
+      msg.textContent = 'Adobe\'s admin service couldn\'t be asked whether these pages are published: sign in to Sidekick for the site, then try again.';
+      return;
+    }
+    const known = targets.filter((p) => times[p.path]).map((p) => [p.path, times[p.path]]);
+    handOverTimes(Object.fromEntries(known)).catch(() => null);
+    const notLive = targets.filter((p) => !times[p.path]?.live);
+    const newer = targets.filter((p) => {
+      const t = times[p.path];
+      return t?.live && t.preview && t.preview > t.live;
+    });
+    targets = targets.filter((p) => !notLive.includes(p) && !newer.includes(p));
+    msg.textContent = '';
+    const out = [...unpublished, ...notLive];
+    if (out.length) left.push({ title: `${out.length} not published: the reviewer sees only published pages. Left out`, items: out.map((p) => p.title) });
+    if (newer.length) left.push({ title: `${newer.length} with a preview newer than what is live: the reviewer would still see the old page. Left out (publish them, then send them back)`, items: newer.map((p) => p.title) });
+  }
+  if (!targets.length) {
+    await ask(askMessage({ head: `No page to set to "${name}"`, parts: left }), [['OK', false, 'primary']]);
+    return;
+  }
+  const counts = new Map();
+  const named = (st) => STATES[st]?.[me.role === 'aoe' ? 'aoe' : 'reviewer'] || st;
+  targets.forEach((p) => counts.set(named(p.state), (counts.get(named(p.state)) || 0) + 1));
+  const parts = [{ title: 'Their status now', items: [...counts].map(([l, c]) => `${l}: ${c} page${c === 1 ? '' : 's'}`) }, ...left];
+  if (value === 'approved') {
+    const groups = new Set(targets.map((p) => p.group).filter(Boolean));
+    const withThem = all.filter((m) => groups.has(m.group) && !targets.includes(m)
+      && !m.approved && !m.groupApproved && ['unreviewed', 'in-review'].includes(m.state));
+    if (withThem.length) parts.push({ title: `${withThem.length} other page${withThem.length === 1 ? '' : 's'} of their groups will count as approved with them (approving a page approves its group)`, items: withThem.map((m) => `${m.title} (${m.group})`) });
+  }
+  const n = `${targets.length} page${targets.length === 1 ? '' : 's'}`;
+  const yes = await ask(askMessage({
+    head: `Set ${n} to "${name}"?`,
+    parts,
+    foot: 'Each page\'s status is changed as it is now; the pages\' comments and notes stay as they are.',
+  }), [[`Set ${n}`, true, 'primary'], ['Cancel', false]]);
+  if (!yes) return;
+  msg.textContent = 'Saving…';
+  const { done, failed } = await saveStates(targets.map((p) => p.path), value);
+  editing = null;
+  await hooks.load({ quick: true });
+  msg.textContent = `${done} page${done === 1 ? '' : 's'} set to "${name}"${failed.length ? `, except: ${failed.join('; ')}` : ''}`;
+}
+
 /** the bar for the ticked pages: the same change for all of them */
 function drawBulk() {
   const bar = $('.st-bulk');
   const pages = [...selected].filter((path) => all.some((p) => p.path === path));
-  bar.hidden = me.role !== 'aoe' || !pages.length;
+  bar.hidden = !pages.length;
   if (bar.hidden) return;
-  const num = (name) => el('input', {
-    type: 'number', min: '1', max: '999', class: 'st-ed-num', 'aria-label': name,
+  const aoe = me.role === 'aoe';
+  const batch = el('input', {
+    type: 'number', min: '1', max: '999', class: 'st-ed-num', 'aria-label': 'Batch number',
   });
-  const batch = num('Batch number');
-  const group = num('Group number');
+  const group = groupPicker(pages);
+  const status = el(
+    'select',
+    { class: 'st-status-pick', 'aria-label': 'Status' },
+    el('option', { value: '' }, 'Choose a status…'),
+    ...STATES_BY_ROLE[aoe ? 'aoe' : 'reviewer'].map((v) => el('option', { value: v }, STATE_ACTIONS[v])),
+  );
   const n = `${pages.length} page${pages.length === 1 ? '' : 's'}`;
   // (selected pages the list the filters show now leaves out: selected before a filter change)
   const inList = new Set(listed.map((p) => p.path));
   const outside = pages.filter((p) => !inList.has(p)).length;
-  const byPath = new Map(all.map((p) => [p.path, p]));
-  const titleOf = (path) => byPath.get(path)?.title || path;
-  const valueOf = (path, kind) => byPath.get(path)?.[kind] || '';
+  const titleOf = (path) => pageAt(path)?.title || path;
+  const valueOf = (path, kind) => pageAt(path)?.[kind] || '';
   const now = (kind) => {
     const counts = new Map();
     pages.forEach((path) => {
@@ -189,23 +362,24 @@ function drawBulk() {
       counts.set(v, (counts.get(v) || 0) + 1);
     });
     return [...counts].sort((a, b) => b[1] - a[1])
-      .map(([v, c]) => `${v ? `${kind[0].toUpperCase()}${kind.slice(1)} ${v}` : `No ${kind}`}: ${c} page${c === 1 ? '' : 's'}`);
+      .map(([v, c]) => `${v ? `${kind === 'batch' ? 'Batch ' : ''}${kind === 'group' ? groupName(v, groupInfo) : v}` : `No ${kind}`}: ${c} page${c === 1 ? '' : 's'}`);
   };
-  // asked first (ask.js) only when it replaces or removes what is set already, or touches pages
-  // the filters hide now; else done at once. (Selecting all is all: what the list has loaded
-  // doesn't matter.)
+  // asked first (ask.js) only when it replaces or removes what is set already, touches pages
+  // the filters hide now or has something to warn about; else done at once. (Selecting all is
+  // all: what the list has loaded doesn't matter.)
   const sure = (what, go, {
-    yes, kind, touched = [], foot,
+    yes, kind, touched = [], foot, warn = [],
   } = {}) => async () => {
     const gone = pages.filter((p) => !inList.has(p));
-    if (!touched.length && !gone.length) {
+    if (!touched.length && !gone.length && !warn.length) {
       go();
       return;
     }
     const message = askMessage({
       head: `${what}?`,
       parts: [
-        kind && { title: `Their ${kind} now`, items: now(kind) },
+        ...warn,
+        kind && touched.length && { title: `Their ${kind} now`, items: now(kind) },
         gone.length && { title: `${gone.length} not in the list the filters show now (selected before a filter change)`, items: gone.map(titleOf) },
       ],
       foot: foot || 'Only the organising changes: the pages\' reviews, comments and notes stay as they are.',
@@ -214,18 +388,28 @@ function drawBulk() {
   };
   // (what a change replaces or removes)
   const withValue = (kind) => pages.filter((p) => valueOf(p, kind));
-  const chosenReps = pages.filter((p) => byPath.get(p)?.representative);
-  const groupsOf = new Set(pages.map((p) => valueOf(p, 'group')).filter(Boolean));
-  const otherReps = all.filter((p) => p.representative && groupsOf.has(p.group)
+  const chosenReps = pages.filter((p) => pageAt(p)?.representative);
+  const groupsHere = new Set(pages.map((p) => valueOf(p, 'group')).filter(Boolean));
+  const otherReps = all.filter((p) => p.representative && groupsHere.has(p.group)
     && !selected.has(p.path)).map((p) => p.path);
   const repsFoot = `${otherReps.length ? `${otherReps.length} other page${otherReps.length === 1 ? ' is' : 's are'} the chosen representative of these groups now: no longer. ` : ''}Only the organising changes: the pages' reviews, comments and notes stay as they are.`;
-  const move = (kind, input) => () => {
-    const v = numberOf(input);
+  const moveBatch = () => {
+    const v = numberOf(batch);
     if (!v) {
-      $('.st-org-msg').textContent = `Give the ${kind} number (1 to 999).`;
+      $('.st-org-msg').textContent = 'Give the batch number (1 to 999).';
       return;
     }
-    sure(`Move ${n} to ${kind} ${v}`, () => organise([() => markOrg(pages, kind, v)], `${n} moved to ${kind} ${v}`), { yes: `Move ${n}`, kind, touched: withValue(kind).filter((p) => String(valueOf(p, kind)) !== String(v)) })();
+    sure(`Move ${n} to batch ${v}`, () => organise([() => markOrg(pages, 'batch', v)], `${n} moved to batch ${v}`), { yes: `Move ${n}`, kind: 'batch', touched: withValue('batch').filter((p) => String(valueOf(p, 'batch')) !== String(v)) })();
+  };
+  const moveGroup = () => {
+    const choice = group.choice();
+    if (choice.none) {
+      $('.st-org-msg').textContent = 'Choose a group, or a new one.';
+      return;
+    }
+    sure(`Move ${n} to ${choice.id}${choice.isNew ? ' (a new group)' : ''}`, () => organise(groupSteps(pages, choice), `${n} moved to ${choice.id}`), {
+      yes: `Move ${n}`, kind: 'group', touched: withValue('group').filter((p) => valueOf(p, 'group') !== choice.id), warn: groupWarnings(pages, choice.id),
+    })();
   };
   const btn = (text, onclick, title = '') => el('button', {
     type: 'button', class: 'rs-btn', onclick, title,
@@ -236,8 +420,15 @@ function drawBulk() {
       [...selected].filter((p) => !inList.has(p)).forEach((p) => selected.delete(p));
       hooks.draw();
     })) : null,
-    el('span', { class: 'st-bulk-group' }, 'Batch ', batch, btn('Move', move('batch', batch)), btn('Take out of their batch', sure(`Take ${n} out of their batch`, () => organise([() => markOrg(pages, 'batch', null)], `${n} taken out of their batch`), { yes: `Take ${n} out`, kind: 'batch', touched: withValue('batch') }))),
-    el('span', { class: 'st-bulk-group' }, 'Group ', group, btn('Move', move('group', group)), btn('Take out of their group', sure(`Take ${n} out of their group`, () => organise([() => markOrg(pages, 'group', null)], `${n} taken out of their group`), {
+    el('span', { class: 'st-bulk-group' }, 'Status ', status, btn('Set', () => {
+      if (!status.value) {
+        $('.st-org-msg').textContent = 'Choose the status first.';
+        return;
+      }
+      setStatuses(pages, status.value);
+    }, 'The same status for every selected page (asked first)')),
+    aoe ? el('span', { class: 'st-bulk-group' }, 'Batch ', batch, btn('Move', moveBatch), btn('Take out of their batch', sure(`Take ${n} out of their batch`, () => organise([() => markOrg(pages, 'batch', null)], `${n} taken out of their batch`), { yes: `Take ${n} out`, kind: 'batch', touched: withValue('batch') }))) : null,
+    el('span', { class: 'st-bulk-group' }, 'Group ', group.el, btn('Move', moveGroup), btn('Take out of their group', sure(`Take ${n} out of their group`, () => organise([() => markOrg(pages, 'group', null)], `${n} taken out of their group`), {
       yes: `Take ${n} out`, kind: 'group', touched: withValue('group'), foot: 'A page taken out of its group no longer shares the group\'s approval or representative. Their reviews, comments and notes stay as they are.',
     }))),
     el(
@@ -255,15 +446,17 @@ function drawBulk() {
   ].filter(Boolean));
 }
 
-/** the groups: each with its pages and its representative to choose (or none: its first page) */
+/**
+ * the groups: each with what it consists of (its description, both sides write it), its pages
+ * and its representative to choose (or none: its first page)
+ */
 function drawGroups() {
   const box = $('.st-groups');
-  box.hidden = me.role !== 'aoe';
-  if (box.hidden) return;
-  const groups = [...new Set(all.map((p) => p.group).filter(Boolean))].sort((a, b) => a - b);
+  const groups = groupsOf(all);
+  box.hidden = false;
   $('.st-groups-sum').textContent = `Groups and their representatives (${groups.length})`;
   if (!groups.length) {
-    $('.st-groups-body').replaceChildren(el('p', { class: 'rs-muted' }, 'No groups yet: give pages a group (Edit in their row, the selection bar or the box above).'));
+    $('.st-groups-body').replaceChildren(el('p', { class: 'rs-muted' }, 'No groups yet: tick pages built exactly the same way, then Group → New group in the selection bar (or Edit in a page\'s row).'));
     return;
   }
   const short = (p) => `${p.title} (${p.path})`;
@@ -273,21 +466,39 @@ function drawGroups() {
     const first = members.find((p) => p.representativeAuto) || members[0];
     const pick = el('select', {
       class: 'st-rep-pick',
-      'aria-label': `Representative of group ${g}`,
+      'aria-label': `Representative of ${g}`,
       onchange: (e) => {
         const v = e.target.value;
         organise([v
           ? () => makeRepresentatives([v], orgMap())
-          : () => clearRepresentatives(members.filter((p) => p.representative).map((p) => p.path))], v ? `Group ${g}: representative chosen` : `Group ${g}: no representative chosen (its first page stands in)`);
+          : () => clearRepresentatives(members.filter((p) => p.representative).map((p) => p.path))], v ? `${g}: representative chosen` : `${g}: no representative chosen (its first page stands in)`);
       },
     }, el('option', { value: '' }, `None chosen: the first page stands in (${first?.title || ''})`), ...members.map((p) => el('option', { value: p.path }, short(p))));
     pick.value = chosen ? chosen.path : '';
+    const info = groupInfo[g];
+    const about = el('input', {
+      type: 'text',
+      class: 'st-group-about',
+      maxlength: '400',
+      value: info?.description || '',
+      placeholder: 'What this group consists of (for colleagues and the other side)',
+      'aria-label': `Description of ${g}`,
+    });
+    const saveAbout = el('button', {
+      type: 'button',
+      class: 'rs-btn',
+      onclick: () => organise([async () => {
+        const r = await describeGroup(g, about.value);
+        return r.ok ? {} : { failed: [r.error] };
+      }], about.value.trim() ? `${g}: description saved` : `${g}: description removed`),
+    }, 'Save');
     return el(
       'div',
       { class: 'st-group-row' },
-      el('b', {}, `Group ${g}`),
-      el('span', { class: 'rs-muted' }, ` ${members.length} page${members.length === 1 ? '' : 's'} · representative `),
+      el('b', {}, g),
+      el('span', { class: 'rs-muted' }, ` ${members.length} page${members.length === 1 ? '' : 's'}${groupTemplate(g) ? ` of ${groupTemplate(g)}` : ''} · representative `),
       pick,
+      el('div', { class: 'st-group-desc' }, about, saveAbout, info ? el('small', { class: 'rs-muted' }, ` ${info.by}, ${when(info.at)}`) : null),
       el('details', {
         ...(openGroups.has(g) ? { open: '' } : {}),
         ontoggle: (e) => (e.target.open ? openGroups.add(g) : openGroups.delete(g)),
@@ -296,7 +507,7 @@ function drawGroups() {
         {},
         `${short(p)}${p.representative ? ' ★' : ''}${p.representativeAuto ? ' ☆' : ''} `,
         el('button', {
-          type: 'button', class: 'rs-btn st-take-out', onclick: () => organise([() => markOrg([p.path], 'group', null)], `${p.title}: taken out of group ${g}`),
+          type: 'button', class: 'rs-btn st-take-out', onclick: () => organise([() => markOrg([p.path], 'group', null)], `${p.title}: taken out of ${g}`),
         }, 'Take out'),
       )))),
     );
@@ -347,7 +558,7 @@ function takeFilters() {
     search: $('.st-search').value,
     template: $('.st-template').value,
     area: $('.st-unit').value,
-    group: v === '' || v === 'none' ? v : Number(v),
+    group: v,
     reps: $('.st-reps').checked,
     // (the select picks one status; the tiles may have picked several)
     states: pickedStates(state, before),
@@ -489,9 +700,9 @@ function draw() {
   const head = ['State', 'Page', 'Batch / group', 'Area', templates && 'Template', 'Threads', REVIEW.design && 'Design choices', 'Approved', 'Latest activity'].filter(Boolean);
   const visible = list.slice(0, shown);
   listed = list;
-  // (the AOE team: a tick per page, and one for every page the filters show)
+  // (a tick per page, and one for every page the filters show: both sides, 30 Nov 2026)
   const ticked = list.filter((p) => selected.has(p.path)).length;
-  const tickAll = aoe ? el('input', {
+  const tickAll = el('input', {
     type: 'checkbox',
     'aria-label': `Select every page the filters show (${list.length})`,
     title: `Every page the filters show (${list.length})`,
@@ -500,12 +711,12 @@ function draw() {
       list.forEach((p) => (e.target.checked ? selected.add(p.path) : selected.delete(p.path)));
       hooks.draw();
     },
-  }) : null;
-  if (tickAll) tickAll.indeterminate = ticked > 0 && ticked < list.length;
+  });
+  tickAll.indeterminate = ticked > 0 && ticked < list.length;
   const rows = visible.map((p) => el(
     'tr',
     { class: `${p.isNew ? 'st-row-new' : ''}${selected.has(p.path) ? ' st-row-picked' : ''}` },
-    aoe ? el('td', {}, el('input', {
+    el('td', {}, el('input', {
       type: 'checkbox',
       'aria-label': `Select ${p.title}`,
       ...(selected.has(p.path) ? { checked: '' } : {}),
@@ -514,7 +725,7 @@ function draw() {
         else selected.delete(p.path);
         hooks.draw();
       },
-    })) : null,
+    })),
     el('td', {}, el('span', { class: `st-chip st-${p.state}` }, label(p.state))),
     el(
       'td',
@@ -529,15 +740,15 @@ function draw() {
     ),
     el('td', {}, editing === p.path ? orgEditor(p) : [
       orgLabel(p) ? el('span', { class: `st-batch-tag${p.representative || p.representativeAuto ? ' st-rep' : ''}`, title: repTitle(p) }, orgLabel(p)) : '',
-      aoe ? el('button', {
+      el('button', {
         type: 'button',
         class: 'st-ed-open',
-        title: 'Change the batch, the group or the representative of this page',
+        title: aoe ? 'Change the batch, the group or the representative of this page' : 'Change the group or the representative of this page',
         onclick: () => {
           editing = p.path;
           hooks.draw();
         },
-      }, 'Edit') : null,
+      }, 'Edit'),
     ]),
     el('td', {}, areaLabel(p.unit || '')),
     templates ? el('td', {}, p.template) : null,
@@ -549,7 +760,7 @@ function draw() {
   drawBulk();
   drawGroups();
   $('.st-table').replaceChildren(list.length
-    ? el('table', {}, el('thead', {}, el('tr', {}, aoe ? el('th', {}, tickAll) : null, ...head.map((h) => el('th', {}, h)))), el('tbody', {}, ...rows))
+    ? el('table', {}, el('thead', {}, el('tr', {}, el('th', {}, tickAll), ...head.map((h) => el('th', {}, h)))), el('tbody', {}, ...rows))
     : el('p', { class: 'rs-none' }, 'No pages match.'));
   $('.st-more').hidden = list.length <= shown;
   $('.st-more').textContent = `Show more (${Math.max(0, list.length - shown)} more)`;
@@ -587,6 +798,8 @@ async function load({ quick = false, rebuild = false, quiet = false } = {}) {
     return;
   }
   me = { name: body.reviewer, role: body.role || 'reviewer' };
+  groupInfo = body.groups || {};
+  groupIds = body.groupIds || [];
   bar?.setRole(me.role, me.name);
   if (me.role === 'aoe' && !scopeHanded) {
     scopeHanded = true;
@@ -624,10 +837,9 @@ async function load({ quick = false, rebuild = false, quiet = false } = {}) {
     .map((u) => ({ value: u, label: areaLabel(u) })));
   // the area, group and representatives only, kept with the tool's filters
   $('.st-unit').value = getFilters().area;
-  const groups = [...new Set(all.map((p) => p.group).filter(Boolean))].sort((a, b) => a - b);
   const groupCount = (g) => all.filter((p) => p.group === g).length;
   options($('.st-group'), [
-    ...groups.map((g) => ({ value: String(g), label: `Group ${g} (${groupCount(g)})` })),
+    ...groupsOf(all).map((g) => ({ value: g, label: `${groupName(g, groupInfo)} (${groupCount(g)})` })),
     { value: 'none', label: 'In no group' },
   ]);
   $('.st-reps').checked = getFilters().reps;
@@ -716,9 +928,18 @@ async function start() {
     await load();
   };
   $('.st-mark-go').addEventListener('click', () => {
-    const n = Number($('.st-mark-batch').value);
+    const v = $('.st-mark-batch').value.trim();
+    if ($('.st-mark-kind').value === 'group') {
+      if (!GROUP_ID.test(v)) {
+        result('Give the group\'s id, e.g. product-detail-g3 (the groups box lists them).');
+        return;
+      }
+      mark(v);
+      return;
+    }
+    const n = Number(v);
     if (!Number.isInteger(n) || n < 1 || n > 999) {
-      result(`Give the ${$('.st-mark-kind').value} number (1 to 999).`);
+      result('Give the batch number (1 to 999).');
       return;
     }
     mark(n);

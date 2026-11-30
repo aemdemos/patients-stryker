@@ -85,6 +85,20 @@ export async function entryOf(client, space, page, item, kind) {
   return doc?.e?.[fieldOf(item, kind)] || null;
 }
 
+/** one item and kind on many pages, as stored ({ v, by, at, rev, inv, role }): page → entry */
+export async function entriesOf(client, space, pages, item, kind) {
+  const out = new Map();
+  for (let i = 0; i < pages.length; i += 500) {
+    const part = pages.slice(i, i + 500);
+    const docs = await client.collection('pages').find({ _id: { $in: part.map((p) => pageId(space, p)) } }).toArray();
+    docs.forEach((d) => {
+      const e = d.e?.[fieldOf(item, kind)];
+      if (e) out.set(d.page, e);
+    });
+  }
+  return out;
+}
+
 /** every row of a space (a list: may be a moment behind; for exports, summaries, backups) */
 export async function allRows(client, space) {
   const docs = await client.collection('pages').find({ space: space || 'std' }).toArray();

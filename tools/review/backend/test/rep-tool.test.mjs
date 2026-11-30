@@ -20,7 +20,7 @@ const S = '/home/node/.excat-marketplaces/excat-marketplace/excat/skills/excat-c
 const { chromium } = createRequire(`${S}/package.json`)('playwright');
 const base = process.argv[2] || 'http://localhost:3220';
 const SPACE = REVIEW.space;
-const GROUP = 997;
+const GROUP = 'zz-test-g997';
 const admin = async (p) => (await (await fetch(actionUrl(TEST.ns), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ space: SPACE, ...p }) })).json()).body;
 let failed = 0;
 const check = (label, ok, detail = '') => {
@@ -118,7 +118,7 @@ try {
   const approveBtn = '.rv-status-actions .rv-page-state-approved';
   await p.click(approveBtn);
   const dialog = await p.waitForSelector('dialog.ui-dialog[open] .ui-ask', { timeout: 10000 }).then(() => p.evaluate(() => document.querySelector('dialog.ui-dialog .ui-ask').textContent)).catch(() => '');
-  check('Approve on a page of a group: first says what happens to the others (the one in review counts as approved)', /group 997/.test(dialog) && /will count as approved/.test(dialog) && /In review/.test(dialog), dialog.slice(0, 300));
+  check('Approve on a page of a group: first says what happens to the others (the one in review counts as approved)', /group zz-test-g997/.test(dialog) && /will count as approved/.test(dialog) && /In review/.test(dialog), dialog.slice(0, 300));
   await p.click('dialog.ui-dialog button:has-text("Cancel")');
   await p.waitForTimeout(1500);
   const cancelled = await p.evaluate(() => document.querySelector('.rv-status-banner strong').textContent);
