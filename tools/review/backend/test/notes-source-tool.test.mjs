@@ -63,7 +63,9 @@ try {
     srcLine: getComputedStyle(document.querySelector('.rv-src')).outlineStyle,
   }));
   check('note mode with Render showing: the Screenshot shown, both sides outlined', mode.src === 'true' && mode.std === 'solid' && mode.srcLine === 'solid', JSON.stringify(mode));
-  // 2. a click on the screenshot: a note there
+  // 2. a click on the screenshot: a note there (30 Nov 2026: once the screenshot is checked
+  // against the live page; a click is a small area around the spot)
+  await p.waitForFunction(() => !document.querySelector('.rv-src-check-busy'), null, { timeout: 240000 });
   const box = await p.evaluate(() => {
     const r = document.querySelector('.rv-src').getBoundingClientRect();
     return { x: r.left + r.width * 0.4, y: r.top + r.height * 0.35 };

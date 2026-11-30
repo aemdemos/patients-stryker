@@ -414,6 +414,11 @@ body.mode-opacity .rv-rs { pointer-events: none; }
 .rv-src-pins .rv-pin.rv-resolved { background: var(--c-ok); color: #fff; opacity: 0.75; }
 .rv-src-pins .rv-pin.rv-draft { border-style: dashed; background: #fff3d1; }
 .rv-src-pins .rv-pin.rv-sel { outline: 3px solid #1f2328; outline-offset: 2px; }
+/* a note's area on the screenshot (30 Nov 2026): its outline, the number at its starting corner */
+.rv-src-pins .rv-area { position: absolute; box-sizing: border-box; border: 2px dashed var(--rv-accent); background: rgb(255 181 0 / 8%); pointer-events: none; }
+.rv-src-pins .rv-area.rv-resolved { border-color: var(--c-ok); background: rgb(26 127 55 / 6%); }
+.rv-src-pins .rv-area.rv-sel { border-style: solid; border-width: 3px; background: rgb(255 181 0 / 14%); }
+.rv-src-pins .rv-area > .rv-pin { top: 0; left: 0; pointer-events: auto; }
 .rv-note-side { color: var(--rv-accent-ink); }
 .rv-notes-count { color: var(--rv-accent-ink); font-weight: 700; }
 /* every chat its own card, its head in its colour: the page's general comments dark, each QA
@@ -626,3 +631,12 @@ body.mode-opacity :is(.rv-live, .rv-real) { pointer-events: none; }
 .rv-shot-menu { position: fixed; z-index: 60; inline-size: min(380px, calc(100vw - 16px)); max-block-size: min(70vh, 560px); margin: 0; padding: 12px 14px; overflow: auto; border: 1px solid var(--c-line-2); border-radius: var(--r-m); background: var(--c-surface); box-shadow: var(--shadow-pop); }
 .rv-shot-menu[hidden] { display: none; }
 .rv-shot-menu h3 { margin: 0 0 8px; }
+
+/* QA notes as areas (30 Nov 2026): the layer over the pages in note mode (the drag), the area
+   being drawn, the area's picture in the new note's editor */
+.rv-area-layer { position: absolute; inset: 0; z-index: 20; cursor: crosshair; touch-action: none; }
+.rv-area-layer[hidden] { display: none; }
+.rv-area-draw { position: absolute; box-sizing: border-box; border: 2px dashed var(--rv-accent); background: rgb(255 181 0 / 12%); box-shadow: 0 0 0 1px rgb(0 0 0 / 35%); pointer-events: none; }
+.rv-area-draw[hidden] { display: none; }
+.rv-note-pic { display: flex; flex-direction: column; gap: 4px; margin-bottom: 6px; }
+.rv-note-pic img { display: block; max-inline-size: 100%; max-block-size: 220px; object-fit: contain; border: 1px solid var(--c-line); border-radius: var(--r-s); background: #3a3936; }

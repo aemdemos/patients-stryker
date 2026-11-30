@@ -13,6 +13,11 @@
  * the migrated page hasn't. Its pin is on that screenshot only (fixed: it never moves).
  * Its number is its place among every note of
  *   the page by creation, deleted ones included, so "note 4" stays note 4 for good.
+ * An area (30 Nov 2026): box { x, y, w, h } in its side's units (the page's px; the screenshot's
+ *   px), the area the person marked, drawn as a dashed outline with the number at its corner; its
+ *   anchor and `at` are the area's starting corner (where the drag began), so it follows the page
+ *   like a pin. span: the area went across both sides (its picture shows both). Older notes:
+ *   pins, as before.
  */
 import { TEXT, keyOf, findKey } from './sync.js';
 
@@ -29,6 +34,10 @@ const STYLE = `
 #rv-pins .rv-pin.rv-resolved { background: #1a7f37; color: #fff; opacity: 0.75; }
 #rv-pins .rv-pin.rv-draft { border-style: dashed; background: #fff3d1; }
 #rv-pins .rv-pin.rv-sel { outline: 3px solid #1f2328; outline-offset: 2px; }
+#rv-pins .rv-area { position: absolute; box-sizing: border-box; border: 2px dashed #ffb500; background: rgb(255 181 0 / 8%); pointer-events: none; }
+#rv-pins .rv-area.rv-resolved { border-color: #1a7f37; background: rgb(26 127 55 / 6%); }
+#rv-pins .rv-area.rv-sel { border-style: solid; border-width: 3px; background: rgb(255 181 0 / 14%); }
+#rv-pins .rv-area > .rv-pin { top: 0; left: 0; pointer-events: auto; }
 body.rv-adding, body.rv-adding * { cursor: crosshair !important; }
 `;
 
@@ -71,6 +80,39 @@ export function createNotes({
     return note.at;
   }
 
+  /**
+   * a note's mark at its spot (pos: where it is now, its starting corner for an area): a pin, or
+   * the area's outline (kept within the page's width) with the pin at its top left corner
+   */
+  function markOf(d, note, n, extra, pos, pageWidth) {
+    const state = `${note.status === 'resolved' ? ' rv-resolved' : ''}${extra}${selected === note.id ? ' rv-sel' : ''}`;
+    const p = d.createElement('div');
+    p.className = `rv-pin${state}`;
+    p.textContent = n;
+    p.title = `${CATEGORIES[note.cat] || ''}${note.words ? `: ${note.words}` : ''}`;
+    p.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (note.id !== 'draft') onSelect(note.id);
+    });
+    if (!note.box) {
+      p.style.left = `${pos.x}px`;
+      p.style.top = `${pos.y}px`;
+      return p;
+    }
+    // (the area moves with its starting corner: where the page has put that spot now)
+    const left = pos.x + (note.box.x - note.at.x);
+    const top = pos.y + (note.box.y - note.at.y);
+    const area = d.createElement('div');
+    area.className = `rv-area${state}`;
+    area.style.left = `${Math.max(0, left)}px`;
+    area.style.top = `${Math.max(0, top)}px`;
+    area.style.width = `${Math.max(8, Math.min(note.box.w + Math.min(0, left), pageWidth - Math.max(0, left)))}px`;
+    area.style.height = `${Math.max(8, note.box.h + Math.min(0, top))}px`;
+    area.append(p);
+    return area;
+  }
+
   /** the pins on the source screenshot (in the shell, inside its scaled page) */
   function renderSource() {
     const page = src?.page();
@@ -82,19 +124,7 @@ export function createNotes({
       page.append(box);
     }
     box.replaceChildren();
-    const pin = (note, n, extra = '') => {
-      const p = document.createElement('div');
-      p.className = `rv-pin${note.status === 'resolved' ? ' rv-resolved' : ''}${extra}${selected === note.id ? ' rv-sel' : ''}`;
-      p.textContent = n;
-      p.style.left = `${note.at.x}px`;
-      p.style.top = `${note.at.y}px`;
-      p.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        if (note.id !== 'draft') onSelect(note.id);
-      });
-      box.append(p);
-    };
+    const pin = (note, n, extra = '') => box.append(markOf(document, note, n, extra, note.at, page.offsetWidth));
     onShot().forEach((note) => pin(note, numberOf(note.id)));
     if (draft && onSource(draft) && draft.vp === vp() && draft.shot === src.shot()) pin({ ...draft, id: 'draft' }, '+', ' rv-draft');
   }
@@ -146,21 +176,8 @@ export function createNotes({
       d.body.append(box);
     }
     box.replaceChildren();
-    const pin = (note, n, extra = '') => {
-      const p = d.createElement('div');
-      p.className = `rv-pin${note.status === 'resolved' ? ' rv-resolved' : ''}${extra}${selected === note.id ? ' rv-sel' : ''}`;
-      p.textContent = n;
-      p.title = `${CATEGORIES[note.cat] || ''}: ${note.text || ''}`;
-      const { x, y } = positionOf(d, note);
-      p.style.left = `${x}px`;
-      p.style.top = `${y}px`;
-      p.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        if (note.id !== 'draft') onSelect(note.id);
-      });
-      box.append(p);
-    };
+    const width = d.documentElement.scrollWidth;
+    const pin = (note, n, extra = '') => box.append(markOf(d, note, n, extra, positionOf(d, note), width));
     visible().forEach((note) => pin(note, numberOf(note.id)));
     if (draft && !onSource(draft) && draft.vp === vp()) pin({ ...draft, id: 'draft' }, '+', ' rv-draft');
   }
@@ -211,9 +228,38 @@ export function createNotes({
     render();
   }
 
+  /**
+   * an area marked over the pages (the shell's layer, 30 Nov 2026): side 'std' (the migrated page:
+   * client { x, y }, the starting corner in the frame's viewport, for its anchor) or 'src' (the
+   * screenshot); at: the starting corner, box: the area, both in the side's px; span: across both
+   */
+  function placeArea({
+    side, client, at, box, span, created = new Date().toISOString(),
+  }) {
+    const base = {
+      id: null, created, vp: vp(), cat: 'text', text: '', status: 'open', box, ...(span ? { span: true } : {}),
+    };
+    if (side === 'src') {
+      draft = {
+        ...base, side: 'src', shot: src?.shot(), anchor: null, at,
+      };
+      renderSource();
+    } else {
+      const d = doc();
+      if (!d) return null;
+      const target = d.elementFromPoint(client.x, client.y) || d.body;
+      const { anchor } = anchorAt(d, { clientX: client.x, clientY: client.y, target });
+      draft = { ...base, anchor, at };
+      render();
+    }
+    onPlace(draft);
+    return draft;
+  }
+
   return {
     attach,
     render,
+    placeArea,
     setNotes(list) {
       notes = list;
       render();

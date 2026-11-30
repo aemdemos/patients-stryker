@@ -5,7 +5,9 @@
  * read-only link to the file. Older shots (in Document Authoring) don't come through here.
  * GET ?space=main&page=/us/en/…&version=s-YYYYMMDD-HHMMSS&vp=1440&file=0.jpg → 302
  */
-import { open, fail, isPreflight, reply, SPACES } from '../lib/core.mjs';
+import {
+  open, fail, isPreflight, reply, cors, SPACES,
+} from '../lib/core.mjs';
 import { movedMessage } from '../lib/move.mjs';
 import { tileFile } from '../lib/capture-state.mjs';
 
@@ -22,7 +24,9 @@ export async function main(params) {
     }
     const { files } = await open();
     const url = await files.generatePresignURL(tileFile(space, page, version, vp, file), { expiryInSeconds: 3600, permissions: 'r' });
-    return { statusCode: 302, headers: { location: url, 'cache-control': 'private, max-age=3000' } };
+    // (with the review's CORS headers: the tool draws a tile into a canvas for a note's picture,
+    // 30 Nov 2026; the storage the link leads to allows any origin)
+    return { statusCode: 302, headers: { ...cors(params), location: url, 'cache-control': 'private, max-age=3000' } };
   } catch (e) {
     return fail(params, 500, 'server', String(e.message || e).slice(0, 200));
   }

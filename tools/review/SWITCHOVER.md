@@ -38,6 +38,7 @@ All on `da-app-v3` and Stage; they reach Production with step 1 (backend) and st
 | **Bulk statuses on the status page** (each side its own statuses; sending back only for pages published with their newest version) and **groups for both sides** (batches stay the AOE team's) | step 7 |
 | **Groups named by template** (`product-detail-g3`) with a description of what each consists of; Production's one test group is still a number | step 3d |
 | **Page statuses imported from a spreadsheet** (`import-statuses.mjs`, dry run first, undo) | step 4b, if needed |
+| **QA notes as areas:** a drag (or a click) marks the area, across both sides if needed; the first message carries a picture of it; the note on the screenshot waits for the live check and goes on the newest screenshot; the tile action's redirect carries CORS headers (for the picture) | deployed with the backend (the tile action, 30 Nov evening: redeploy it on Production, `deploy.mjs --production --only tile`); step 7 |
 
 ## Decisions before Tuesday (the team)
 
@@ -127,7 +128,8 @@ All on `da-app-v3` and Stage; they reach Production with step 1 (backend) and st
    page, a review page with its source screenshot. On that review page: the whole path in the page
    box (Copy), **DA ↗** next to EDS ↗ and Source ↗, the **▾** on Screenshot (the shots' dates,
    Refresh), and **+ Add QA note** with the Screenshot shown: a line over it says it is checking
-   the live page, then that the screenshot matches (or that a new one was taken). On the status
+   the live page, then that the screenshot matches (or that a new one was taken); then a box drawn
+   over the page gives the new note a picture of the area (Cancel: nothing saved). On the status
    page: tick a row, the selection bar's **Status** (the AOE team: Send back to the reviewer) and
    **Group** (the groups listed with their descriptions; New group gives the next id of the page's
    template). **Look only, don't save:** these are the live review's pages (Stage was tested in

@@ -22,6 +22,7 @@ import { adminTimes, handOverTimes } from './published.js';
 import {
   picturesOf, picturesIn, prepare, upload, keepPicture, MAX_PICTURES, TYPES as PICTURE_TYPES,
 } from './pictures.js';
+import notePicture from './note-picture.js';
 import { REVIEW, storageKey } from './config.js';
 import loadPages, { editUrl } from './pages.js';
 import {
@@ -118,6 +119,8 @@ const shotHooks = { reload: () => {}, wait: () => {}, box: () => {} };
 // (the check before a note on the screenshot, defined after the notes: whether it runs now, the
 // card's flash when the screenshot is clicked meanwhile)
 const checkHooks = { busy: () => false, flash: () => {} };
+// the picture made for a QA note's area while it is placed: { created (the draft's), promise }
+let notePic = null;
 // the source site's name in texts
 const SOURCE_NAME = 'stryker.com';
 // live source URLs of the pages with a snapshot (the meta's url)
@@ -1171,6 +1174,9 @@ function saveNote(note) {
     at: note.at,
     // (on the source: its screenshot)
     ...(note.side === 'src' ? { side: 'src', shot: note.shot } : {}),
+    // (an area, 30 Nov 2026: its box, and whether it spanned both sides)
+    ...(note.box ? { box: note.box } : {}),
+    ...(note.span ? { span: true } : {}),
     deleted: !!note.deleted,
   });
   notes.setNotes(savedNotes());
@@ -1193,9 +1199,48 @@ function openEditor(note) {
   // existing note: its category, or delete it (folded away for everyone, its chat kept: anyone
   // can open it; it counts as done)
   const text = isNew ? el('textarea', { rows: '4', placeholder: 'What is wrong or should change here? (the first message of this note\'s subject)' }) : null;
+  // (a new area's picture: shown while it is made, sent with the first message)
+  const pic = isNew && note.box && notePic?.created === note.created ? notePic : null;
+  const picBox = pic ? el('div', { class: 'rv-note-pic' }, el('span', { class: 'rv-meta' }, 'Making the picture of the area…')) : null;
+  let picUrl = '';
+  if (pic) {
+    pic.promise.then((got) => {
+      if (!picBox.isConnected) return;
+      if (!got) {
+        picBox.replaceChildren(el('span', { class: 'rv-meta' }, 'The picture of the area couldn\'t be made: the note is saved without it (paste a screenshot into its chat if it helps).'));
+        return;
+      }
+      picUrl = URL.createObjectURL(got.blob);
+      picBox.replaceChildren(
+        el('img', { src: picUrl, alt: 'The area, as it looks now' }),
+        el('span', { class: 'rv-meta' }, `The area as it looks now${note.span ? ' (both sides)' : ''}: it goes with the first message${got.failed.length ? `; not drawn: ${got.failed.join('; ')}` : ''}.`),
+      );
+    });
+  }
+  const send = async (button, id) => {
+    let images;
+    const got = pic ? await pic.promise : null;
+    if (got) {
+      button.textContent = 'Sending the picture…';
+      try {
+        const ready2 = await prepare(got.blob);
+        const pid = await upload(state.page, ready2);
+        const t = ready2.thumb ? await upload(state.page, ready2.thumb) : undefined;
+        keepPicture(pid, ready2.blob);
+        if (t) keepPicture(t, ready2.thumb.blob);
+        images = [{
+          id: pid, t, w: ready2.w, h: ready2.h,
+        }];
+      } catch (e) {
+        ask(`The note is saved, its picture could not be sent (${e.message}). Paste a screenshot into its chat if it helps.`, [['OK', false, 'primary']]);
+      }
+    }
+    addMessage(`note:${id}`, 'note', { text: text.value.trim(), ...(images ? { images } : {}) });
+  };
   box.replaceChildren(
     el('div', { class: 'rv-note-editor-head' }, isNew ? 'New QA note' : `QA note ${notes.list().find((n) => n.id === note.id)?.n || ''}`, el('span', { class: 'rv-meta' }, ` ${WIDTH_NAMES[note.vp] || note.vp}${note.side === 'src' ? ', on the source screenshot' : ''}`)),
     cat,
+    picBox,
     text,
     el(
       'div',
@@ -1203,22 +1248,36 @@ function openEditor(note) {
       el('button', {
         type: 'button',
         class: 'rv-btn-light rv-primary',
-        onclick: () => {
+        onclick: async (e) => {
           if (isNew && !text.value.trim()) {
             text.focus();
             return;
           }
+          const button = e.currentTarget;
+          if (button.disabled) return;
+          button.disabled = true;
           const id = note.id || noteId();
-          saveNote({ ...note, id, cat: cat.value });
-          // (the note's chat starts with its first message, saved with the note)
+          // (the note's chat starts with its first message, with the area's picture)
           if (isNew) {
-            addMessage(`note:${id}`, 'note', { text: text.value.trim() });
+            if (pic) button.textContent = 'Waiting for the picture…';
+            await send(button, id);
+            saveNote({ ...note, id, cat: cat.value });
             openChats.add(`note:${id}|note`);
-          }
+          } else saveNote({ ...note, id, cat: cat.value });
+          if (picUrl) URL.revokeObjectURL(picUrl);
+          notePic = null;
           closeEditor();
         },
       }, isNew ? 'Add note' : 'Save'),
-      el('button', { type: 'button', class: 'rv-btn-light', onclick: closeEditor }, 'Cancel'),
+      el('button', {
+        type: 'button',
+        class: 'rv-btn-light',
+        onclick: () => {
+          if (picUrl) URL.revokeObjectURL(picUrl);
+          notePic = null;
+          closeEditor();
+        },
+      }, 'Cancel'),
       isNew ? null : el('button', {
         type: 'button',
         class: 'rv-btn-light rv-danger',
@@ -1397,12 +1456,209 @@ async function checkSourceNow() {
   window.setTimeout(() => look(48), 5000);
 }
 
+/* ---------- QA notes as areas (30 Nov 2026) ---------- */
+// In note mode a layer over the pages takes the drag: the area to note (a click: a small one
+// around the spot). Where the drag starts gives the note's side and its anchor; the picture of the
+// whole area (both sides when it spans them: note-picture.js) goes with the note's first message,
+// so the note keeps how the area looked, whatever the pages do later.
+const areaLayer = el('div', { class: 'rv-area-layer', hidden: '' });
+const areaDraw = el('div', { class: 'rv-area-draw', hidden: '' });
+areaLayer.append(areaDraw);
+// (a click without a drag: an area this size around the spot, in the page's px)
+const SMALL_AREA = { w: 240, h: 140 };
+let dragFrom = null;
+
+const paneShown = (pane) => !pane.classList.contains('rv-hidden') && !pane.classList.contains('rv-off');
+const overlap = (a, b) => {
+  const left = Math.max(a.left, b.left);
+  const top = Math.max(a.top, b.top);
+  const right = Math.min(a.right, b.right);
+  const bottom = Math.min(a.bottom, b.bottom);
+  return right > left && bottom > top ? {
+    left, top, right, bottom, width: right - left, height: bottom - top,
+  } : null;
+};
+const within = (r, x, y) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+
+/** the sides a note can go on now (the migrated page, the screenshot), with what shows of each */
+function noteSides() {
+  const out = [];
+  if (ready.std && frames.std && paneShown(panes.std)) {
+    const origin = frames.std.getBoundingClientRect();
+    out.push({
+      key: 'std',
+      origin,
+      rect: overlap(origin, panes.std.getBoundingClientRect()),
+      scale: origin.width / (frames.std.offsetWidth || 1),
+    });
+  }
+  const page = panes.src.querySelector('.rv-src-page');
+  if (state.cmp === 'src' && ready.src && snapshot && page && paneShown(panes.src)) {
+    const origin = page.getBoundingClientRect();
+    out.push({
+      key: 'src',
+      origin,
+      page,
+      rect: overlap(origin, panes.src.getBoundingClientRect()),
+      scale: origin.width / (page.offsetWidth || 1),
+    });
+  }
+  return out.filter((s) => s.rect);
+}
+
+/** the side under a point (Overlay mode: the one drawn the more visibly) */
+function sideAt(sides, x, y) {
+  const hit = sides.filter((s) => within(s.rect, x, y));
+  if (hit.length < 2) return hit[0] || null;
+  return hit.find((s) => s.key === (state.opacity >= 50 ? 'src' : 'std')) || hit[0];
+}
+
+/** a point on screen → the side's px (the page's, with its scroll; the screenshot's) */
+function sidePoint(side, x, y) {
+  const cx = (x - side.origin.left) / side.scale;
+  const cy = (y - side.origin.top) / side.scale;
+  if (side.key === 'std') {
+    const fw = frames.std.contentWindow;
+    const at = { x: Math.round(cx + fw.scrollX), y: Math.round(cy + fw.scrollY) };
+    return { client: { x: cx, y: cy }, at };
+  }
+  return { at: { x: Math.round(cx), y: Math.round(cy) } };
+}
+
+// (a tile asked for again for its pixels: not the copy the screenshot shows, kept without leave)
+const forPicture = (url) => `${url}${url.includes('?') ? '&' : '?'}for=picture`;
+
+/** what the picture of an area is made of: each side's part, where it goes */
+function pictureParts(sel, sides, first) {
+  const k = first.scale;
+  const parts = sides.map((s) => {
+    const i = overlap(sel, s.rect);
+    if (!i) return null;
+    const tl = sidePoint(s, i.left, i.top).at;
+    const part = {
+      x: tl.x,
+      y: tl.y,
+      w: Math.round(i.width / s.scale),
+      h: Math.round(i.height / s.scale),
+      dx: Math.round((i.left - sel.left) / k),
+      dy: Math.round((i.top - sel.top) / k),
+    };
+    if (s.key === 'std') return { ...part, kind: 'doc', doc: frames.std.contentDocument };
+    const tiles = [...s.page.querySelectorAll(':scope > img')].map((img) => ({
+      url: forPicture(img.getAttribute('src')),
+      y: parseFloat(img.style.top) || 0,
+      h: Number(img.getAttribute('height')) || img.naturalHeight,
+    }));
+    return {
+      ...part, kind: 'tiles', tiles, width: s.page.offsetWidth,
+    };
+  }).filter(Boolean);
+  return { size: { w: sel.width / k, h: sel.height / k }, parts };
+}
+
+function drawArea(x, y) {
+  const l = areaLayer.getBoundingClientRect();
+  const left = Math.min(x, dragFrom.x);
+  const top = Math.min(y, dragFrom.y);
+  Object.assign(areaDraw.style, {
+    left: `${left - l.left}px`,
+    top: `${top - l.top}px`,
+    width: `${Math.abs(x - dragFrom.x)}px`,
+    height: `${Math.abs(y - dragFrom.y)}px`,
+  });
+  areaDraw.hidden = false;
+}
+
+/** the area marked: the note placed (side and anchor: where the drag began), its picture made */
+function placeArea(x, y) {
+  const { side, sides } = dragFrom;
+  areaDraw.hidden = true;
+  const st = stage.getBoundingClientRect();
+  const moved = Math.abs(x - dragFrom.x) > 6 || Math.abs(y - dragFrom.y) > 6;
+  // (a click: a small area around the spot; the spot is its anchor)
+  const half = { w: (SMALL_AREA.w * side.scale) / 2, h: (SMALL_AREA.h * side.scale) / 2 };
+  const raw = moved ? {
+    left: Math.min(x, dragFrom.x),
+    top: Math.min(y, dragFrom.y),
+    right: Math.max(x, dragFrom.x),
+    bottom: Math.max(y, dragFrom.y),
+  } : {
+    left: dragFrom.x - half.w,
+    top: dragFrom.y - half.h,
+    right: dragFrom.x + half.w,
+    bottom: dragFrom.y + half.h,
+  };
+  const sel = overlap(raw, st);
+  if (!sel) return;
+  const touched = sides.filter((s) => overlap(sel, s.rect));
+  // (not on the screenshot while it is checked against the live page)
+  if (touched.some((s) => s.key === 'src') && checkHooks.busy()) {
+    checkHooks.flash();
+    return;
+  }
+  const p = sidePoint(side, dragFrom.x, dragFrom.y);
+  const tl = sidePoint(side, sel.left, sel.top).at;
+  const box = {
+    x: tl.x, y: tl.y, w: Math.round(sel.width / side.scale), h: Math.round(sel.height / side.scale),
+  };
+  // (the picture first: the note's editor opens as the note is placed, and shows it)
+  const created = new Date().toISOString();
+  notePic = { created, promise: notePicture(pictureParts(sel, sides, side)).catch(() => null) };
+  const draft = notes.placeArea({
+    side: side.key, client: p.client, at: p.at, box, span: touched.length > 1, created,
+  });
+  if (!draft) notePic = null;
+}
+
+areaLayer.addEventListener('pointerdown', (e) => {
+  if (!notes.adding || e.button !== 0) return;
+  const sides = noteSides();
+  const side = sideAt(sides, e.clientX, e.clientY);
+  if (!side) return;
+  if (side.key === 'src' && checkHooks.busy()) {
+    checkHooks.flash();
+    return;
+  }
+  e.preventDefault();
+  areaLayer.setPointerCapture(e.pointerId);
+  dragFrom = {
+    x: e.clientX, y: e.clientY, side, sides,
+  };
+});
+areaLayer.addEventListener('pointermove', (e) => {
+  if (dragFrom) drawArea(e.clientX, e.clientY);
+});
+areaLayer.addEventListener('pointerup', (e) => {
+  if (!dragFrom) return;
+  placeArea(e.clientX, e.clientY);
+  dragFrom = null;
+});
+areaLayer.addEventListener('pointercancel', () => {
+  dragFrom = null;
+  areaDraw.hidden = true;
+});
+// (the wheel still scrolls the page under the pointer)
+areaLayer.addEventListener('wheel', (e) => {
+  const side = sideAt(noteSides(), e.clientX, e.clientY);
+  if (!side) return;
+  e.preventDefault();
+  if (side.key === 'std') frames.std.contentWindow.scrollBy(0, e.deltaY / side.scale);
+  else scroller.scrollBy(0, e.deltaY / side.scale);
+}, { passive: false });
+
 function setNoteMode(on) {
   // (a note goes on the migrated page or the source screenshot: never on the rendered copy, which
   // isn't kept; in any view mode, Render becomes Screenshot)
   if (on && ['live', 'real', 'rep'].includes(state.cmp) && REVIEW.compare.includes('src')) $('[data-cmp="src"]')?.click();
   if (on) checkSourceNow();
   notes.setAdding(on);
+  // (the area layer over the pages: the drag makes the note's area)
+  if (!areaLayer.isConnected) stage.append(areaLayer);
+  areaLayer.hidden = !on;
+  if (!on) {
+    dragFrom = null;
+    areaDraw.hidden = true;
+  }
   $('[data-action="note"]').setAttribute('aria-pressed', String(on));
   $('.rv-stage').classList.toggle('rv-adding', on);
 }

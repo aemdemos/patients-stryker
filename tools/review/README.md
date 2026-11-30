@@ -136,6 +136,19 @@ keeps the invitation, later visits need no link.
   or focus, a tooltip: may not always be 1:1 with the live site; for the real page, the extension
   (the Extension button, top right). With the extension, Render and its pane are
   removed (Live replaces it; `?cmp=live` opens Live).
+- **QA notes as areas, with a picture (30 Nov 2026):** in note mode a layer over the pages
+  (`.rv-area-layer`) takes a drag: the area to note (a click: 240 × 140 page px around the spot;
+  the wheel still scrolls the page under the pointer). Where the drag starts gives the note's side
+  (the migrated page or the screenshot) and its anchor (`at`, and on the migrated page the nearest
+  text or image), like a pin; the area is `box` { x, y, w, h } in that side's px, `span` when it
+  went across both sides. The note shows as a dashed outline with its number at the starting
+  corner (older notes keep their pins). Its first message carries the **picture of the area**
+  (`note-picture.js`): the migrated page drawn from its document by modern-screenshot (vendored,
+  `vendor/`, MIT, loaded only then), the screenshot cut from its tiles (the tile action's redirect
+  carries the review's CORS headers; the storage allows any origin), side by side where they were
+  on screen; sent like any message picture (with its small version). It can't be made: the note
+  is saved without it, and the person can paste a screenshot. Not on the screenshot while it is
+  checked against the live page. Test: `notes-area-tool.test.mjs`.
 - **QA notes on the source screenshot** (25 Nov 2026): side `src`, the screenshot's version and a
   point in its pixels; with Render or Live showing, note mode switches to the Screenshot.
 - **Pictures in the chats** (25 Nov 2026, `pictures.js`, `pictures.css`, backend action `images`):
@@ -572,6 +585,7 @@ node tools/review/backend/test/scope-tool.test.mjs <dev server>   # the scope on
 node tools/review/backend/test/status-view.test.mjs <dev server>  # the customer's status page (no AOE parts), new tabs, state kept on refresh
 node tools/review/backend/test/live-tool.test.mjs <dev server> [page] [space]   # the Live comparison: the copy, fonts, no scripts, sync, links, widths
 node tools/review/backend/test/refresh-tool.test.mjs <dev server>   # live updates (15 s, typing kept), the summary for both roles, results.html forwards
+node tools/review/backend/test/notes-area-tool.test.mjs <dev server> [page]   # QA notes as areas: drags, across both sides, a click; pictures, outlines (a test person)
 node tools/review/backend/test/org-edit.test.mjs <dev server> [space] [prefix of 3 pages]   # changing batches, groups, representatives (pages nobody used; purged after)
 ```
 
