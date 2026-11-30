@@ -1,13 +1,36 @@
 # Switch-over to the DA sign-in (Wednesday 2 Dec 2026)
 
-From invitation links to the DA sign-in (`DA-APP.md`) for the client review of stryker.com. Today:
-Production runs the backend of `client-review-v3` (invitations; the live review), the tool is not
-on `main` yet (PR #559, `client-review-v3` → `main`, open), and `da-app-v3` (the DA sign-in) runs on
-Stage. `da-app-v3` differs from `main` only in `tools/review/` and one line of `.gitignore`.
+From invitation links to the DA sign-in (`DA-APP.md`) for the client review of stryker.com.
 
-**Why it is safe to prepare ahead:** the new backend still accepts invitation links. Until the
-links are revoked (the last step), the live review keeps working as it does, and going back is
-redeploying `client-review-v3`'s backend.
+**Where things stand (30 Nov 2026):**
+- **Production** runs the backend of `client-review-v3` (invitations; the live review). One fix of
+  30 Nov is already on it: the group-approval fix (below), in its `overview` action and in
+  `client-review-v3` (d35efc1).
+- **The tool is not on `main` yet** (PR #559, `client-review-v3` → `main`, open).
+- **`da-app-v3`** (the DA sign-in) runs on Stage, with every change below. It differs from `main`
+  only in `tools/review/` and one line of `.gitignore`.
+
+**Why it is safe to prepare ahead:** the new backend still accepts invitation links, and the live
+tool's requests: since 30 Nov it also turns the live tool's older withdrawal (`{ withdrawn: true }`
+alone) into the new form, so withdrawing keeps working there between Tuesday and Wednesday. Until
+the links are revoked (the last step), the live review keeps working as it does, and going back is
+redeploying `client-review-v3`'s backend. Deploy `da-app-v3`'s backend **whole** (step 1), never
+single actions of it before the switch-over.
+
+## Changed since the checklist was first written (30 Nov 2026)
+
+All on `da-app-v3` and Stage; they reach Production with step 1 (backend) and step 6 (the tool).
+
+| Change | What it needs on the day |
+|---|---|
+| **A check before a QA note on the source screenshot:** "Add QA note" first checks the live stryker.com page against the newest screenshot and takes a new one if it changed (backend actions `capture`, `check`, `shots`) | step 1 deploys them; step 7 checks the line over the screenshot |
+| **Withdrawn messages and deleted QA notes fold away, kept** (anyone can open them with Show); a deleted note counts as done | step 3c (the summary rebuilt) |
+| **Group approval:** a page set to In review after its group's approval keeps In review | already on Production; nothing more |
+| **The review extension for everyone** (⬇ Extension at the top right, the start page's box); Render with a "!" (may not always be 1:1), gone with the extension | the section below; step 8 |
+| **The review page:** the page box shows the whole path (selectable, Copy) with a wider page list; no "Open in a new tab" section (**DA ↗** for the AOE team and **As-is ↗** join EDS ↗ / Source ↗); the Source shot box opens from the **▾** on Screenshot; the group line under the status readable on every colour | step 7 |
+| **The browser tests sign in the DA way** (test people with review sessions) | step 0 |
+
+## Decisions before Tuesday (the team)
 
 ## Decisions before Tuesday (the team)
 
@@ -32,10 +55,18 @@ redeploying `client-review-v3`'s backend.
 
 ## Tuesday: prepare Production (nothing changes for anyone yet)
 
+0. [ ] **Tests on Stage, `da-app-v3`'s last commit** (README → Tests): `states`, `backend`,
+   `people-sessions`, `da-signin-tool`, and the browser tests (`*-tool`, `status-view`) on a dev
+   server of the branch with stryker.com's pages
+   (`aem up --port 3223 --url https://main--stryker-com--strykerenterprise.aem.live`). All passed
+   on 30 Nov 2026; one Render run timed out once (a slow render) and passed again.
 1. [ ] **Backend:** deploy `da-app-v3`'s backend to Production, every action, browser ones included:
    `node tools/review/backend/deploy.mjs --production`. Invitations keep working (the live review
-   on `client-review-v3` is unchanged).
-2. [ ] **Smoke test:** an invitation still opens the live review (a test invitation, removed after).
+   on `client-review-v3` is unchanged, withdrawing included). It replaces the `overview` action
+   deployed on 30 Nov with the same fix.
+2. [ ] **Smoke test:** an invitation still opens the live review, and a message sent and
+   withdrawn there folds away as "Message withdrawn" (a test invitation, its entries and the
+   invitation removed after).
 3. [ ] **First screenshots into Production's storage:**
    `node tools/review/backend/tiles-to-files.mjs production - <scope table JSON> --from-da
    strykerenterprise/stryker-com/review-snapshots-main`. The tiles come from Document Authoring,
@@ -45,7 +76,8 @@ redeploying `client-review-v3`'s backend.
    `node tools/review/backend/publish-times.mjs production <scope table JSON>` (a bulk status job
    of Adobe's admin service, this machine's credentials). Afterwards the AOE team's Status page
    keeps them current (every 10 minutes while it is open), and so do the review page and the
-   "send back to the reviewer" check.
+   "send back to the reviewer" check. (Later: the backend reads them itself with its own Admin
+   API key, so nobody needs the tool open. Waiting on a colleague with the site's admin role.)
 3c. [ ] **Summary rebuilt** (since 30 Nov 2026 a deleted QA note counts as done): admin
    `rebuild-summary` on Production, space main, so the Status page counts the pages with deleted
    notes the new way.
@@ -63,7 +95,10 @@ redeploying `client-review-v3`'s backend.
 6. [ ] **Merge** the PR `da-app-v3` → `main` (the team's reviewer); close #559.
 7. [ ] **Check on main:** `https://da.live/app/strykerenterprise/stryker-com/tools/review/start`
    (no `ref`): sign-in, Production, the AOE member's start page, Status page (all pages), People
-   page, a review page with its source screenshot.
+   page, a review page with its source screenshot. On that review page: the whole path in the page
+   box (Copy), **DA ↗** next to EDS ↗ and Source ↗, the **▾** on Screenshot (the shots' dates,
+   Refresh), and **+ Add QA note** with the Screenshot shown: a line over it says it is checking
+   the live page, then that the screenshot matches (or that a new one was taken).
 8. [ ] **Reviewer check on main:** an AOE member's **Open as a reviewer (test, view only)** (or a
    real reviewer): the published site, only published pages, the screenshot shows, and the
    **⬇ Extension** button at the top right (its box: the download, the install steps).
@@ -107,7 +142,9 @@ after the go-live, if wanted.)
 - Until step 11 the invitation links work: the live review goes on with them.
 - The tool on `main`: revert the merge.
 - The backend: `client-review-v3`'s backend redeployed to Production (`deploy.mjs --production`
-  from that branch). The screenshots in Files stay (the old backend shows them too).
+  from that branch; it has the group-approval fix too). The screenshots in Files stay (the old
+  backend shows them too). Messages withdrawn meanwhile keep their text, which the old tool shows
+  as "Message withdrawn".
 
 ## Welcome message (draft)
 

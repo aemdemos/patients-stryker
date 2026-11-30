@@ -10,7 +10,9 @@
  * Withdrawing (25 Nov 2026): a message, or a comment's own text, written by this invitation
  * gets withdrawn: true (its rev, the author only: the stored entry's invitation). Since 30 Nov
  * 2026 it keeps what it said (threads.js withdrawnOf: the tool folds it away, anyone may open it);
- * a withdrawal that changes anything else is refused.
+ * a withdrawal that changes anything else is refused. The older tool (client-review-v3, the live
+ * review until the switch-over) sends { withdrawn: true } alone: the backend makes it the full
+ * withdrawn message from the stored one, so it keeps what it said too.
  */
 import {
   open, checkInvite, inScope, saveChanges, reply, fail, isPreflight, inviteOf,
@@ -19,7 +21,7 @@ import {
 import { movedMessage } from '../lib/move.mjs';
 import { updateSummary, readSummary } from '../lib/summary.mjs';
 import {
-  ORG_KINDS, orgProblem, isWithdrawn, withdrawalProblem,
+  ORG_KINDS, orgProblem, isWithdrawn, withdrawalProblem, withdrawnOf,
 } from '../../threads.js';
 import { entryOf } from '../lib/dbstate.mjs';
 
@@ -58,6 +60,11 @@ export async function main(params) {
       const space0 = spaceOf(invite.scope);
       const stored = await Promise.all(withdrawals.map((c) => entryOf(stores.client, space0, c.page || page, c.item, c.kind)));
       if (stored.some((e) => !e || e.inv !== invite.id)) return fail(params, 403, 'not-yours', 'Only its author can withdraw a message.');
+      // (the older tool's { withdrawn: true } alone: the stored message, withdrawn)
+      withdrawals.forEach((c, i) => {
+        const sent = JSON.parse(c.value);
+        if (Object.keys(sent).length === 1 && !isWithdrawn(stored[i].v)) Object.assign(c, { value: JSON.stringify(withdrawnOf(stored[i].v)) });
+      });
       const kept = withdrawals.map((c, i) => withdrawalProblem(stored[i].v, c.value)).find(Boolean);
       if (kept) return fail(params, 400, 'bad-withdrawal', kept);
     }

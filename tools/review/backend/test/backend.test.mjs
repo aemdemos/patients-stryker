@@ -165,12 +165,16 @@ r = await rep(aoe.token, 'oops0001', { text: 'Sent by mistake.', withdrawn: true
 check('someone else cannot withdraw it', r.status === 403 && r.json?.error.code === 'not-yours', `${r.status} ${JSON.stringify(r.json)}`);
 r = await rep(T, 'oops0001', { text: 'changed' }, 1);
 check('its author cannot edit it either (written once)', r.status === 400 && r.json?.error.code === 'bad-reply', r.status);
-r = await rep(T, 'oops0001', { withdrawn: true }, 1);
-check('a withdrawal that drops the text: refused', r.status === 400 && r.json?.error.code === 'bad-withdrawal', `${r.status} ${JSON.stringify(r.json)}`);
 r = await rep(T, 'oops0001', { text: 'Edited while withdrawing.', withdrawn: true }, 1);
 check('a withdrawal that changes the text: refused', r.status === 400 && r.json?.error.code === 'bad-withdrawal', `${r.status} ${JSON.stringify(r.json)}`);
 r = await rep(T, 'oops0001', { withdrawn: true, text: 'Sent by mistake.' }, 1);
 check('its author withdraws it (the same message, withdrawn)', r.json?.results?.[0].ok === true && r.json.results[0].rev === 2, JSON.stringify(r.json));
+// (the older tool, the live review until the switch-over, sends { withdrawn: true } alone)
+r = await rep(T, 'oops0002', { text: 'Sent by the older tool by mistake.' });
+r = await rep(T, 'oops0002', { withdrawn: true }, 1);
+check('the older tool\'s withdrawal ({ withdrawn: true } alone): accepted', r.json?.results?.[0].ok === true, JSON.stringify(r.json));
+const older = ((await state(T)).json?.rows || []).find((x) => x.kind === 'reply:comment:oops0002');
+check('… and the message keeps what it said', older && JSON.parse(older.value).withdrawn === true && JSON.parse(older.value).text === 'Sent by the older tool by mistake.', JSON.stringify(older));
 r = await state(T);
 const oops = (r.json?.rows || []).find((x) => x.kind === 'reply:comment:oops0001');
 check('withdrawn: kept whole, marked withdrawn', oops && JSON.parse(oops.value).withdrawn === true && JSON.parse(oops.value).text === 'Sent by mistake.', JSON.stringify(oops));
