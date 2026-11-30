@@ -117,7 +117,7 @@ export default function transform(hookName, element, payload) {
   // the corp division contact pages (contact-division-sections.js) and the corp `base`
   // pages (import-base.js) with their Back link fragments (import-base-fragments.js).
   const isNewsDetail = !!(payload && payload.template && [
-    'news-detail', 'news-detail-xf', 'long-page-detail-corp', 'long-page-detail-corp-fragments',
+    'news-detail', 'news-detail-xf', 'text-only', 'long-page-detail-corp', 'long-page-detail-corp-fragments',
     'event-detail', 'contact-division',
     'base', 'base-fragments',
   ].includes(payload.template.name));
