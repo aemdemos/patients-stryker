@@ -4,8 +4,10 @@
  * by default): the status page and the review tool open in two tabs of one browser. A search and
  * a status set on the status page filter the tool's list at once (the Filter button dark, with
  * how many), the order too; Clear all in the tool clears them on the status page. The picker: the
- * page's title and short path, its list right below it with the current page marked, a search
- * that marks the words, ↓ / Enter opens a page, Esc closes, / opens it. Test invitation only.
+ * page's title and full path (never cut, selectable, Copy), its list right below it with the
+ * current page marked and whole paths (a drag selects one), a search that marks the words,
+ * ↓ / Enter opens a page, Esc closes, / opens it. Signed in the DA way (30 Nov 2026): a test
+ * person and a review session (`#session=`), removed after.
  * usage: node tools/review/backend/test/filters-tool.test.mjs <dev server, e.g. http://localhost:3220>
  */
 import { createRequire } from 'module';
@@ -23,9 +25,11 @@ const check = (label, ok, detail = '') => {
   if (!ok) failed += 1;
 };
 
-const rev = await admin({
-  op: 'invite', name: 'tool test filters reviewer', paths: ['/'], days: 1,
+const EMAIL = 'zz-tool-filters@example.com';
+await admin({
+  op: 'person-put', email: EMAIL, name: 'tool test filters reviewer', role: 'reviewer', paths: ['/'],
 });
+const { session } = await admin({ op: 'test-session', email: EMAIL });
 const browser = await chromium.launch();
 const errors = [];
 try {
@@ -34,7 +38,8 @@ try {
   const tool = await ctx.newPage();
   tool.setDefaultTimeout(60000);
   tool.on('pageerror', (e) => errors.push(String(e.stack || e).split('\n').slice(0, 3).join(' ').slice(0, 300)));
-  await tool.goto(`${base}/tools/review/index.html?invite=${encodeURIComponent(rev.token)}`);
+  // (the session is kept in this browser: the status page's tab has it too)
+  await tool.goto(`${base}/tools/review/index.html#session=${encodeURIComponent(session)}`);
   await tool.waitForFunction(() => /\/ \d+/.test(document.querySelector('.rv-count')?.textContent || ''), null, { timeout: 90000 });
   await tool.evaluate(() => document.querySelector('.rv-filter summary') && window.localStorage.length);
   const total = Number((await tool.textContent('.rv-count')).split('/ ')[1]);
@@ -93,6 +98,8 @@ try {
   check('… the box shows the full path, never cut, selectable, with Copy', box.path.startsWith('/us/en/') && box.select !== 'none' && !box.cut && box.copy, JSON.stringify(box));
   // (a drag over a path in the list selects it and doesn't open the page)
   await tool.keyboard.press('/');
+  // (the list settles first: it scrolls to the current page as it opens)
+  await tool.waitForTimeout(600);
   const first = tool.locator('.rv-pick-item-path').first();
   const r = await first.boundingBox();
   const at = await tool.textContent('.rv-pick-title');
@@ -121,9 +128,8 @@ try {
   await ctx.close();
 } finally {
   await browser.close();
-  await admin({ op: 'purge-invite', id: rev.id });
-  await admin({ op: 'revoke', id: rev.id });
-  await admin({ op: 'forget-test-invites' });
+  await admin({ op: 'purge-invite', id: `p:${EMAIL}` });
+  await admin({ op: 'person-forget', email: EMAIL });
 }
 console.log(failed ? `${failed} FAILED` : 'all passed');
 process.exit(failed ? 1 : 0);
