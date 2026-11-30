@@ -2,10 +2,15 @@
 
 From invitation links to the DA sign-in (`DA-APP.md`) for the client review of stryker.com.
 
-**Where things stand (30 Nov 2026):**
-- **Production** runs the backend of `client-review-v3` (invitations; the live review). One fix of
-  30 Nov is already on it: the group-approval fix (below), in its `overview` action and in
-  `client-review-v3` (d35efc1).
+**Where things stand (30 Nov 2026, afternoon):** Production is prepared (steps 0–4 below, done
+on 30 Nov). The user decided that Production's batches, groups and feedback could be discarded:
+nobody from the client had started. So:
+- **Production** runs `da-app-v3`'s backend (bfaaba6, every action) with no review entries (838
+  test entries removed after a backup of that day, `backups/2026-11-30`), the first screenshots in
+  its own storage, the publish times, and the six AOE members as people. Invitations still work
+  (the old tool on `client-review-v3` reaches it) until they are revoked (step 11).
+- What is left: the client's reviewers as people (step 4), the sign-in test (step 5) and Wednesday
+  (steps 6–12).
 - **The tool is not on `main` yet** (PR #559, `client-review-v3` → `main`, open).
 - **`da-app-v3`** (the DA sign-in) runs on Stage, with every change below (Stage's groups renamed
   to template ids). It differs from `main` only in `tools/review/` and a few lines of `.gitignore`
@@ -41,16 +46,17 @@ All on `da-app-v3` and Stage; they reach Production with step 1 (backend) and st
   preview with Sidekick, like the AOE team. A small change in `start.js` (`hostFor`).
 - [ ] **The pull request:** a new PR `da-app-v3` → `main` replacing #559 (closed with a note), and
   who reviews and merges it on Wednesday.
-- [ ] **Test entries on Production:** the 838 entries are the AOE team's organising (batches,
-  groups, by `AOE_iustinp`) and test reviews (`test_reviewer1`). Keep the organising; remove the
-  test reviews before the client starts (admin `purge-invite` with the test invitation's id)?
-- [ ] **Names:** people show with the name given on the People page; earlier entries keep the
-  invitation's name (e.g. `AOE_iustinp`). The same name again, or the real names from now on?
+- [x] **Test entries on Production:** all discarded (the user, 30 Nov 2026): 833 by `AOE_iustinp`
+  (batches, a test group) and 5 by `test_reviewer1`, removed with `purge-invite` after the day's
+  backup; the review starts empty.
+- [ ] **Names:** people show with the name given on the People page. The five AOE colleagues are
+  listed by their email for now (their invitations' names): give them their real names on the
+  People page.
 
 ## From the AOE team / the client (before Tuesday)
 
-- [ ] The **AOE members**: the Adobe account (email) each signs in with. Production has 6 AOE
-  invitations today (list: admin op `invites`, space main).
+- [x] The **AOE members**: added on 30 Nov 2026 from their invitations (all pages, role aoe).
+  If one of them signs in with another Adobe account, add that email on the People page.
 - [ ] The **client's reviewers**: name, the email of their Adobe account (a free one on their own
   email works), the pages each reviews (default: all).
 - [ ] The **welcome message** to reviewers (draft below), sent by the AOE team on Wednesday.
@@ -60,34 +66,38 @@ All on `da-app-v3` and Stage; they reach Production with step 1 (backend) and st
 
 ## Tuesday: prepare Production (nothing changes for anyone yet)
 
-0. [ ] **Tests on Stage, `da-app-v3`'s last commit** (README → Tests): `states`, `backend`,
+0. [x] **Tests on Stage, `da-app-v3`'s last commit** (README → Tests): `states`, `backend`,
    `people-sessions`, `da-signin-tool`, `scope-live`, `spaces-live`, and the browser tests
    (`*-tool`, `status-view`, `org-edit`) on a dev
    server of the branch with stryker.com's pages
    (`aem up --port 3223 --url https://main--stryker-com--strykerenterprise.aem.live`). All passed
-   on 30 Nov 2026; one Render run timed out once (a slow render) and passed again.
-1. [ ] **Backend:** deploy `da-app-v3`'s backend to Production, every action, browser ones included:
+   on 30 Nov 2026; one Render run timed out once (a slow render) and passed again. Full run 30 Nov
+   afternoon: 23 of 24 (scope-live passed again on its own: it met the scheduled capture);
+   `invites-tool` tests the Invitations page with invitation links (retired with them).
+1. [x] **Backend:** deploy `da-app-v3`'s backend to Production, every action, browser ones included:
    `node tools/review/backend/deploy.mjs --production`. Invitations keep working (the live review
    on `client-review-v3` is unchanged, withdrawing included). It replaces the `overview` action
    deployed on 30 Nov with the same fix.
-2. [ ] **Smoke test:** an invitation still opens the live review, and a message sent and
+2. [—] **Smoke test:** (not needed after the data was discarded; the old tool's invitations still
+   reach the new backend) an invitation still opens the live review, and a message sent and
    withdrawn there folds away as "Message withdrawn" (a test invitation, its entries and the
    invitation removed after).
-3. [ ] **First screenshots into Production's storage:**
+3. [x] **First screenshots into Production's storage:** (30 Nov: 568 versions copied, 0 failed; a
+   tile checked from the tile action)
    `node tools/review/backend/tiles-to-files.mjs production - <scope table JSON> --from-da
    strykerenterprise/stryker-com/review-snapshots-main`. The tiles come from Document Authoring,
    each SHA-256 checked against the history; checked in full on 29 Nov 2026 with `--verify-only`.
    The live review then shows them from the backend too, the same pictures.
-3b. [ ] **Publish times into Production** (the migrated side's label, "Migrated (published …)"):
+3b. [x] **Publish times into Production** (30 Nov: 739 published pages) (the migrated side's label, "Migrated (published …)"):
    `node tools/review/backend/publish-times.mjs production <scope table JSON>` (a bulk status job
    of Adobe's admin service, this machine's credentials). Afterwards the AOE team's Status page
    keeps them current (every 10 minutes while it is open), and so do the review page and the
    "send back to the reviewer" check. (Later: the backend reads them itself with its own Admin
    API key, so nobody needs the tool open. Waiting on a colleague with the site's admin role.)
-3c. [ ] **Summary rebuilt** (since 30 Nov 2026 a deleted QA note counts as done): admin
+3c. [x] **Summary rebuilt** (30 Nov, after the entries were removed: 0 pages) (since 30 Nov 2026 a deleted QA note counts as done): admin
    `rebuild-summary` on Production, space main, so the Status page counts the pages with deleted
    notes the new way.
-3d. [ ] **Groups renamed:** admin `groups-rename` on Production, space main: first without
+3d. [—] **Groups renamed:** (not needed: no groups left after the data was discarded) admin `groups-rename` on Production, space main: first without
    `apply` (it lists each numbered group and the id it gets), then with `apply: true`. Production
    had one test group on 30 Nov 2026 (2 pages, one news-detail and one long-page-detail: the dry
    run says which id it gets); remove it instead if it is no longer wanted (both pages out of it on
@@ -95,8 +105,9 @@ All on `da-app-v3` and Stage; they reach Production with step 1 (backend) and st
    **Until step 6 (the merge), don't change groups:** the live status page still sends group
    numbers, which the new backend refuses (batches keep working).
 4. [ ] **People:** the AOE members (role `aoe`, all pages) and the client's reviewers (role
-   `reviewer`, their pages), with the admin op `person-put` on Production. Adding people sends
-   nothing to anyone.
+   `reviewer`, their pages), with the admin op `person-put` on Production (or the People page).
+   Adding people sends nothing to anyone. **30 Nov: the six AOE members added; the client's
+   reviewers to come.**
 4b. [ ] **Statuses from the spreadsheet, if the AOE team imports them** (rather than the customer
    setting them on the status page): the sheet exported as CSV, then
    `node tools/review/import-statuses.mjs <export.csv> --by "<name for rows without one>" --target production`
