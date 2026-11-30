@@ -11,9 +11,10 @@ import people from './base/people.js';
 import footnotes from './base/footnotes.js';
 import events from './base/events.js';
 import forms from './base/forms.js';
+import landing from './base/landing.js';
 
 const BUILDERS = {
-  legal, patents, webinar, people, footnotes, events, forms,
+  legal, patents, webinar, people, footnotes, events, forms, landing,
 };
 
 export default {

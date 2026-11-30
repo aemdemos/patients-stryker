@@ -4,7 +4,7 @@
  */
 import PAGE_TAGS from '../page-tags.json';
 
-export const GROUPS = ['legal', 'patents', 'webinar', 'people', 'footnotes', 'events', 'forms'];
+export const GROUPS = ['legal', 'patents', 'webinar', 'people', 'footnotes', 'events', 'forms', 'landing'];
 
 // The empty news-archive and global-events pages and the 2018/2019 event and LINNC pages (#527),
 // scattered over the site, so listed one by one (lower case: the EDS path)
@@ -64,6 +64,65 @@ const FORM_PAGES = new Set([
   '/us/en/training-and-education/calendar',
 ]);
 
+// The campaign and product landing, clinical evidence, resources, corporate and news-list pages
+// (#522-#526), scattered over the site, so listed one by one (lower case: the EDS path)
+const LANDING_PAGES = new Set([
+  '/us/en/about/annual-review/2024',
+  '/us/en/about/annual-review/2025',
+  '/us/en/about/corporate-responsibility/i/stryker-womens-network',
+  '/us/en/about/corporate-responsibility/i/strykers-allies-for-equality-safe',
+  '/us/en/about/corporate-responsibility/i/sva',
+  '/us/en/about/corporate-responsibility/i/the-stryker-african-american-network--saan--',
+  '/us/en/about/corporate-responsibility/i/wise-women-in-strykers-engineering',
+  '/us/en/about/corporate-responsibility/us-fall-2020-update-landing-page',
+  '/us/en/about/governance/code-of-conduct',
+  '/us/en/about/governance/security',
+  '/us/en/about/news',
+  '/us/en/about/news/index',
+  '/us/en/acute-care/resources',
+  '/us/en/acute-care/services/proassure',
+  '/us/en/care-settings',
+  '/us/en/craniomaxillofacial/c/1000shapes',
+  '/us/en/craniomaxillofacial/grants-and-donations',
+  '/us/en/emergency-care/product-notices/end-of-life-notice',
+  '/us/en/emergency-care/products/lucas-3/resources',
+  '/us/en/endoscopy/c/procare-customer-return-instructions',
+  '/us/en/ent/c/building-blocks',
+  '/us/en/ent/products/hydro-irrigation-system',
+  '/us/en/interventional-spine/grants-and-donations',
+  '/us/en/interventional-spine/reimbursement/reimbursement-guides',
+  '/us/en/joint-replacement/sps-blog',
+  '/us/en/legal/it',
+  '/us/en/neurovascular/c/driven-by-evidence',
+  '/us/en/neurovascular/c/driven-by-evidence/assist-registry',
+  '/us/en/neurovascular/c/driven-by-evidence/atlas-ide-study',
+  '/us/en/neurovascular/c/driven-by-evidence/atlas-y-stenting-subset',
+  '/us/en/neurovascular/c/driven-by-evidence/target-registry',
+  '/us/en/neurovascular/c/driven-by-evidence/target-tetra',
+  '/us/en/neurovascular/c/driven-by-evidence/ultra-registry',
+  '/us/en/neurovascular/c/innovating-through-generations',
+  '/us/en/neurovascular/products/target-tetra-detachable-coil-landing',
+  '/us/en/peripheral-vascular/c/upgrade-your-solutions',
+  '/us/en/portfolios/medical-surgical-equipment/advanced-digital-healthcare',
+  '/us/en/portfolios/medical-surgical-equipment/advanced-digital-healthcare/ibed-wireless',
+  '/us/en/portfolios/medical-surgical-equipment/advanced-digital-healthcare/isuite',
+  '/us/en/portfolios/medical-surgical-equipment/advanced-digital-healthcare/rise',
+  '/us/en/portfolios/medical-surgical-equipment/advanced-digital-healthcare/the-lifenet-system',
+  '/us/en/portfolios/medical-surgical-equipment/integration-and-connectivity/or-integration/rise',
+  '/us/en/sage/c/hygh-tec-fecal-management',
+  '/us/en/sage/news-and-updates',
+  '/us/en/sage/urine-management/stop-urinary-incontinence-device-leaks',
+  '/us/en/select-your-location',
+  '/us/en/smart-care/c/care-ai-human-centered-care',
+  '/us/en/sports-medicine/c/aossm',
+  '/us/en/sports-medicine/c/biocomposite-rcr-anchors',
+  '/us/en/sports-medicine/c/icses',
+  '/us/en/sports-medicine/c/isha',
+  '/us/en/sports-medicine/c/isha-2025',
+  '/us/en/surgical-technologies/news',
+  '/us/en/training-and-education/medical-and-surgical-equipment--/ent/medical-education',
+]);
+
 const pathOf = (url) => new URL(url, 'https://www.stryker.com').pathname
   .replace(/\/$/, '').replace(/\.html?$/, '');
 
@@ -80,12 +139,13 @@ export function groupOf(url) {
   if (/^\/us\/en\/about\/(our-management\/leaders|our-board-of-directors\/directors)/.test(path)) return 'people';
   if (path.startsWith('/us/en/interventional-spine/footnotes')) return 'footnotes';
   if (EVENT_PAGES.has(path.toLowerCase())) return 'events';
+  if (LANDING_PAGES.has(path.toLowerCase())) return 'landing';
   return 'legal';
 }
 
 // Pages whose theme the bulk metadata sheet does not assign (see the PR): legal pages and one video
 const PAGE_THEME = {
-  legal: 'legal', footnotes: '', events: '', forms: '',
+  legal: 'legal', footnotes: '', events: '', forms: '', landing: '',
 };
 
 /** Page metadata of every `base` page: template, theme (when the sheet has none) and tags. */

@@ -15645,6 +15645,62 @@ var CustomImportScript = (() => {
     "/us/en/services-and-solutions/procare/medical",
     "/us/en/training-and-education/calendar"
   ]);
+  var LANDING_PAGES = /* @__PURE__ */ new Set([
+    "/us/en/about/annual-review/2024",
+    "/us/en/about/annual-review/2025",
+    "/us/en/about/corporate-responsibility/i/stryker-womens-network",
+    "/us/en/about/corporate-responsibility/i/strykers-allies-for-equality-safe",
+    "/us/en/about/corporate-responsibility/i/sva",
+    "/us/en/about/corporate-responsibility/i/the-stryker-african-american-network--saan--",
+    "/us/en/about/corporate-responsibility/i/wise-women-in-strykers-engineering",
+    "/us/en/about/corporate-responsibility/us-fall-2020-update-landing-page",
+    "/us/en/about/governance/code-of-conduct",
+    "/us/en/about/governance/security",
+    "/us/en/about/news",
+    "/us/en/about/news/index",
+    "/us/en/acute-care/resources",
+    "/us/en/acute-care/services/proassure",
+    "/us/en/care-settings",
+    "/us/en/craniomaxillofacial/c/1000shapes",
+    "/us/en/craniomaxillofacial/grants-and-donations",
+    "/us/en/emergency-care/product-notices/end-of-life-notice",
+    "/us/en/emergency-care/products/lucas-3/resources",
+    "/us/en/endoscopy/c/procare-customer-return-instructions",
+    "/us/en/ent/c/building-blocks",
+    "/us/en/ent/products/hydro-irrigation-system",
+    "/us/en/interventional-spine/grants-and-donations",
+    "/us/en/interventional-spine/reimbursement/reimbursement-guides",
+    "/us/en/joint-replacement/sps-blog",
+    "/us/en/legal/it",
+    "/us/en/neurovascular/c/driven-by-evidence",
+    "/us/en/neurovascular/c/driven-by-evidence/assist-registry",
+    "/us/en/neurovascular/c/driven-by-evidence/atlas-ide-study",
+    "/us/en/neurovascular/c/driven-by-evidence/atlas-y-stenting-subset",
+    "/us/en/neurovascular/c/driven-by-evidence/target-registry",
+    "/us/en/neurovascular/c/driven-by-evidence/target-tetra",
+    "/us/en/neurovascular/c/driven-by-evidence/ultra-registry",
+    "/us/en/neurovascular/c/innovating-through-generations",
+    "/us/en/neurovascular/products/target-tetra-detachable-coil-landing",
+    "/us/en/peripheral-vascular/c/upgrade-your-solutions",
+    "/us/en/portfolios/medical-surgical-equipment/advanced-digital-healthcare",
+    "/us/en/portfolios/medical-surgical-equipment/advanced-digital-healthcare/ibed-wireless",
+    "/us/en/portfolios/medical-surgical-equipment/advanced-digital-healthcare/isuite",
+    "/us/en/portfolios/medical-surgical-equipment/advanced-digital-healthcare/rise",
+    "/us/en/portfolios/medical-surgical-equipment/advanced-digital-healthcare/the-lifenet-system",
+    "/us/en/portfolios/medical-surgical-equipment/integration-and-connectivity/or-integration/rise",
+    "/us/en/sage/c/hygh-tec-fecal-management",
+    "/us/en/sage/news-and-updates",
+    "/us/en/sage/urine-management/stop-urinary-incontinence-device-leaks",
+    "/us/en/select-your-location",
+    "/us/en/smart-care/c/care-ai-human-centered-care",
+    "/us/en/sports-medicine/c/aossm",
+    "/us/en/sports-medicine/c/biocomposite-rcr-anchors",
+    "/us/en/sports-medicine/c/icses",
+    "/us/en/sports-medicine/c/isha",
+    "/us/en/sports-medicine/c/isha-2025",
+    "/us/en/surgical-technologies/news",
+    "/us/en/training-and-education/medical-and-surgical-equipment--/ent/medical-education"
+  ]);
   var pathOf = (url) => new URL(url, "https://www.stryker.com").pathname.replace(/\/$/, "").replace(/\.html?$/, "");
   function groupOf(url) {
     const path = pathOf(url);
@@ -15654,13 +15710,15 @@ var CustomImportScript = (() => {
     if (/^\/us\/en\/about\/(our-management\/leaders|our-board-of-directors\/directors)/.test(path)) return "people";
     if (path.startsWith("/us/en/interventional-spine/footnotes")) return "footnotes";
     if (EVENT_PAGES.has(path.toLowerCase())) return "events";
+    if (LANDING_PAGES.has(path.toLowerCase())) return "landing";
     return "legal";
   }
   var PAGE_THEME = {
     legal: "legal",
     footnotes: "",
     events: "",
-    forms: ""
+    forms: "",
+    landing: ""
   };
   function applyBaseMeta(meta, url, group) {
     meta.template = "base";
@@ -18364,14 +18422,14 @@ var CustomImportScript = (() => {
     });
   }
   function downloadTitles(main, doc) {
-    main.querySelectorAll(".c-resourcesanddownload").forEach((downloads) => {
-      const title = downloads.querySelector(".title-container :is(h2, h3, h4)");
+    main.querySelectorAll(".c-resourcesanddownload").forEach((downloads2) => {
+      const title = downloads2.querySelector(".title-container :is(h2, h3, h4)");
       if (!title || !text2(title)) return;
       const h2 = doc.createElement("h2");
       const u = doc.createElement("u");
       u.textContent = text2(title);
       h2.append(u);
-      (downloads.closest(".resourcesanddownload") || downloads).before(richText(doc, [h2]));
+      (downloads2.closest(".resourcesanddownload") || downloads2).before(richText(doc, [h2]));
       title.remove();
     });
   }
@@ -21408,21 +21466,138 @@ var CustomImportScript = (() => {
       table.after(...headline2);
     });
   }
+  function prepareForms(document) {
+    videoCarousels(document);
+    videos(document);
+    formLayouts(document);
+    formCopy(document);
+    captchas(document);
+    jumpTargets(document);
+    mergeLists(document);
+    latestNews(document);
+    heroContent(document);
+    embeds(document);
+  }
   var forms_default = {
     preprocess,
     transform: (payload) => {
-      const result = transformEventPage(payload, "forms", (document) => {
-        videoCarousels(document);
-        videos(document);
-        formLayouts(document);
-        formCopy(document);
-        captchas(document);
-        jumpTargets(document);
-        mergeLists(document);
-        latestNews(document);
-        heroContent(document);
-        embeds(document);
-      }, heroSlides);
+      const result = transformEventPage(payload, "forms", prepareForms, heroSlides);
+      headlineOutOfHero(result[0].element);
+      return result;
+    }
+  };
+
+  // tools/importer/base/landing.js
+  var DM = "https://media-assets.stryker.com/is/image/";
+  var SETS = {
+    "stryker/safe": ["pic_4", "pic_1", "pic_2", "pic_3"],
+    "stryker/saan_2018": ["JVB_2031", "39847828304_ec62829212_k", "SVA-SAAN%20Event", "Howard%20Event%2027-Feb-2018", "JVB_2030"]
+  };
+  var textOf = (el3) => (el3?.textContent || "").replace(/\s+/g, " ").trim();
+  function holderOf(document, ...nodes) {
+    const holder = document.createElement("div");
+    holder.className = "c-rich-text-editor";
+    holder.append(...nodes);
+    return holder;
+  }
+  function galleries(document) {
+    document.querySelectorAll(".mixedmediagallery").forEach((el3) => {
+      const viewer = el3.querySelector("[data-asset-path]");
+      const path = viewer?.getAttribute("data-asset-path") || "";
+      const names = SETS[path];
+      if (!names) {
+        el3.replaceWith(placeholder(document, "Spin or media viewer", path.replace(/^stryker\//, ""), ""));
+        return;
+      }
+      const nodes = names.map((name) => {
+        const img = document.createElement("img");
+        img.src = `${DM}stryker/${name}?$max_width_720$`;
+        img.alt = "";
+        const p = document.createElement("p");
+        p.append(img);
+        return p;
+      });
+      el3.replaceWith(holderOf(document, ...nodes));
+    });
+  }
+  function charts(document) {
+    document.querySelectorAll(".animatedbarchart").forEach((el3) => {
+      const rows = [...el3.querySelectorAll("select.hdnChartSeries option")].map((o) => {
+        const label = (o.textContent.split("|")[1] || "").trim();
+        return [label, `${o.getAttribute("value")}%`];
+      });
+      const nodes = [];
+      el3.querySelectorAll(".defaultTitle p").forEach((p) => {
+        if (!textOf(p)) return;
+        const out = document.createElement("p");
+        out.textContent = textOf(p);
+        nodes.push(out);
+      });
+      if (rows.length) {
+        nodes.push(WebImporter.Blocks.createBlock(document, {
+          name: "Table (no-header, striped)",
+          cells: rows
+        }));
+      }
+      el3.replaceWith(holderOf(document, ...nodes));
+    });
+  }
+  function newsWidgets(document) {
+    document.querySelectorAll(".newsandannouncements").forEach((el3) => {
+      const items = [...el3.querySelectorAll(".content-news .news")];
+      if (items.length > 50 || !items.length) {
+        el3.replaceWith(placeholder(document, "News list widget", "", ""));
+        return;
+      }
+      const nodes = [];
+      items.forEach((item) => {
+        const src = item.querySelector("img")?.getAttribute("src");
+        if (src) {
+          const img = document.createElement("img");
+          img.src = src;
+          img.alt = item.querySelector("img").getAttribute("alt") || "";
+          const p = document.createElement("p");
+          p.append(img);
+          nodes.push(p);
+        }
+        const h2 = document.createElement("h2");
+        h2.textContent = textOf(item.querySelector("h2"));
+        nodes.push(h2);
+        const sub = textOf(item.querySelector("h3"));
+        if (sub) {
+          const p = document.createElement("p");
+          p.textContent = sub;
+          nodes.push(p);
+        }
+        const link3 = item.querySelector("a[href]");
+        if (link3) {
+          const a = document.createElement("a");
+          a.href = link3.getAttribute("href");
+          a.textContent = textOf(link3);
+          const p = document.createElement("p");
+          p.append(a);
+          nodes.push(p);
+        }
+      });
+      el3.replaceWith(holderOf(document, ...nodes));
+    });
+  }
+  function downloads(document) {
+    document.querySelectorAll('a[href^="/content/dam/"]').forEach((a) => {
+      a.setAttribute("href", `https://www.stryker.com${a.getAttribute("href").replace(/ /g, "%20")}`);
+    });
+  }
+  function prepareLanding(document) {
+    downloads(document);
+    galleries(document);
+    charts(document);
+    newsWidgets(document);
+    prepareForms(document);
+  }
+  var landing_default = {
+    preprocess,
+    transform: (payload) => {
+      const result = transformEventPage(payload, "landing", prepareLanding, heroSlides);
       headlineOutOfHero(result[0].element);
       return result;
     }
@@ -21436,7 +21611,8 @@ var CustomImportScript = (() => {
     people: people_default,
     footnotes: footnotes_default,
     events: events_default,
-    forms: forms_default
+    forms: forms_default,
+    landing: landing_default
   };
   var import_base_default = {
     preprocess: (payload) => BUILDERS[groupOf(payload.url)].preprocess?.(payload),

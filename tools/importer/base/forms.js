@@ -301,21 +301,26 @@ function headlineOutOfHero(main) {
   });
 }
 
+// The form pages' own steps, in order (the landing pages reuse them).
+export function prepareForms(document) {
+  videoCarousels(document);
+  videos(document);
+  formLayouts(document);
+  formCopy(document);
+  captchas(document);
+  jumpTargets(document);
+  mergeLists(document);
+  latestNews(document);
+  heroContent(document);
+  embeds(document);
+}
+
+export { heroSlides, headlineOutOfHero, placeholder };
+
 export default {
   preprocess,
   transform: (payload) => {
-    const result = transformEventPage(payload, 'forms', (document) => {
-      videoCarousels(document);
-      videos(document);
-      formLayouts(document);
-      formCopy(document);
-      captchas(document);
-      jumpTargets(document);
-      mergeLists(document);
-      latestNews(document);
-      heroContent(document);
-      embeds(document);
-    }, heroSlides);
+    const result = transformEventPage(payload, 'forms', prepareForms, heroSlides);
     headlineOutOfHero(result[0].element);
     return result;
   },
