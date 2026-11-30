@@ -11,7 +11,9 @@
  * was (its tiles keep coming from Document Authoring).
  * The tiles come from the local capture folder, or (--from-da <org/site/folder>, 29 Nov 2026: the
  * local folder was gone) from Document Authoring, where upload-snapshots.sh put them (the source
- * API; the same SHA-256 check). --verify-only: every tile fetched and checked, nothing uploaded
+ * API; the same SHA-256 check). With --from-da, also the later shots kept there (a version with a
+ * folder of its own, <page><dir>/<vp>/<file>: e.g. a refresh from before the backend took the
+ * shots; 30 Nov 2026). --verify-only: every tile fetched and checked, nothing uploaded
  * or marked.
  * usage: node tools/review/backend/tiles-to-files.mjs <stage|production> <capture folder | ->
  *   <scope table, JSON (the DA sheet)> [--limit N] [--page /us/en/…]
@@ -46,13 +48,13 @@ let pages = opt('--page') ? [opt('--page')]
     .filter((p) => fromDa || existsSync(join(dirOf(p), '1440', 'meta.json')));
 console.log(`${pages.length} pages${fromDa ? ` of the scope (tiles from Document Authoring: ${fromDa})` : ' with a local capture'}${verifyOnly ? ', verify only' : ''}`);
 /** a tile's bytes: the local file, or Document Authoring's copy (source API) */
-async function tileOf(page, vp, file) {
+async function tileOf(page, vp, file, dir = '') {
   if (!fromDa) {
     const local = join(dirOf(page), String(vp), file);
     if (!existsSync(local)) throw new Error(`no local tile ${vp}/${file}`);
     return readFileSync(local);
   }
-  const url = `https://admin.da.live/source/${fromDa}/${page.replace(/^\/+|\/+$/g, '')}/${vp}/${file}`;
+  const url = `https://admin.da.live/source/${fromDa}/${page.replace(/^\/+|\/+$/g, '')}${dir}/${vp}/${file}`;
   for (let i = 0; i < 3; i += 1) {
     const r = await fetch(url);
     if (r.ok) return Buffer.from(await r.arrayBuffer());
@@ -69,7 +71,8 @@ let skipped = 0;
 const failed = [];
 for (const page of pages) {
   const h = await admin({ op: 'shot-history', page });
-  const first = (h?.versions || []).filter((v) => v.store !== 'files' && !v.dir);
+  // (the first shots; from Document Authoring, the later ones kept there too)
+  const first = (h?.versions || []).filter((v) => v.store !== 'files' && (!v.dir || fromDa));
   if (!first.length) {
     skipped += 1;
     continue;
@@ -80,7 +83,7 @@ for (const page of pages) {
       const tiles = Object.entries(v.widths || {}).flatMap(([vp, w]) => (w.tiles || []).map((t) => ({ vp, ...t })));
       const local = [];
       for (const t of tiles) {
-        const buf = await tileOf(page, t.vp, t.file);
+        const buf = await tileOf(page, t.vp, t.file, v.dir || '');
         if (t.sha256 && sha(buf) !== t.sha256) throw new Error(`${t.vp}/${t.file}: SHA-256 differs from the history`);
         local.push({ ...t, buf });
       }
