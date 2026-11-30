@@ -261,10 +261,22 @@ export function pageState(allRows) {
 }
 
 /**
+ * does a page of an approved group count as approved with it? Not reviewed yet or in review: yes,
+ * except a page set to "In review" by hand after the group's approval (30 Nov 2026: someone chose
+ * to review it again; their choice stands). s: a pageState, approval: { at } (the group's first)
+ */
+export function approvedWithGroup(s, approval) {
+  if (!approval || !['unreviewed', 'in-review'].includes(s.state)) return false;
+  const chosenSince = s.pageState === 'in-review' && s.set?.at && s.set.at > approval.at;
+  return !chosenSince;
+}
+
+/**
  * Group approval (the user's rule, 23 Nov 2026: approving one page of a group approves the
  * group): when a page of a group is approved, every other page of the group gets
  * groupApproved { page, by, at } (the first approval); those not reviewed yet or in review count
- * as approved. Pages in another state (sent to the AOE team, skipped, …) keep it and show the
+ * as approved (approvedWithGroup: not a page set to In review after the approval). Pages in
+ * another state (sent to the AOE team, skipped, set to In review since, …) keep it and show the
  * group's approval next to it. Derived: nothing is written on the other pages, so a page moved
  * out of the group leaves the approval.
  */
@@ -281,7 +293,7 @@ export function withGroupApproval(states) {
     members.filter((m) => m !== first && !m.approved).forEach((m) => {
       const { by, at } = first.approved;
       Object.assign(m, { groupApproved: { page: first.page, by, at } });
-      if (['unreviewed', 'in-review'].includes(m.state)) Object.assign(m, { state: 'approved' });
+      if (approvedWithGroup(m, first.approved)) Object.assign(m, { state: 'approved' });
     });
   });
   return states;

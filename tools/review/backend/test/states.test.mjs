@@ -7,6 +7,7 @@
  */
 import {
   pageState, threadState, stateAllowed, batchProblem, orgProblem, withdrawnOf, withdrawalProblem,
+  withGroupApproval, approvedWithGroup,
 } from '../../threads.js';
 
 let n = 0;
@@ -64,6 +65,24 @@ cases.forEach(([label, rows, want]) => {
 const p = pageState([opener, msg, row(B, 'done:comment', true), row('note:n1', 'note', { id: 'n1', text: 'odd' }), aoe('page', 'state', 'waiting-customer')]);
 check('counts open / done threads; who set the status', p.threads.open === 1 && p.threads.done === 1 && p.set?.by === 'Iustin' && p.set.role === 'aoe'
   && p.reviewers.join() === 'Jane', JSON.stringify(p));
+// group approval: the others count as approved, except a page set to In review since (30 Nov 2026)
+const member = (page, rows) => ({ page, ...pageState(rows) });
+const approvedRow = row('page', 'state', 'approved');
+const inReviewAfter = row('page', 'state', 'in-review');
+const group = withGroupApproval([
+  member('/a', [aoe('page', 'group', 4), approvedRow]),
+  member('/b', [aoe('page', 'group', 4)]),
+  member('/c', [aoe('page', 'group', 4), row('page', 'comment', 'hi')]),
+  member('/d', [aoe('page', 'group', 4), inReviewAfter]),
+  member('/e', [aoe('page', 'group', 4), row('page', 'state', 'waiting-aoe')]),
+]);
+const byPage = Object.fromEntries(group.map((s) => [s.page, s]));
+check('group approved: a page not reviewed yet counts as approved', byPage['/b'].state === 'approved' && byPage['/b'].groupApproved?.page === '/a', JSON.stringify(byPage['/b']));
+check('… a page in review by activity only (a comment) too', byPage['/c'].state === 'approved', byPage['/c'].state);
+check('… a page set to In review after the approval keeps In review (the approval shown next to it)', byPage['/d'].state === 'in-review' && byPage['/d'].groupApproved?.page === '/a', JSON.stringify(byPage['/d']));
+check('… a page sent to the AOE team keeps it', byPage['/e'].state === 'waiting-aoe', byPage['/e'].state);
+const before = pageState([row('page', 'state', 'in-review')]);
+check('… a page set to In review before the approval counts as approved', approvedWithGroup(before, { at: '2099-01-01T00:00:00.000Z' }) && !approvedWithGroup(before, { at: '2000-01-01T00:00:00.000Z' }));
 // a deleted QA note (30 Nov 2026): a done thread, whatever its tick said
 const del = pageState([row('note:n2', 'note', { id: 'n2' }), row('note:n2', 'done:note', false), row('note:n2', 'note', { id: 'n2', deleted: true })]);
 check('a deleted QA note: done, not open', del.threads.open === 0 && del.threads.done === 1, JSON.stringify(del.threads));

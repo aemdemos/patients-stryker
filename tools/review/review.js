@@ -12,6 +12,7 @@ import { createStore, call } from './store.js';
 import { keysOfHtml, toPosition, toKey } from './blockkeys.js';
 import {
   threadState, roleOf, pageState, STATES_BY_ROLE, isWithdrawn, withdrawnOf, firstText,
+  approvedWithGroup,
 } from './threads.js';
 import { createNotes, CATEGORIES } from './notes.js';
 import { keepFresh } from './live.js';
@@ -1517,7 +1518,8 @@ function renderPageStatus() {
   const own = pageState(currentRows());
   // approving one page of a group approves the group (threads.js withGroupApproval)
   const g = !own.approved ? orgOf.get(state.page)?.groupApproved : null;
-  const st = g && ['unreviewed', 'in-review'].includes(own.state) ? { ...own, state: 'approved' } : own;
+  // (not a page set to In review by hand since the group's approval: that choice stands)
+  const st = approvedWithGroup(own, g) ? { ...own, state: 'approved' } : own;
   const pending = drafts.has('page|state') || !!sendingOf('page', 'state');
   const by = st.set && !pending ? `set by ${st.set.by}${st.set.role === 'aoe' ? ' (AOE)' : ''} · ${when(st.set.at)}` : '';
   $('.rv-status-banner').className = `rv-status-banner st-${st.state}`;

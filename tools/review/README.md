@@ -343,7 +343,9 @@ page**: the only page the customer reviews, to approve the whole group. Set by h
 - **Approving one page approves its group:** when a page of a group is approved, every other page
   of the group shows "Approved with its group" (status page, tool); those not reviewed yet or in
   review count as approved, the others keep their own state too (`withGroupApproval` in
-  `threads.js`, used by the overview). Derived, nothing written: a page moved out of the group
+  `threads.js`, used by the overview and the tool). Since 30 Nov 2026 a page set to **In review**
+  by hand after the group's approval keeps In review (`approvedWithGroup`): someone chose to look
+  at it again. Derived, nothing written: a page moved out of the group
   leaves the approval.
 
 **Changing it** (status page, AOE team), besides the paste box:
