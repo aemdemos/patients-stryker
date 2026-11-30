@@ -194,22 +194,74 @@ after the go-live, if wanted.)
 
 ## Welcome message (draft)
 
-> **The stryker.com migration review: how to sign in**
+Sent by the AOE team on Wednesday, once the PR is merged (step 10). Placeholders in [brackets].
+
+> **Subject: The stryker.com migration review is open: how to sign in and get started**
 >
-> Open https://da.live/app/strykerenterprise/stryker-com/tools/review/start and sign in with your
-> Adobe account (your work email; a free Adobe account is enough). The first time, Document
-> Authoring asks whether you trust the app: choose Continue (your sign-in can't change the site).
-> Then click **Open the review**. Your browser may ask whether you meant stryker.com: the review's
-> address contains the site's name; continue to it.
-> You stay signed in for 12 hours; after that the review asks again (one click while you are
-> signed in to Adobe). If it says your email isn't part of the review, reply with the email you
-> signed in with.
+> Hello [name],
 >
-> **Many pages at once:** on the Status page, tick the pages (or every page a filter shows), then
-> set their status or put them in a group in one go. Groups are pages built the same way, named by
-> their template (e.g. product-detail-g3), with a short description of what they consist of.
+> The review of the migrated stryker.com pages is ready for you. You compare each migrated page
+> with the current stryker.com page, tell us what needs changing, and approve the pages that are
+> right.
 >
-> **The live stryker.com page next to the migrated one:** in the review, click **⬇ Extension**
-> at the top right and follow its steps (Chrome or Edge, about a minute). Then **Live** under
-> Compare with shows the real, clickable page. Without it, **Render** shows a drawn copy, which may
-> not always be 1:1 with the live site.
+> **Signing in**
+>
+> 1. Open **https://da.live/app/strykerenterprise/stryker-com/tools/review/start** and sign in
+>    with your Adobe account. Your work email works; a free Adobe account is enough.
+> 2. The first time, Document Authoring asks whether you trust the app: choose **Continue**.
+>    Signing in doesn't give you any way to change the website.
+> 3. Click **Open the review**.
+>    - Your browser may ask whether you meant stryker.com: the review's address contains the
+>      site's name, so continue to it.
+> 4. You stay signed in for 12 hours. After that the review asks again, which is one click while
+>    you're signed in to Adobe.
+> 5. If it says your email isn't part of the review, reply to this message with the email you
+>    signed in with, and we'll add it.
+>
+> **Finding your way**
+>
+> - **The start page** shows where the review stands and has a short step-by-step guide.
+> - **The Status page** lists every page with its status. Open a page from there in the
+>   **Review tool**.
+> - **Help:** the **ⓘ** at the top right of every page explains that page.
+>
+> **Reviewing a page**
+>
+> - **Comparing:** the migrated page is on the left. On the right is the current stryker.com
+>   page, as a **Screenshot** (its date is shown) or a **Render** of the live page.
+> - **To point something out,** click **+ Add QA note** and drag a box around it. The box can
+>   reach across both sides to show a difference.
+>   - A picture of the box is saved with your note, so we always see what you saw.
+>   - If you need the screenshot side, the review first checks that it matches the live
+>     stryker.com page. If not, it takes a new screenshot, so your note goes on the current one.
+> - **For the page as a whole,** write in **General page comments**.
+> - **When you're done, set the page's status:**
+>   - **In review:** you're working on it.
+>   - **Send to the AOE team:** there's something for us to fix.
+>   - **Approve:** the page is right.
+>   - **Skip: don't migrate:** the page shouldn't be migrated.
+> - **We'll answer** in the same notes and comments. When a page shows **Waiting for the
+>   reviewer**, we've fixed it or answered, and it's back with you.
+>
+> **Many pages at once**
+>
+> - **Groups:** pages built exactly the same way are put in a group, named after their template
+>   (for example *product-detail-g3*), with a short description.
+>   - You review the group's **representative** page (★), and approving it approves the whole
+>     group.
+>   - You can create and change groups yourself on the Status page.
+> - **Many pages in one go:** on the Status page, tick pages, or tick the box at the top for
+>   every page the filters show. Then set their status, or put them in a group, all at once.
+>
+> **Optional: the live stryker.com page inside the review**
+>
+> Click **⬇ Extension** at the top right and follow its steps (Chrome or Edge, about a minute).
+> **Live** then shows the real, clickable stryker.com page next to the migrated one.
+>
+> - It needs the browser's *Developer mode*; some company browser policies don't allow that.
+> - If yours doesn't, you can review fully without it, using the Screenshot and Render.
+>
+> **Questions?** Reply to this message, or contact [AOE contact name, email].
+>
+> Thank you,
+> [name], for the AOE team
