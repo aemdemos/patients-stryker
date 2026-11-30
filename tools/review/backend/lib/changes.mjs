@@ -31,6 +31,12 @@ export const scopeFile = (space) => `${pre(space)}changes/scope.json`;
 export const pageFile = (space, page) => `${pre(space)}changes/pages/${Buffer.from(page).toString('base64url')}.json`;
 export const siteFile = (space) => `${pre(space)}changes/site.json`;
 export const checkLockFile = (space) => `${pre(space)}changes/lock.json`;
+/**
+ * a page's "check now" (30 Nov 2026: someone about to add a QA note on the source screenshot):
+ * { at, state: running | done | failed, by, result, shot, reason } (shots action, capture check-page)
+ */
+export const nowFile = (space, page) => `${pre(space)}changes/now/${Buffer.from(page).toString('base64url')}.json`;
+export const readNow = (files, space, page) => readJson(files, nowFile(space, page), null);
 export const dayOf = (iso = new Date().toISOString()) => iso.slice(0, 10);
 export const GONE_AFTER = 3;
 // the visual check: a screen counts as different above this many bits of its 64 (the pilot:

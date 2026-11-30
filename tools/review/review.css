@@ -567,3 +567,11 @@ body.mode-opacity :is(.rv-live, .rv-real) { pointer-events: none; }
 .rv-msg-withdraw:hover { opacity: 1; }
 .rv-msg-withdrawn { opacity: 0.65; }
 .rv-msg-gone { color: var(--rv-muted); font-style: italic; }
+
+/* before a QA note on the source screenshot: the live page checked now (review.js checkSourceNow) */
+.rv-src-check { position: absolute; inset: 34px 8px auto; z-index: 6; margin: 0; cursor: pointer; padding: 6px 10px; border-radius: var(--r-s); background: var(--c-surface); box-shadow: var(--shadow-1); font-size: var(--fs-xs); font-weight: 600; }
+.rv-src-check[hidden] { display: none; }
+.rv-src-check-busy { border-left: 4px solid var(--c-line-2); }
+.rv-src-check-ok { border-left: 4px solid var(--c-ok); }
+.rv-src-check-new { border-left: 4px solid var(--c-reviewer); }
+.rv-src-check-warn { border-left: 4px solid var(--c-red); }

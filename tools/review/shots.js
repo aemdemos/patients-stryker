@@ -10,10 +10,28 @@ export async function loadShots(page) {
   try {
     const { status, body } = await call(`shots?page=${encodeURIComponent(page)}`);
     if (status !== 200) return null;
-    const { versions = [], request = null, changes = null } = body;
-    return { versions, request, changes };
+    const {
+      versions = [], request = null, changes = null, check = null,
+    } = body;
+    return {
+      versions, request, changes, check,
+    };
   } catch (e) {
     return null;
+  }
+}
+
+/**
+ * has the source page changed since its newest shot? (30 Nov 2026: before a QA note on the source
+ * screenshot) the check starts in the backend → { check } (running; or the last outcome, when the
+ * page was checked in the last 10 minutes) or { error }
+ */
+export async function checkSource(page) {
+  try {
+    const { status, body } = await call('shots', { method: 'POST', body: JSON.stringify({ page, op: 'check' }) });
+    return status === 200 ? body : { error: body?.error?.message || `error ${status}` };
+  } catch (e) {
+    return { error: 'The review backend could not be reached.' };
   }
 }
 

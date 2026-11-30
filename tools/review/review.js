@@ -24,7 +24,7 @@ import {
 import { REVIEW, storageKey } from './config.js';
 import loadPages, { editUrl } from './pages.js';
 import {
-  loadShots, loadVersion, requestShot, shotTag, changesText,
+  loadShots, loadVersion, requestShot, shotTag, changesText, checkSource,
 } from './shots.js';
 import {
   loadOrganisation, getFilters, setFilters, areaOf, areaLabel, orgLabel, ORDERS, STATE_ORDER,
@@ -111,7 +111,9 @@ const shots = {
   page: null, data: null, full: new Map(), chosen: null,
 };
 // (the shot box reloads the snapshot, defined after it)
-const shotHooks = { reload: () => {}, wait: () => {} };
+const shotHooks = { reload: () => {}, wait: () => {}, box: () => {} };
+// the source site's name in texts
+const SOURCE_NAME = 'stryker.com';
 // live source URLs of the pages with a snapshot (the meta's url)
 const SOURCE = {};
 // every page of the review, and the ones the batch / area filters let through (picker, stepping)
@@ -1221,10 +1223,98 @@ function renderNotes() {
   if (!all.length) list.append(el('li', { class: 'rv-none' }, 'No QA notes yet. "Add QA note" (or N), then click the spot on the page.'));
 }
 
+/**
+ * before a QA note on the source screenshot (30 Nov 2026): has the live source page changed since
+ * the newest screenshot? The backend checks now (the daily check's steps for this page) and takes
+ * a new screenshot for a confirmed change, which then shows here; said on the source pane. Only for
+ * the newest screenshot (an earlier one chosen stays), at most once per page every 10 minutes.
+ */
+let checking = '';
+function sourceCheckSay(text, kind) {
+  let line = panes.src.querySelector('.rv-src-check');
+  if (!line) {
+    line = el('p', { class: 'rv-src-check', role: 'status', title: 'Click to close' });
+    line.addEventListener('click', () => { line.hidden = true; });
+    panes.src.append(line);
+  }
+  window.clearTimeout(line.hideTimer);
+  line.className = `rv-src-check rv-src-check-${kind}`;
+  line.textContent = text;
+  line.hidden = !text;
+  if (kind === 'ok') line.hideTimer = window.setTimeout(() => { line.hidden = true; }, 8000);
+}
+async function checkSourceNow() {
+  const { page } = state;
+  const { data } = shots;
+  if (!REVIEW.compare.includes('src') || state.cmp !== 'src' || checking === page || !data?.versions.length) return;
+  const newest = data.versions[data.versions.length - 1];
+  if (shots.chosen && shots.chosen !== newest.id) return;
+  checking = page;
+  const day = (iso) => new Date(iso).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+  sourceCheckSay(`Checking whether the live ${SOURCE_NAME} page has changed since this screenshot (${day(newest.captured)})…`, 'busy');
+  // (a note being written stays where it is: the new screenshot waits in the screenshot list)
+  const writing = () => !!$('.rv-note-editor')?.childElementCount;
+  const finish = (result, { kept = false, earlier = false } = {}) => {
+    checking = '';
+    if (state.page !== page) return;
+    if (!result || result.state === 'failed') {
+      sourceCheckSay(`The live page couldn't be checked just now: this screenshot is from ${day(newest.captured)}.`, 'warn');
+    } else if (result.result === 'changed' && result.shot && kept) {
+      sourceCheckSay(`The live ${SOURCE_NAME} page has changed: a new screenshot was taken. Finish this note, then choose the newest screenshot in the screenshot list.`, 'new');
+    } else if (result.result === 'changed' && result.shot && !earlier) {
+      sourceCheckSay(`The live ${SOURCE_NAME} page has changed since the screenshot of ${day(newest.captured)}: this is a new one, taken now.`, 'new');
+    } else {
+      sourceCheckSay(`${earlier ? `Checked at ${day(result.done || result.at)}` : 'Checked now'}: this screenshot matches the live ${SOURCE_NAME} page.`, 'ok');
+    }
+  };
+  const r = await checkSource(page);
+  if (r.error || !r.check) {
+    finish(null);
+    return;
+  }
+  if (r.check.state !== 'running') {
+    // (checked a few minutes ago: that outcome, the screenshot shown already the newest)
+    finish(r.check, { earlier: true });
+    return;
+  }
+  // (a check takes ~40 seconds, two or three minutes when a new screenshot is taken)
+  const since = r.check.at;
+  const look = async (tries) => {
+    if (state.page !== page) {
+      checking = '';
+      return;
+    }
+    const now = await loadShots(page);
+    const c = now?.check;
+    if (c && c.at >= since && c.state !== 'running') {
+      const fresh = c.result === 'changed' && c.shot && now.versions.length > data.versions.length;
+      const kept = fresh && writing();
+      shots.data = now;
+      if (fresh && !kept) {
+        shots.chosen = null;
+        shotHooks.box();
+        await shotHooks.reload();
+      } else if (kept) {
+        shots.chosen = shots.chosen || newest.id;
+        shotHooks.box();
+      }
+      finish(c, { kept });
+      return;
+    }
+    if (tries <= 0) {
+      finish(null);
+      return;
+    }
+    window.setTimeout(() => look(tries - 1), 5000);
+  };
+  window.setTimeout(() => look(48), 5000);
+}
+
 function setNoteMode(on) {
   // (a note goes on the migrated page or the source screenshot: never on the rendered copy, which
   // isn't kept; in any view mode, Render becomes Screenshot)
   if (on && ['live', 'real', 'rep'].includes(state.cmp) && REVIEW.compare.includes('src')) $('[data-cmp="src"]')?.click();
+  if (on) checkSourceNow();
   notes.setAdding(on);
   $('[data-action="note"]').setAttribute('aria-pressed', String(on));
   $('.rv-stage').classList.toggle('rv-adding', on);
@@ -1650,6 +1740,7 @@ async function loadSnapshot() {
 }
 
 shotHooks.reload = loadSnapshot;
+shotHooks.box = renderShotBox;
 
 /**
  * the group representative of a page (its migrated page): the chosen one (★), else the group's

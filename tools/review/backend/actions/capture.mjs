@@ -37,6 +37,7 @@ import { rebuildSummary } from '../lib/summary.mjs';
 import { pageContent, fingerprintOf } from '../lib/fingerprint.mjs';
 import {
   readScope, readSite, readPageState, writeJson, readJson, pageFile, siteFile, checkLockFile, dayOf,
+  nowFile, readNow,
   differences, confirm, looksDifferent, lookDue, addLog, GONE_AFTER, keptContent, contentDiff,
 } from '../lib/changes.mjs';
 
@@ -233,10 +234,26 @@ async function visualHash(page, scratch) {
   const b64 = await page.screenshot({
     type: 'jpeg', quality: 80, encoding: 'base64', captureBeyondViewport: true, clip: { x: 0, y: 0, width: 1440, height, scale: 1 / 16 },
   });
-  return scratch.evaluate(async (b64) => {
-    const img = new Image();
-    img.src = `data:image/jpeg;base64,${b64}`;
-    await img.decode();
+  return hashPicture(scratch, [{ b64, y: 0 }], 1);
+}
+
+/**
+ * the same fingerprint for a picture made of stacked JPEG parts ({ b64, y: the part's top in the
+ * picture's pixels }), drawn at a scale (1/16 for a 1440 shot's tiles)
+ */
+async function hashPicture(scratch, parts, scale) {
+  return scratch.evaluate(async ({ list, k }) => {
+    const imgs = await Promise.all(list.map(async (p) => {
+      const one = new Image();
+      one.src = `data:image/jpeg;base64,${p.b64}`;
+      await one.decode();
+      return { one, y: p.y };
+    }));
+    const img = document.createElement('canvas');
+    img.width = Math.max(1, Math.round(Math.max(...imgs.map((x) => x.one.width)) * k));
+    img.height = Math.max(1, Math.round(Math.max(...imgs.map((x) => x.y + x.one.height)) * k));
+    const whole = img.getContext('2d');
+    imgs.forEach((x) => whole.drawImage(x.one, 0, Math.round(x.y * k), Math.round(x.one.width * k), Math.round(x.one.height * k)));
     const W = 9;
     const H = 8;
     const band = Math.round(900 / 16);
@@ -256,7 +273,27 @@ async function visualHash(page, scratch) {
       out.push(BigInt(`0b${bits}`).toString(16).padStart(16, '0'));
     }
     return out;
-  }, b64);
+  }, { list: parts, k: scale });
+}
+
+// the first 20000 px of a 1440 shot, as the fingerprint reads it
+const HASH_MAX = 20000;
+
+/** a stored version's 1440 shot (its tiles in Files) → its fingerprint, or null (none) */
+async function storedShotHash(files, scratch, space, page, version) {
+  const tiles = (version?.widths?.[1440]?.tiles || []).filter((t) => t.y < HASH_MAX);
+  if (!tiles.length) return null;
+  const parts = await Promise.all(tiles.map(async (t) => ({
+    b64: (await files.read(tileFile(space, page, version.id, 1440, t.file))).toString('base64'), y: t.y,
+  })));
+  return hashPicture(scratch, parts, 1 / 16);
+}
+
+/** the source at 1440, captured the way a shot is → its fingerprint */
+async function liveShotHash(browser, scratch, source) {
+  const r = await shootWidth(browser, source, 1440);
+  const parts = r.meta.tiles.map((t, i) => ({ b64: r.buffers[i].toString('base64'), y: t.y })).filter((t) => t.y < HASH_MAX);
+  return hashPicture(scratch, parts, 1 / 16);
 }
 
 // the pilot of the daily change check: pages in a mode, tabs at once, nothing kept
@@ -384,7 +421,7 @@ const freshState = (p) => ({
 });
 
 /** one page of the check → its record written, the result */
-async function checkPage(stores, browser, scratch, space, p, today, { forceLook = false } = {}) {
+async function checkPage(stores, browser, scratch, space, p, today, { forceLook = false, againstShot = null } = {}) {
   const { files } = stores;
   let state = await readPageState(files, space, p.page) || freshState(p);
   const at = new Date().toISOString();
@@ -446,6 +483,29 @@ async function checkPage(stores, browser, scratch, space, p, today, { forceLook 
       out.shot = entry.shot;
     }
   }
+  // asked before a QA note on the source's screenshot (againstShot: { by }): does the latest shot
+  // still show the live page? Captured as a shot is, compared picture to picture; different on
+  // two captures → a new shot
+  if (againstShot && !out.shot) {
+    const { versions } = await readHistory(files, space, p.page);
+    const was = await storedShotHash(files, scratch, space, p.page, versions[versions.length - 1]);
+    if (was) {
+      if (!looksDifferent(was, await liveShotHash(browser, scratch, p.source))) {
+        entry.shotCheck = 'same';
+      } else {
+        await sleep(3000);
+        if (looksDifferent(was, await liveShotHash(browser, scratch, p.source))) {
+          const shot = await shotNow({ by: againstShot.by, change: { shot: true } });
+          entry = {
+            ...entry, day: today, at, result: 'changed', shotCheck: 'changed', shot,
+          };
+          out.shot = shot;
+        } else {
+          entry.shotCheck = 'noise';
+        }
+      }
+    }
+  }
   // the weekly visual check (its night, or a week since the last), unless a shot was just taken
   if (!out.shot && (forceLook || lookDue(state, p.page, today))) {
     const look = await readLook(browser, scratch, p.source);
@@ -477,6 +537,7 @@ async function checkPage(stores, browser, scratch, space, p, today, { forceLook 
   state.source = p.source;
   await writeJson(files, pageFile(space, p.page), state);
   out.result = entry.result;
+  out.shotCheck = entry.shotCheck;
   out.look = entry.look || null;
   return out;
 }
@@ -641,8 +702,79 @@ async function check(stores, space, started, params) {
   return site.lastRun;
 }
 
+/**
+ * one page's change check now (30 Nov 2026): the daily check's steps for that page (a load, a
+ * confirming load, a new shot only for a confirmed change), its outcome in the page's "check now"
+ * record for the tool (the shots action started it and reads it)
+ */
+async function checkPageNow(stores, space, page) {
+  const { files } = stores;
+  const at = new Date().toISOString();
+  const before = await readNow(files, space, page);
+  const { pages } = await pageList(space, { files });
+  const p = pages.find((x) => x.path === page);
+  if (!p?.source) {
+    await writeJson(files, nowFile(space, page), { ...before, at, state: 'failed', reason: 'no source for this page in the migration scope' });
+    return { failed: 'no source' };
+  }
+  const browser = await launch();
+  try {
+    const scratch = await browser.newPage();
+    const out = await checkPage(stores, browser, scratch, space, { page, source: p.source, template: p.template }, dayOf(), {
+      againstShot: { by: `checked before a QA note${before?.by ? ` (${before.by})` : ''}` },
+    });
+    const done = {
+      ...before, at: before?.at || at, done: new Date().toISOString(), state: 'done', result: out.result, shotCheck: out.shotCheck || null, shot: out.shot || null,
+    };
+    await writeJson(files, nowFile(space, page), done);
+    return done;
+  } catch (e) {
+    await writeJson(files, nowFile(space, page), {
+      ...before, at: before?.at || at, state: 'failed', reason: String(e.message || e).slice(0, 200),
+    });
+    return { failed: String(e.message || e).slice(0, 200) };
+  } finally {
+    await browser.close().catch(() => null);
+  }
+}
+
+/** how far a page's latest shot is from the live page (nothing written): the fingerprints' bits */
+async function compareShot(stores, space, page, other) {
+  const { pages } = await pageList(space, { files: stores.files });
+  const p = pages.find((x) => x.path === (other || page));
+  if (!p?.source) return { page, error: 'no source' };
+  const { versions } = await readHistory(stores.files, space, page);
+  const latest = versions[versions.length - 1];
+  const browser = await launch();
+  try {
+    const scratch = await browser.newPage();
+    const was = await storedShotHash(stores.files, scratch, space, page, latest);
+    const now = await liveShotHash(browser, scratch, p.source);
+    const bits = (x, y) => [...(BigInt(`0x${x}`) ^ BigInt(`0x${y}`)).toString(2)].filter((c) => c === '1').length;
+    return {
+      page, version: latest?.id, by: latest?.by, screens: [was?.length, now.length], bits: (was || []).map((h, i) => (now[i] ? bits(h, now[i]) : null)), different: looksDifferent(was, now),
+    };
+  } finally {
+    await browser.close().catch(() => null);
+  }
+}
+
 export async function main(params) {
   const started = Date.now();
+  if (params.op === 'compare-shot') {
+    const stores = await open(params);
+    const space = SPACES[params.space] ? params.space : 'main';
+    const out = [];
+    for (const page of [].concat(params.pages || []).slice(0, 6)) out.push(await compareShot(stores, space, String(page), params.against ? String(params.against) : ''));
+    return { body: { pages: out } };
+  }
+  if (params.op === 'check-page') {
+    const stores = await open(params);
+    const space = SPACES[params.space] ? params.space : 'main';
+    const page = String(params.page || '');
+    if (!page.startsWith('/')) return { body: { error: { code: 'bad-request', message: 'page' } } };
+    return { body: await checkPageNow(stores, space, page) };
+  }
   if (params.op === 'check') {
     const stores = await open(params);
     const space = SPACES[params.space] ? params.space : 'main';

@@ -101,6 +101,34 @@ check's list (`admin changes-scope`) not checked today, one at a time, with a pa
   unchanged, a real change by switching one test page's source, the visual check forced: the
   same, no shot; purged after).
 
+### A check before a QA note on the source (30 Nov 2026)
+
+"Add QA note" switches the source side to its screenshot. A change on stryker.com is often the
+reason for the note, and the daily check may not have seen it yet, so the tool asks for a check
+of that page first (only when the newest screenshot is shown):
+
+- **The request:** shots POST `{ page, op: 'check' }`, any role, for a page the person reviews.
+  At most one check a page every 10 minutes: within that time the last outcome comes back
+  (`again: true`). The check runs in the background (capture op `check-page`, ~10–20 s; two or
+  three minutes when a new screenshot is taken), with its state in `changes/now/<b64>.json`
+  (running, done, failed). shots GET returns it as `check`, and the tool asks every 5 seconds.
+- **What is checked:** the page's daily check, the content first (a confirmed change: a new
+  screenshot). Then the newest screenshot itself: a fresh 1440 capture, taken the way a
+  screenshot is, compared picture to picture with the same fingerprint as the weekly look
+  (10 bits of 64 a screen). The daily content check alone isn't enough: on a page whose history
+  hasn't started, it only records the content and compares nothing. A difference on two captures
+  means a new screenshot ("checked before a QA note (<name>)"), logged as a change in the page's
+  history (`shotCheck`: same, noise, changed).
+- **Measured on Stage (`capture` op `compare-shot`, nothing written):** a first shot from 23 Nov
+  and a live page that hadn't changed were 6, 2 and 4 bits apart in their 3 screens. A different
+  article of the same template was 22 bits apart on its first screen.
+- **The tool:** a line over the screenshot: checking, matches (hidden after 8 s), "a new one,
+  taken now" (the new screenshot shown), or couldn't be checked. If a note is being written when
+  a new screenshot arrives, the view stays as it is, and the line says to choose the newest
+  screenshot when the note is done. Click the line to close it.
+- **What it can miss:** a small text change on a page whose content history hasn't started can be
+  below the picture's threshold.
+
 ## Two workspaces: Production (the live review) and Stage (tests)
 
 Since 24 Nov 2026 (`target.mjs`):

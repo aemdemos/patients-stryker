@@ -25,6 +25,8 @@ export async function ow(method, path, body) {
 
 /** the capture action, started without waiting (a Refresh: the shot comes within minutes) */
 export const startCapture = (space) => ow('POST', `_/actions/std-review/capture?blocking=false`, { op: 'run', space });
+/** one page's change check now (its own run: the browser action, not waiting for the schedule) */
+export const startCheckPage = (space, page) => ow('POST', `_/actions/std-review/capture?blocking=false`, { op: 'check-page', space, page });
 
 /**
  * one schedule: a trigger fed by the alarms package (cron) and a rule to an action, the payload

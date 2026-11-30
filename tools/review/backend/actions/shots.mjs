@@ -6,6 +6,12 @@
  * POST { page }                 → { request, already } a new shot of the page, the AOE team only;
  *                                 the capture action is started at once and takes it (also every
  *                                 15 minutes), adding it to the history
+ * POST { page, op: 'check' }    → { check } has the source page changed since its newest shot?
+ *                                 (30 Nov 2026: before a QA note on the source screenshot) the
+ *                                 daily check's steps for this page now, in the capture action; a
+ *                                 confirmed change takes a new shot. Anyone of the review, at most
+ *                                 once per page every 10 minutes (then the last check's outcome)
+ * GET answers have check too: the page's last "check now" ({ at, state, result, shot } or null)
  * Any invitation reads (its space, its pages); header x-review-invite: <token>.
  */
 import {
@@ -15,8 +21,15 @@ import { movedMessage } from '../lib/move.mjs';
 import {
   readHistory, readRequest, requestShot, withoutLeaves,
 } from '../lib/shots.mjs';
-import { startCapture } from '../lib/runtime.mjs';
-import { readPageState, historyOf } from '../lib/changes.mjs';
+import { startCapture, startCheckPage } from '../lib/runtime.mjs';
+import {
+  readPageState, historyOf, readNow, nowFile, writeJson,
+} from '../lib/changes.mjs';
+
+// a page is checked at most once in this time (the last outcome stands meanwhile)
+const CHECK_EVERY_MS = 10 * 60 * 1000;
+// a check that started and never said how it ended counts as gone after this
+const CHECK_GONE_MS = 5 * 60 * 1000;
 
 export async function main(params) {
   if (isPreflight(params)) return reply(params, 204, '');
@@ -31,6 +44,21 @@ export async function main(params) {
     const space = spaceOf(invite.scope);
     const { files } = stores;
     const method = (params.__ow_method || 'get').toLowerCase();
+    if (method === 'post' && params.op === 'check') {
+      const last = await readNow(files, space, page);
+      const age = last ? Date.now() - Date.parse(last.at) : Infinity;
+      const running = last?.state === 'running' && age < CHECK_GONE_MS;
+      if (running || (last?.state === 'done' && age < CHECK_EVERY_MS)) return reply(params, 200, { check: last, again: true });
+      const check = { at: new Date().toISOString(), state: 'running', by: invite.name };
+      await writeJson(files, nowFile(space, page), check);
+      const started = await startCheckPage(space, page).catch(() => ({ status: 0 }));
+      if (started.status !== 202) {
+        const failed = { ...check, state: 'failed', reason: 'the check could not be started' };
+        await writeJson(files, nowFile(space, page), failed);
+        return reply(params, 200, { check: failed });
+      }
+      return reply(params, 200, { check });
+    }
     if (method === 'post') {
       if (invite.role !== 'aoe') return fail(params, 403, 'aoe-only', 'Only the AOE team asks for new source shots.');
       const history = await readHistory(files, space, page);
@@ -52,6 +80,7 @@ export async function main(params) {
     return reply(params, 200, {
       versions: history.versions.map((v, i) => (i === last ? v : withoutLeaves(v))),
       request: await readRequest(files, space, page),
+      check: await readNow(files, space, page),
       // the daily change check's record of the page (null: not in the check)
       changes: historyOf(await readPageState(files, space, page)),
     });
