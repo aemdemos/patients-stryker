@@ -7,8 +7,9 @@ From invitation links to the DA sign-in (`DA-APP.md`) for the client review of s
   30 Nov is already on it: the group-approval fix (below), in its `overview` action and in
   `client-review-v3` (d35efc1).
 - **The tool is not on `main` yet** (PR #559, `client-review-v3` → `main`, open).
-- **`da-app-v3`** (the DA sign-in) runs on Stage, with every change below. It differs from `main`
-  only in `tools/review/` and one line of `.gitignore`.
+- **`da-app-v3`** (the DA sign-in) runs on Stage, with every change below (Stage's groups renamed
+  to template ids). It differs from `main` only in `tools/review/` and a few lines of `.gitignore`
+  (the corp exports, the status imports' saved files).
 
 **Why it is safe to prepare ahead:** the new backend still accepts invitation links, and the live
 tool's requests: since 30 Nov it also turns the live tool's older withdrawal (`{ withdrawn: true }`
@@ -35,8 +36,6 @@ All on `da-app-v3` and Stage; they reach Production with step 1 (backend) and st
 
 ## Decisions before Tuesday (the team)
 
-## Decisions before Tuesday (the team)
-
 - [ ] **Where reviewers land:** the published site (`main--stryker-com--strykerenterprise.aem.live`,
   no Sidekick; the tool's browser code is public there, the review's data is not) or the branch
   preview with Sidekick, like the AOE team. A small change in `start.js` (`hostFor`).
@@ -55,11 +54,15 @@ All on `da-app-v3` and Stage; they reach Production with step 1 (backend) and st
 - [ ] The **client's reviewers**: name, the email of their Adobe account (a free one on their own
   email works), the pages each reviews (default: all).
 - [ ] The **welcome message** to reviewers (draft below), sent by the AOE team on Wednesday.
+- [ ] **The spreadsheet's statuses:** either the customer sets them on the status page (ticking
+  pages, Status), or the AOE team imports the sheet's export (step 4b): which one, and the export
+  (CSV) if imported.
 
 ## Tuesday: prepare Production (nothing changes for anyone yet)
 
 0. [ ] **Tests on Stage, `da-app-v3`'s last commit** (README → Tests): `states`, `backend`,
-   `people-sessions`, `da-signin-tool`, and the browser tests (`*-tool`, `status-view`) on a dev
+   `people-sessions`, `da-signin-tool`, `scope-live`, `spaces-live`, and the browser tests
+   (`*-tool`, `status-view`, `org-edit`) on a dev
    server of the branch with stryker.com's pages
    (`aem up --port 3223 --url https://main--stryker-com--strykerenterprise.aem.live`). All passed
    on 30 Nov 2026; one Render run timed out once (a slow render) and passed again.
@@ -116,10 +119,13 @@ All on `da-app-v3` and Stage; they reach Production with step 1 (backend) and st
    the live page, then that the screenshot matches (or that a new one was taken). On the status
    page: tick a row, the selection bar's **Status** (the AOE team: Send back to the reviewer) and
    **Group** (the groups listed with their descriptions; New group gives the next id of the page's
-   template).
+   template). **Look only, don't save:** these are the live review's pages (Stage was tested in
+   full on 30 Nov).
 8. [ ] **Reviewer check on main:** an AOE member's **Open as a reviewer (test, view only)** (or a
    real reviewer): the published site, only published pages, the screenshot shows, and the
-   **⬇ Extension** button at the top right (its box: the download, the install steps).
+   **⬇ Extension** button at the top right (its box: the download, the install steps). On the
+   status page: ticking rows shows the selection bar with the reviewer's four statuses and Group,
+   no Batch (in this test mode nothing saves).
 9. [ ] **Optional, the card in DA:** a row in the site's apps sheet (`da.live/config#/strykerenterprise/stryker-com/`,
    sheet `apps`: title, description, image, path
    `https://da.live/app/strykerenterprise/stryker-com/tools/review/start`).
@@ -163,6 +169,9 @@ after the go-live, if wanted.)
   from that branch; it has the group-approval fix too). The screenshots in Files stay (the old
   backend shows them too). Messages withdrawn meanwhile keep their text, which the old tool shows
   as "Message withdrawn".
+- Groups renamed in step 3d (and groups made since) don't show in the old tool: it knows groups
+  as numbers only. Nothing is lost: they show again with the new backend. Statuses set in bulk or
+  imported meanwhile stay (they are ordinary page statuses).
 
 ## Welcome message (draft)
 
@@ -176,6 +185,10 @@ after the go-live, if wanted.)
 > You stay signed in for 12 hours; after that the review asks again (one click while you are
 > signed in to Adobe). If it says your email isn't part of the review, reply with the email you
 > signed in with.
+>
+> **Many pages at once:** on the Status page, tick the pages (or every page a filter shows), then
+> set their status or put them in a group in one go. Groups are pages built the same way, named by
+> their template (e.g. product-detail-g3), with a short description of what they consist of.
 >
 > **The live stryker.com page next to the migrated one:** in the review, click **⬇ Extension**
 > at the top right and follow its steps (Chrome or Edge, about a minute). Then **Live** under
