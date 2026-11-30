@@ -97,6 +97,8 @@ const quietUntil = {
 // where its texts and images are and where it is scrolled to (it can't be read from here)
 const REAL_ORIGIN = 'https://www.stryker.com';
 const HAS_REAL = !!document.documentElement.dataset.reviewLive && REVIEW.compare.includes('src');
+// (with the extension there is no Render: an address asking for it shows Live)
+if (HAS_REAL && state.cmp === 'live') state.cmp = 'real';
 const real = {
   url: '', leaves: [], y: 0, h: 0, at: '',
 };
@@ -2326,6 +2328,28 @@ function filterPanel() {
   ].filter(Boolean));
 }
 
+/**
+ * Render's warning (without the extension): a badge, and on hover or focus what Render is not,
+ * and how to see the real page (the AOE team: the Extension button here; reviewers: from the
+ * AOE team, the button being the AOE team's)
+ */
+function renderWarning(role) {
+  const b = $('[data-cmp="live"]');
+  if (!b) return;
+  const how = role === 'aoe'
+    ? 'install the review extension (⬇ Extension, next to these buttons), then choose Live.'
+    : 'ask the AOE team for the review extension (Chrome or Edge); once it is installed, choose Live.';
+  const tip = el(
+    'span',
+    { class: 'rv-render-tip', id: 'rv-render-tip', 'aria-hidden': 'true' },
+    el('b', {}, 'Not 1:1 with the live site. '),
+    `Render is the ${SOURCE_NAME} page as the review backend draws it now: it can differ from the real page (menus, tabs and carousels don't move, and some parts may look different). For the real, interactive page, ${how}`,
+  );
+  b.removeAttribute('title');
+  b.setAttribute('aria-describedby', tip.id);
+  b.replaceChildren('Render', el('span', { class: 'rv-render-badge', 'aria-hidden': 'true' }, '!'), tip);
+}
+
 /** the toolbar and the panels of this review (config.js) */
 function setUpShell() {
   document.title = REVIEW.title;
@@ -2379,10 +2403,12 @@ function setUpShell() {
   document.querySelectorAll('[data-cmp]').forEach((b) => {
     // (Representative: every review; it shows for pages of a group only)
     const keep = REVIEW.compare.includes(b.dataset.cmp) || b.dataset.cmp === 'rep' || (b.dataset.cmp === 'real' && HAS_REAL);
-    if (!keep) b.remove();
+    // (Render: not with the extension, which shows the real page: Live)
+    if (!keep || (b.dataset.cmp === 'live' && HAS_REAL)) b.remove();
   });
   if (!REVIEW.compare.includes('rs')) panes.rs.remove();
-  if (!REVIEW.compare.includes('live')) panes.live.remove();
+  if (!REVIEW.compare.includes('live') || HAS_REAL) panes.live.remove();
+  else renderWarning('reviewer');
   if (!HAS_REAL) panes.real.remove();
   panes.std.querySelector('.rv-tag').textContent = BASE_LABEL;
   panes.std.querySelector('iframe').title = `${BASE_LABEL} page`;
@@ -2632,6 +2658,7 @@ async function start() {
     if (allPages.length) applyFilters();
     // (the extension pilot: the AOE team's)
     if (extensionButton) extensionButton.hidden = me.role !== 'aoe';
+    if (!HAS_REAL) renderWarning(me.role);
     document.body.classList.toggle('rv-role-aoe', me.role === 'aoe');
     threadHooks.redraw();
     name.value = me.role === 'aoe' ? `${who.name} (AOE)` : who.name;

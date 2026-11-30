@@ -575,3 +575,10 @@ body.mode-opacity :is(.rv-live, .rv-real) { pointer-events: none; }
 .rv-src-check-ok { border-left: 4px solid var(--c-ok); }
 .rv-src-check-new { border-left: 4px solid var(--c-reviewer); }
 .rv-src-check-warn { border-left: 4px solid var(--c-red); }
+
+/* Render (without the review extension): a warning badge, and on hover / focus what it is not */
+.rv-btn[data-cmp="live"] { position: relative; }
+.rv-render-badge { display: inline-grid; margin-inline-start: 6px; vertical-align: 1px; place-items: center; inline-size: 16px; block-size: 16px; border: 1px solid #d4a72c; border-radius: 50%; background: #fff1c2; color: #6b4b00; font-size: 11px; font-weight: 800; line-height: 1; }
+.rv-render-tip { position: absolute; top: calc(100% + 8px); left: 50%; z-index: 40; inline-size: max-content; max-inline-size: 340px; padding: 8px 10px; border: 1px solid #d4a72c; border-radius: var(--r-m); background: #fff6db; box-shadow: var(--shadow-pop); color: var(--c-ink); font-size: var(--fs-xs); font-weight: 500; line-height: 1.4; text-align: start; white-space: normal; opacity: 0; visibility: hidden; pointer-events: none; translate: -50% 0; transition: opacity 0.12s; }
+.rv-render-tip b { font-weight: 800; }
+.rv-btn:hover > .rv-render-tip, .rv-btn:focus-visible > .rv-render-tip { opacity: 1; visibility: visible; }

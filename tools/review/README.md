@@ -121,6 +121,10 @@ keeps the invitation, later visits need no link.
   one's own, pasted into the chat.) Without the extension nothing changes. After changing the extension: bump its
   version, `node tools/review/extension-zip.mjs`. Test: `live-extension-tool.test.mjs` (Chromium
   with the extension, from a copy: Chrome writes into the folder it loads).
+- **Render's warning** (30 Nov 2026): without the extension, Render has a "!" badge and, on hover
+  or focus, a tooltip: not 1:1 with the live site, and how to get the real page (the AOE team:
+  the Extension button; reviewers: ask the AOE team). With the extension, Render and its pane are
+  removed (Live replaces it; `?cmp=live` opens Live).
 - **QA notes on the source screenshot** (25 Nov 2026): side `src`, the screenshot's version and a
   point in its pixels; with Render or Live showing, note mode switches to the Screenshot.
 - **Pictures in the chats** (25 Nov 2026, `pictures.js`, `pictures.css`, backend action `images`):
