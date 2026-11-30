@@ -113,8 +113,10 @@ function buildingBlocks(main, document) {
       });
       return nodes;
     });
+    // image tiles (landing pages) are plain Columns: `striped` is the lifecycle product layout
+    const tiles = group.some((bb) => bb.querySelector('.c-standalone-image img[src]'));
     const block = WebImporter.Blocks.createBlock(document, {
-      name: heads ? 'Columns (color-heads)' : 'Columns (striped)',
+      name: (heads && 'Columns (color-heads)') || (tiles ? 'Columns' : 'Columns (striped)'),
       cells: [cells],
     });
     block.setAttribute('data-keep', 'flow');

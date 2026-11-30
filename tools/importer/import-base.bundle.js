@@ -19644,8 +19644,9 @@ var CustomImportScript = (() => {
         });
         return nodes;
       });
+      const tiles = group.some((bb) => bb.querySelector(".c-standalone-image img[src]"));
       const block = WebImporter.Blocks.createBlock(document, {
-        name: heads ? "Columns (color-heads)" : "Columns (striped)",
+        name: heads && "Columns (color-heads)" || (tiles ? "Columns" : "Columns (striped)"),
         cells: [cells]
       });
       block.setAttribute("data-keep", "flow");
