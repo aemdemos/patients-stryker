@@ -59,7 +59,8 @@ keeps the invitation, later visits need no link.
 | `ui.css` | The shared design of every page (25 Nov 2026): tokens (Adobe red = the AOE team, blue = reviewers, the statuses' colours, type sizes in rem, spacing, corners, shadows), base elements (fields, tables, focus rings) and the top bar; in cascade layers, so each page's own stylesheet refines it without specificity fights |
 | `bar.js` | The top bar of every page: the brand (to the start page), the tools in the order of the work (Summary, Status, Review tool, Invitations for the AOE team; the current one underlined in red), who you are with a red AOE team or blue Reviewer chip, Start and ⓘ; pinned at the top on wide screens |
 | `pictures.js`, `pictures.css` | Pictures in the chats: added (button, paste, drop), made smaller, uploaded in parts (backend `images`), shown as thumbnails; the viewer with zoom |
-| `summary.js`, `summarise.mjs`, `set-status.mjs` | The feedback summary for the AOE team (`migration-work/review-summary-main/`) and statuses back to the reviewers |
+| `summary.js`, `summarise.mjs`, `set-status.mjs` | The feedback summary for the AOE team (`migration-work/review-summary-main/`) and the AOE team's answers in the threads (in progress, done, won't do) |
+| `import-statuses.mjs` | Page statuses imported from a spreadsheet export (CSV / TSV / JSON), e.g. the one the review used before the tool; a dry run unless `--apply`, `--undo` puts the statuses before back |
 | `shots.js` | The page's source shots in the tool: the history, one version, the AOE team's request for a new one |
 | `shoot.mjs`, `snapshot-map.py`, `capture-snapshots.mjs`, `upload-snapshots.sh`, `record-shots.mjs`, `refresh-shots.mjs`, `pack-snapshot-meta.py`, `snapshot-meta/` | Source shots and their history (below) |
 | `backend/` | The review backend on App Builder (`backend/README.md`): invitations, state per page, audit; spaces |
@@ -360,6 +361,17 @@ page**: the only page the customer reviews, to approve the whole group. Set by h
   the AOE team's Sidekick), the others left out and listed. Approving pages of groups says how many
   other pages count as approved with them. The save action takes up to 3,000 status changes, each
   with its own page, reads each page's status as stored and saves with the usual rev check.
+- **Page statuses from a spreadsheet (30 Nov 2026, `import-statuses.mjs`):** the export's page
+  column (the stryker.com address or the EDS path, matched through the migration scope table),
+  status column (In review, Send to the AOE team / Waiting for the AOE team, Approved, Skip,
+  Waiting for the reviewer, Not reviewed yet, …) and, if it has one, who set it (`--by` for rows
+  without). Through admin `page-states`: each status written with the side that sets it, as the
+  person named, with the usual rev check and tagged with the import's id. A dry run unless
+  `--apply` (what changes, what is already so, rows not understood); `--target stage` by default,
+  `--target production` for the live review. `--apply` saves the statuses before in
+  `migration-work/status-imports/<id>.json` (git-ignored: names); `--undo <that file> --apply`
+  puts them back exactly (pages without one: not reviewed yet again; pages changed since the
+  import: left as they are). Tested on Stage on 30 Nov 2026.
 - **Approving one page approves its group:** when a page of a group is approved, every other page
   of the group shows "Approved with its group" (status page, tool); those not reviewed yet or in
   review count as approved, the others keep their own state too (`withGroupApproval` in

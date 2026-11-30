@@ -31,6 +31,7 @@ All on `da-app-v3` and Stage; they reach Production with step 1 (backend) and st
 | **The browser tests sign in the DA way** (test people with review sessions) | step 0 |
 | **Bulk statuses on the status page** (each side its own statuses; sending back only for pages published with their newest version) and **groups for both sides** (batches stay the AOE team's) | step 7 |
 | **Groups named by template** (`product-detail-g3`) with a description of what each consists of; Production's one test group is still a number | step 3d |
+| **Page statuses imported from a spreadsheet** (`import-statuses.mjs`, dry run first, undo) | step 4b, if needed |
 
 ## Decisions before Tuesday (the team)
 
@@ -93,6 +94,11 @@ All on `da-app-v3` and Stage; they reach Production with step 1 (backend) and st
 4. [ ] **People:** the AOE members (role `aoe`, all pages) and the client's reviewers (role
    `reviewer`, their pages), with the admin op `person-put` on Production. Adding people sends
    nothing to anyone.
+4b. [ ] **Statuses from the spreadsheet, if the AOE team imports them** (rather than the customer
+   setting them on the status page): the sheet exported as CSV, then
+   `node tools/review/import-statuses.mjs <export.csv> --by "<name for rows without one>" --target production`
+   (a dry run: check what changes and the rows not understood), then the same with `--apply`. Keep
+   the file it saves (`migration-work/status-imports/`): `--undo` with it puts the statuses back.
 5. [ ] **Try the sign-in against Production before the merge:** the AOE member opens
    `https://da.live/app/strykerenterprise/stryker-com/tools/review/start?ref=da-app-v3&backend=production`.
    They should be greeted with the AOE role and land on the branch preview, Production's data

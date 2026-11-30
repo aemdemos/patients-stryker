@@ -37,6 +37,9 @@
  *   (invitations: lib/invites.mjs, shared with the AOE team's web action invites)
  *   export                                  every entry, as rows (summary, apply, tests)
  *   status { rows: [{ page, item, kind, value }] }  AOE statuses (kind status:<kind>), signed AOE
+ *   page-states { rows: [{ page, status, by? }], by, import, apply? }  page statuses imported
+ *                                           (import-statuses.mjs; a dry run unless apply)
+ *   groups-rename { apply? }                groups from before (numbers) → template ids
  *   import { rows: [{ page, item, kind, value, reviewer, time, inv?, role? }] }  rows from elsewhere (e.g. a CSV), as they were
  *   rekey { page, moves: [{ from, to }] }  entries moved to another item name (e.g. position → block key)
  *   audit { date, page }                    the audit files of one day (default today), optionally one page
@@ -58,8 +61,9 @@ import {
 import { createInvite, listInvites, revokeInvite } from '../lib/invites.mjs';
 import { readScopeCopy, writeScopeCopy, pageList } from '../lib/scope.mjs';
 import {
-  templateSlug, groupTemplate, groupNumber, nextGroupId,
+  templateSlug, groupTemplate, groupNumber, nextGroupId, PAGE_STATES, STATES_BY_ROLE,
 } from '../../threads.js';
+import { entriesOf } from '../lib/dbstate.mjs';
 import { readPublished, writePublished } from '../lib/published.mjs';
 import {
   listPeople, putPerson, removePerson, personProblem, issueSession, getPerson, cleanEmail,
@@ -202,6 +206,139 @@ async function run(params) {
     if (op === 'restore') {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(params.day || '')) return bad('day: YYYY-MM-DD');
       return ok(await restore(stores, params.day, { only: Array.isArray(params.only) ? params.only : null }));
+    }
+    if (op === 'page-states') {
+      // page statuses imported (30 Nov 2026: from the spreadsheet the review used before), for
+      // many pages: rows [{ page (EDS path or the stryker.com address), status (a state, or how
+      // the sheet words it), by? }], by (the name when a row has none), import (an id the rows are
+      // written with: purge-invite removes them; import-statuses.mjs saves the statuses before for
+      // --undo); each status with the side that sets it (threads.js STATES_BY_ROLE); a dry run
+      // unless apply: true; onlyFrom: an import's id (an undo: pages changed since are left out)
+      const rows = Array.isArray(params.rows) ? params.rows : [];
+      const importId = String(params.import || '');
+      if (!rows.length || !/^import:[a-z0-9-]{4,60}$/.test(importId)) return bad('rows, and import: an id like import:2026-12-01-sheet');
+      const { pages: scopePages } = await pageList(space, { files });
+      const byPath = new Map(scopePages.map((p) => [p.path, p]));
+      const bySource = new Map(scopePages.filter((p) => p.source).map((p) => [new URL(p.source).pathname.replace(/\.html$/, ''), p.path]));
+      const cleanSeg = (seg) => seg.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+      const resolve = (text) => {
+        let path = String(text || '').trim();
+        try {
+          path = new URL(path, 'https://www.stryker.com').pathname;
+        } catch (e) {
+          return null;
+        }
+        const plain = path.replace(/\.html$/, '');
+        if (bySource.has(plain)) return bySource.get(plain);
+        const eds = `/${plain.replace(/\/index$/, '').split('/').filter(Boolean).map(cleanSeg).join('/')}`;
+        return [eds, `${eds}/`].find((p) => byPath.has(p)) || null;
+      };
+      const words = (t) => String(t ?? '').toLowerCase().replace(/[^a-z]+/g, ' ').trim();
+      const NAMES = {
+        'in review': 'in-review',
+        reviewing: 'in-review',
+        'send to the aoe team': 'waiting-aoe',
+        'waiting for the aoe team': 'waiting-aoe',
+        'waiting aoe': 'waiting-aoe',
+        'to the aoe team': 'waiting-aoe',
+        approve: 'approved',
+        approved: 'approved',
+        'approved as is': 'approved',
+        resolved: 'approved',
+        skip: 'skip',
+        skipped: 'skip',
+        'skip don t migrate': 'skip',
+        'don t migrate': 'skip',
+        'skipped not migrated': 'skip',
+        'not migrated': 'skip',
+        'send back to the reviewer': 'waiting-customer',
+        'waiting for the reviewer': 'waiting-customer',
+        'waiting for the customer': 'waiting-customer',
+        'waiting customer': 'waiting-customer',
+        'not reviewed yet': '',
+        clear: '',
+      };
+      const stateOf = (t) => {
+        if (PAGE_STATES.includes(t) || t === '') return t;
+        const w = words(t);
+        return Object.prototype.hasOwnProperty.call(NAMES, w) ? NAMES[w] : undefined;
+      };
+      const roleOfState = (v) => (STATES_BY_ROLE.aoe.includes(v) ? 'aoe' : 'reviewer');
+      const plan = rows.map((r, i) => {
+        const page = resolve(r.page);
+        const to = stateOf(r.status);
+        const problem = (!page && 'not a page of the migration scope') || (to === undefined && `status not understood: "${r.status}"`) || '';
+        return {
+          row: i + 1, from: r.page, page, status: r.status, to, by: String(r.by || params.by || '').trim(), problem,
+        };
+      });
+      plan.filter((x) => !x.problem && !x.by).forEach((x) => Object.assign(x, { problem: 'no name: give by (for every row) or a by column' }));
+      // (the same page twice: the last row wins, the others said)
+      const last = new Map();
+      plan.filter((x) => !x.problem).forEach((x) => last.set(x.page, x));
+      plan.filter((x) => !x.problem && last.get(x.page) !== x).forEach((x) => Object.assign(x, { problem: `the same page again in row ${last.get(x.page).row}: that row counts` }));
+      let good = plan.filter((x) => !x.problem);
+      const now = await entriesOf(state.client, space, good.map((x) => x.page), 'page', 'state');
+      good.forEach((x) => {
+        const e = now.get(x.page);
+        let before = '';
+        try {
+          before = e ? JSON.parse(e.v) || '' : '';
+        } catch (err) {
+          before = '';
+        }
+        Object.assign(x, {
+          before, had: !!e, byBefore: e?.by || '', rev: e?.rev ?? 0, same: before === x.to,
+        });
+        // (an undo: only pages whose status is still the import's; a newer change stays)
+        if (params.onlyFrom && e?.inv !== params.onlyFrom) {
+          Object.assign(x, { problem: `changed since the import (by ${e?.by || 'nobody: no status now'}): left as it is` });
+        }
+      });
+      good = good.filter((x) => !x.problem);
+      let saved = 0;
+      const conflicts = [];
+      if (params.apply === true) {
+        const todo = good.filter((x) => !x.same);
+        const sets = new Map();
+        todo.forEach((x) => {
+          const key = `${x.by}|${roleOfState(x.to)}`;
+          if (!sets.has(key)) sets.set(key, []);
+          sets.get(key).push(x);
+        });
+        for (const [key, list] of sets) {
+          const [by, role] = key.split('|');
+          for (let i = 0; i < list.length; i += MAX_ORG_CHANGES) {
+            const part = list.slice(i, i + MAX_ORG_CHANGES);
+            const r = await saveChanges(stores, {
+              page: part[0].page,
+              changes: part.map((x) => ({
+                page: x.page, item: 'page', kind: 'state', value: JSON.stringify(x.to), rev: x.rev,
+              })),
+              by,
+              inv: importId,
+              role,
+              space,
+            });
+            r.results.forEach((res) => {
+              if (res.ok) saved += 1;
+              else conflicts.push(res.page);
+            });
+          }
+        }
+        if (saved) await rebuildSummary(stores, space);
+      }
+      return ok({
+        space,
+        import: importId,
+        apply: params.apply === true,
+        saved,
+        conflicts,
+        rows: plan.map(({ rev, ...x }) => x),
+        counts: {
+          rows: plan.length, change: good.filter((x) => !x.same).length, same: good.filter((x) => x.same).length, problems: plan.filter((x) => x.problem).length,
+        },
+      });
     }
     if (op === 'groups-rename') {
       // groups from before (numbers, until 30 Nov 2026) → template ids (product-detail-g3): each
