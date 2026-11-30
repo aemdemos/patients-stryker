@@ -110,9 +110,9 @@ keeps the invitation, later visits need no link.
   approved already. Nothing is written on the other pages.
 - **Labels out of the way** (26 Nov 2026): the pages' labels fade out while the pointer is on
   them (and 14 px around): the frames' own mouse moves, the extension's bridge for Live (0.4.0).
-- **Live: the real stryker.com page** (25 Nov 2026, pilot for the AOE team, `extension/`): with the
-  review extension (Chrome / Edge, loaded unpacked from `review-live-extension.zip`, linked on the
-  start page for the AOE team) Compare with offers **Live**: the real, interactive stryker.com page.
+- **Live: the real stryker.com page** (25 Nov 2026, `extension/`; for everyone since 30 Nov, mostly the reviewers): with the
+  review extension (Chrome / Edge, loaded unpacked from `review-live-extension.zip`, linked by the
+  **⬇ Extension** button at the top right of the review tool and on the start page) Compare with offers **Live**: the real, interactive stryker.com page.
   The extension removes stryker.com's framing headers only for www.stryker.com framed by a review
   page (`rules.json`, aem.page / aem.live / localhost), and its bridge inside that page sends the
   tool its anchors and scroll position (as `sync.js` does) and scrolls on request: Scroll Sync both
@@ -122,8 +122,8 @@ keeps the invitation, later visits need no link.
   version, `node tools/review/extension-zip.mjs`. Test: `live-extension-tool.test.mjs` (Chromium
   with the extension, from a copy: Chrome writes into the folder it loads).
 - **Render's warning** (30 Nov 2026): without the extension, Render has a "!" badge and, on hover
-  or focus, a tooltip: not 1:1 with the live site, and how to get the real page (the AOE team:
-  the Extension button; reviewers: ask the AOE team). With the extension, Render and its pane are
+  or focus, a tooltip: may not always be 1:1 with the live site; for the real page, the extension
+  (the Extension button, top right). With the extension, Render and its pane are
   removed (Live replaces it; `?cmp=live` opens Live).
 - **QA notes on the source screenshot** (25 Nov 2026): side `src`, the screenshot's version and a
   point in its pixels; with Render or Live showing, note mode switches to the Screenshot.

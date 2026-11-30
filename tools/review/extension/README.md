@@ -1,4 +1,4 @@
-# Review extension: live stryker.com (pilot, AOE team)
+# Review extension: live stryker.com
 
 Shows the real, interactive stryker.com page inside the review tool: **Compare with: Live**, next
 to Screenshot and Render, with Scroll Sync. Without the extension the tool works as before (no
@@ -6,7 +6,7 @@ Live).
 
 ## Install (Chrome or Edge)
 
-1. Download `review-live-extension.zip` (the start page's AOE section links it) and unzip it.
+1. Download `review-live-extension.zip` (the **⬇ Extension** button at the top right of the review tool, and the start page, link it) and unzip it.
 2. Open `chrome://extensions` (Edge: `edge://extensions`), turn on **Developer mode**.
 3. **Load unpacked**, choose the unzipped folder.
 4. Reload the review tool: **Live** appears under Compare with.
@@ -36,4 +36,4 @@ screenshot of one's own, pasted into the chat.
   the Screenshot), no block list. Pictures in the chats and notes on the Screenshot point at things.
 - It is the page as it is now, for the person looking: cookies, consent banners and A/B tests
   included. Links inside it open other stryker.com pages in the same frame (the tag says so).
-- Pilot: the AOE team only, until it is clear whether to ask Stryker's IT about reviewers.
+- For everyone (30 Nov 2026: mostly for the reviewers). Loading it needs Developer mode, which a company's browser policy may block.

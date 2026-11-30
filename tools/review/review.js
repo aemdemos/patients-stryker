@@ -2330,20 +2330,16 @@ function filterPanel() {
 
 /**
  * Render's warning (without the extension): a badge, and on hover or focus what Render is not,
- * and how to see the real page (the AOE team: the Extension button here; reviewers: from the
- * AOE team, the button being the AOE team's)
+ * and how to see the real page (the Extension button, top right)
  */
-function renderWarning(role) {
+function renderWarning() {
   const b = $('[data-cmp="live"]');
   if (!b) return;
-  const how = role === 'aoe'
-    ? 'install the review extension (⬇ Extension, next to these buttons), then choose Live.'
-    : 'ask the AOE team for the review extension (Chrome or Edge); once it is installed, choose Live.';
   const tip = el(
     'span',
     { class: 'rv-render-tip', id: 'rv-render-tip', 'aria-hidden': 'true' },
-    el('b', {}, 'Not 1:1 with the live site. '),
-    `Render is the ${SOURCE_NAME} page as the review backend draws it now: it can differ from the real page (menus, tabs and carousels don't move, and some parts may look different). For the real, interactive page, ${how}`,
+    el('b', {}, 'May not always be 1:1 with the live site. '),
+    `Render is the ${SOURCE_NAME} page as the review backend draws it now: it can differ from the real page (menus, tabs and carousels don't move, and some parts may look different). For the real, interactive page, install the review extension (⬇ Extension, at the top right), then choose Live.`,
   );
   b.removeAttribute('title');
   b.setAttribute('aria-describedby', tip.id);
@@ -2408,7 +2404,7 @@ function setUpShell() {
   });
   if (!REVIEW.compare.includes('rs')) panes.rs.remove();
   if (!REVIEW.compare.includes('live') || HAS_REAL) panes.live.remove();
-  else renderWarning('reviewer');
+  else renderWarning();
   if (!HAS_REAL) panes.real.remove();
   panes.std.querySelector('.rv-tag').textContent = BASE_LABEL;
   panes.std.querySelector('iframe').title = `${BASE_LABEL} page`;
@@ -2427,15 +2423,16 @@ function setUpShell() {
 }
 
 /**
- * the AOE team's Extension button (the pilot): what the review extension does, whether it is
- * installed here (or a newer one is out), how to install it, the download; under the button
+ * the Extension button (top bar, before the name; everyone's): what the review extension does,
+ * whether it is installed here (or a newer one is out), how to install it, the download; under
+ * the button
  */
 function setUpExtensionButton() {
   const body = el('div', { class: 'rv-ext-body' });
   const box = el(
     'details',
-    { class: 'rv-ext', hidden: '' },
-    el('summary', { title: 'The review extension (pilot): the real stryker.com page here' }, '⬇ Extension'),
+    { class: 'rv-ext' },
+    el('summary', { title: 'The review extension: the real, clickable stryker.com page here (Live)' }, '⬇ Extension'),
     body,
   );
   const draw = async () => {
@@ -2443,7 +2440,7 @@ function setUpExtensionButton() {
     const s = stateText(installed(), offer);
     box.querySelector('summary').classList.toggle('rv-ext-update', s.state === 'update');
     body.replaceChildren(
-      el('p', { class: 'rv-filter-head' }, 'Live stryker.com: the review extension (pilot)'),
+      el('p', { class: 'rv-filter-head' }, 'Live stryker.com: the review extension'),
       el('p', { class: 'rv-ext-about' }, ABOUT),
       el('p', { class: `rv-ext-state rv-ext-${s.state}` }, s.text),
       downloadButton('rv-ext-download'),
@@ -2462,14 +2459,13 @@ function setUpExtensionButton() {
   box.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') box.open = false;
   });
-  $('[aria-label="Compare with"]').after(box);
+  $('.rv-appbar .ui-who').before(box);
   // (an update out: the button says so, before it is opened)
   latest().then((offer) => {
     if (stateText(installed(), offer).state === 'update') box.querySelector('summary').classList.add('rv-ext-update');
   });
   return box;
 }
-let extensionButton = null;
 
 async function start() {
   setUpShell();
@@ -2624,7 +2620,6 @@ async function start() {
     frames.real.contentWindow?.postMessage({ reviewLive: true, type: 'hello' }, REAL_ORIGIN);
   });
   panes.live?.querySelector('.rv-live-again').addEventListener('click', () => loadLive(true));
-  extensionButton = setUpExtensionButton();
   scroller.addEventListener('scroll', () => {
     if (Date.now() < quietUntil.src) return;
     window.requestAnimationFrame(() => syncFrom('src'));
@@ -2656,9 +2651,6 @@ async function start() {
     helpHooks.setRole(me.role, who.name);
     // (the order "what waits for me first" depends on the side)
     if (allPages.length) applyFilters();
-    // (the extension pilot: the AOE team's)
-    if (extensionButton) extensionButton.hidden = me.role !== 'aoe';
-    if (!HAS_REAL) renderWarning(me.role);
     document.body.classList.toggle('rv-role-aoe', me.role === 'aoe');
     threadHooks.redraw();
     name.value = me.role === 'aoe' ? `${who.name} (AOE)` : who.name;
@@ -2694,6 +2686,7 @@ async function start() {
   // the open page kept up to date (live.js)
   keepFresh(refreshSaved);
   Object.assign(helpHooks, mountBar('review', $('.rv-appbar')));
+  setUpExtensionButton();
   if (me.name) helpHooks.setRole(me.role, me.name);
 }
 

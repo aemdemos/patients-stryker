@@ -582,3 +582,9 @@ body.mode-opacity :is(.rv-live, .rv-real) { pointer-events: none; }
 .rv-render-tip { position: absolute; top: calc(100% + 8px); left: 50%; z-index: 40; inline-size: max-content; max-inline-size: 340px; padding: 8px 10px; border: 1px solid #d4a72c; border-radius: var(--r-m); background: #fff6db; box-shadow: var(--shadow-pop); color: var(--c-ink); font-size: var(--fs-xs); font-weight: 500; line-height: 1.4; text-align: start; white-space: normal; opacity: 0; visibility: hidden; pointer-events: none; translate: -50% 0; transition: opacity 0.12s; }
 .rv-render-tip b { font-weight: 800; }
 .rv-btn:hover > .rv-render-tip, .rv-btn:focus-visible > .rv-render-tip { opacity: 1; visibility: visible; }
+
+/* the Extension button in the dark top bar (before the name); its box opens to the left */
+.rv-appbar .rv-ext summary { min-block-size: 28px; padding: 2px 12px; border-color: rgb(255 255 255 / 35%); background: transparent; color: #fff; }
+.rv-appbar .rv-ext[open] summary, .rv-appbar .rv-ext summary:hover { border-color: #fff; }
+.rv-appbar .rv-ext summary.rv-ext-update { border-color: #d4a72c; background: rgb(212 167 44 / 25%); color: #fff; }
+.rv-appbar .rv-ext-body { right: 0; left: auto; color: var(--c-ink); font-size: var(--fs-s); }

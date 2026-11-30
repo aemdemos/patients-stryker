@@ -127,13 +127,13 @@ const FLOW = [
 ];
 
 /**
- * the AOE team's pilot: the review extension (the real stryker.com page in the tool, Compare
- * with: Live): installed or not, the download, how to install it
+ * the review extension (everyone's: the real stryker.com page in the tool, Compare with: Live):
+ * installed or not, the download, how to install it
  */
-function drawPilot(role) {
+function drawPilot() {
   const box = $('.ln-pilot');
-  box.hidden = role !== 'aoe';
-  if (box.hidden || box.childElementCount) return;
+  box.hidden = false;
+  if (box.childElementCount) return;
   const state = el('p', { class: 'ln-pilot-state' }, stateText(installed(), '').text);
   const panel = el(
     'div',
@@ -144,7 +144,7 @@ function drawPilot(role) {
     el('p', { class: 'ln-pilot-note' }, NOTE),
   );
   box.append(
-    el('h2', { class: 'ln-h2' }, 'Pilot: the live stryker.com page in the tool', el('span', { class: 'ln-tag' }, 'AOE team')),
+    el('h2', { class: 'ln-h2' }, 'The live stryker.com page in the tool'),
     el('p', { class: 'ln-sub' }, ABOUT),
     panel,
   );
@@ -250,7 +250,7 @@ async function start() {
     const role = body.role || 'reviewer';
     help.setRole(role);
     drawCards(role);
-    drawPilot(role);
+    drawPilot();
     if (helloFor !== `${role}|${body.reviewer}`) {
       helloFor = `${role}|${body.reviewer}`;
       $('.ln-hello').replaceChildren('Welcome, ', el('b', {}, body.reviewer), el('span', { class: `ln-role ln-role-${role === 'aoe' ? 'aoe' : 'reviewer'}` }, role === 'aoe' ? 'AOE team' : 'Reviewer'));

@@ -1,5 +1,5 @@
 /*
- * The review extension pilot (the AOE team, extension/): what it does, whether it is installed in
+ * The review extension (everyone's, extension/): what it does, whether it is installed in
  * this browser (and whether a newer version is out), how to install it, the download. One text for
  * the start page's pilot box and the review tool's Extension button. DOM only (no innerHTML).
  */
