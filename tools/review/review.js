@@ -2399,10 +2399,24 @@ function renderWarning() {
   b.replaceChildren('Render', el('span', { class: 'rv-render-badge', 'aria-hidden': 'true' }, '!'), tip);
 }
 
+/** a chevron pointing down (the Source shot dropdown's), in the text's colour */
+function chevronIcon() {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 16 16');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('class', 'rv-shot-chevron');
+  const path = document.createElementNS(NS, 'path');
+  path.setAttribute('d', 'M3.5 6 8 10.5 12.5 6');
+  svg.append(path);
+  return svg;
+}
+
 /**
- * the source shot box as a dropdown (30 Nov 2026): Screenshot works as before; the chevron after
- * it opens the shots of the page (their dates, which one is shown, Refresh for the AOE team, what
- * the change check found). Closes on a click elsewhere or Esc.
+ * the source shot box as a dropdown (30 Nov 2026): Screenshot works as before; the chevron joined
+ * to it (shown while Screenshot is the view) opens the shots of the page (their dates, which one
+ * is shown, Refresh for the AOE team, what the change check found). Closes on Esc, on a click
+ * anywhere else (in the pages too) and when another view is chosen.
  */
 function setUpShotMenu() {
   const shot = $('[data-cmp="src"]');
@@ -2424,7 +2438,7 @@ function setUpShotMenu() {
     'aria-controls': menu.id,
     title: 'The source shot: its date, the earlier shots, a new one',
     'aria-label': 'Source shot: dates and refresh',
-  }, el('span', { 'aria-hidden': 'true' }, '▾'));
+  }, chevronIcon());
   const place = () => {
     const r = chevron.getBoundingClientRect();
     menu.style.top = `${Math.round(r.bottom + 6)}px`;
@@ -2442,6 +2456,16 @@ function setUpShotMenu() {
   document.addEventListener('mousedown', (e) => {
     if (!menu.hidden && !menu.contains(e.target) && !chevron.contains(e.target)) show(false);
   });
+  // (a click in one of the pages goes to its frame, not here: the tool loses the focus to it)
+  window.addEventListener('blur', () => {
+    window.setTimeout(() => {
+      if (!menu.hidden && document.activeElement?.tagName === 'IFRAME') show(false);
+    }, 0);
+  });
+  // (another view: the chevron goes with Screenshot, and so does the box)
+  document.querySelectorAll('[data-cmp]').forEach((b) => b.addEventListener('click', () => {
+    if (b.dataset.cmp !== 'src') show(false);
+  }));
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !menu.hidden) {
       show(false);
