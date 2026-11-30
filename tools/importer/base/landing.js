@@ -2,6 +2,8 @@
 // www.stryker.com campaign and product landing, clinical evidence, resources, corporate and
 // news-list pages (#522-#526), built like the form pages (long-page-detail-corp builder).
 import { preprocess } from './legal.js';
+import cardsCorpResourcesParser from '../parsers/cards-corp-resources.js';
+import cardsCorpTeaserParser from '../parsers/cards-corp-teaser.js';
 import { transformEventPage } from './events.js';
 import {
   prepareForms, heroSlides, headlineOutOfHero, placeholder,
@@ -120,7 +122,25 @@ function downloads(document) {
   });
 }
 
+// The jump bar items go to the source's own targets (`data-linking`): each target's section
+// title carries its id, empty or not (an empty one becomes the id of a spacer section).
+function jumpBars(document) {
+  document.querySelectorAll('.c-navigation-bar').forEach((bar) => {
+    bar.setAttribute('data-use-linking', '');
+    bar.querySelectorAll('.nav-wrap a.anchor[data-linking]').forEach((a) => {
+      const id = a.getAttribute('data-linking');
+      document.querySelectorAll('.c-section-title[id]').forEach((title) => {
+        if (title.id === id) title.setAttribute('data-section-id', id);
+      });
+    });
+  });
+}
+
 function prepareLanding(document) {
+  jumpBars(document);
+  document.querySelectorAll('.c-latestnews').forEach((el) => {
+    if (el.querySelector('.item img[src]')) el.setAttribute('data-keep', '');
+  });
   downloads(document);
   galleries(document);
   charts(document);
@@ -128,10 +148,32 @@ function prepareLanding(document) {
   prepareForms(document);
 }
 
+// The page is built: the hero slides, the downloads (Cards Corp resources) and the image
+// cards of the latest news (Cards Corp teaser) become their blocks.
+function built(main, document) {
+  heroSlides(main, document);
+  main.querySelectorAll('.c-resourcesanddownload').forEach((el) => cardsCorpResourcesParser(el, { document }));
+  main.querySelectorAll('.c-latestnews').forEach((el) => {
+    // the "view all" button follows the cards, as a bold link
+    const all = el.querySelector('.c-latestnews-btn a[href]');
+    if (all && textOf(all)) {
+      const a = document.createElement('a');
+      a.href = all.getAttribute('href');
+      a.textContent = textOf(all);
+      const strong = document.createElement('strong');
+      strong.append(a);
+      const p = document.createElement('p');
+      p.append(strong);
+      el.after(holderOf(document, p));
+    }
+    cardsCorpTeaserParser(el, { document });
+  });
+}
+
 export default {
   preprocess,
   transform: (payload) => {
-    const result = transformEventPage(payload, 'landing', prepareLanding, heroSlides);
+    const result = transformEventPage(payload, 'landing', prepareLanding, built);
     headlineOutOfHero(result[0].element);
     return result;
   },

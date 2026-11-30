@@ -70,33 +70,47 @@ function buildingBlocks(main, document) {
     const heads = group.every((bb) => bb.querySelector('.c-largeheadline'));
     const cells = group.map((bb) => {
       const nodes = [];
-      if (heads) {
-        const p = document.createElement('p');
-        const strong = document.createElement('strong');
-        strong.textContent = text(bb.querySelector('.c-largeheadline'));
-        p.append(strong);
-        nodes.push(p);
-      }
-      bb.querySelectorAll('.c-rich-text-editor p').forEach((src) => {
-        if (!text(src)) return;
-        const p = document.createElement('p');
-        p.append(...[...src.childNodes].map((n) => n.cloneNode(true)));
-        cleanRichText(p);
-        nodes.push(p);
+      // source order; a standalone image (product photo, chart, icon) keeps its alt text
+      bb.querySelectorAll('.c-largeheadline, .c-rich-text-editor, .c-table, .c-standalone-image').forEach((part) => {
+        if (part.matches('.c-standalone-image')) {
+          const source = part.querySelector('img[src]');
+          if (!source) return;
+          const img = document.createElement('img');
+          img.setAttribute('src', source.getAttribute('src'));
+          img.setAttribute('alt', source.getAttribute('alt') || '');
+          const p = document.createElement('p');
+          p.append(img);
+          nodes.push(p);
+        } else if (part.matches('.c-largeheadline')) {
+          if (!heads) return;
+          const p = document.createElement('p');
+          const strong = document.createElement('strong');
+          strong.textContent = text(part);
+          p.append(strong);
+          nodes.push(p);
+        } else if (part.matches('.c-rich-text-editor')) {
+          part.querySelectorAll('p').forEach((src) => {
+            if (!text(src)) return;
+            const p = document.createElement('p');
+            p.append(...[...src.childNodes].map((n) => n.cloneNode(true)));
+            cleanRichText(p);
+            nodes.push(p);
+          });
+        } else {
+          const items = [...part.querySelectorAll('td')].filter((td) => text(td));
+          if (!items.length) return;
+          const ul = document.createElement('ul');
+          items.forEach((td) => {
+            const li = document.createElement('li');
+            li.append(...[...td.childNodes].map((n) => n.cloneNode(true)));
+            cleanRichText(li);
+            const trailing = (n) => n && (n.nodeName === 'BR' || (n.nodeType === 3 && !n.textContent.trim()));
+            while (trailing(li.lastChild)) li.lastChild.remove();
+            ul.append(li);
+          });
+          nodes.push(ul);
+        }
       });
-      const items = [...bb.querySelectorAll('.c-table td')].filter((td) => text(td));
-      if (items.length) {
-        const ul = document.createElement('ul');
-        items.forEach((td) => {
-          const li = document.createElement('li');
-          li.append(...[...td.childNodes].map((n) => n.cloneNode(true)));
-          cleanRichText(li);
-          const trailing = (n) => n && (n.nodeName === 'BR' || (n.nodeType === 3 && !n.textContent.trim()));
-          while (trailing(li.lastChild)) li.lastChild.remove();
-          ul.append(li);
-        });
-        nodes.push(ul);
-      }
       return nodes;
     });
     const block = WebImporter.Blocks.createBlock(document, {

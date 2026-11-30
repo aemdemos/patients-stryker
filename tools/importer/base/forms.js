@@ -82,9 +82,10 @@ function mergeLists(document) {
 
 // "Latest …" cards without images (.c-latestnews: title, Read More link per item, then the
 // view-all button) → a section's Columns row, one cell per item (title, bold underlined link),
-// then the button as a bold link.
+// then the button as a bold link. Cards with images are left for the Cards Corp teaser parser.
 function latestNews(document) {
   document.querySelectorAll('.c-latestnews').forEach((news) => {
+    if (news.querySelector('.item img[src]')) return;
     const cells = [...news.querySelectorAll('.item')].map((item) => {
       const cell = [];
       const h3 = item.querySelector('h3');

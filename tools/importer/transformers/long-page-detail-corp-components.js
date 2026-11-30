@@ -274,14 +274,16 @@ function headingId(label) {
 
 function navigationBars(main, doc, h) {
   main.querySelectorAll('.c-navigation-bar').forEach((component) => {
+    // (a page builder marks `data-use-linking`: the items jump to the source's own targets)
+    const linked = component.hasAttribute('data-use-linking');
     const rows = [...component.querySelectorAll('.nav-wrap a.anchor')]
-      .map((a) => h.text(a))
-      .filter(Boolean)
-      .map((label) => {
+      .filter((a) => h.text(a))
+      .map((source) => {
+        const label = h.text(source);
         const p = doc.createElement('p');
         p.textContent = label;
         const a = doc.createElement('a');
-        a.href = `#${headingId(label)}`;
+        a.href = `#${(linked && source.getAttribute('data-linking')) || headingId(label)}`;
         a.textContent = label;
         return [p, a];
       });

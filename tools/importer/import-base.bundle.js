@@ -15926,8 +15926,8 @@ var CustomImportScript = (() => {
   function newTabHref(source, href) {
     if (!href || href.includes("#") || /^(mailto|tel):/i.test(href)) return href;
     const isPdf = /\.pdf(\?|$)/i.test(href);
-    const newTab = (source.getAttribute("target") || "").toLowerCase() === "_blank";
-    return isPdf || newTab ? `${href}#_blank` : href;
+    const newTab2 = (source.getAttribute("target") || "").toLowerCase() === "_blank";
+    return isPdf || newTab2 ? `${href}#_blank` : href;
   }
   var SIZE_STYLES = [
     // 0.8em (11.2px) copy is small print set in the article (e.g. a references paragraph)
@@ -16630,11 +16630,11 @@ var CustomImportScript = (() => {
     return rte;
   }
   function videoTextColumns(video2, rte, doc) {
-    const link3 = videoLink(video2, doc);
+    const link4 = videoLink(video2, doc);
     const { nodes } = richTextNodes(rte, doc);
-    if (!link3 || !nodes.length) return null;
+    if (!link4 || !nodes.length) return null;
     const media = doc.createElement("p");
-    media.append(link3);
+    media.append(link4);
     return WebImporter.Blocks.createBlock(doc, {
       name: "Columns (columns-50-50)",
       cells: [[media, nodes]]
@@ -16719,13 +16719,13 @@ var CustomImportScript = (() => {
     return out;
   }
   function videoHeadlineColumns(video2, headline2, doc, asideQuotes = [], ctas = [], asideCtas = [], mirrored = false) {
-    const link3 = videoLink(video2, doc);
+    const link4 = videoLink(video2, doc);
     const boxed = !!headline2.querySelector('.has-background, [class*="bg-light-gray"]');
     const quotes = boxed ? asideQuotes : [headline2, ...asideQuotes];
     const lines = boxed ? headlineNodes(headline2, doc) : [];
-    if (!link3 || boxed && !lines.length) return null;
+    if (!link4 || boxed && !lines.length) return null;
     const media = doc.createElement("p");
-    media.append(link3);
+    media.append(link4);
     const buttons = ctas.flatMap((cta) => buttonNodes(cta, doc));
     const firstLine = headline2.querySelector(".line") || headline2;
     const big = firstLine.querySelector('[class*="fontsize-2vw"]') || !headline2.querySelector('[class*="fontsize-1-5-vw"], [class*="fontsize-1-5vw"]');
@@ -16733,7 +16733,7 @@ var CustomImportScript = (() => {
     const half = /\bcol-sm-6\b/.test((video2.closest('[class*="col-sm-"]') || video2).className);
     return WebImporter.Blocks.createBlock(doc, {
       name: `Columns (${half ? "columns-50-50" : "columns-67-33"}, large-headline${boxed ? ", gray-lead" : ""})`,
-      cells: [/* @__PURE__ */ ((mediaCell, textCell) => mirrored ? [textCell, mediaCell] : [mediaCell, textCell])(
+      cells: [/* @__PURE__ */ ((mediaCell, textCell2) => mirrored ? [textCell2, mediaCell] : [mediaCell, textCell2])(
         [media, ...buttons],
         [
           ...statement,
@@ -17032,15 +17032,15 @@ var CustomImportScript = (() => {
         const nodes2 = imageNodes(component, doc);
         if (!nodes2.length) return;
         const img = component.querySelector("img");
-        const link3 = img && img.closest("a[href]");
-        if (link3 && component.contains(link3)) {
+        const link4 = img && img.closest("a[href]");
+        if (link4 && component.contains(link4)) {
           const a = doc.createElement("a");
-          a.setAttribute("href", newTabHref(link3, absoluteAsset(link3.getAttribute("href"))));
+          a.setAttribute("href", newTabHref(link4, absoluteAsset(link4.getAttribute("href"))));
           a.textContent = (img.getAttribute("alt") || "").trim() || a.getAttribute("href");
           const p = doc.createElement("p");
           p.append(a);
           nodes2.splice(1, 0, p);
-          const style = ["image-link", link3.closest(".text-center") ? "center" : ""].filter(Boolean).join(", ");
+          const style = ["image-link", link4.closest(".text-center") ? "center" : ""].filter(Boolean).join(", ");
           startSection("image", style).nodes.push(...nodes2);
           current = null;
           return;
@@ -17191,7 +17191,9 @@ var CustomImportScript = (() => {
       } = component.matches(".c-rich-text-editor") ? richTextNodes(component, doc) : { nodes: headlineNodes(component, doc), centred: false };
       const align = centred && "center" || right && "right" || "";
       if (!nodes.length) return;
-      nodes.forEach((node) => {
+      const anchor = component.getAttribute("data-section-id");
+      if (anchor) current = null;
+      nodes.forEach((node, i) => {
         const copyStyle = node.copyStyle !== void 0 ? node.copyStyle : size;
         const extra = node.headingStyle ? [node.headingStyle] : [copyStyle || "", node.boldBody ? "bold-body" : ""].filter(Boolean);
         const styles = [align, ...extra].filter(Boolean);
@@ -17204,6 +17206,7 @@ var CustomImportScript = (() => {
         if (!current || current.kind !== kind || otherH3Font) {
           startSection(kind, styles.join(", ") || void 0);
         }
+        if (anchor && !i) current.id = anchor;
         if (h3Font) {
           if (h3Font === "serif" && current.h3Font !== "serif") {
             current.style = [current.style, "h-serif"].filter(Boolean).join(", ");
@@ -17445,11 +17448,13 @@ var CustomImportScript = (() => {
   }
   function navigationBars(main, doc, h) {
     main.querySelectorAll(".c-navigation-bar").forEach((component) => {
-      const rows = [...component.querySelectorAll(".nav-wrap a.anchor")].map((a) => h.text(a)).filter(Boolean).map((label) => {
+      const linked = component.hasAttribute("data-use-linking");
+      const rows = [...component.querySelectorAll(".nav-wrap a.anchor")].filter((a) => h.text(a)).map((source) => {
+        const label = h.text(source);
         const p = doc.createElement("p");
         p.textContent = label;
         const a = doc.createElement("a");
-        a.href = `#${headingId(label)}`;
+        a.href = `#${linked && source.getAttribute("data-linking") || headingId(label)}`;
         a.textContent = label;
         return [p, a];
       });
@@ -17546,11 +17551,11 @@ var CustomImportScript = (() => {
           nodes.push(h3);
         }
         const ul = doc.createElement("ul");
-        group.querySelectorAll("li a[href]").forEach((link3) => {
+        group.querySelectorAll("li a[href]").forEach((link4) => {
           const li = doc.createElement("li");
           const a = doc.createElement("a");
-          a.href = link3.getAttribute("href");
-          a.textContent = h.text(link3);
+          a.href = link4.getAttribute("href");
+          a.textContent = h.text(link4);
           li.append(a);
           ul.append(li);
         });
@@ -17625,11 +17630,11 @@ var CustomImportScript = (() => {
       if (desc && h.text(desc)) {
         [...desc.children].filter((el3) => h.text(el3)).forEach((el3) => nodes.push(el3.cloneNode(true)));
       }
-      component.querySelectorAll(".btn-container a[href]").forEach((link3) => {
-        const img = link3.querySelector("img");
-        const label = h.text(link3) || img && (img.getAttribute("alt") || "").trim() || link3.getAttribute("href");
+      component.querySelectorAll(".btn-container a[href]").forEach((link4) => {
+        const img = link4.querySelector("img");
+        const label = h.text(link4) || img && (img.getAttribute("alt") || "").trim() || link4.getAttribute("href");
         const a = doc.createElement("a");
-        a.href = link3.getAttribute("href");
+        a.href = link4.getAttribute("href");
         a.textContent = label;
         const strong = doc.createElement("strong");
         strong.append(a);
@@ -18316,8 +18321,8 @@ var CustomImportScript = (() => {
       const slash = path.length > 1 && path.endsWith("/") ? "/" : "";
       const bare = path.replace(/\/$/, "");
       if (!bare) return;
-      const clean6 = WebImporter.FileUtils.sanitizePath(bare);
-      if (clean6 && clean6 !== bare) a.setAttribute("href", `${clean6}${slash}${suffix}`);
+      const clean7 = WebImporter.FileUtils.sanitizePath(bare);
+      if (clean7 && clean7 !== bare) a.setAttribute("href", `${clean7}${slash}${suffix}`);
     });
   }
   var CENTRED_COLUMN = ":is(.aem-GridColumn--default--10, .aem-GridColumn--default--11).aem-GridColumn--offset--default--1";
@@ -18418,7 +18423,9 @@ var CustomImportScript = (() => {
         title.replaceWith(spacer);
         return;
       }
-      title.replaceWith(richText(doc, nodes));
+      const box = richText(doc, nodes);
+      if (title.hasAttribute("data-section-id")) box.setAttribute("data-section-id", title.getAttribute("data-section-id"));
+      title.replaceWith(box);
     });
   }
   function downloadTitles(main, doc) {
@@ -18453,7 +18460,7 @@ var CustomImportScript = (() => {
     const border = nav.classList.contains("nav-border-bottom");
     nav.closest(".localpagenavigation").remove();
     if (!parent && !links.length && !more.length) return null;
-    const link3 = (source) => {
+    const link4 = (source) => {
       const a = doc.createElement("a");
       a.href = source.getAttribute("href");
       a.textContent = text2(source);
@@ -18463,12 +18470,12 @@ var CustomImportScript = (() => {
       const ul = doc.createElement("ul");
       sources.forEach((source) => {
         const li = doc.createElement("li");
-        li.append(link3(source));
+        li.append(link4(source));
         ul.append(li);
       });
       return ul;
     };
-    const rows = [[parent ? link3(parent) : ""], [list(links)]];
+    const rows = [[parent ? link4(parent) : ""], [list(links)]];
     if (more.length) rows.push([list(more)]);
     return WebImporter.Blocks.createBlock(doc, {
       name: border ? "Local Nav Corp (border)" : "Local Nav Corp",
@@ -18536,8 +18543,8 @@ var CustomImportScript = (() => {
   }
   function linkedImage(component) {
     const img = component.querySelector("img");
-    const link3 = img && img.closest("a[href]");
-    return link3 && component.contains(link3) ? link3 : null;
+    const link4 = img && img.closest("a[href]");
+    return link4 && component.contains(link4) ? link4 : null;
   }
   function stackRow(columns) {
     return columns.length === 4 && columns.every((col) => !/\bcol-xs-([1-9]|1[01])\b/.test(col.className));
@@ -18624,11 +18631,11 @@ var CustomImportScript = (() => {
         out.push(...nodes);
       } else if (c.matches(".c-standalone-image")) {
         const nodes = imageNodes(c, doc);
-        const link3 = linkedImage(c);
-        if (link3 && nodes.length) {
+        const link4 = linkedImage(c);
+        if (link4 && nodes.length) {
           const a = doc.createElement("a");
-          a.setAttribute("href", newTabHref(link3, absoluteAsset(link3.getAttribute("href"))));
-          a.textContent = link3.querySelector("img").getAttribute("alt") || text2(link3) || a.getAttribute("href");
+          a.setAttribute("href", newTabHref(link4, absoluteAsset(link4.getAttribute("href"))));
+          a.textContent = link4.querySelector("img").getAttribute("alt") || text2(link4) || a.getAttribute("href");
           const p = doc.createElement("p");
           p.append(a);
           nodes.splice(1, 0, p);
@@ -19224,10 +19231,10 @@ var CustomImportScript = (() => {
       });
       lines.push(line);
     });
-    const clean6 = lines.map((line) => line.replace(/\s+/g, " ").trim()).filter(Boolean);
-    if (!clean6.length) return null;
+    const clean7 = lines.map((line) => line.replace(/\s+/g, " ").trim()).filter(Boolean);
+    if (!clean7.length) return null;
     const p = doc.createElement("p");
-    clean6.forEach((line, i) => {
+    clean7.forEach((line, i) => {
       if (i) p.append(doc.createElement("br"));
       p.append(line);
     });
@@ -19237,8 +19244,8 @@ var CustomImportScript = (() => {
   function mapLink(contactus, doc) {
     const map = contactus.querySelector("[data-address]");
     if (!map) return null;
-    const clean6 = (html) => html.replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
-    const lines = map.getAttribute("data-address").split(/<\/p>/i).filter((paragraph) => !CONTACT_LINE.test(clean6(paragraph))).flatMap((paragraph) => paragraph.split(/<br\s*\/?>/i)).map((line) => clean6(line).replace(/[\s,]+$/, "")).filter(Boolean);
+    const clean7 = (html) => html.replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+    const lines = map.getAttribute("data-address").split(/<\/p>/i).filter((paragraph) => !CONTACT_LINE.test(clean7(paragraph))).flatMap((paragraph) => paragraph.split(/<br\s*\/?>/i)).map((line) => clean7(line).replace(/[\s,]+$/, "")).filter(Boolean);
     if (!lines.length) return null;
     const address = lines.join(", ");
     return el(doc, "p", link(doc, `https://www.google.com/maps?q=${encodeURIComponent(address)}`, address));
@@ -19332,8 +19339,8 @@ var CustomImportScript = (() => {
         WebImporter.DOMUtils.remove(element, [".fullWidthImageHero .hero-space", ".tabs-nav"]);
         element.querySelectorAll("h1, h2, h3, h4, h5, h6").forEach((heading2) => {
           heading2.querySelectorAll('[style*="ffb500" i]').forEach((span) => {
-            const text10 = span.textContent.replace(/ /g, " ").trim();
-            if (!text10) return;
+            const text11 = span.textContent.replace(/ /g, " ").trim();
+            if (!text11) return;
             const em = element.ownerDocument.createElement("em");
             const strong = element.ownerDocument.createElement("strong");
             while (span.firstChild) strong.appendChild(span.firstChild);
@@ -19371,15 +19378,15 @@ var CustomImportScript = (() => {
         return;
       }
       element.querySelectorAll('[style*="ffb500" i]').forEach((span) => {
-        const text10 = span.textContent.replace(/ /g, " ").trim();
-        if (!text10) return;
+        const text11 = span.textContent.replace(/ /g, " ").trim();
+        if (!text11) return;
         const strong = element.ownerDocument.createElement("strong");
         const em = element.ownerDocument.createElement("em");
-        em.textContent = text10;
+        em.textContent = text11;
         strong.appendChild(em);
         let target = span;
         let parent = span.parentElement;
-        while (parent && (parent.tagName === "B" || parent.tagName === "STRONG" || parent.classList && parent.classList.contains("futura-bold")) && parent.textContent.replace(/ /g, " ").trim() === text10) {
+        while (parent && (parent.tagName === "B" || parent.tagName === "STRONG" || parent.classList && parent.classList.contains("futura-bold")) && parent.textContent.replace(/ /g, " ").trim() === text11) {
           target = parent;
           parent = parent.parentElement;
         }
@@ -19595,33 +19602,46 @@ var CustomImportScript = (() => {
       const heads = group.every((bb) => bb.querySelector(".c-largeheadline"));
       const cells = group.map((bb) => {
         const nodes = [];
-        if (heads) {
-          const p = document.createElement("p");
-          const strong = document.createElement("strong");
-          strong.textContent = text4(bb.querySelector(".c-largeheadline"));
-          p.append(strong);
-          nodes.push(p);
-        }
-        bb.querySelectorAll(".c-rich-text-editor p").forEach((src) => {
-          if (!text4(src)) return;
-          const p = document.createElement("p");
-          p.append(...[...src.childNodes].map((n) => n.cloneNode(true)));
-          cleanRichText(p);
-          nodes.push(p);
+        bb.querySelectorAll(".c-largeheadline, .c-rich-text-editor, .c-table, .c-standalone-image").forEach((part) => {
+          if (part.matches(".c-standalone-image")) {
+            const source = part.querySelector("img[src]");
+            if (!source) return;
+            const img = document.createElement("img");
+            img.setAttribute("src", source.getAttribute("src"));
+            img.setAttribute("alt", source.getAttribute("alt") || "");
+            const p = document.createElement("p");
+            p.append(img);
+            nodes.push(p);
+          } else if (part.matches(".c-largeheadline")) {
+            if (!heads) return;
+            const p = document.createElement("p");
+            const strong = document.createElement("strong");
+            strong.textContent = text4(part);
+            p.append(strong);
+            nodes.push(p);
+          } else if (part.matches(".c-rich-text-editor")) {
+            part.querySelectorAll("p").forEach((src) => {
+              if (!text4(src)) return;
+              const p = document.createElement("p");
+              p.append(...[...src.childNodes].map((n) => n.cloneNode(true)));
+              cleanRichText(p);
+              nodes.push(p);
+            });
+          } else {
+            const items = [...part.querySelectorAll("td")].filter((td) => text4(td));
+            if (!items.length) return;
+            const ul = document.createElement("ul");
+            items.forEach((td) => {
+              const li = document.createElement("li");
+              li.append(...[...td.childNodes].map((n) => n.cloneNode(true)));
+              cleanRichText(li);
+              const trailing = (n) => n && (n.nodeName === "BR" || n.nodeType === 3 && !n.textContent.trim());
+              while (trailing(li.lastChild)) li.lastChild.remove();
+              ul.append(li);
+            });
+            nodes.push(ul);
+          }
         });
-        const items = [...bb.querySelectorAll(".c-table td")].filter((td) => text4(td));
-        if (items.length) {
-          const ul = document.createElement("ul");
-          items.forEach((td) => {
-            const li = document.createElement("li");
-            li.append(...[...td.childNodes].map((n) => n.cloneNode(true)));
-            cleanRichText(li);
-            const trailing = (n) => n && (n.nodeName === "BR" || n.nodeType === 3 && !n.textContent.trim());
-            while (trailing(li.lastChild)) li.lastChild.remove();
-            ul.append(li);
-          });
-          nodes.push(ul);
-        }
         return nodes;
       });
       const block = WebImporter.Blocks.createBlock(document, {
@@ -19897,7 +19917,7 @@ var CustomImportScript = (() => {
     keepHeadlineBlankLines(document);
     if (document.querySelector("#publishedDate.hidden")) document.body.setAttribute("data-date-hidden", "");
   }
-  function transformPage(payload, group, built) {
+  function transformPage(payload, group, built2) {
     const { document, url, params } = payload;
     const main = document.body;
     const hcp = !!document.querySelector(".g-hcpbanner");
@@ -19912,7 +19932,7 @@ var CustomImportScript = (() => {
     contacts(main, document, contactReport);
     splitStandaloneLinks(main, document);
     executeTransformers("beforeTransform", main, payload);
-    built?.(main, document);
+    built2?.(main, document);
     executeTransformers("afterTransform", main, payload);
     const bracketStyles = stripBrackets(main, document);
     committeeColumns(main, document, url);
@@ -20036,13 +20056,13 @@ var CustomImportScript = (() => {
     return { nodes, rule: !!component.querySelector(".border-bottom-gold") };
   }
   function linkList(document, src) {
-    return [...src.querySelectorAll(".c-curated-link-list a[href]")].filter((a) => text5(a)).map((link3) => {
-      const href = link3.getAttribute("href");
+    return [...src.querySelectorAll(".c-curated-link-list a[href]")].filter((a) => text5(a)).map((link4) => {
+      const href = link4.getAttribute("href");
       const live = AUTHOR_LINKS.reduce((v, [re, to]) => v.replace(re, to), href);
       const a = document.createElement("a");
       a.href = href;
       if (live !== href) a.setAttribute("data-live", live);
-      a.textContent = text5(link3);
+      a.textContent = text5(link4);
       const p = document.createElement("p");
       p.append(a);
       return p;
@@ -20186,8 +20206,8 @@ var CustomImportScript = (() => {
     const a = document.createElement("a");
     const href = source.getAttribute("href").trim();
     if (LIVE_PAGES.test(href)) a.setAttribute("data-live", `https://www.stryker.com${href}`);
-    const newTab = (source.getAttribute("target") || "").toLowerCase() === "_blank";
-    a.href = newTab ? `${href}#_blank` : href;
+    const newTab2 = (source.getAttribute("target") || "").toLowerCase() === "_blank";
+    a.href = newTab2 ? `${href}#_blank` : href;
     a.textContent = label ?? text6(source);
     return a;
   }
@@ -20544,7 +20564,7 @@ var CustomImportScript = (() => {
   }
   function buildTile(document, tile) {
     const img = tile.querySelector(".c-standalone-image img");
-    const link3 = tile.querySelector(".standalone-link a[href]") || [...tile.querySelectorAll(".c-rich-text-editor a[href]")].pop();
+    const link4 = tile.querySelector(".standalone-link a[href]") || [...tile.querySelectorAll(".c-rich-text-editor a[href]")].pop();
     const nameEl = tile.querySelector(".c-rich-text-editor .futura-bold");
     const nameP = nameEl && nameEl.closest("p");
     const body = [];
@@ -20559,13 +20579,13 @@ var CustomImportScript = (() => {
       p.textContent = text7(role);
       body.push(p);
     }
-    if (link3) {
+    if (link4) {
       const p = document.createElement("p");
       const strong = document.createElement("strong");
       const a = document.createElement("a");
       const u = document.createElement("u");
-      a.href = link3.getAttribute("href");
-      u.textContent = text7(link3).replace(/^(\S+\s+)(\S)(\S*)/, (m, w, c, r) => `${w}${c.toUpperCase()}${r.toLowerCase()}`);
+      a.href = link4.getAttribute("href");
+      u.textContent = text7(link4).replace(/^(\S+\s+)(\S)(\S*)/, (m, w, c, r) => `${w}${c.toUpperCase()}${r.toLowerCase()}`);
       a.append(u);
       strong.append(a);
       p.append(strong);
@@ -20899,8 +20919,8 @@ var CustomImportScript = (() => {
   function linkOf(source, document) {
     const a = document.createElement("a");
     const href = source.getAttribute("href") || "";
-    const newTab = (source.getAttribute("target") || "").toLowerCase() === "_blank";
-    a.href = newTab && !href.includes("#") ? `${href}#_blank` : href;
+    const newTab2 = (source.getAttribute("target") || "").toLowerCase() === "_blank";
+    a.href = newTab2 && !href.includes("#") ? `${href}#_blank` : href;
     return a;
   }
   function carousel(document) {
@@ -20909,7 +20929,7 @@ var CustomImportScript = (() => {
         const image3 = slide.querySelector(".slide-image img");
         const imageLink = slide.querySelector(".slide-image a");
         const title = slide.querySelector(".slide-title");
-        const link3 = slide.querySelector("a.slide-link");
+        const link4 = slide.querySelector("a.slide-link");
         const first = [];
         if (image3) {
           const img = image3.cloneNode(true);
@@ -20930,9 +20950,9 @@ var CustomImportScript = (() => {
           h2.textContent = text9(title);
           second.push(h2);
         }
-        if (link3 && text9(link3)) {
-          const a = linkOf(link3, document);
-          a.textContent = text9(link3);
+        if (link4 && text9(link4)) {
+          const a = linkOf(link4, document);
+          a.textContent = text9(link4);
           const strong = document.createElement("strong");
           const u = document.createElement("u");
           u.append(a);
@@ -20999,10 +21019,10 @@ var CustomImportScript = (() => {
           const p = document.createElement("p");
           p.append(img.cloneNode(true));
           cell.push(p);
-          const link3 = item.querySelector(".img-cont a[href]");
-          if (link3) {
-            const a = linkOf(link3, document);
-            a.textContent = text9(h3 || link3) || (img.getAttribute("alt") || "").trim() || a.getAttribute("href");
+          const link4 = item.querySelector(".img-cont a[href]");
+          if (link4) {
+            const a = linkOf(link4, document);
+            a.textContent = text9(h3 || link4) || (img.getAttribute("alt") || "").trim() || a.getAttribute("href");
             const line = document.createElement("p");
             line.append(a);
             cell.push(line);
@@ -21093,7 +21113,7 @@ var CustomImportScript = (() => {
       keepIconSize(nested);
     });
   }
-  function transformEventPage(payload, group, before, built) {
+  function transformEventPage(payload, group, before, built2) {
     const { document } = payload;
     decodeAlts(document);
     fixTypos(document);
@@ -21102,7 +21122,7 @@ var CustomImportScript = (() => {
     heroTitle(document);
     carousel(document);
     before?.(document);
-    const result = transformPage(payload, group, built);
+    const result = transformPage(payload, group, built2);
     placeTitle(result[0].element);
     hoistNestedBlocks(result[0].element);
     return result;
@@ -21119,8 +21139,8 @@ var CustomImportScript = (() => {
     img.setAttribute("alt", source.getAttribute("alt") || "");
     return img;
   }
-  function clean5(text10) {
-    return (text10 || "").replace(/ /g, " ").replace(/\s+/g, " ").trim();
+  function clean5(text11) {
+    return (text11 || "").replace(/ /g, " ").replace(/\s+/g, " ").trim();
   }
   function headline(overlay, document) {
     const out = [];
@@ -21275,6 +21295,7 @@ var CustomImportScript = (() => {
   }
   function latestNews(document) {
     document.querySelectorAll(".c-latestnews").forEach((news) => {
+      if (news.querySelector(".item img[src]")) return;
       const cells = [...news.querySelectorAll(".item")].map((item) => {
         const cell = [];
         const h3 = item.querySelector("h3");
@@ -21283,12 +21304,12 @@ var CustomImportScript = (() => {
           heading2.textContent = lineText(h3);
           cell.push(heading2);
         }
-        const link3 = item.querySelector("a[href]");
-        if (link3 && lineText(link3)) {
+        const link4 = item.querySelector("a[href]");
+        if (link4 && lineText(link4)) {
           const a = document.createElement("a");
-          a.href = link3.getAttribute("href");
+          a.href = link4.getAttribute("href");
           const u = document.createElement("u");
-          u.textContent = lineText(link3);
+          u.textContent = lineText(link4);
           a.append(u);
           const strong = document.createElement("strong");
           strong.append(a);
@@ -21487,6 +21508,111 @@ var CustomImportScript = (() => {
     }
   };
 
+  // tools/importer/parsers/cards-corp-resources.js
+  var SOURCE_ORIGIN2 = "https://www.stryker.com";
+  function text10(el3) {
+    return (el3 && el3.textContent ? el3.textContent : "").replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
+  }
+  function absolute(href) {
+    return href && href.startsWith("/") && !href.startsWith("//") ? `${SOURCE_ORIGIN2}${href}` : href;
+  }
+  function newTab(source, href) {
+    if (!href || href.includes("#")) return href;
+    const isPdf = /\.pdf(\?|$)/i.test(href);
+    const blank = (source.getAttribute("target") || "").toLowerCase() === "_blank";
+    return isPdf || blank ? `${href}#_blank` : href;
+  }
+  function parse4(element, { document }) {
+    const items = [...element.querySelectorAll(".item")];
+    const rows = items.map((item) => {
+      const title = item.querySelector(".title, h5, h4");
+      const link4 = title && title.closest("a[href]") || item.querySelector("a[href]");
+      const img = item.querySelector("img");
+      if (!img || !link4 && !text10(title)) return null;
+      const src = absolute(img.getAttribute("src"));
+      const cover = document.createElement("a");
+      cover.href = src;
+      const alt = img.getAttribute("alt") || "";
+      cover.textContent = alt.trim() ? alt : src;
+      const h5 = document.createElement("h5");
+      if (!link4) {
+        h5.textContent = text10(title);
+        return [cover, h5];
+      }
+      const a = document.createElement("a");
+      a.href = newTab(link4, absolute(link4.getAttribute("href")));
+      a.textContent = text10(title) || text10(link4);
+      h5.append(a);
+      return [cover, h5];
+    }).filter(Boolean);
+    if (!rows.length) {
+      element.remove();
+      return;
+    }
+    const sixUp = items.some((item) => /\bcol-md-2\b/.test(item.className));
+    const name = sixUp ? "Cards Corp (resources, six-up)" : "Cards Corp (resources)";
+    element.replaceWith(WebImporter.Blocks.createBlock(document, { name, cells: rows }));
+  }
+
+  // tools/importer/parsers/cards-corp-teaser.js
+  function clean6(text11) {
+    return (text11 || "").replace(/ /g, " ").replace(/\s+/g, " ").trim();
+  }
+  function link3(document, source, text11) {
+    const a = document.createElement("a");
+    a.setAttribute("href", source.getAttribute("href"));
+    a.textContent = text11;
+    return a;
+  }
+  function imageCell(item, document) {
+    const source = item.querySelector(".img-cont img, img");
+    if (!source) return "";
+    const img = document.createElement("img");
+    img.setAttribute("src", source.getAttribute("src"));
+    img.setAttribute("alt", source.getAttribute("alt") || "");
+    return [img];
+  }
+  function textCell(item, document) {
+    const body = [];
+    const title = item.querySelector("h3");
+    if (title && clean6(title.textContent)) {
+      const h3 = document.createElement("h3");
+      const titleLink = title.querySelector("a[href]");
+      if (titleLink) h3.append(link3(document, titleLink, clean6(titleLink.textContent)));
+      else h3.textContent = clean6(title.textContent);
+      body.push(h3);
+    }
+    item.querySelectorAll(".desc-container > p, :scope > p.description").forEach((source) => {
+      if (!clean6(source.textContent)) return;
+      const p = document.createElement("p");
+      p.textContent = clean6(source.textContent);
+      body.push(p);
+    });
+    const cta = item.querySelector("a.action-link[href]");
+    if (cta && clean6(cta.textContent)) {
+      const a = link3(document, cta, "");
+      const u = document.createElement("u");
+      u.textContent = clean6(cta.textContent);
+      a.append(u);
+      const strong = document.createElement("strong");
+      strong.append(a);
+      const p = document.createElement("p");
+      p.append(strong);
+      body.push(p);
+    }
+    return body;
+  }
+  function parse5(element, { document }) {
+    const items = [...element.querySelectorAll(".item")].filter((item) => item.querySelector("img, h3"));
+    if (!items.length) return;
+    const cells = items.map((item) => [imageCell(item, document), textCell(item, document)]);
+    const cols = items[0].className;
+    let variant = "";
+    if (/\bcol-sm-4\b/.test(cols)) variant = ", three-up";
+    else if (/\bcol-sm-6\b/.test(cols)) variant = ", two-up";
+    element.replaceWith(WebImporter.Blocks.createBlock(document, { name: `Cards Corp (teaser${variant})`, cells }));
+  }
+
   // tools/importer/base/landing.js
   var DM = "https://media-assets.stryker.com/is/image/";
   var SETS = {
@@ -21569,11 +21695,11 @@ var CustomImportScript = (() => {
           p.textContent = sub;
           nodes.push(p);
         }
-        const link3 = item.querySelector("a[href]");
-        if (link3) {
+        const link4 = item.querySelector("a[href]");
+        if (link4) {
           const a = document.createElement("a");
-          a.href = link3.getAttribute("href");
-          a.textContent = textOf(link3);
+          a.href = link4.getAttribute("href");
+          a.textContent = textOf(link4);
           const p = document.createElement("p");
           p.append(a);
           nodes.push(p);
@@ -21587,17 +21713,50 @@ var CustomImportScript = (() => {
       a.setAttribute("href", `https://www.stryker.com${a.getAttribute("href").replace(/ /g, "%20")}`);
     });
   }
+  function jumpBars(document) {
+    document.querySelectorAll(".c-navigation-bar").forEach((bar) => {
+      bar.setAttribute("data-use-linking", "");
+      bar.querySelectorAll(".nav-wrap a.anchor[data-linking]").forEach((a) => {
+        const id = a.getAttribute("data-linking");
+        document.querySelectorAll(".c-section-title[id]").forEach((title) => {
+          if (title.id === id) title.setAttribute("data-section-id", id);
+        });
+      });
+    });
+  }
   function prepareLanding(document) {
+    jumpBars(document);
+    document.querySelectorAll(".c-latestnews").forEach((el3) => {
+      if (el3.querySelector(".item img[src]")) el3.setAttribute("data-keep", "");
+    });
     downloads(document);
     galleries(document);
     charts(document);
     newsWidgets(document);
     prepareForms(document);
   }
+  function built(main, document) {
+    heroSlides(main, document);
+    main.querySelectorAll(".c-resourcesanddownload").forEach((el3) => parse4(el3, { document }));
+    main.querySelectorAll(".c-latestnews").forEach((el3) => {
+      const all = el3.querySelector(".c-latestnews-btn a[href]");
+      if (all && textOf(all)) {
+        const a = document.createElement("a");
+        a.href = all.getAttribute("href");
+        a.textContent = textOf(all);
+        const strong = document.createElement("strong");
+        strong.append(a);
+        const p = document.createElement("p");
+        p.append(strong);
+        el3.after(holderOf(document, p));
+      }
+      parse5(el3, { document });
+    });
+  }
   var landing_default = {
     preprocess,
     transform: (payload) => {
-      const result = transformEventPage(payload, "landing", prepareLanding, heroSlides);
+      const result = transformEventPage(payload, "landing", prepareLanding, built);
       headlineOutOfHero(result[0].element);
       return result;
     }

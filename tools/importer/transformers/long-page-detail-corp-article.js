@@ -1863,10 +1863,13 @@ export default function buildArticle(element, { keep = '', spacer = true, compon
       : { nodes: headlineNodes(component, doc), centred: false };
     const align = (centred && 'center') || (right && 'right') || '';
     if (!nodes.length) return;
+    // a jump target title (`data-section-id`) opens a section of its own that carries the id
+    const anchor = component.getAttribute('data-section-id');
+    if (anchor) current = null;
     // a run of rich text with the same alignment and copy styles is one section; the
     // copy styles sit next to `center` (e.g. `center, p-1-25, serif`). A plain-bold
     // paragraph (boldBody) gets a section of its own with `bold-body`.
-    nodes.forEach((node) => {
+    nodes.forEach((node, i) => {
       const copyStyle = node.copyStyle !== undefined ? node.copyStyle : size;
       const extra = node.headingStyle ? [node.headingStyle]
         : [copyStyle || '', node.boldBody ? 'bold-body' : ''].filter(Boolean);
@@ -1882,6 +1885,7 @@ export default function buildArticle(element, { keep = '', spacer = true, compon
       if (!current || current.kind !== kind || otherH3Font) {
         startSection(kind, styles.join(', ') || undefined);
       }
+      if (anchor && !i) current.id = anchor;
       if (h3Font) {
         if (h3Font === 'serif' && current.h3Font !== 'serif') {
           current.style = [current.style, 'h-serif'].filter(Boolean).join(', ');

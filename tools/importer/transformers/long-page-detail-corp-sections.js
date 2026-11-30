@@ -378,7 +378,9 @@ function sectionTitles(main, doc) {
       title.replaceWith(spacer);
       return;
     }
-    title.replaceWith(richText(doc, nodes));
+    const box = richText(doc, nodes);
+    if (title.hasAttribute('data-section-id')) box.setAttribute('data-section-id', title.getAttribute('data-section-id'));
+    title.replaceWith(box);
   });
 }
 
