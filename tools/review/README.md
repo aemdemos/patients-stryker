@@ -146,7 +146,11 @@ keeps the invitation, later visits need no link.
   carries the review's CORS headers; the storage allows any origin), side by side where they were
   on screen; sent like any message picture (with its small version). It can't be made: the note
   is saved without it, and the person can paste a screenshot. Not on the screenshot while it is
-  checked against the live page. Test: `notes-area-tool.test.mjs`.
+  checked against the live page. **Across both sides** (1 Dec 2026): the other side's part is
+  saved too (`part` { side, box, at; on the migrated page its anchor, on the screenshot its shot },
+  in that side's px) and outlined there with the note's number, so neither side is left empty
+  (notes saved before keep their outline on the starting side only). A pin at a side's edge is
+  kept inside it. Test: `notes-area-tool.test.mjs`.
 - **QA notes on the source screenshot** (25 Nov 2026): side `src`, the screenshot's version and a
   point in its pixels; with Render or Live showing, note mode switches to the Screenshot.
 - **The source check in the background** (1 Dec 2026): a page that stays open 4 s has its live

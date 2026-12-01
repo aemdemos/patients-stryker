@@ -18,6 +18,10 @@
  *   anchor and `at` are the area's starting corner (where the drag began), so it follows the page
  *   like a pin. span: the area went across both sides (its picture shows both). Older notes:
  *   pins, as before.
+ * The other side's part of an area across both sides (1 Dec 2026): part { side ('std' | 'src'),
+ *   box, at (its top left corner), and on the migrated page its anchor; on the screenshot its
+ *   shot }, in that side's px: drawn there too, with the note's number (notes saved before keep
+ *   their outline on the starting side only).
  */
 import { TEXT, keyOf, findKey } from './sync.js';
 
@@ -38,6 +42,7 @@ const STYLE = `
 #rv-pins .rv-area.rv-resolved { border-color: #1a7f37; background: rgb(26 127 55 / 6%); }
 #rv-pins .rv-area.rv-sel { border-style: solid; border-width: 3px; background: rgb(255 181 0 / 14%); }
 #rv-pins .rv-area > .rv-pin { top: 0; left: 0; pointer-events: auto; }
+#rv-pins .rv-area.rv-part > .rv-pin { opacity: 0.8; }
 body.rv-adding, body.rv-adding * { cursor: crosshair !important; }
 `;
 
@@ -62,6 +67,14 @@ export function createNotes({
   const visible = () => notes.filter((n) => showing(n) && n.vp === vp() && !onSource(n));
   const onShot = () => notes.filter((n) => showing(n) && n.vp === vp() && onSource(n)
     && n.shot === src?.shot());
+  // (areas across both sides: their part on the screenshot shown, on the migrated page)
+  const partOn = (n, side) => n.part?.side === side
+    && (side === 'std' || n.part.shot === src?.shot());
+  const partsOn = (side) => notes.filter((n) => showing(n) && n.vp === vp() && partOn(n, side));
+  // (a note's part as a note of its own for drawing: its box, corner and anchor)
+  const asPart = (n) => ({
+    ...n, box: n.part.box, at: n.part.at, anchor: n.part.anchor || null,
+  });
   // (every note numbered, deleted ones too: a number never moves to another note)
   const byCreation = () => [...notes].sort((a, b) => (a.created < b.created ? -1 : 1));
   const numberOf = (id) => byCreation().findIndex((n) => n.id === id) + 1;
@@ -109,6 +122,9 @@ export function createNotes({
     area.style.top = `${Math.max(0, top)}px`;
     area.style.width = `${Math.max(8, Math.min(note.box.w + Math.min(0, left), pageWidth - Math.max(0, left)))}px`;
     area.style.height = `${Math.max(8, note.box.h + Math.min(0, top))}px`;
+    // (an area at the page's edge, e.g. a part across both sides: its pin kept inside, whole)
+    if (left <= 13) p.style.left = '13px';
+    if (top <= 13) p.style.top = '13px';
     area.append(p);
     return area;
   }
@@ -126,7 +142,9 @@ export function createNotes({
     box.replaceChildren();
     const pin = (note, n, extra = '') => box.append(markOf(document, note, n, extra, note.at, page.offsetWidth));
     onShot().forEach((note) => pin(note, numberOf(note.id)));
+    partsOn('src').forEach((note) => pin(asPart(note), numberOf(note.id), ' rv-part'));
     if (draft && onSource(draft) && draft.vp === vp() && draft.shot === src.shot()) pin({ ...draft, id: 'draft' }, '+', ' rv-draft');
+    if (draft && draft.vp === vp() && partOn(draft, 'src')) pin({ ...asPart(draft), id: 'draft' }, '+', ' rv-draft rv-part');
   }
 
   // a click on the source screenshot in note mode: its spot in the screenshot's pixels
@@ -179,7 +197,9 @@ export function createNotes({
     const width = d.documentElement.scrollWidth;
     const pin = (note, n, extra = '') => box.append(markOf(d, note, n, extra, positionOf(d, note), width));
     visible().forEach((note) => pin(note, numberOf(note.id)));
+    partsOn('std').forEach((note) => pin(asPart(note), numberOf(note.id), ' rv-part'));
     if (draft && !onSource(draft) && draft.vp === vp()) pin({ ...draft, id: 'draft' }, '+', ' rv-draft');
+    if (draft && draft.vp === vp() && partOn(draft, 'std')) pin({ ...asPart(draft), id: 'draft' }, '+', ' rv-draft rv-part');
   }
 
   /** the anchor of a click: the innermost text run or the image under it */
@@ -231,27 +251,43 @@ export function createNotes({
   /**
    * an area marked over the pages (the shell's layer, 30 Nov 2026): side 'std' (the migrated page:
    * client { x, y }, the starting corner in the frame's viewport, for its anchor) or 'src' (the
-   * screenshot); at: the starting corner, box: the area, both in the side's px; span: across both
+   * screenshot); at: the starting corner, box: the area, both in the side's px; span: across both;
+   * part: the other side's part ({ side, box, at, and client on the migrated page }: 1 Dec 2026)
    */
   function placeArea({
-    side, client, at, box, span, created = new Date().toISOString(),
+    side, client, at, box, span, part = null, created = new Date().toISOString(),
   }) {
+    // (the other side's part: on the migrated page tied to the text at its corner, like a pin; on
+    // the screenshot to that screenshot)
+    let other = null;
+    if (span && part?.side === 'std' && doc()) {
+      const d = doc();
+      const target = d.elementFromPoint(part.client.x, part.client.y) || d.body;
+      const { anchor } = anchorAt(d, { clientX: part.client.x, clientY: part.client.y, target });
+      other = {
+        side: 'std', box: part.box, at: part.at, anchor,
+      };
+    } else if (span && part?.side === 'src' && src?.page()) {
+      other = {
+        side: 'src', box: part.box, at: part.at, shot: src.shot(),
+      };
+    }
     const base = {
-      id: null, created, vp: vp(), cat: 'text', text: '', status: 'open', box, ...(span ? { span: true } : {}),
+      id: null, created, vp: vp(), cat: 'text', text: '', status: 'open', box, ...(span ? { span: true } : {}), ...(other ? { part: other } : {}),
     };
     if (side === 'src') {
       draft = {
         ...base, side: 'src', shot: src?.shot(), anchor: null, at,
       };
-      renderSource();
     } else {
       const d = doc();
       if (!d) return null;
       const target = d.elementFromPoint(client.x, client.y) || d.body;
       const { anchor } = anchorAt(d, { clientX: client.x, clientY: client.y, target });
       draft = { ...base, anchor, at };
-      render();
     }
+    // (both sides drawn: the area's part may be on the other one)
+    render();
     onPlace(draft);
     return draft;
   }

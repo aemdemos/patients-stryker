@@ -419,6 +419,7 @@ body.mode-opacity .rv-rs { pointer-events: none; }
 .rv-src-pins .rv-area.rv-resolved { border-color: var(--c-ok); background: rgb(26 127 55 / 6%); }
 .rv-src-pins .rv-area.rv-sel { border-style: solid; border-width: 3px; background: rgb(255 181 0 / 14%); }
 .rv-src-pins .rv-area > .rv-pin { top: 0; left: 0; pointer-events: auto; }
+.rv-src-pins .rv-area.rv-part > .rv-pin { opacity: 0.8; }
 .rv-note-side { color: var(--rv-accent-ink); }
 .rv-notes-count { color: var(--rv-accent-ink); font-weight: 700; }
 /* every chat its own card, its head in its colour: the page's general comments dark, each QA

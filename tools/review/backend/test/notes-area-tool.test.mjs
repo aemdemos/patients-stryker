@@ -107,12 +107,15 @@ try {
     return {
       std: docStd.querySelectorAll('#rv-pins .rv-area').length,
       src: document.querySelectorAll('.rv-src-pins .rv-area').length,
+      // (the spanning note's part on the screenshot: its number, its size in the screenshot's px)
+      part: [...document.querySelectorAll('.rv-src-pins .rv-area.rv-part')].map((a) => ({ n: a.textContent, w: a.offsetWidth, h: a.offsetHeight })),
+      spanN: [...document.querySelectorAll('.rv-note')].find((li) => /across both sides/.test(li.textContent))?.querySelector('.rv-note-n')?.textContent,
       list: [...document.querySelectorAll('.rv-note .rv-note-text')].map((x) => x.textContent).filter((t) => /tool test areas/.test(t)).length,
       // (the list's note numbers, top to bottom)
       order: [...document.querySelectorAll('.rv-notes > .rv-note')].map((li) => Number(li.querySelector('.rv-note-n')?.textContent)),
     };
   });
-  check('outlines: 3 on the migrated page (with the spanning one), 1 on the screenshot; 4 notes listed', marks.std === 3 && marks.src === 1 && marks.list === 4, JSON.stringify(marks));
+  check('outlines: 3 on the migrated page (with the spanning one), 2 on the screenshot (its own and the spanning one\'s part); 4 notes listed', marks.std === 3 && marks.src === 2 && marks.list === 4, JSON.stringify(marks));
   check('the list: the newest note on top (numbers going down)', marks.order.length >= 4 && marks.order.every((n, i) => !i || n < marks.order[i - 1]), JSON.stringify(marks.order));
   // the first messages carry the pictures (saved)
   const rows = (await admin({ op: 'export' })).rows.filter((r) => r.page === PAGE && /^reply:note:/.test(r.kind) && /tool test areas/.test(r.value));
@@ -120,6 +123,30 @@ try {
   check(`saved: 4 first messages, each with its picture (${withPics.length})`, rows.length === 4 && withPics.length === 4, JSON.stringify(rows.map((r) => r.value.slice(0, 120))));
   const notesSaved = (await admin({ op: 'export' })).rows.filter((r) => r.page === PAGE && r.kind === 'note' && JSON.parse(r.value).box);
   check('saved: the notes with their areas (box), one spanning', notesSaved.length === 4 && notesSaved.filter((r) => JSON.parse(r.value).span).length === 1, JSON.stringify(notesSaved.map((r) => r.value.slice(0, 160))));
+  const spanning = notesSaved.map((r) => JSON.parse(r.value)).find((v) => v.span);
+  check('saved: the spanning note\'s part on the screenshot (its box and screenshot)', spanning?.part?.side === 'src' && spanning.part.box?.w > 50 && !!spanning.part.shot, JSON.stringify(spanning?.part));
+  check('drawn: that part on the screenshot, with the note\'s number', marks.part.length === 1 && marks.part[0].n === marks.spanN && marks.part[0].w > 50, JSON.stringify({ part: marks.part, spanN: marks.spanN }));
+  // (after a reload: both parts drawn again from what was saved)
+  await p.reload();
+  await p.waitForFunction(() => document.querySelectorAll('.rv-note').length >= 4 && document.querySelector('.rv-src-page img'), null, { timeout: 90000 });
+  await p.waitForTimeout(2500);
+  const again = await p.evaluate(() => ({
+    std: document.querySelector('.rv-std iframe').contentDocument.querySelectorAll('#rv-pins .rv-area').length,
+    src: document.querySelectorAll('.rv-src-pins .rv-area').length,
+  }));
+  check('after a reload: the same outlines on both sides', again.std === 3 && again.src === 2, JSON.stringify(again));
+  // 5. the other way: from the screenshot into the migrated page (its part tied to the page's text)
+  if (await p.getAttribute('[data-action="note"]', 'aria-pressed') !== 'true') await p.click('[data-action="note"]');
+  await p.waitForTimeout(600);
+  await drag(src.x + 180, std.y + 420, std.x + std.width - 220, std.y + 600);
+  await addNote('from the screenshot', 'tool test areas: from the screenshot across');
+  const back = await p.evaluate(() => ({
+    std: document.querySelector('.rv-std iframe').contentDocument.querySelectorAll('#rv-pins .rv-area').length,
+    stdPart: [...document.querySelector('.rv-std iframe').contentDocument.querySelectorAll('#rv-pins .rv-area.rv-part')].map((x) => x.offsetWidth),
+    src: document.querySelectorAll('.rv-src-pins .rv-area').length,
+  }));
+  check('from the screenshot across: its part outlined on the migrated page too', back.std === 4 && back.stdPart.length === 1 && back.stdPart[0] > 50 && back.src === 3, JSON.stringify(back));
+  if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT });
   check('no page errors', !errors.length, errors.join(' | '));
   if (consoleErr.length) console.log('  console errors:', consoleErr.slice(0, 4).join(' | '));
   await ctx.close();
@@ -127,7 +154,7 @@ try {
   await browser.close();
   const purged = await admin({ op: 'purge-invite', id: rev.id });
   await admin({ op: 'person-forget', email: rev.email });
-  check('clean-up: the notes, their messages and pictures removed', purged.deleted >= 8 && purged.images >= 4, JSON.stringify(purged));
+  check('clean-up: the notes, their messages and pictures removed', purged.deleted >= 10 && purged.images >= 5, JSON.stringify(purged));
 }
 console.log(failed ? `${failed} failures` : 'all passed');
 process.exit(failed ? 1 : 0);

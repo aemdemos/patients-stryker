@@ -1179,6 +1179,8 @@ function saveNote(note) {
     // (an area, 30 Nov 2026: its box, and whether it spanned both sides)
     ...(note.box ? { box: note.box } : {}),
     ...(note.span ? { span: true } : {}),
+    // (and the other side's part, 1 Dec 2026: drawn there too)
+    ...(note.part ? { part: note.part } : {}),
     deleted: !!note.deleted,
   });
   notes.setNotes(savedNotes());
@@ -1673,8 +1675,27 @@ function placeArea(x, y) {
   // (the picture first: the note's editor opens as the note is placed, and shows it)
   const created = new Date().toISOString();
   notePic = { created, promise: notePicture(pictureParts(sel, sides, side)).catch(() => null) };
+  // (across both sides: the other side's part, in its own px, so it is outlined there too)
+  const other = touched.find((s) => s.key !== side.key);
+  let part = null;
+  if (other) {
+    const i = overlap(sel, other.rect);
+    const corner = sidePoint(other, i.left, i.top);
+    part = {
+      side: other.key,
+      at: corner.at,
+      // (on the migrated page: a point just inside the corner, for the text it is tied to)
+      client: other.key === 'std' ? sidePoint(other, i.left + 4, i.top + 4).client : null,
+      box: {
+        x: corner.at.x,
+        y: corner.at.y,
+        w: Math.round(i.width / other.scale),
+        h: Math.round(i.height / other.scale),
+      },
+    };
+  }
   const draft = notes.placeArea({
-    side: side.key, client: p.client, at: p.at, box, span: touched.length > 1, created,
+    side: side.key, client: p.client, at: p.at, box, span: touched.length > 1, part, created,
   });
   if (!draft) notePic = null;
 }
