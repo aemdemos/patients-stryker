@@ -149,6 +149,14 @@ keeps the invitation, later visits need no link.
   checked against the live page. Test: `notes-area-tool.test.mjs`.
 - **QA notes on the source screenshot** (25 Nov 2026): side `src`, the screenshot's version and a
   point in its pixels; with Render or Live showing, note mode switches to the Screenshot.
+- **The source check in the background** (1 Dec 2026): a page that stays open 4 s has its live
+  source checked against its newest screenshot (backend `shots` op `check`; at most once per page
+  every 10 minutes, else the last outcome), without a word. A confirmed change brings a new
+  screenshot, shown at once (said in a card when the screenshot is in view; an older screenshot
+  chosen stays). A note started while the check runs shows the "Checking…" card and waits for it
+  on the screenshot; once checked (an outcome up to an hour old), a note shows nothing. A failed
+  check is tried again when a note starts. Pages flipped past within the 4 s aren't checked.
+  Test: `source-check-tool.test.mjs`.
 - **Pictures in the chats** (25 Nov 2026, `pictures.js`, `pictures.css`, backend action `images`):
   for what only shows after a click on the real page, a screenshot goes with a message: pasted
   into the message box, dropped onto it, or added with **Picture**; up to 6 per message. A big
@@ -552,6 +560,7 @@ node tools/review/backend/test/status-view.test.mjs <dev server>  # the customer
 node tools/review/backend/test/live-tool.test.mjs <dev server> [page] [space]   # the Live comparison: the copy, fonts, no scripts, sync, links, widths
 node tools/review/backend/test/refresh-tool.test.mjs <dev server>   # live updates (15 s, typing kept), the summary for both roles, results.html forwards
 node tools/review/backend/test/notes-area-tool.test.mjs <dev server> [page]   # QA notes as areas: drags, across both sides, a click; pictures, outlines (a test person)
+node tools/review/backend/test/source-check-tool.test.mjs <dev server>   # the source check in the background: silent, the card only while a note waits, pages flipped past (a test person)
 node tools/review/backend/test/org-edit.test.mjs <dev server> [space] [prefix of 3 pages]   # changing batches, groups, representatives (pages nobody used; purged after)
 ```
 

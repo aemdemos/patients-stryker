@@ -115,7 +115,9 @@ const shots = {
   page: null, data: null, full: new Map(), chosen: null,
 };
 // (the shot box reloads the snapshot, defined after it)
-const shotHooks = { reload: () => {}, wait: () => {}, box: () => {} };
+const shotHooks = {
+  reload: () => {}, wait: () => {}, box: () => {}, history: async () => null,
+};
 // (the check before a note on the screenshot, defined after the notes: whether it runs now, the
 // card's flash when the screenshot is clicked meanwhile)
 const checkHooks = { busy: () => false, flash: () => {} };
@@ -1356,11 +1358,22 @@ function renderNotes() {
 /**
  * before a QA note on the source screenshot (30 Nov 2026): a new note goes on the newest screenshot
  * (an older one shown is replaced by it), once it is known to show the live page: the backend
- * checks now (the daily check's steps for this page) and takes a new screenshot for a confirmed
- * change, shown here at once. Until then no note goes on the screenshot (notes on the migrated page
- * can be placed); said in a card over it. At most once per page every 10 minutes (the backend).
+ * checks (the daily check's steps for this page) and takes a new screenshot for a confirmed
+ * change. Since 1 Dec 2026 the check starts in the background a few seconds after a page opens,
+ * without a word (a new screenshot is shown at once, and said when the screenshot is in view); a
+ * card over the screenshot only when a note is started while it still runs. Until it is done no
+ * note goes on the screenshot (notes on the migrated page can be placed). The backend checks a
+ * page at most once every 10 minutes (else it answers with the last outcome).
  */
-let checking = '';
+// (the check of the page open: running, or its outcome and when it came)
+const srcCheck = {
+  page: '', running: false, result: null, at: 0, fresh: false,
+};
+// (an outcome good for the notes of this long; then a note's start checks again)
+const CHECK_VALID_MS = 60 * 60 * 1000;
+// (the page open this long before its background check starts: not for pages flipped past)
+const CHECK_AFTER_MS = 4000;
+const checkDay = (iso) => new Date(iso).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
 function sourceCheckSay(text, kind, more = '') {
   let card = panes.src.querySelector('.rv-src-check');
   if (!card) {
@@ -1389,72 +1402,115 @@ function sourceCheckFlash() {
   // (restarted: the animation runs again on every click)
   window.requestAnimationFrame(() => card.classList.add('rv-src-check-flash'));
 }
-checkHooks.busy = () => checking === state.page;
+checkHooks.busy = () => srcCheck.page === state.page && srcCheck.running;
 checkHooks.flash = sourceCheckFlash;
-async function checkSourceNow() {
-  const { page } = state;
-  if (!REVIEW.compare.includes('src') || state.cmp !== 'src' || checking === page || !shots.data?.versions.length) return;
-  checking = page;
-  const day = (iso) => new Date(iso).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
-  // (a new note goes on the newest screenshot, not on an older one chosen in the screenshot list)
-  let newest = shots.data.versions[shots.data.versions.length - 1];
-  if (shots.chosen && shots.chosen !== newest.id) {
-    shots.chosen = null;
-    shotHooks.box();
-    await shotHooks.reload();
-    newest = shots.data.versions[shots.data.versions.length - 1];
+const adding = () => $('[data-action="note"]')?.getAttribute('aria-pressed') === 'true';
+const newestShot = () => shots.data.versions[shots.data.versions.length - 1];
+
+/** the card for a check that ended while a note was being started (the note waited for it) */
+function sayCheckOutcome() {
+  const { result, fresh, earlier } = srcCheck;
+  const newest = newestShot();
+  if (!result || result.state === 'failed') {
+    sourceCheckSay(`The live page couldn't be checked just now: this screenshot is from ${checkDay(newest.captured)}.`, 'warn', 'You can place the note; if the live page shows something this screenshot doesn\'t, say so in the note.');
+  } else if (fresh) {
+    sourceCheckSay(`The live ${SOURCE_NAME} page has changed since the last screenshot: this is a new one, taken now.`, 'new', 'Place the note on it.');
+  } else {
+    sourceCheckSay(`${earlier ? `Checked at ${checkDay(result.done || result.at)}` : 'Checked now'}: this screenshot matches the live ${SOURCE_NAME} page.`, 'ok', 'Place the note.');
   }
+}
+
+/** the backend's check of the page's source: started, followed to its end; → the outcome or null */
+async function runSourceCheck(page) {
+  Object.assign(srcCheck, {
+    page, running: true, result: null, at: 0, fresh: false, earlier: false,
+  });
   const { data } = shots;
-  sourceCheckSay(`Checking the live ${SOURCE_NAME} page against this screenshot (${day(newest.captured)})…`, 'busy', 'Notes go on the screenshot once this is done (usually under a minute); a note on the migrated page can be placed now.');
-  const finish = (result, { earlier = false } = {}) => {
-    checking = '';
+  const finish = async (result, { earlier = false, now = null } = {}) => {
+    if (srcCheck.page !== page) return;
+    // (a new screenshot: into the history; shown at once unless an older one was chosen)
+    const fresh = !!(now && result?.result === 'changed' && result.shot && now.versions.length > data.versions.length);
+    if (now && state.page === page) {
+      shots.data = now;
+      shotHooks.box();
+      if (fresh && !shots.chosen) await shotHooks.reload();
+    }
+    Object.assign(srcCheck, {
+      running: false, result, at: Date.now(), fresh, earlier,
+    });
     if (state.page !== page) return;
-    if (!result || result.state === 'failed') {
-      sourceCheckSay(`The live page couldn't be checked just now: this screenshot is from ${day(newest.captured)}.`, 'warn', 'You can place the note; if the live page shows something this screenshot doesn\'t, say so in the note.');
-    } else if (result.result === 'changed' && result.shot && !earlier) {
-      sourceCheckSay(`The live ${SOURCE_NAME} page has changed since the screenshot of ${day(newest.captured)}: this is a new one, taken now.`, 'new', 'Place the note on it.');
-    } else {
-      sourceCheckSay(`${earlier ? `Checked at ${day(result.done || result.at)}` : 'Checked now'}: this screenshot matches the live ${SOURCE_NAME} page.`, 'ok', 'Place the note.');
+    // (a note waited for it: the outcome; else only a new screenshot in view is said)
+    if (adding()) sayCheckOutcome();
+    else if (fresh && state.cmp === 'src' && !shots.chosen) {
+      sourceCheckSay(`The live ${SOURCE_NAME} page has changed since the last screenshot: this is a new one, taken now.`, 'new');
     }
   };
   const r = await checkSource(page);
   if (r.error || !r.check) {
-    finish(null);
+    await finish(null);
     return;
   }
   if (r.check.state !== 'running') {
     // (checked a few minutes ago: that outcome, the screenshot shown already the newest)
-    finish(r.check, { earlier: true });
+    await finish(r.check, { earlier: true });
     return;
   }
   // (a check takes ~40 seconds, two or three minutes when a new screenshot is taken)
   const since = r.check.at;
   const look = async (tries) => {
     if (state.page !== page) {
-      checking = '';
+      // (another page: left to the backend; this page is checked again when it opens)
+      if (srcCheck.page === page) Object.assign(srcCheck, { page: '', running: false });
       return;
     }
     const now = await loadShots(page);
     const c = now?.check;
     if (c && c.at >= since && c.state !== 'running') {
-      // (a new screenshot: shown at once, the note goes on it)
-      const fresh = c.result === 'changed' && c.shot && now.versions.length > data.versions.length;
-      shots.data = now;
-      if (fresh) {
-        shots.chosen = null;
-        shotHooks.box();
-        await shotHooks.reload();
-      }
-      finish(c);
+      await finish(c, { now });
       return;
     }
     if (tries <= 0) {
-      finish(null);
+      await finish(null);
       return;
     }
     window.setTimeout(() => look(tries - 1), 5000);
   };
   window.setTimeout(() => look(48), 5000);
+}
+
+/** a page just opened: its check in the background, once it has stayed open a few seconds */
+function backgroundCheck(page) {
+  if (!REVIEW.compare.includes('src')) return;
+  window.setTimeout(async () => {
+    if (state.page !== page || document.hidden) return;
+    const recent = Date.now() - srcCheck.at < CHECK_VALID_MS;
+    if (srcCheck.page === page && (srcCheck.running || recent)) return;
+    const data = await shotHooks.history();
+    if (state.page !== page || !data?.versions.length) return;
+    runSourceCheck(page);
+  }, CHECK_AFTER_MS);
+}
+
+/** a note is started: on the newest screenshot, the card only while the check still runs */
+async function checkSourceNow() {
+  const { page } = state;
+  if (!REVIEW.compare.includes('src') || state.cmp !== 'src' || !shots.data?.versions.length) return;
+  // (a new note goes on the newest screenshot, not on an older one chosen in the screenshot list)
+  if (shots.chosen && shots.chosen !== newestShot().id) {
+    shots.chosen = null;
+    shotHooks.box();
+    await shotHooks.reload();
+  }
+  const say = () => sourceCheckSay(`Checking the live ${SOURCE_NAME} page against this screenshot (${checkDay(newestShot().captured)})…`, 'busy', 'Notes go on the screenshot once this is done (usually under a minute); a note on the migrated page can be placed now.');
+  if (srcCheck.page === page && srcCheck.running) {
+    say();
+    return;
+  }
+  // (checked since the page opened, and not too long ago: nothing to wait for, nothing to say)
+  const known = srcCheck.page === page && srcCheck.result && srcCheck.result.state !== 'failed';
+  if (known && Date.now() - srcCheck.at < CHECK_VALID_MS) return;
+  say();
+  runSourceCheck(page);
 }
 
 /* ---------- QA notes as areas (30 Nov 2026) ---------- */
@@ -2075,6 +2131,7 @@ async function loadSnapshot() {
 }
 
 shotHooks.reload = loadSnapshot;
+shotHooks.history = shotHistory;
 shotHooks.box = renderShotBox;
 
 /**
@@ -2314,6 +2371,8 @@ function loadPage() {
   closeEditor();
   notes.setNotes([]);
   loadSnapshot();
+  // (whether the live source changed since its newest screenshot: checked before any note)
+  backgroundCheck(loading);
   // (a new page: its live copy when Live is the comparison)
   live.key = '';
   loadLive();
