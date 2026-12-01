@@ -239,7 +239,11 @@ const doc = (side) => frames[side].contentDocument;
 
 // pinned QA notes on the standard page (notes.js); the editor and the list are set up below
 const noteHooks = {
-  place: () => {}, select: () => {}, render: () => {}, showSource: async () => {},
+  place: () => {},
+  select: () => {},
+  render: () => {},
+  showSource: async () => {},
+  modeOff: () => {},
 };
 const notes = createNotes({
   doc: () => (ready.std ? doc('std') : null),
@@ -1271,6 +1275,8 @@ function openEditor(note) {
           if (picUrl) URL.revokeObjectURL(picUrl);
           notePic = null;
           closeEditor();
+          // (a new note saved: note mode ends, + Add QA note again for the next one; 1 Dec 2026)
+          if (isNew) noteHooks.modeOff();
         },
       }, isNew ? 'Add note' : 'Save'),
       el('button', {
@@ -1780,6 +1786,7 @@ noteHooks.showSource = async (note) => {
 
 noteHooks.place = (draft) => openEditor(draft);
 noteHooks.render = renderNotes;
+noteHooks.modeOff = () => setNoteMode(false);
 noteHooks.select = (id) => {
   notes.select(id);
   document.querySelectorAll('.rv-note').forEach((li) => li.classList.toggle('rv-on', li.dataset.note === id));

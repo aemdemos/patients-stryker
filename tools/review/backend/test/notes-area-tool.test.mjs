@@ -83,6 +83,11 @@ try {
   await drag(std.x + 120, std.y + 120, std.x + 420, std.y + 300);
   const a = await addNote('migrated page', 'tool test areas: the hero on the migrated page');
   check('a drag on the migrated page: a picture of the area (not blank)', a.img && a.w > 200 && a.left > 3, JSON.stringify(a));
+  const after = await p.evaluate(() => ({
+    pressed: document.querySelector('[data-action="note"]').getAttribute('aria-pressed'),
+    layer: !document.querySelector('.rv-area-layer')?.hidden,
+  }));
+  check('saved: note mode ends (+ Add QA note not pressed, no drawing layer)', after.pressed === 'false' && !after.layer, JSON.stringify(after));
   // 2. across both sides
   if (await p.getAttribute('[data-action="note"]', 'aria-pressed') !== 'true') await p.click('[data-action="note"]');
   await p.waitForTimeout(600);
