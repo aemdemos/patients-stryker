@@ -540,6 +540,18 @@ function stackRow(columns) {
 }
 
 /**
+ * A four-column row of link directories (the country lists of Select your location): no
+ * media, at least two links in every filled column. It is `link-groups` (normal flow), not a
+ * `stack` of image / name tiles whose cells have three rows.
+ */
+function linkDirectory(columns) {
+  const filled = columns.filter((col) => text(col));
+  return columns.length === 4 && filled.length === 4
+    && filled.every((col) => !col.querySelector('img, iframe, video, [data-asset-path]')
+      && col.querySelectorAll('a[href]').length >= 2);
+}
+
+/**
  * A `stack` row whose columns alternate media and text (TEACH talks chapters: video, text,
  * video, text): `Columns (stack, media-text)`, each cell its own height and no gap between a
  * video and its text (columns-corp). Empty columns (a last row of two) don't break it.
@@ -986,7 +998,8 @@ function columnRows(main, doc) {
       .filter((c) => c.closest('.colctrl') === colctrl && (text(c) || c.matches('.sectionseparator'))) : [];
     const firstRule = parts.length > 1 && parts[parts.length - 1].matches('.sectionseparator');
     const variant = [COLUMN_VARIANTS[key], linked ? 'media-pair' : '', captioned ? 'image-captions' : '',
-      stackRow(columns) ? 'stack' : '',
+      stackRow(columns) && linkDirectory(columns) ? 'link-groups' : '',
+      stackRow(columns) && !linkDirectory(columns) ? 'stack' : '',
       stackRow(columns) && mediaTextRow(columns) ? 'media-text' : '', boxes,
       firstRule ? 'left-border-bottom' : '',
       filled.length > 1 && rightColumn(columns[columns.length - 1]) && !rightColumn(columns[0]) ? 'right-last' : '',

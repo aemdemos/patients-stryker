@@ -111,6 +111,7 @@ function absoluteAsset(href) {
  */
 function newTabHref(source, href) {
   if (!href || href.includes('#') || /^(mailto|tel):/i.test(href)) return href;
+  if (source.hasAttribute('data-same-tab')) return href;
   const isPdf = /\.pdf(\?|$)/i.test(href);
   const newTab = (source.getAttribute('target') || '').toLowerCase() === '_blank';
   return isPdf || newTab ? `${href}#_blank` : href;

@@ -72,6 +72,31 @@ function charts(document) {
   });
 }
 
+// Pie chart → Table (category | value) with the values as authored in the chart, the chart title
+// above it. The options read "label + value +colour".
+function pieCharts(document) {
+  document.querySelectorAll('.pieChart').forEach((el) => {
+    const rows = [...el.querySelectorAll('select.chartData option')].map((o) => {
+      const label = (o.textContent.split(' + ')[0] || '').trim();
+      return [label, o.getAttribute('value')];
+    });
+    const nodes = [];
+    el.querySelectorAll('.defaultTitle, .defaultSubtitle').forEach((t) => {
+      if (!textOf(t)) return;
+      const out = document.createElement('p');
+      out.textContent = textOf(t);
+      nodes.push(out);
+    });
+    if (rows.length) {
+      nodes.push(WebImporter.Blocks.createBlock(document, {
+        name: 'Table (no-header, striped)',
+        cells: rows,
+      }));
+    }
+    el.replaceWith(holderOf(document, ...nodes));
+  });
+}
+
 // News widget: the few server-rendered items become static items (image, H2, Read More link);
 // the filtered, paged about/news list is not migrated (placeholder line).
 function newsWidgets(document) {
@@ -105,9 +130,13 @@ function newsWidgets(document) {
       if (link) {
         const a = document.createElement('a');
         a.href = link.getAttribute('href');
-        a.textContent = textOf(link);
+        const u = document.createElement('u');
+        u.textContent = textOf(link);
+        a.append(u);
+        const strong = document.createElement('strong');
+        strong.append(a);
         const p = document.createElement('p');
-        p.append(a);
+        p.append(strong);
         nodes.push(p);
       }
     });
@@ -117,6 +146,11 @@ function newsWidgets(document) {
 
 // Downloads stay on www.stryker.com (never copied to DA): site-relative links become absolute.
 function downloads(document) {
+  // a PDF link without target="_blank" opens in the same tab, as on the source
+  document.querySelectorAll('a[href]').forEach((a) => {
+    const blank = (a.getAttribute('target') || '').toLowerCase() === '_blank';
+    if (!blank && /\.pdf(\?|$)/i.test(a.getAttribute('href'))) a.setAttribute('data-same-tab', '');
+  });
   document.querySelectorAll('a[href^="/content/dam/"]').forEach((a) => {
     a.setAttribute('href', `https://www.stryker.com${a.getAttribute('href').replace(/ /g, '%20')}`);
   });
@@ -136,7 +170,15 @@ function jumpBars(document) {
   });
 }
 
+// Translation helper copies the source keeps off screen (left: -10000px) are not content; the
+// location button becomes a button set, a standalone bold link like the other hero buttons.
+function sourceHelpers(document) {
+  document.querySelectorAll('[style*="left: -10000px"], [style*="left:-10000px"]').forEach((el) => el.remove());
+  document.querySelectorAll('.geolocation').forEach((el) => el.classList.add('buttonset'));
+}
+
 function prepareLanding(document) {
+  sourceHelpers(document);
   jumpBars(document);
   document.querySelectorAll('.c-latestnews').forEach((el) => {
     if (el.querySelector('.item img[src]')) el.setAttribute('data-keep', '');
@@ -144,6 +186,7 @@ function prepareLanding(document) {
   downloads(document);
   galleries(document);
   charts(document);
+  pieCharts(document);
   newsWidgets(document);
   prepareForms(document);
 }
@@ -164,7 +207,7 @@ function built(main, document) {
       strong.append(a);
       const p = document.createElement('p');
       p.append(strong);
-      el.after(holderOf(document, p));
+      el.after(p);
     }
     cardsCorpTeaserParser(el, { document });
   });

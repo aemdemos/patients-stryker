@@ -15925,6 +15925,7 @@ var CustomImportScript = (() => {
   }
   function newTabHref(source, href) {
     if (!href || href.includes("#") || /^(mailto|tel):/i.test(href)) return href;
+    if (source.hasAttribute("data-same-tab")) return href;
     const isPdf = /\.pdf(\?|$)/i.test(href);
     const newTab2 = (source.getAttribute("target") || "").toLowerCase() === "_blank";
     return isPdf || newTab2 ? `${href}#_blank` : href;
@@ -18549,6 +18550,10 @@ var CustomImportScript = (() => {
   function stackRow(columns) {
     return columns.length === 4 && columns.every((col) => !/\bcol-xs-([1-9]|1[01])\b/.test(col.className));
   }
+  function linkDirectory(columns) {
+    const filled = columns.filter((col) => text2(col));
+    return columns.length === 4 && filled.length === 4 && filled.every((col) => !col.querySelector("img, iframe, video, [data-asset-path]") && col.querySelectorAll("a[href]").length >= 2);
+  }
   function mediaTextRow(columns) {
     const media = "img, iframe, video, [data-asset-path]";
     const isMedia = (col) => !text2(col) && !!col.querySelector(media);
@@ -18847,7 +18852,8 @@ var CustomImportScript = (() => {
         COLUMN_VARIANTS[key],
         linked ? "media-pair" : "",
         captioned ? "image-captions" : "",
-        stackRow(columns) ? "stack" : "",
+        stackRow(columns) && linkDirectory(columns) ? "link-groups" : "",
+        stackRow(columns) && !linkDirectory(columns) ? "stack" : "",
         stackRow(columns) && mediaTextRow(columns) ? "media-text" : "",
         boxes,
         firstRule ? "left-border-bottom" : "",
@@ -21518,7 +21524,7 @@ var CustomImportScript = (() => {
     return href && href.startsWith("/") && !href.startsWith("//") ? `${SOURCE_ORIGIN2}${href}` : href;
   }
   function newTab(source, href) {
-    if (!href || href.includes("#")) return href;
+    if (!href || href.includes("#") || source.hasAttribute("data-same-tab")) return href;
     const isPdf = /\.pdf(\?|$)/i.test(href);
     const blank = (source.getAttribute("target") || "").toLowerCase() === "_blank";
     return isPdf || blank ? `${href}#_blank` : href;
@@ -21669,6 +21675,28 @@ var CustomImportScript = (() => {
       el3.replaceWith(holderOf(document, ...nodes));
     });
   }
+  function pieCharts(document) {
+    document.querySelectorAll(".pieChart").forEach((el3) => {
+      const rows = [...el3.querySelectorAll("select.chartData option")].map((o) => {
+        const label = (o.textContent.split(" + ")[0] || "").trim();
+        return [label, o.getAttribute("value")];
+      });
+      const nodes = [];
+      el3.querySelectorAll(".defaultTitle, .defaultSubtitle").forEach((t) => {
+        if (!textOf(t)) return;
+        const out = document.createElement("p");
+        out.textContent = textOf(t);
+        nodes.push(out);
+      });
+      if (rows.length) {
+        nodes.push(WebImporter.Blocks.createBlock(document, {
+          name: "Table (no-header, striped)",
+          cells: rows
+        }));
+      }
+      el3.replaceWith(holderOf(document, ...nodes));
+    });
+  }
   function newsWidgets(document) {
     document.querySelectorAll(".newsandannouncements").forEach((el3) => {
       const items = [...el3.querySelectorAll(".content-news .news")];
@@ -21700,9 +21728,13 @@ var CustomImportScript = (() => {
         if (link4) {
           const a = document.createElement("a");
           a.href = link4.getAttribute("href");
-          a.textContent = textOf(link4);
+          const u = document.createElement("u");
+          u.textContent = textOf(link4);
+          a.append(u);
+          const strong = document.createElement("strong");
+          strong.append(a);
           const p = document.createElement("p");
-          p.append(a);
+          p.append(strong);
           nodes.push(p);
         }
       });
@@ -21710,6 +21742,10 @@ var CustomImportScript = (() => {
     });
   }
   function downloads(document) {
+    document.querySelectorAll("a[href]").forEach((a) => {
+      const blank = (a.getAttribute("target") || "").toLowerCase() === "_blank";
+      if (!blank && /\.pdf(\?|$)/i.test(a.getAttribute("href"))) a.setAttribute("data-same-tab", "");
+    });
     document.querySelectorAll('a[href^="/content/dam/"]').forEach((a) => {
       a.setAttribute("href", `https://www.stryker.com${a.getAttribute("href").replace(/ /g, "%20")}`);
     });
@@ -21725,7 +21761,12 @@ var CustomImportScript = (() => {
       });
     });
   }
+  function sourceHelpers(document) {
+    document.querySelectorAll('[style*="left: -10000px"], [style*="left:-10000px"]').forEach((el3) => el3.remove());
+    document.querySelectorAll(".geolocation").forEach((el3) => el3.classList.add("buttonset"));
+  }
   function prepareLanding(document) {
+    sourceHelpers(document);
     jumpBars(document);
     document.querySelectorAll(".c-latestnews").forEach((el3) => {
       if (el3.querySelector(".item img[src]")) el3.setAttribute("data-keep", "");
@@ -21733,6 +21774,7 @@ var CustomImportScript = (() => {
     downloads(document);
     galleries(document);
     charts(document);
+    pieCharts(document);
     newsWidgets(document);
     prepareForms(document);
   }
@@ -21749,7 +21791,7 @@ var CustomImportScript = (() => {
         strong.append(a);
         const p = document.createElement("p");
         p.append(strong);
-        el3.after(holderOf(document, p));
+        el3.after(p);
       }
       parse5(el3, { document });
     });
