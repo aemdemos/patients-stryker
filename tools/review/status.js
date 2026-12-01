@@ -39,8 +39,8 @@ const $ = (sel) => document.querySelector(sel);
 
 /** the states, worded for the viewer's side */
 const STATES = {
-  'waiting-customer': { reviewer: 'Waiting for the reviewer', aoe: 'Waiting for the reviewer' },
-  'waiting-aoe': { reviewer: 'Waiting for the AOE team', aoe: 'Waiting for the AOE team' },
+  'waiting-customer': { reviewer: 'Assigned to the reviewer', aoe: 'Assigned to the reviewer' },
+  'waiting-aoe': { reviewer: 'Assigned to the AOE team', aoe: 'Assigned to the AOE team' },
   'in-review': { reviewer: 'In review', aoe: 'In review' },
   resolved: { reviewer: 'Resolved', aoe: 'Resolved' },
   approved: { reviewer: 'Approved as is', aoe: 'Approved as is' },
@@ -337,7 +337,13 @@ function drawBulk() {
   const bar = $('.st-bulk');
   const pages = [...selected].filter((path) => all.some((p) => p.path === path));
   bar.hidden = !pages.length;
-  if (bar.hidden) return;
+  // (what is said about the organising: in the bar while it shows, which stays in view however
+  // far down the list one is (1 Dec 2026); else in its place above the list)
+  const msg = $('.st-org-msg');
+  if (bar.hidden) {
+    bar.after(msg);
+    return;
+  }
   const aoe = me.role === 'aoe';
   const batch = el('input', {
     type: 'number', min: '1', max: '999', class: 'st-ed-num', 'aria-label': 'Batch number',
@@ -443,7 +449,7 @@ function drawBulk() {
       selected.clear();
       hooks.draw();
     }),
-  ].filter(Boolean));
+  ].filter(Boolean), msg);
 }
 
 /**

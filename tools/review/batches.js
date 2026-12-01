@@ -69,7 +69,7 @@ export const areaLabel = (area) => {
 };
 
 // the orders of the page list, and each side's "what waits for me first"
-export const ORDERS = { waiting: 'What waits for me first', recent: 'Latest activity first', title: 'Title' };
+export const ORDERS = { waiting: 'Assigned to me first', recent: 'Latest activity first', title: 'Title' };
 export const STATE_ORDER = {
   reviewer: ['waiting-customer', 'waiting-aoe', 'in-review', 'resolved', 'approved', 'unreviewed', 'skipped', 'unpublished'],
   aoe: ['waiting-aoe', 'waiting-customer', 'in-review', 'resolved', 'approved', 'unreviewed', 'skipped', 'unpublished'],

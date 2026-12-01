@@ -63,6 +63,14 @@ keeps the invitation, later visits need no link.
 | `shots.js` | The page's source shots in the tool: the history, one version, the AOE team's request for a new one |
 | `backend/` | The review backend on App Builder (`backend/README.md`): invitations, state per page, audit; spaces |
 
+- **Wording (1 Dec 2026):** the statuses "Waiting for the AOE team / the reviewer" are called
+  **Assigned to the AOE team / Assigned to the reviewer** everywhere (the stored values stay
+  `waiting-aoe` / `waiting-customer`; the status import still reads the old words), and the
+  order "What waits for me first" is **Assigned to me first**.
+- **The selection bar's messages (1 Dec 2026):** what a bulk change did (or why it couldn't) is
+  said in the dark selection bar itself, which stays in view down the list; without a selection,
+  above the list as before (`.st-org-msg`, moved by `drawBulk`).
+
 ## Saving, chats and QA notes (since 25 Nov 2026)
 
 - **Saved at once**: no Save or Undo button. A message is saved on Send (Ctrl+Enter), the page
@@ -77,7 +85,7 @@ keeps the invitation, later visits need no link.
   `withdrawalProblem`); messages withdrawn before 30 Nov kept nothing but the audit's copy.
 - **The start page** (`launch.html`, 25 Nov 2026): where new invitation links open (a link to one
   page still opens the review tool on it; older links keep opening the tool). The viewer's name
-  and role, the review in numbers (pages in the review, waiting for the AOE team, waiting for the
+  and role, the review in numbers (pages in the review, assigned to the AOE team, assigned to the
   reviewer, in review, approved, % done; the same for both sides, kept up to date), buttons in
   the order of the work (summary, pages, review tool), a card per page (Review tool, Status page,
   Summary, People for the AOE team), and the way of working step by step with the statuses.
@@ -129,7 +137,7 @@ keeps the invitation, later visits need no link.
   button, always there), which works as before; the box closes on Esc, a click anywhere else
   (inside the pages too) or another view. Every dropdown triangle on the page (page box, Filter,
   Extension, Screenshot) is the same ▾, one size (`.rv-caret`). The group line under the page status takes the banner's text colour (white on
-  Waiting for the AOE team, Waiting for the reviewer and Skipped).
+  Assigned to the AOE team, Assigned to the reviewer and Skipped).
 - **Render's warning** (30 Nov 2026): without the extension, Render has a "!" badge and, on hover
   or focus, a tooltip: may not always be 1:1 with the live site; for the real page, the extension
   (the Extension button, top right). With the extension, Render and its pane are
@@ -215,9 +223,11 @@ keeps the invitation, later visits need no link.
 - **QA notes start their chat**: a new note asks for its first message (no subject of its own);
   "Add note" saves the note and that message at once and opens the chat; note mode ends, on Cancel too
   (since 1 Dec 2026: **+ Add QA note** again for the next one). A note is referred to by
-  its number ("note 4 on page X"): numbered by creation, deleted notes included, so a number never
-  moves. The list shows the newest note on top (since 1 Dec 2026). Edit changes the category or deletes the note (asked first). Since 30 Nov 2026 a deleted
-  note is folded away for everyone ("QA note deleted by …"), its pin hidden: anyone can open it
+  its number ("note 4 on page X"): numbered by creation, withdrawn notes included, so a number never
+  moves. The list shows the newest note on top (since 1 Dec 2026). Edit changes the category or
+  withdraws the note (**Withdraw QA note**, asked first; called Delete until 1 Dec 2026, like
+  Withdraw on a message: the data keeps `deleted: true`). Since 30 Nov 2026 a withdrawn
+  note is folded away for everyone ("QA note withdrawn by …"), its pin hidden: anyone can open it
   (**Show**, on their side only) with its chat. It counts as done, not open (a page approved after
   it counts as resolved). The rules: `threads.js` (`isWithdrawn`, `withdrawnOf`, `isDeletedNote`,
   `firstText`), used by the backend, the tool, the summary page and the AOE summary.

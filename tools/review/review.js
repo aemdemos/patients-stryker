@@ -1321,12 +1321,12 @@ function openEditor(note) {
         type: 'button',
         class: 'rv-btn-light rv-danger',
         onclick: async () => {
-          const sure = await ask('Delete this QA note? It is folded away for everyone and counts as done; its chat is kept, and anyone can still open it.', [['Delete', true, 'danger'], ['Keep it', false]]);
+          const sure = await ask('Withdraw this QA note? It is folded away for everyone and counts as done; its chat is kept, and anyone can still open it.', [['Withdraw', true, 'danger'], ['Keep it', false]]);
           if (!sure) return;
           saveNote({ ...note, deleted: true });
           closeEditor();
         },
-      }, 'Delete'),
+      }, 'Withdraw QA note'),
     ),
   );
   box.hidden = false;
@@ -1345,12 +1345,12 @@ function renderNotes() {
       'div',
       { class: 'rv-note-fold' },
       el('span', { class: 'rv-note-n' }, n.n),
-      el('span', { class: 'rv-meta' }, `QA note deleted by ${n.reviewer === 'you' ? (me.name || 'you') : (n.reviewer || 'someone')} · ${when(n.time)}`),
+      el('span', { class: 'rv-meta' }, `QA note withdrawn by ${n.reviewer === 'you' ? (me.name || 'you') : (n.reviewer || 'someone')} · ${when(n.time)}`),
       el('button', {
         type: 'button',
         class: 'rv-fold',
         'aria-expanded': String(open),
-        title: open ? 'Fold it away again (on your side only)' : 'Show the note, its pin and its chat (on your side only: it stays deleted)',
+        title: open ? 'Fold it away again (on your side only)' : 'Show the note, its pin and its chat (on your side only: it stays withdrawn)',
         onclick: () => {
           if (open) unfolded.delete(key);
           else unfolded.add(key);
@@ -1825,8 +1825,8 @@ noteHooks.select = (id) => {
 const STATUS_LABELS = {
   unreviewed: 'Not reviewed yet',
   'in-review': 'In review',
-  'waiting-aoe': 'Waiting for the AOE team',
-  'waiting-customer': 'Waiting for the reviewer',
+  'waiting-aoe': 'Assigned to the AOE team',
+  'waiting-customer': 'Assigned to the reviewer',
   approved: 'Approved as is',
   resolved: 'Resolved',
   skipped: 'Skipped: not migrated',

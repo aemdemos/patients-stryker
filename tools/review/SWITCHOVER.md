@@ -30,7 +30,7 @@ All on `da-app-v3` and Stage; they reach Production with step 1 (backend) and st
 | Change | What it needs on the day |
 |---|---|
 | **A check before a QA note on the source screenshot:** "Add QA note" first checks the live stryker.com page against the newest screenshot and takes a new one if it changed (backend actions `capture`, `check`, `shots`) | step 1 deploys them; step 7 checks the line over the screenshot |
-| **Withdrawn messages and deleted QA notes fold away, kept** (anyone can open them with Show); a deleted note counts as done | step 3c (the summary rebuilt) |
+| **Withdrawn messages and withdrawn QA notes fold away, kept** (anyone can open them with Show); a withdrawn note counts as done | step 3c (the summary rebuilt) |
 | **Group approval:** a page set to In review after its group's approval keeps In review | already on Production; nothing more |
 | **The review extension for everyone** (⬇ Extension at the top right, the start page's box); Render with a "!" (may not always be 1:1), gone with the extension | the section below; step 8 |
 | **The review page:** the page box shows the whole path (selectable, Copy) with a wider page list; no "Open in a new tab" section (**DA ↗** for the AOE team and **As-is ↗** join EDS ↗ / Source ↗); the Source shot box opens from the **▾** on Screenshot; the group line under the status readable on every colour | step 7 |
@@ -241,7 +241,7 @@ Sent by the AOE team on Wednesday, once the PR is merged (step 10). Placeholders
 >   - **Send to the AOE team:** there's something for us to fix.
 >   - **Approve:** the page is right.
 >   - **Skip: don't migrate:** the page shouldn't be migrated.
-> - **We'll answer** in the same notes and comments. When a page shows **Waiting for the
+> - **We'll answer** in the same notes and comments. When a page shows **Assigned to the
 >   reviewer**, we've fixed it or answered, and it's back with you.
 >
 > **Many pages at once**

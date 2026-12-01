@@ -154,6 +154,9 @@
 .st-bulk .rs-btn:hover:not(:disabled) { border-color: #fff; color: #fff; }
 .st-bulk :is(input, select) { min-block-size: 26px; padding-block: 2px; color: var(--c-ink); }
 .st-org-msg { min-block-size: 1em; margin: 4px 0; color: var(--c-ok); font-size: var(--fs-s); }
+/* in the selection bar: its own line, light on the dark bar */
+.st-bulk .st-org-msg { flex-basis: 100%; min-block-size: 0; margin: 0; color: #9be9a8; font-weight: 700; }
+.st-bulk .st-org-msg:empty { display: none; }
 
 @media (width >= 600px) {
   .st-tiles { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }

@@ -108,6 +108,13 @@ try {
     await p.click('dialog.ui-dialog button.ui-ask-primary:has-text("Move 1 page")');
     const saved = await p.waitForFunction(() => /moved to batch 998/.test(document.querySelector('.st-org-msg').textContent), null, { timeout: 30000 }).then(() => true).catch(() => false);
     const entry = (await admin({ op: 'export' })).rows.find((r) => r.page === free && r.kind === 'batch');
+    // (1 Dec 2026: the outcome is said in the selection bar, which stays in view)
+    const said = await p.evaluate(() => {
+      const m = document.querySelector('.st-org-msg');
+      const r = m.getBoundingClientRect();
+      return { inBar: !!m.closest('.st-bulk'), inView: r.height > 0 && r.top >= 0 && r.bottom <= window.innerHeight, text: m.textContent };
+    });
+    check('the outcome in the selection bar, in view', said.inBar && said.inView && /moved to batch 998/.test(said.text), JSON.stringify(said));
     check(`"Move 1 page" in the dialog saves: ${free} in batch 998 (it was selected, then filtered out)`, /Move 1 page to batch 998\?/.test(asked) && /not in the list the filters show now/.test(asked) && saved && entry?.value === '998', JSON.stringify({ asked: asked.slice(0, 120), saved, entry }));
   } else console.log('(no page without a batch or group shown: the save step skipped)');
   check('no page errors', errors.length === 0, errors.join(' | '));

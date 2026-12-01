@@ -53,8 +53,8 @@ const PREVIEW = ['localhost', '127.0.0.1'].includes(hostname) || /\.aem\.(page|l
 const STATES = {
   unreviewed: 'Not reviewed yet',
   'in-review': 'In review',
-  'waiting-aoe': 'Waiting for the AOE team',
-  'waiting-customer': 'Waiting for the reviewer',
+  'waiting-aoe': 'Assigned to the AOE team',
+  'waiting-customer': 'Assigned to the reviewer',
   approved: 'Approved as is',
   resolved: 'Resolved',
   skipped: 'Skipped: not migrated',
