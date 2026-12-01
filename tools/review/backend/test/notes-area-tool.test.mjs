@@ -88,6 +88,21 @@ try {
     layer: !document.querySelector('.rv-area-layer')?.hidden,
   }));
   check('saved: note mode ends (+ Add QA note not pressed, no drawing layer)', after.pressed === 'false' && !after.layer, JSON.stringify(after));
+  // (Cancel on a new note: no note, and note mode ends too)
+  await p.click('[data-action="note"]');
+  await p.waitForTimeout(600);
+  const listed = await p.evaluate(() => document.querySelectorAll('.rv-note').length);
+  await drag(std.x + 140, std.y + 640, std.x + 360, std.y + 760);
+  await p.waitForSelector('.rv-note-editor:not([hidden]) textarea', { timeout: 10000 });
+  await p.click('.rv-note-editor .rv-primary + .rv-btn-light');
+  await p.waitForTimeout(800);
+  const cancelled = await p.evaluate(() => ({
+    pressed: document.querySelector('[data-action="note"]').getAttribute('aria-pressed'),
+    layer: !document.querySelector('.rv-area-layer')?.hidden,
+    editor: !document.querySelector('.rv-note-editor')?.hidden,
+    notes: document.querySelectorAll('.rv-note').length,
+  }));
+  check('Cancel on a new note: no note, the editor closed, note mode ends', cancelled.pressed === 'false' && !cancelled.layer && !cancelled.editor && cancelled.notes === listed, JSON.stringify({ ...cancelled, listed }));
   // 2. across both sides
   if (await p.getAttribute('[data-action="note"]', 'aria-pressed') !== 'true') await p.click('[data-action="note"]');
   await p.waitForTimeout(600);

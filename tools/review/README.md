@@ -213,8 +213,8 @@ keeps the invitation, later visits need no link.
   entries" switch is the AOE team's only (test entries are hidden for everyone else). The
   invitations' `results` right is no longer used.
 - **QA notes start their chat**: a new note asks for its first message (no subject of its own);
-  "Add note" saves the note and that message at once and opens the chat; note mode ends (since 1 Dec
-  2026: **+ Add QA note** again for the next one). A note is referred to by
+  "Add note" saves the note and that message at once and opens the chat; note mode ends, on Cancel too
+  (since 1 Dec 2026: **+ Add QA note** again for the next one). A note is referred to by
   its number ("note 4 on page X"): numbered by creation, deleted notes included, so a number never
   moves. The list shows the newest note on top (since 1 Dec 2026). Edit changes the category or deletes the note (asked first). Since 30 Nov 2026 a deleted
   note is folded away for everyone ("QA note deleted by …"), its pin hidden: anyone can open it

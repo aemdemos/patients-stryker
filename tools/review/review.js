@@ -1286,6 +1286,8 @@ function openEditor(note) {
           if (picUrl) URL.revokeObjectURL(picUrl);
           notePic = null;
           closeEditor();
+          // (note mode ends here too: + Add QA note again for a note)
+          noteHooks.modeOff();
         },
       }, 'Cancel'),
       isNew ? null : el('button', {
