@@ -1321,7 +1321,8 @@ function renderNotes() {
       }, open ? 'Hide' : 'Show'),
     );
   };
-  list.replaceChildren(...all.map((n) => (n.deleted && !n.shown ? el('li', { class: 'rv-note rv-note-deleted', 'data-note': n.id }, folded(n)) : el(
+  // (newest first, 1 Dec 2026: each note keeps its number, so the highest is on top)
+  list.replaceChildren(...[...all].reverse().map((n) => (n.deleted && !n.shown ? el('li', { class: 'rv-note rv-note-deleted', 'data-note': n.id }, folded(n)) : el(
     'li',
     { class: `rv-note${n.status === 'resolved' ? ' rv-note-resolved' : ''}${n.deleted ? ' rv-note-deleted' : ''}`, 'data-note': n.id },
     n.deleted ? folded(n) : null,

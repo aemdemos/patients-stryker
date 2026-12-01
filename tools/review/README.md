@@ -202,7 +202,7 @@ keeps the invitation, later visits need no link.
 - **QA notes start their chat**: a new note asks for its first message (no subject of its own);
   "Add note" saves the note and that message at once and opens the chat. A note is referred to by
   its number ("note 4 on page X"): numbered by creation, deleted notes included, so a number never
-  moves. Edit changes the category or deletes the note (asked first). Since 30 Nov 2026 a deleted
+  moves. The list shows the newest note on top (since 1 Dec 2026). Edit changes the category or deletes the note (asked first). Since 30 Nov 2026 a deleted
   note is folded away for everyone ("QA note deleted by …"), its pin hidden: anyone can open it
   (**Show**, on their side only) with its chat. It counts as done, not open (a page approved after
   it counts as resolved). The rules: `threads.js` (`isWithdrawn`, `withdrawnOf`, `isDeletedNote`,

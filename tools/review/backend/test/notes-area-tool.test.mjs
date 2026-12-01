@@ -108,9 +108,12 @@ try {
       std: docStd.querySelectorAll('#rv-pins .rv-area').length,
       src: document.querySelectorAll('.rv-src-pins .rv-area').length,
       list: [...document.querySelectorAll('.rv-note .rv-note-text')].map((x) => x.textContent).filter((t) => /tool test areas/.test(t)).length,
+      // (the list's note numbers, top to bottom)
+      order: [...document.querySelectorAll('.rv-notes > .rv-note')].map((li) => Number(li.querySelector('.rv-note-n')?.textContent)),
     };
   });
   check('outlines: 3 on the migrated page (with the spanning one), 1 on the screenshot; 4 notes listed', marks.std === 3 && marks.src === 1 && marks.list === 4, JSON.stringify(marks));
+  check('the list: the newest note on top (numbers going down)', marks.order.length >= 4 && marks.order.every((n, i) => !i || n < marks.order[i - 1]), JSON.stringify(marks.order));
   // the first messages carry the pictures (saved)
   const rows = (await admin({ op: 'export' })).rows.filter((r) => r.page === PAGE && /^reply:note:/.test(r.kind) && /tool test areas/.test(r.value));
   const withPics = rows.filter((r) => (JSON.parse(r.value).images || []).length === 1);
