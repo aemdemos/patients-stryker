@@ -283,6 +283,33 @@ function scheduleRebuild() {
   }, 400);
 }
 
+/** how tall a side's page is (its whole height, in its px), or 0 when not known */
+function pageHeight(side) {
+  if (side === 'src') return scroller.scrollHeight;
+  if (side === 'real') return real.height || 0;
+  const d = doc(side);
+  return d?.scrollingElement?.scrollHeight || d?.documentElement?.scrollHeight || 0;
+}
+
+/**
+ * the anchors with the two pages' ends (1 Dec 2026): top with top, end with end, so both sides
+ * reach their top and their end together, however different their layouts are (before, the part
+ * below the last shared text moved one to one, and one side stopped short of its end); the pairs
+ * no view's middle can reach on either side are left out
+ */
+function withEnds(list, other) {
+  const a = win('std');
+  const b = win(other);
+  const top = [a.innerHeight / 2, b.innerHeight / 2];
+  const ha = pageHeight('std');
+  const hb = pageHeight(other);
+  const bottom = ha && hb ? [ha - a.innerHeight / 2, hb - b.innerHeight / 2] : null;
+  const end = bottom && bottom[0] > top[0] && bottom[1] > top[1] ? bottom : null;
+  const inside = list.filter((p) => p[0] > top[0] && p[1] > top[1]
+    && (!end || (p[0] < end[0] && p[1] < end[1])));
+  return [top, ...inside, ...(end ? [end] : [])];
+}
+
 function syncFrom(from) {
   if (!state.sync || !ready.std || !ready[state.cmp]) return;
   if (from !== 'std' && from !== state.cmp) return;
@@ -290,7 +317,7 @@ function syncFrom(from) {
   const src = win(from);
   const dst = win(to);
   const mid = src.scrollY + src.innerHeight / 2;
-  const mapped = mapY(anchors, mid, from === 'std' ? 0 : 1);
+  const mapped = mapY(withEnds(anchors, state.cmp), mid, from === 'std' ? 0 : 1);
   quietUntil[to] = Date.now() + 200;
   dst.scrollTo(0, Math.max(0, mapped - dst.innerHeight / 2));
 }
@@ -3091,6 +3118,8 @@ async function start() {
     const m = e.data;
     real.y = Number(m.y) || 0;
     real.h = Number(m.h) || real.h;
+    // (its whole height: for Scroll Sync's ends)
+    if (m.height) real.height = Number(m.height);
     if (m.type === 'leaves') {
       real.leaves = Array.isArray(m.leaves) ? m.leaves : [];
       real.at = m.url || '';

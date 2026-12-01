@@ -43,7 +43,7 @@ keeps the invitation, later visits need no link.
 | `pages.js` | The pages of the review for the tool, the status page and the results: the migration scope and the published pages through the backend (below), else the query index, else `pages.json` |
 | `ask.js` | The one confirmation dialog of every page (below) |
 | `batches.js` | Review batches, groups and representative pages, and the filters (batch, group, representatives, area) shared by the status page and the tool (below) |
-| `sync.js` | Text-matched scroll sync between the page and the snapshot |
+| `sync.js` | Text-matched scroll sync between the page and the snapshot (since 1 Dec 2026 with the two pages' ends matched too, `withEnds` in `review.js`: both sides reach their top and their end together, however different their layouts) |
 | `notes.js` | Pinned QA notes: a click on the page drops a pin tied to the nearest text run or image, so it keeps its place on reflow; category, text, width, open / resolved |
 | `store.js` | Saving and loading through the review backend (invitation in the browser, `rev` per change, conflicts refused, pending changes kept until confirmed) |
 | `threads.js` | The shared rules: page statuses, chats, Done |
@@ -567,6 +567,7 @@ node tools/review/backend/test/live-tool.test.mjs <dev server> [page] [space]   
 node tools/review/backend/test/refresh-tool.test.mjs <dev server>   # live updates (15 s, typing kept), the summary for both roles, results.html forwards
 node tools/review/backend/test/notes-area-tool.test.mjs <dev server> [page]   # QA notes as areas: drags, across both sides, a click; pictures, outlines (a test person)
 node tools/review/backend/test/source-check-tool.test.mjs <dev server>   # the source check in the background: silent, the card only while a note waits, pages flipped past (a test person)
+node tools/review/backend/test/sync-ends-tool.test.mjs <dev server> [page]   # Scroll Sync reaches both ends, whichever side is scrolled (default: cr-hub, the sides 1,300 px apart)
 node tools/review/backend/test/org-edit.test.mjs <dev server> [space] [prefix of 3 pages]   # changing batches, groups, representatives (pages nobody used; purged after)
 ```
 
