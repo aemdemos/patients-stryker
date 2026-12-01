@@ -31,7 +31,7 @@ keeps the invitation, later visits need no link.
 | `widths` | Desktop 1440, Tablet 860 (source and EDS both in their tablet layouts), Phone 375 |
 | `mode` | side by side (flip and overlay stay available) |
 | `pages` | the site's query index `/us/en/query-index.json`, read on every visit: new pages appear at once; fragments left out |
-| `snapshots` | Document Authoring `/review-snapshots-main/<page>/<width>/<n>.jpg` (the first shots; later ones `<page>/<shot id>/<width>/…`) through the preview; locally `./snapshots` (a git-ignored link to the capture folder) |
+| `snapshots` | Document Authoring `/review-snapshots-main/<page>/<width>/<n>.jpg` (the first shots of 23 Nov 2026; later ones `<page>/<shot id>/<width>/…`) through the preview: only for a version not in the backend's storage (Production: none; Stage: one) |
 | `edit` | the DA editor of the site's content source (`https://da.live/edit#/strykerenterprise/stryker-com`): the AOE team's "Edit in Document Authoring" links (below) |
 
 ## Files
@@ -41,7 +41,6 @@ keeps the invitation, later visits need no link.
 | `config.js` | What this copy of the tool reviews (above) and the browser storage keys (`main-review-…`) |
 | `index.html`, `review.css`, `review.js` | The shell: page, widths, compare, flip / overlay / side by side, sync; the Feedback panel (page status banner and buttons, comments on this page, QA notes, links); every change saved at once |
 | `pages.js` | The pages of the review for the tool, the status page and the results: the migration scope and the published pages through the backend (below), else the query index, else `pages.json` |
-| `scope-sheet.py` | The migration scope table's first content (from the migration catalog), written once to DA |
 | `ask.js` | The one confirmation dialog of every page (below) |
 | `batches.js` | Review batches, groups and representative pages, and the filters (batch, group, representatives, area) shared by the status page and the tool (below) |
 | `sync.js` | Text-matched scroll sync between the page and the snapshot |
@@ -51,18 +50,17 @@ keeps the invitation, later visits need no link.
 | `blockkeys.js` | Stable keys of blocks (used by the design side; harmless here) |
 | `status.html`, `status.js`, `status.css` | Status of every page: colour-coded states, batch chips, filters (area, state, search, new), "waits for me" order; the AOE team's batch and group marking |
 | `NEW-PAGES.md` | The design of the migration scope, published pages and the backend's first shots (built 23 Nov 2026), with the facts and decisions behind it |
-| `invites.html`, `invites.js`, `invites.css` | The AOE team's invitations: make, list, revoke (below) |
+| `people.html`, `people.js`, `people.css`, `invites.css` | The AOE team's People page: who takes part, their role and pages (`invites.css`: the form and list styles it shares, first made for the Invitations page) |
 | `summary.html`, `summary-page.js`, `summary-page.css` | The review summary (the results page until 25 Nov 2026; `results.html` forwards): progress, comments, QA notes, CSV downloads; for every invitation (no design decisions here) |
 | `live.js` | Keeps an open page up to date: every 15 s while its tab is visible, at once when it is shown again |
 | `launch.html`, `launch.js`, `launch.css` | The start page (where invitation links open): who you are, where the review stands (kept up to date), a card per page of the review, the way of working between the customer and the AOE team with the statuses in their colours; Adobe red |
 | `help.js`, `help.css` | The help on every page: "Start" and an ⓘ at the right end of the top bar; the ⓘ opens what is on the page and how to use it, for the viewer's side (AOE: theirs first, the reviewers' folded below) |
 | `ui.css` | The shared design of every page (25 Nov 2026): tokens (Adobe red = the AOE team, blue = reviewers, the statuses' colours, type sizes in rem, spacing, corners, shadows), base elements (fields, tables, focus rings) and the top bar; in cascade layers, so each page's own stylesheet refines it without specificity fights |
-| `bar.js` | The top bar of every page: the brand (to the start page), the tools in the order of the work (Summary, Status, Review tool, Invitations for the AOE team; the current one underlined in red), who you are with a red AOE team or blue Reviewer chip, Start and ⓘ; pinned at the top on wide screens |
+| `bar.js` | The top bar of every page: the brand (to the start page), the tools in the order of the work (Summary, Status, Review tool, People for the AOE team; the current one underlined in red), who you are with a red AOE team or blue Reviewer chip, Start and ⓘ; pinned at the top on wide screens |
 | `pictures.js`, `pictures.css` | Pictures in the chats: added (button, paste, drop), made smaller, uploaded in parts (backend `images`), shown as thumbnails; the viewer with zoom |
 | `summary.js`, `summarise.mjs`, `set-status.mjs` | The feedback summary for the AOE team (`migration-work/review-summary-main/`) and the AOE team's answers in the threads (in progress, done, won't do) |
 | `import-statuses.mjs` | Page statuses imported from a spreadsheet export (CSV / TSV / JSON), e.g. the one the review used before the tool; a dry run unless `--apply`, `--undo` puts the statuses before back |
 | `shots.js` | The page's source shots in the tool: the history, one version, the AOE team's request for a new one |
-| `shoot.mjs`, `snapshot-map.py`, `capture-snapshots.mjs`, `upload-snapshots.sh`, `record-shots.mjs`, `refresh-shots.mjs`, `pack-snapshot-meta.py`, `snapshot-meta/` | Source shots and their history (below) |
 | `backend/` | The review backend on App Builder (`backend/README.md`): invitations, state per page, audit; spaces |
 
 ## Saving, chats and QA notes (since 25 Nov 2026)
@@ -82,7 +80,7 @@ keeps the invitation, later visits need no link.
   and role, the review in numbers (pages in the review, waiting for the AOE team, waiting for the
   reviewer, in review, approved, % done; the same for both sides, kept up to date), buttons in
   the order of the work (summary, pages, review tool), a card per page (Review tool, Status page,
-  Summary, Invitations for the AOE team), and the way of working step by step with the statuses.
+  Summary, People for the AOE team), and the way of working step by step with the statuses.
   Colours: everything of the AOE team (Adobe) red, everything of the reviewers blue; the word is
   always "reviewer" (never "customer") on every page of the tool.
 - **Compare with: Representative** (26 Nov 2026): the migrated page of the group's representative
@@ -216,7 +214,7 @@ One page for both sides (`status.html`, opened with the review link, or from the
 "Review status of every page"): what it shows depends on the invitation. **The customer**
 (reviewer invitations) sees the published pages of its review with their states, batches,
 groups and filters, worded for its side; **the AOE team** also gets the organising box, the
-Migration scope box, "Not published yet", Edit in DA and Invitations. The backend refuses the
+Migration scope box, "Not published yet" and Edit in DA. The backend refuses the
 AOE team's operations to reviewers anyway. Pages open in a new tab. **The page keeps its state
 on refresh** (in the browser): the picked status tiles, search, template, state, order, "only
 new", how many rows are shown and the scroll position; the batch, group, representatives and
@@ -241,7 +239,7 @@ pages). The backend's `pages` action reads both (the previewed sheet: edit it in
   source answers 404 or redirects to another page), pages waiting for their first shot, the
   capture's last run and its browser check.
 - The table started (23 Nov 2026) with all 2,553 pages of the migration catalog
-  (`scope-sheet.py`): the 568 pages with a first shot keep their known pair, the others have
+  (made once from the catalog): the 568 pages with a first shot keep their known pair, the others have
   their EDS path by the importer's rule (renamed pages: change the row). The AOE team removes
   what is out of scope. A local copy is in the workspace (`content/review/migration-scope.json`).
 - **Behind the site login** (27 Nov 2026): since the site login is on for the preview addresses,
@@ -304,7 +302,9 @@ The backend takes the source shots itself (action `capture`, a browser inside Ap
 - **Evidence** as for every shot: never replaced or removed, the date each width was taken, the
   URL, status, final URL and title, a SHA-256 of every tile. The backend's tiles are in its own
   storage (only the backend writes there) and reach the tool through the `tile` action (a
-  redirect to a short-lived read link); the first shots of 23 Nov stay in DA.
+  redirect to a short-lived read link). The first shots of 23 Nov were taken locally and uploaded to
+  DA; since 27–30 Nov they are in the backend's storage too (`backend/tiles-to-files.mjs`, every
+  tile checked by its SHA-256).
 - **The browser** (`backend/browser/`): the Runtime container is Debian 10 (glibc 2.28), so
   Chromium is pinned to 133 (the last build with Amazon Linux 2 libraries), with Debian 10's own
   NSS / NSPR shipped in the action (`debian-libs.json`, checked by SHA-256 at deploy). A daily
@@ -414,30 +414,15 @@ folder's page: `…/index`). Reviewers don't see the links; editing needs DA rig
 whose document is no longer in DA (it is still published) opens an empty document: don't save it
 there by mistake.
 
-## Invitations (AOE team)
+## Invitations (until the switch-over)
 
-The **Invitations** page (`invites.html`; linked from the status page's bar, AOE invitations
-only) lets the AOE team manage the invitations of its own
-review without the developers (backend web action `invites`, `backend/lib/invites.mjs`, shared
-with `backend/admin.mjs`):
-
-- **Make** an invitation: name (or email), role (reviewer, or AOE team: the AOE team always has
-  the summary page), valid for 1–365 days (default 90), and the
-  pages (path prefixes; default and limit: the AOE's own invitation's pages). The link points to
-  the tool on the host the page was opened on (the branch preview before the merge, then main).
-  **The link is shown once**: the backend keeps no tokens, and nobody can see or copy another
-  person's link later (a link is that person's identity in the review). Lost link: revoke it and
-  make a new one.
-- **List**: every invitation of this review (another review's never), newest first: name, role,
-  pages, made when and by whom, valid until, state (active, expired, revoked: when and by whom);
-  revoked and expired ones on request; search by name.
-- **Revoke** any invitation of this review except one's own, asked first in the confirmation dialog
-  (Revoke → Revoke / Cancel): the link stops working at once, for good. The invitation stays listed as revoked.
-- Every make and revoke is in the review's audit (who, when, which invitation; never a token).
-
-Developers can still use `backend/admin.mjs invite | invites | revoke` (made "by admin"). Test
-invitations (names `tool test …`, `zz-test-…`) are removed from the lists after revoking with
-`admin.mjs forget-test-invites`; nobody else's ever are.
+Before the DA sign-in, everyone took part through an **invitation link**, made by the developers
+(`backend/admin.mjs invite`) or by the AOE team on an Invitations page. The People page replaces
+them; the Invitations page was removed on 1 Dec 2026. The backend still accepts the links made
+before (the old tool on `client-review-v3`) until they are revoked on Production
+(`SWITCHOVER.md`, step 11: admin op `revoke`). Its `invites` action and `admin.mjs invite |
+invites | revoke | forget-test-invites` stay until then; `backend/test/invites-live.test.mjs`
+tests them.
 
 ## The review backend and its spaces
 
@@ -465,7 +450,7 @@ it: keep std's keys and behaviour unchanged).
 ## Source shots and their history
 
 A **shot** is a snapshot of the source page (www.stryker.com) at one width (1440, 860, 375):
-JPEG tiles (4000 px) and the text / image anchors of the live page (`shoot.mjs`; ALTCHA, the
+JPEG tiles (4000 px) and the text / image anchors of the live page (backend action `capture`; ALTCHA, the
 cookie banner and trackers blocked). One capture of a page at every width is a **version** of
 its shot history.
 
@@ -482,39 +467,21 @@ its shot history.
   go over a file that is there already. **To check a tile**, compare the SHA-256 of the
   original in Document Authoring (`admin.da.live/source/…`) with the history: the preview serves
   a re-optimised copy, whose hash differs.
-- The first shots (23 Nov 2026, 568 pages × 3 widths, 1,964 tiles) were recorded with
-  `record-shots.mjs` after every tile was checked against its original in Document Authoring
-  (all identical).
+- The first shots (23 Nov 2026, 568 pages × 3 widths, 1,964 tiles) were taken by a local capture
+  (its scripts since removed) and recorded after every tile was checked against its original in
+  Document Authoring (all identical).
 
 **In the tool** (Feedback panel, "Source shot"): the history, newest first (first shot and
 newest marked), the shot's date and source URL; an earlier shot can be shown (the source tag
 says so). The AOE team's **Refresh source shot** asks for a new shot (backend action `shots`,
 one open request per page, kept in the backend's audit). The request shows in the box until the
-new shot is there, or with the reason it failed (then **Ask again**). Pages without a first shot
-can't be refreshed (see *Planned*).
+new shot is there, or with the reason it failed (then **Ask again**). A page without a first shot
+gets one from the backend's next scheduled run.
 
-**Taking the requested shots** (writes to Document Authoring: only when asked to):
-
-```
-node tools/review/refresh-shots.mjs --out <dir> --space main --ref <branch>   # every pending request
-node tools/review/refresh-shots.mjs --out <dir> --dry-run                     # capture only, nothing written
-```
-
-Per request: a new shot at every width from the newest version's source URL, the tiles to DA
-(each read back and its hash compared), previewed on the branch, the version into the history
-(closing the request); a failure is recorded on the request with its reason.
-
-**The first shots** (a new review, or pages added to it):
-
-```
-python3 -I tools/review/snapshot-map.py <query-index.json> .migration/xf-mapping <map.json>   # page → source URL (export file names)
-node tools/review/capture-snapshots.mjs --map <map.json> --out <dir>                            # 1440, 860, 375
-bash tools/review/upload-snapshots.sh <dir> <branch> <log> review-snapshots-main               # tiles to DA + preview, only on request
-node tools/review/record-shots.mjs --dir <dir> --space main [--verify <path → sha256 of DA originals>]  # the first versions
-python3 -I tools/review/pack-snapshot-meta.py <dir> tools/review/snapshot-meta                  # the tool's fallback without the backend
-```
-
-The source URLs come from the export file names (letter case kept), never from EDS paths.
+**Taking the shots:** the backend takes every first shot and every requested one (*Source shots
+taken by the backend*, above). The local capture scripts of 23 Nov 2026 (capture, upload to DA,
+recording, refresh, and the per-page facts committed with the tool as its fallback without the
+backend) were removed on 1 Dec 2026; git history keeps them.
 
 ## Planned
 
@@ -579,7 +546,6 @@ node tools/review/backend/test/backend.test.mjs       # the actions (std space, 
 node tools/review/backend/test/shots-live.test.mjs    # deployed: shot history and requests (test page, cleans up)
 node tools/review/backend/test/shots-tool.test.mjs <dev server>   # the tool's Source shot box, ▾ after Screenshot (read only on a real page; test page); the client review's dev server (its shots)
 node tools/review/backend/test/invites-live.test.mjs  # deployed: the AOE team's invitations (test invitations, forgotten after)
-node tools/review/backend/test/invites-tool.test.mjs <dev server> # the Invitations page and its links
 node tools/review/backend/test/scope-live.test.mjs    # deployed: scope pages, a capture by the backend, tiles, group approval (test pages)
 node tools/review/backend/test/scope-tool.test.mjs <dev server>   # the scope on the status page, a backend shot in the tool, ☆
 node tools/review/backend/test/status-view.test.mjs <dev server>  # the customer's status page (no AOE parts), new tabs, state kept on refresh

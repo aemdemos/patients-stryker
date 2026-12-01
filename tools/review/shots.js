@@ -1,7 +1,7 @@
 /*
  * Review tool: a page's source shots (every snapshot of its source page, kept for evidence,
- * backend action shots) and the AOE team's requests for a new one. Without the backend (no
- * invitation) the tool falls back to the first shots committed with it (snapshot-meta/).
+ * backend action shots) and the AOE team's requests for a new one. Without the backend there is
+ * no screenshot.
  */
 import { call } from './store.js';
 

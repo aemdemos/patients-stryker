@@ -1,7 +1,7 @@
 /*
  * Review tool shell: the page under review as the base (config.js: the migrated page at its final
  * path, or the standard page under /std), compared with a snapshot of the source page
- * (www.stryker.com, capture-snapshots.mjs) or its as-is version (/rs, standard pages only); the
+ * (www.stryker.com, taken by the backend) or its as-is version (/rs, standard pages only); the
  * widths of config.js, flip / overlay / side by side, text-matched scroll sync, the page status,
  * comments, QA notes, saving; the design panel (the page's blocks with their variants) when
  * config.js has design on. Runs on preview hosts only (the branch preview, the workspace
@@ -53,8 +53,8 @@ const CONTENT = LOCAL ? '/content' : '';
 const BASE = LOCAL ? REVIEW.base.localPrefix : REVIEW.base.prefix;
 const BASE_LABEL = REVIEW.base.label;
 const BASE_WORD = BASE_LABEL.toLowerCase();
-// the snapshot tiles: on the workspace preview the local copy, else Document Authoring's copy
-// through the branch preview (upload-snapshots.sh)
+// the snapshot tiles kept in Document Authoring (versions not in the backend's storage): on the
+// workspace preview the local copy, else through the branch preview
 const SNAPSHOTS = LOCAL ? REVIEW.snapshots.local : REVIEW.snapshots.preview;
 const READY_TIMEOUT = 8000;
 const NAME_KEY = storageKey('reviewer');
@@ -107,7 +107,7 @@ const real = {
 // the live copy of the source page (backend action live): what it was rendered for, its blob URL
 const live = { key: '', url: '', prefetched: new Set() };
 let anchors = [];
-// the source snapshot of the page at the current width (meta.json of capture-snapshots.mjs)
+// the source snapshot of the page at the current width (its version's facts at that width)
 let snapshot = null;
 // the page's source shots (shots.js): its history, the full versions read so far, the one shown
 // (null: the newest)
@@ -2035,14 +2035,6 @@ async function loadSnapshot() {
       store: version.store,
       id: version.id,
     } : null;
-  } else if (!shots.data?.versions.length) {
-    try {
-      // no history (no backend): the first shots' facts, committed with the tool
-      const resp = await fetch(`./snapshot-meta${state.page}.json`);
-      if (resp.ok) meta = (await resp.json())[state.vp] || null;
-    } catch (e) {
-      meta = null;
-    }
   }
   if (`${state.page}|${state.vp}` !== want) return;
   none.hidden = !!meta;

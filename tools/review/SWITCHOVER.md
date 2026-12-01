@@ -74,7 +74,8 @@ All on `da-app-v3` and Stage; they reach Production with step 1 (backend) and st
    (`aem up --port 3223 --url https://main--stryker-com--strykerenterprise.aem.live`). All passed
    on 30 Nov 2026; one Render run timed out once (a slow render) and passed again. Full run 30 Nov
    afternoon: 23 of 24 (scope-live passed again on its own: it met the scheduled capture);
-   `invites-tool` tests the Invitations page with invitation links (retired with them).
+   `invites-tool` tested the Invitations page with invitation links (removed with the page on
+   1 Dec 2026, with the other files that were no longer used: README → Files).
 1. [x] **Backend:** deploy `da-app-v3`'s backend to Production, every action, browser ones included:
    `node tools/review/backend/deploy.mjs --production`. Invitations keep working (the live review
    on `client-review-v3` is unchanged, withdrawing included). It replaces the `overview` action

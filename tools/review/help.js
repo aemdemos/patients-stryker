@@ -4,7 +4,7 @@
  * is on it and how to use it, for the viewer's side (the reviewers, or the AOE team:
  * theirs first, the reviewers' part folded below). DOM only (no innerHTML).
  * mountHelp(page, bar) → { setRole(role) };
- * page: launch | review | status | summary | people | invites
+ * page: launch | review | status | summary | people
  */
 import { REVIEW } from './config.js';
 
@@ -86,15 +86,6 @@ export const HELP = {
     aoe: [
       ['Adding someone', P(['The **email** of the Adobe account they sign in with (a free one on their own email is enough), their **name**, **role** (reviewer or AOE team) and **pages** (one path per line; / for everything).', 'Send them the review\'s address (shown above the form). Reviewers see the published pages; AOE members also the pages not published yet, with Sidekick signed in to the site.'])],
       ['The list', P(['**Change** a role or the pages; **Remove** ends someone\'s access at once (asked first); what they wrote stays.', 'Someone signed in with an email that isn\'t on the list is told so: add that email, or ask them to use the account you added.'])],
-    ],
-  },
-  invites: {
-    title: 'Invitations',
-    intro: 'The review links of the people taking part: made here by the AOE team, each one a password to the review.',
-    reviewer: [],
-    aoe: [
-      ['Making a link', P(['**Name**, **role** (reviewer or AOE team), the **pages** it covers (one path per line; / for everything) and how many **days** it works.', 'The link is shown **once**: copy it and send it to that person only. It opens the start page; their name comes from it.'])],
-      ['The list', P(['Every invitation with its pages, role, who made it and until when it works.', '**Revoke** stops a link at once (asked first); the person\'s messages stay.'])],
     ],
   },
 };

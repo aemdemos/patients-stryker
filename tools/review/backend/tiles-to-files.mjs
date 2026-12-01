@@ -4,13 +4,13 @@
  * in Document Authoring (/review-snapshots-main), which only the branch preview serves, so the
  * published site (the reviewers' host since the DA sign-in) couldn't show them. For each page:
  * its first-shot versions (not yet in Files) from the history; each tile from the local capture
- * folder (capture-snapshots.mjs), its SHA-256 checked against the history (the same picture that
+ * folder (the local capture of 23 Nov 2026, its scripts since removed), its SHA-256 checked against the history (the same picture that
  * was captured, or nothing is copied); uploaded through short-lived write links (admin op
  * tiles-upload); then the version marked as stored in Files (tiles-mark: every tile there).
  * Pages one after the other, a few tiles at a time; a page that fails is reported and left as it
  * was (its tiles keep coming from Document Authoring).
  * The tiles come from the local capture folder, or (--from-da <org/site/folder>, 29 Nov 2026: the
- * local folder was gone) from Document Authoring, where upload-snapshots.sh put them (the source
+ * local folder was gone) from Document Authoring, where that capture uploaded them (the source
  * API; the same SHA-256 check). With --from-da, also the later shots kept there (a version with a
  * folder of its own, <page><dir>/<vp>/<file>: e.g. a refresh from before the backend took the
  * shots; 30 Nov 2026). --verify-only: every tile fetched and checked, nothing uploaded

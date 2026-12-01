@@ -1,4 +1,4 @@
-/* The AOE team's invitations page (invites.html), on the shared design (ui.css) and the report parts (summary-page.css) */
+/* The form and list styles of the People page (people.html; first made for the Invitations page, since removed), on the shared design (ui.css) and the report parts (summary-page.css) */
 .iv-form { display: flex; flex-wrap: wrap; gap: var(--sp-3) var(--sp-4); align-items: flex-end; }
 .iv-form > label { display: flex; flex-direction: column; gap: 4px; color: var(--c-ink-2); font-size: var(--fs-s); font-weight: 700; }
 .iv-form > label > :is(input, textarea) { color: var(--c-ink); font-weight: 400; }

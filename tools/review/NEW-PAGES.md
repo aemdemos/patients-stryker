@@ -93,7 +93,8 @@ that day), then the design, then what is still to decide.
 - Admin pages: the whole scope with "Not published yet", "Published, not in the scope",
   "Source to correct", the health check.
 - Tool: pages from scope ∩ live; tiles from either store; group approval shown.
-- `refresh-shots.mjs` and the DA uploads stay for the first shots of 23 Nov only.
+- `refresh-shots.mjs` and the DA uploads stay for the first shots of 23 Nov only (since 30 Nov
+  2026 those are in the backend's storage too; the local scripts were removed on 1 Dec 2026).
 
 ## Built (23 Nov 2026)
 As designed, see the README ("Migration scope and published pages", "Source shots taken by the

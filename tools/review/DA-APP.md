@@ -39,10 +39,11 @@ that believed the page would be fooled.
   tokens and returns the verified email. The token is never stored or logged. Action `whoami`
   (Stage only for now) does exactly this; it accepts only tokens issued to DA.
 
-## Step 1: the proof (now)
+## Step 1: the proof (27 Nov 2026)
 
-`tools/review/da-proof.html`, opened as
-`https://da.live/app/strykerenterprise/stryker-com/tools/review/da-proof?ref=da-app-v3`, checks:
+A proof page (`da-proof.html`, removed on 1 Dec 2026 once the sign-in was built; git history
+keeps it), opened as `https://da.live/app/strykerenterprise/stryker-com/tools/review/da-proof?ref=da-app-v3`,
+checked:
 
 1. opened in DA (the SDK's hello came from https://da.live);
 2. where the app runs (DA preview or published site);
