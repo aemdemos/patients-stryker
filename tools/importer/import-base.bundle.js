@@ -21751,14 +21751,22 @@ var CustomImportScript = (() => {
     });
   }
   function jumpBars(document) {
+    const ids = /* @__PURE__ */ new Set();
     document.querySelectorAll(".c-navigation-bar").forEach((bar) => {
       bar.setAttribute("data-use-linking", "");
-      bar.querySelectorAll(".nav-wrap a.anchor[data-linking]").forEach((a) => {
-        const id = a.getAttribute("data-linking");
-        document.querySelectorAll(".c-section-title[id]").forEach((title) => {
-          if (title.id === id) title.setAttribute("data-section-id", id);
-        });
-      });
+      bar.querySelectorAll(".nav-wrap a.anchor[data-linking]").forEach((a) => ids.add(a.getAttribute("data-linking")));
+    });
+    document.querySelectorAll('a[href^="#"]').forEach((a) => {
+      let id = a.getAttribute("href").slice(1);
+      try {
+        id = decodeURIComponent(id);
+      } catch (e) {
+        return;
+      }
+      if (id) ids.add(id);
+    });
+    document.querySelectorAll(".c-section-title[id]").forEach((title) => {
+      if (ids.has(title.id)) title.setAttribute("data-section-id", title.id);
     });
   }
   function sourceHelpers(document) {
