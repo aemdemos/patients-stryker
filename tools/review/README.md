@@ -150,8 +150,9 @@ keeps the invitation, later visits need no link.
 - **QA notes on the source screenshot** (25 Nov 2026): side `src`, the screenshot's version and a
   point in its pixels; with Render or Live showing, note mode switches to the Screenshot.
 - **The source check in the background** (1 Dec 2026): a page that stays open 4 s has its live
-  source checked against its newest screenshot (backend `shots` op `check`; at most once per page
-  every 10 minutes, else the last outcome), without a word. A confirmed change brings a new
+  source checked against its newest screenshot (backend `shots` op `check`), without a word,
+  unless it was checked in the last hour by anyone (the page's history carries its last check:
+  that outcome is used, no new check). A confirmed change brings a new
   screenshot, shown at once (said in a card when the screenshot is in view; an older screenshot
   chosen stays). A note started while the check runs shows the "Checking…" card and waits for it
   on the screenshot; once checked (an outcome up to an hour old), a note shows nothing. A failed

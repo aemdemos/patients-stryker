@@ -1,17 +1,17 @@
 #!/usr/bin/env node
 /*
  * The source check in the background (1 Dec 2026), in a browser on the review's dev server (Stage
- * by default): a page that stays open a few seconds has its live source checked against its
- * newest screenshot without a word; a note started while the check runs shows the card and waits;
- * once checked, a note shows no card at all; a page flipped past within the few seconds isn't
- * checked. A reviewer test person on two published pages nobody used (removed after; the test
+ * by default): a page that stays open a few seconds, and wasn't checked in the last hour, has its
+ * live source checked against its newest screenshot without a word; a note started while the
+ * check runs shows the card and waits; opened again within the hour, the page isn't checked again
+ * and a note shows no card at all; a page flipped past within the few seconds isn't checked. A reviewer test person on two published pages nobody used (removed after; the test
  * writes no entries).
  * usage: node tools/review/backend/test/source-check-tool.test.mjs <dev server, e.g. http://localhost:3223>
  */
 import { createRequire } from 'module';
 import { REVIEW } from '../../config.js';
 import { TEST, actionUrl } from '../target.mjs';
-import { testPerson } from './test-person.mjs';
+import { testPerson, dropPerson } from './test-person.mjs';
 
 const S = '/home/node/.excat-marketplaces/excat-marketplace/excat/skills/excat-content-import/scripts';
 const { chromium } = createRequire(`${S}/package.json`)('playwright');
@@ -27,10 +27,24 @@ const check = (label, ok, detail = '') => {
 const ORG = ['batch', 'group', 'representative'];
 const used = new Set((await admin({ op: 'export' })).rows.filter((r) => !ORG.includes(r.kind)).map((r) => r.page));
 const live = await (await fetch('https://main--stryker-com--strykerenterprise.aem.live/us/en/query-index.json?limit=2000')).json();
-// (two unused published pages with a screenshot, next to each other in the page list)
-const candidates = live.data.map((p) => p.path).filter((p) => !used.has(p) && /\/news\/20/.test(p)).sort();
-const histories = await Promise.all(candidates.slice(0, 20).map((page) => admin({ op: 'shot-history', page }).then((h) => ({ page, ok: !!h?.versions?.length }))));
-const [PAGE, OTHER] = histories.filter((h) => h.ok).map((h) => h.page);
+// (two unused published pages with a screenshot, not checked in the last hour: their last check
+// read as the tool reads it, by a throwaway person on them)
+const candidates = live.data.map((p) => p.path).filter((p) => !used.has(p) && /\/news\/20/.test(p)).sort().slice(0, 40);
+const histories = await Promise.all(candidates.map((page) => admin({ op: 'shot-history', page }).then((h) => ({ page, ok: !!h?.versions?.length }))));
+const withShots = histories.filter((h) => h.ok).map((h) => h.page);
+const WEB = `https://${TEST.ns}.adobeioruntime.net/api/v1/web/std-review`;
+const probe = await testPerson(admin, { name: 'tool test source check probe', paths: withShots, space: SPACE });
+const lastCheck = async (page) => {
+  const r = await fetch(`${WEB}/shots?page=${encodeURIComponent(page)}`, { headers: { 'x-review-invite': probe.token } });
+  const c = (await r.json()).check;
+  return Date.parse(c?.done || c?.at || '') || 0;
+};
+const fresh = [];
+await Promise.all(withShots.map(async (page) => {
+  if (Date.now() - (await lastCheck(page)) > 65 * 60 * 1000) fresh.push(page);
+}));
+await dropPerson(admin, probe);
+const [PAGE, OTHER] = fresh.sort();
 console.log(`test pages: ${PAGE}, ${OTHER}`);
 const rev = await testPerson(admin, {
   name: 'tool test source check', paths: [PAGE, OTHER], days: 1, space: SPACE,
@@ -102,13 +116,12 @@ try {
   }
   const outcome = running ? null : first?.answer?.check;
 
-  // 3. opened again: checked (the backend's last outcome), a note shows no card
+  // 3. opened again within the hour: not checked again, a note shows no card
   const n = asked.filter((a) => a.page === PAGE).length;
   await open(PAGE);
-  const again = await waitAsked(PAGE, n + 1, 15000);
-  await p.waitForTimeout(1500);
-  const known = again?.answer?.check?.state === 'done';
-  check('opened again: the background check answers with the last outcome', known, JSON.stringify(again?.answer));
+  const again = await waitAsked(PAGE, n + 1, 9000);
+  const known = first?.answer?.check?.state !== 'failed';
+  check('opened again within the hour: no new check', !again, JSON.stringify(again?.answer));
   if (known) {
     await p.click('[data-action="note"]');
     // (watched for two seconds: a card that came and went counts too)
@@ -127,10 +140,17 @@ try {
 
   // 4. a page flipped past within the few seconds: not checked
   const before = asked.length;
+  // (the other page is the next or the previous one in the tool's order: there and straight back)
+  const shownPage = () => p.evaluate(() => new URLSearchParams(window.location.search).get('page'));
   await p.click('[data-action="next"]');
-  await p.waitForFunction((other) => new URLSearchParams(window.location.search).get('page') === other, OTHER, { timeout: 15000 }).catch(() => null);
+  await p.waitForTimeout(300);
+  const forward = (await shownPage()) === OTHER;
+  if (!forward) await p.click('[data-action="prev"]');
   await p.waitForTimeout(1500);
-  await p.click('[data-action="prev"]');
+  const visited = await shownPage();
+  await p.click(`[data-action="${forward ? 'prev' : 'next'}"]`);
+  await p.waitForTimeout(300);
+  check('flipped to the other page and back', visited === OTHER && (await shownPage()) === PAGE, JSON.stringify({ visited, now: await shownPage() }));
   await p.waitForTimeout(6000);
   const later = asked.slice(before);
   check('a page flipped past: not checked', !later.some((a) => a.page === OTHER), JSON.stringify(later.map((a) => a.page)));

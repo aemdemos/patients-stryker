@@ -1360,7 +1360,8 @@ function renderNotes() {
  * (an older one shown is replaced by it), once it is known to show the live page: the backend
  * checks (the daily check's steps for this page) and takes a new screenshot for a confirmed
  * change. Since 1 Dec 2026 the check starts in the background a few seconds after a page opens,
- * without a word (a new screenshot is shown at once, and said when the screenshot is in view); a
+ * unless the page was checked in the last hour (its history says when, for anyone's check), without
+ * a word (a new screenshot is shown at once, and said when the screenshot is in view); a
  * card over the screenshot only when a note is started while it still runs. Until it is done no
  * note goes on the screenshot (notes on the migrated page can be placed). The backend checks a
  * page at most once every 10 minutes (else it answers with the last outcome).
@@ -1369,8 +1370,11 @@ function renderNotes() {
 const srcCheck = {
   page: '', running: false, result: null, at: 0, fresh: false,
 };
-// (an outcome good for the notes of this long; then a note's start checks again)
+// (an outcome good for the notes of this long, from when the page was checked: no new check
+// before; then a note's start checks again)
 const CHECK_VALID_MS = 60 * 60 * 1000;
+// (when a check was done: its end, else its start)
+const checkedAt = (c) => Date.parse(c?.done || c?.at || '') || 0;
 // (the page open this long before its background check starts: not for pages flipped past)
 const CHECK_AFTER_MS = 4000;
 const checkDay = (iso) => new Date(iso).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
@@ -1436,7 +1440,7 @@ async function runSourceCheck(page) {
       if (fresh && !shots.chosen) await shotHooks.reload();
     }
     Object.assign(srcCheck, {
-      running: false, result, at: Date.now(), fresh, earlier,
+      running: false, result, at: earlier ? checkedAt(result) : Date.now(), fresh, earlier,
     });
     if (state.page !== page) return;
     // (a note waited for it: the outcome; else only a new screenshot in view is said)
@@ -1487,6 +1491,14 @@ function backgroundCheck(page) {
     if (srcCheck.page === page && (srcCheck.running || recent)) return;
     const data = await shotHooks.history();
     if (state.page !== page || !data?.versions.length) return;
+    // (checked in the last hour, by anyone: that outcome, no new check)
+    const last = data.check;
+    if (last?.state === 'done' && Date.now() - checkedAt(last) < CHECK_VALID_MS) {
+      Object.assign(srcCheck, {
+        page, running: false, result: last, at: checkedAt(last), fresh: false, earlier: true,
+      });
+      return;
+    }
     runSourceCheck(page);
   }, CHECK_AFTER_MS);
 }
