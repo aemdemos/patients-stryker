@@ -8,10 +8,12 @@
  * prepares the long-page-detail parts and then rebuilds <body> with the template's own copy
  * of the news-detail article builder (long-page-detail-corp-article.js → buildArticle):
  *   1. Experience Fragment slots (.experiencefragment): an empty slot is dropped. The slot
- *      shows the page's XF (long-page-detail-corp-xf.js, from the customer's export). An XF
- *      that the export lists on 2 or more pages is shared: a `Fragment` block in a section
- *      of its own, at the common XF → fragment path (xf-fragment-path.js); any other XF is
- *      imported inline. The same XF shown twice is imported once.
+ *      shows the page's XF (long-page-detail-corp-xf.js, from the customer's export). Every
+ *      live XF of the export is a fragment document (step 2, #488; decided 2026-11-02: the
+ *      customer mapping is the source of truth): a `Fragment` block in a section of its own,
+ *      at the XF → fragment path (xf-fragment-path.js). An XF that stryker.com no longer
+ *      publishes (UNPUBLISHED_XFS) is imported inline, as before. The same XF shown twice is
+ *      imported once.
  *   2. section titles (.c-section-title, e.g. the Virtual Learning Center video title): the
  *      title as an underlined Heading 2 (the grey rule below it, authoring conventions),
  *      then its description (Heading 3) as on the source.
@@ -52,19 +54,22 @@ const SOURCE_REDIRECTS = {
     '/us/en/surgical-technologies/products/surgicount-safety-sponge-system.html',
 };
 
-// the shared XFs: on 2 or more long-page-detail pages in the export
-const XF_PAGES = Object.values(PAGE_XFS).flat().reduce((counts, xf) => {
-  counts[xf] = (counts[xf] || 0) + 1;
-  return counts;
-}, {});
+// the export's XFs that stryker.com no longer publishes (404, checked 2026-12-02): F06 (connected
+// OR surgical workflow) and F34 (the Jay Keener clinical corner series, a page not migrated)
+const UNPUBLISHED_XFS = new Set([
+  '/content/experience-fragments/stryker/endoscopy/en/systems/connected_or/surgical-workflow/master',
+  '/content/experience-fragments/stryker/corporate/en/training_and_educati/wright_meded_vlc/upper_extremities/clinical-corner-series---dr--jay-keener/master',
+]);
+const MAPPED_XFS = new Set(Object.values(PAGE_XFS).flat());
 
 /**
- * The fragment document path of a shared XF, or null when the XF is imported inline.
+ * The fragment document path of a page's XF, or null when the XF is imported inline (not in
+ * the export, or no longer published).
  * @param {string} xf XF path (as in the export, no .html)
  * @returns {string|null}
  */
-export function sharedFragmentPath(xf) {
-  return XF_PAGES[xf] > 1 ? xfToFragmentPath(xf) : null;
+export function fragmentPath(xf) {
+  return MAPPED_XFS.has(xf) && !UNPUBLISHED_XFS.has(xf) ? xfToFragmentPath(xf) : null;
 }
 
 /**
@@ -342,7 +347,7 @@ function experienceFragments(main, doc, xfs, slots) {
       return;
     }
     seen.add(xf);
-    const path = sharedFragmentPath(xf);
+    const path = fragmentPath(xf);
     if (!path) return;
     const block = fragmentBlock(doc, path);
     block.setAttribute('data-keep', 'section');
@@ -1303,8 +1308,11 @@ export default function transform(hookName, element, payload) {
   main.removeAttribute('data-banner-title');
   // no title: the first non-empty Large Headline or rich-text heading (in source order) is
   // the page H1 (e.g. the Mako thank-you page's "Thank you for registering." H4); any other
-  // rich-text H1 is an H2 (the OR staff form has two), so the page has one H1
-  let firstTitle = !hasTitle && [...main.querySelectorAll('.c-largeheadline, .c-rich-text-editor :is(h1, h2, h3, h4, h5, h6)')]
+  // rich-text H1 is an H2 (the OR staff form has two), so the page has one H1. Not in a
+  // fragment document: its page has the title (a Virtual Learning Center video title stays
+  // the underlined Heading 2 it is on the page)
+  const isFragment = payload.template.name === 'long-page-detail-corp-fragments';
+  let firstTitle = !hasTitle && !isFragment && [...main.querySelectorAll('.c-largeheadline, .c-rich-text-editor :is(h1, h2, h3, h4, h5, h6)')]
     .find((el) => text(el) && !el.closest('.h1-title'));
   const firstHeadline = firstTitle && firstTitle.matches('.c-largeheadline') ? firstTitle : null;
   if (firstTitle && !firstHeadline) firstTitle = titleFromHeading(firstTitle, doc);

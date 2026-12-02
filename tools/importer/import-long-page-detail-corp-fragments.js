@@ -1,9 +1,10 @@
 /* global WebImporter */
-// www.stryker.com shared Experience Fragments of the long-page-detail pages (#469) →
-// fragment documents at /us/en/fragments/<XF path> (xf-fragment-path.js). The shared XFs
-// are the ones on 2 or more pages in the export (long-page-detail-corp-xf.js): the
-// Virtual Learning Center videos, and the "Connect with us" band / contact aside of the
-// endoscopy and communications pages. Each is imported from its XF master page.
+// www.stryker.com Experience Fragments of the long-page-detail pages (#469, step 2 #488) →
+// fragment documents at /us/en/fragments/<XF path> (xf-fragment-path.js): every live XF of
+// the export (long-page-detail-corp-xf.js): the Virtual Learning Center videos, the
+// "Connect with us" band / contact aside of the endoscopy and communications pages, the
+// corporate responsibility commitments, the Mako global statistics and the Stryker Training
+// Academy call-out. Each is imported from its XF master page.
 //   - Connect with us band (contact_information/header): H2 + copy, `connect-band`
 //   - contact aside (contact_information/contact): links (stryker.com "standalone links"
 //     underlined), a group label as a Heading 4, buttons as bold links, `contact-aside`
@@ -138,6 +139,44 @@ function buildContact(document, src) {
   return out;
 }
 
+// the width stryker.com's video viewer asks Dynamic Media for a Virtual Learning Center video
+// poster (the 10/12 column at 1440px), and the height of the video's own shape:
+// `wid=1144&hei=715` for a 1152 x 720 video (measured on the VLC pages, as their posters
+// were fixed on 2026-11-24); the shared video parser's fixed 909 x 511 is soft there
+const VLC_POSTER_WIDTH = 1144;
+
+/** The size of a Dynamic Media video set (its first rendition), or null. */
+function videoSize(asset) {
+  try {
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', `https://media-assets.stryker.com/is/image/${asset}?req=set,json`, false);
+    xhr.send();
+    if (xhr.status !== 200) return null;
+    const body = xhr.responseText;
+    // a JSONP answer: /*jsonp*/s7jsonResponse({…},"");
+    const json = body.slice(body.indexOf('(') + 1, body.lastIndexOf(')')).replace(/,\s*"[^"]*"\s*$/, '');
+    const { item } = JSON.parse(json).set;
+    const first = (Array.isArray(item) ? item : [item])
+      .find((i) => i.v && Number(i.v.dx) && Number(i.v.dy));
+    return first ? { width: Number(first.v.dx), height: Number(first.v.dy) } : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+/** Each video poster at the size stryker.com requests for it in the VLC column. */
+function vlcPosters(main) {
+  main.querySelectorAll('a[href*="poster="]').forEach((a) => {
+    const href = a.getAttribute('href');
+    const m = href.match(/poster=https:\/\/media-assets\.stryker\.com\/is\/image\/([^?]+)\?[^&]*&wid=909&hei=511/);
+    if (!m) return;
+    const size = videoSize(m[1]);
+    if (!size) return;
+    const height = Math.round((VLC_POSTER_WIDTH * size.height) / size.width);
+    a.setAttribute('href', href.replace('&wid=909&hei=511', `&wid=${VLC_POSTER_WIDTH}&hei=${height}`));
+  });
+}
+
 function findBlocksOnPage(document, template) {
   const pageBlocks = [];
   template.blocks.forEach((blockDef) => {
@@ -177,6 +216,7 @@ export default {
         }
       });
       executeTransformers('afterTransform', main, payload);
+      if (/\/wright_meded_vlc\//.test(key)) vlcPosters(main);
     }
     // links to site pages: their EDS paths (after the cleanup's .html rewrite)
     edsLinkPaths(main);

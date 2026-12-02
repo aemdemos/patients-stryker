@@ -2296,12 +2296,13 @@ var CustomImportScript = (() => {
   var SOURCE_REDIRECTS = {
     "/us/en/surgical-technologies/products/surgicount-safety-sponge-system/surgicount-index/badge-request---contact-us.html": "/us/en/surgical-technologies/products/surgicount-safety-sponge-system.html"
   };
-  var XF_PAGES = Object.values(long_page_detail_corp_xf_default).flat().reduce((counts, xf) => {
-    counts[xf] = (counts[xf] || 0) + 1;
-    return counts;
-  }, {});
-  function sharedFragmentPath(xf) {
-    return XF_PAGES[xf] > 1 ? xfToFragmentPath(xf) : null;
+  var UNPUBLISHED_XFS = /* @__PURE__ */ new Set([
+    "/content/experience-fragments/stryker/endoscopy/en/systems/connected_or/surgical-workflow/master",
+    "/content/experience-fragments/stryker/corporate/en/training_and_educati/wright_meded_vlc/upper_extremities/clinical-corner-series---dr--jay-keener/master"
+  ]);
+  var MAPPED_XFS = new Set(Object.values(long_page_detail_corp_xf_default).flat());
+  function fragmentPath(xf) {
+    return MAPPED_XFS.has(xf) && !UNPUBLISHED_XFS.has(xf) ? xfToFragmentPath(xf) : null;
   }
   function keepHeadlineBlankLines(document) {
     const blank = (node) => !(node.textContent || "").replace(/\u00a0/g, " ").trim() && !(node.nodeType === 1 && node.querySelector("img, picture, iframe"));
@@ -2398,7 +2399,7 @@ var CustomImportScript = (() => {
         return;
       }
       seen.add(xf);
-      const path = sharedFragmentPath(xf);
+      const path = fragmentPath(xf);
       if (!path) return;
       const block = fragmentBlock(doc, path);
       block.setAttribute("data-keep", "section");
@@ -3081,7 +3082,8 @@ var CustomImportScript = (() => {
     videoCaptions(main, doc);
     const hasTitle = !!(main.querySelector(".h1-title h1") && text3(main.querySelector(".h1-title h1"))) || !!main.querySelector(".fullWidthImageHero h1, .c-autocarousel h1") || main.hasAttribute("data-banner-title");
     main.removeAttribute("data-banner-title");
-    let firstTitle = !hasTitle && [...main.querySelectorAll(".c-largeheadline, .c-rich-text-editor :is(h1, h2, h3, h4, h5, h6)")].find((el) => text3(el) && !el.closest(".h1-title"));
+    const isFragment = payload.template.name === "long-page-detail-corp-fragments";
+    let firstTitle = !hasTitle && !isFragment && [...main.querySelectorAll(".c-largeheadline, .c-rich-text-editor :is(h1, h2, h3, h4, h5, h6)")].find((el) => text3(el) && !el.closest(".h1-title"));
     const firstHeadline = firstTitle && firstTitle.matches(".c-largeheadline") ? firstTitle : null;
     if (firstTitle && !firstHeadline) firstTitle = titleFromHeading(firstTitle, doc);
     main.querySelectorAll(".c-rich-text-editor h1").forEach((h) => {
@@ -4471,6 +4473,33 @@ var CustomImportScript = (() => {
     });
     return out;
   }
+  var VLC_POSTER_WIDTH = 1144;
+  function videoSize(asset) {
+    try {
+      const xhr = new XMLHttpRequest();
+      xhr.open("GET", `https://media-assets.stryker.com/is/image/${asset}?req=set,json`, false);
+      xhr.send();
+      if (xhr.status !== 200) return null;
+      const body = xhr.responseText;
+      const json = body.slice(body.indexOf("(") + 1, body.lastIndexOf(")")).replace(/,\s*"[^"]*"\s*$/, "");
+      const { item } = JSON.parse(json).set;
+      const first = (Array.isArray(item) ? item : [item]).find((i) => i.v && Number(i.v.dx) && Number(i.v.dy));
+      return first ? { width: Number(first.v.dx), height: Number(first.v.dy) } : null;
+    } catch (e) {
+      return null;
+    }
+  }
+  function vlcPosters(main) {
+    main.querySelectorAll('a[href*="poster="]').forEach((a) => {
+      const href = a.getAttribute("href");
+      const m = href.match(/poster=https:\/\/media-assets\.stryker\.com\/is\/image\/([^?]+)\?[^&]*&wid=909&hei=511/);
+      if (!m) return;
+      const size = videoSize(m[1]);
+      if (!size) return;
+      const height = Math.round(VLC_POSTER_WIDTH * size.height / size.width);
+      a.setAttribute("href", href.replace("&wid=909&hei=511", `&wid=${VLC_POSTER_WIDTH}&hei=${height}`));
+    });
+  }
   function findBlocksOnPage(document, template) {
     const pageBlocks = [];
     template.blocks.forEach((blockDef) => {
@@ -4507,6 +4536,7 @@ var CustomImportScript = (() => {
           }
         });
         executeTransformers("afterTransform", main, payload);
+        if (/\/wright_meded_vlc\//.test(key)) vlcPosters(main);
       }
       edsLinkPaths(main);
       WebImporter.rules.adjustImageUrls(main, url, params.originalURL);
