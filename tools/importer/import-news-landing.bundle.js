@@ -245,7 +245,12 @@ var CustomImportScript = (() => {
     name: "news-landing",
     description: "www.stryker.com news landing pages: Columns (page-title) with the H1, then Tabs Corp (filtered) \u2014 Pages (the landing folder), Items (source data-list-size), Showing / Read More / Load More labels and one row per tab (label | tags; no tag = every page). `published` + `last-updated: show` for the Last Updated line.",
     urls: [
-      "https://www.stryker.com/us/en/about/governance/cyber-security/product-security.html"
+      "https://www.stryker.com/us/en/about/governance/cyber-security/product-security.html",
+      "https://www.stryker.com/us/en/acute-care/news.html",
+      "https://www.stryker.com/us/en/ent/news.html",
+      "https://www.stryker.com/us/en/orthopaedic-instruments/news.html",
+      "https://www.stryker.com/us/en/sustainability/news.html",
+      "https://www.stryker.com/us/en/endoscopy/news.html"
     ],
     blocks: []
   };
@@ -261,6 +266,13 @@ var CustomImportScript = (() => {
     });
   }
   var clean = (s) => (s || "").replace(/\s+/g, " ").trim();
+  var ALSO_TAGGED = {
+    "/us/en/acute-care/news": [
+      "stryker:business-unit/acute-care/news",
+      "stryker:business-unit/acute-care/news/articles",
+      "stryker:custom/acute-care/acute-care-bu-news"
+    ]
+  };
   var GOLD = /(?:#ffb500|rgb\(\s*255\s*,\s*181\s*,\s*0\s*\))/i;
   function publishedDate(document) {
     var _a;
@@ -273,6 +285,7 @@ var CustomImportScript = (() => {
     return m ? `${m[1]}:${m[2]}` : "";
   }
   function pageTitle(document, hero) {
+    var _a;
     const src = hero == null ? void 0 : hero.querySelector("h1");
     if (!src) return [];
     const h1 = document.createElement("h1");
@@ -287,13 +300,30 @@ var CustomImportScript = (() => {
     } else {
       h1.textContent = title;
     }
-    return [WebImporter.Blocks.createBlock(document, { name: "Columns (page-title)", cells: [[h1]] })];
+    const cell = [h1];
+    const intro = clean((_a = hero.querySelector("p.content")) == null ? void 0 : _a.textContent);
+    if (intro) {
+      const p = document.createElement("p");
+      p.textContent = intro;
+      cell.push(p);
+    }
+    return [WebImporter.Blocks.createBlock(document, { name: "Columns (page-title)", cells: [[cell]] })];
   }
-  function newsList(document, widget, folder) {
+  function newsList(document, widget, path) {
     var _a, _b;
-    const rows = [["Pages", folder]];
+    const rows = [["Pages", `${path}/`]];
+    if (ALSO_TAGGED[path]) rows.push(["Also tagged", ALSO_TAGGED[path].join(", ")]);
     const size = widget.getAttribute("data-list-size");
     if (size) rows.push(["Items", size]);
+    const items = [...widget.querySelectorAll("div.news")];
+    const show = [
+      items.some((it) => it.querySelector("img")) && "image",
+      items.some((it) => {
+        var _a2;
+        return clean((_a2 = it.querySelector("p")) == null ? void 0 : _a2.textContent);
+      }) && "description"
+    ].filter(Boolean);
+    if (show.length) rows.push(["Show", show.join(", ")]);
     const countText = (_a = widget.querySelector(".news-count-indicator")) == null ? void 0 : _a.getAttribute("data-text");
     if (countText) rows.push(["Showing", countText.replace(/\$\{(\w+)\}/g, "{$1}")]);
     const readMore = clean((_b = widget.querySelector("a.action-link")) == null ? void 0 : _b.textContent);
@@ -305,6 +335,117 @@ var CustomImportScript = (() => {
       rows.push([clean(tab.textContent), tags.join(", ")]);
     });
     return WebImporter.Blocks.createBlock(document, { name: "Tabs Corp (filtered)", cells: rows });
+  }
+  function copyInline(document, from, to) {
+    from.childNodes.forEach((n) => {
+      var _a, _b;
+      if (n.nodeType === 3) to.append(document.createTextNode(n.textContent.replace(/\u00a0/g, " ")));
+      else if (n.nodeName === "BR") to.append(document.createElement("br"));
+      else if (n.nodeName === "A") {
+        const a = document.createElement("a");
+        a.href = n.getAttribute("href");
+        if (n.querySelector(".standalone-link") || n.closest(".standalone-link")) {
+          const u = document.createElement("u");
+          u.textContent = clean(n.textContent);
+          a.append(u);
+          const strong = document.createElement("strong");
+          strong.append(a);
+          to.append(strong);
+          return;
+        }
+        copyInline(document, n, a);
+        to.append(a);
+      } else if (n.nodeName === "B" || n.nodeName === "STRONG" || ((_a = n.classList) == null ? void 0 : _a.contains("futura-bold"))) {
+        if (((_b = to.closest) == null ? void 0 : _b.call(to, "strong")) || n.querySelector(".standalone-link, a")) copyInline(document, n, to);
+        else {
+          const strong = document.createElement("strong");
+          copyInline(document, n, strong);
+          to.append(strong);
+        }
+      } else if (n.nodeType === 1) copyInline(document, n, to);
+    });
+  }
+  function sizeFactor(el, root) {
+    let factor = 1;
+    for (let n = el; n && n !== root; n = n.parentElement) {
+      const m = (n.className || "").toString().match(/fontsize-(\d+)(?:-(\d+))?em/);
+      if (m) factor *= m[2] ? Number(`${m[1]}.${m[2]}`) : Number(m[1]) / (Number(m[1]) >= 5 ? 10 : 1);
+    }
+    return factor;
+  }
+  function isLargeBoldLabel(p) {
+    const text = clean(p.textContent);
+    if (!text || p.querySelector("a")) return false;
+    const bold = [...p.querySelectorAll("b, strong, .futura-bold")].find((b) => clean(b.textContent) === text);
+    if (!bold) return false;
+    const inner = [...bold.querySelectorAll("*")].filter((n) => clean(n.textContent) === text).pop() || bold;
+    return sizeFactor(inner, p) > 1.25;
+  }
+  function disclaimerSection(document) {
+    const paras = [...document.querySelectorAll(".c-disclaimer p:not(#publishedDate)")].map((src) => {
+      const p = document.createElement("p");
+      copyInline(document, src, p);
+      return clean(p.textContent) ? p : null;
+    }).filter(Boolean);
+    if (!paras.length) return [];
+    return [
+      document.createElement("hr"),
+      ...paras,
+      WebImporter.Blocks.createBlock(document, { name: "Section Metadata", cells: { style: "disclaimer" } })
+    ];
+  }
+  function asideText(document) {
+    const rte = [...document.querySelectorAll(".c-rich-text-editor")].find((el) => !el.closest(".c-newsandannouncements") && clean(el.textContent));
+    if (!rte) return { nodes: [], large: false, serif: false };
+    const nodes = [];
+    rte.querySelectorAll("p, ul, ol, h1, h2, h3, h4, h5, h6").forEach((el) => {
+      if (el.parentElement.closest("ul, ol")) return;
+      if (/^H\d$/.test(el.nodeName)) {
+        const h = document.createElement(el.nodeName.toLowerCase());
+        copyInline(document, el, h);
+        const { firstChild: first, lastChild: last } = h;
+        if ((first == null ? void 0 : first.nodeType) === 3) first.textContent = first.textContent.trimStart();
+        if ((last == null ? void 0 : last.nodeType) === 3) last.textContent = last.textContent.trimEnd();
+        if (clean(h.textContent)) nodes.push(h);
+        return;
+      }
+      if (el.nodeName === "P") {
+        if (isLargeBoldLabel(el)) {
+          const h3 = document.createElement("h3");
+          const strong = document.createElement("strong");
+          strong.textContent = clean(el.textContent);
+          h3.append(strong);
+          nodes.push(h3);
+          return;
+        }
+        const p = document.createElement("p");
+        copyInline(document, el, p);
+        if (clean(p.textContent)) nodes.push(p);
+        return;
+      }
+      const list = document.createElement(el.nodeName.toLowerCase());
+      el.querySelectorAll(":scope > li").forEach((li) => {
+        const item = document.createElement("li");
+        copyInline(document, li, item);
+        list.append(item);
+      });
+      nodes.push(list);
+    });
+    const texts = [...rte.querySelectorAll("p, li")].filter((el) => clean(el.textContent));
+    const large = texts.length > 0 && texts.every((el) => {
+      const span = el.querySelector(".fontsize-1-25em");
+      return span && clean(span.closest("p, li").textContent) === clean(el.textContent) && [...el.querySelectorAll(".fontsize-1-25em")].map((x) => clean(x.textContent)).join(" ") === clean(el.textContent);
+    });
+    const serif = texts.length > 0 && texts.every((el) => [...el.querySelectorAll(".urw-egyptienne")].map((x) => clean(x.textContent)).join(" ") === clean(el.textContent));
+    const boxed = !!rte.querySelector(".dimensional-box");
+    const standalone = !!rte.querySelector(".standalone-link");
+    const content = boxed ? [WebImporter.Blocks.createBlock(document, { name: "Panel (left)", cells: [[nodes]] })] : nodes;
+    return {
+      nodes: content,
+      large,
+      serif,
+      standalone
+    };
   }
   var import_news_landing_default = {
     transform: (payload) => {
@@ -320,8 +461,18 @@ var CustomImportScript = (() => {
       main.append(...pageTitle(document, document.querySelector(".c-page-hero")));
       const widget = document.querySelector('.c-newsandannouncements[data-widget="stryker-news"]');
       if (widget) {
-        main.append(document.createElement("hr"), newsList(document, widget, `${path}/`));
+        const aside = asideText(document);
+        main.append(document.createElement("hr"), newsList(document, widget, path), ...aside.nodes);
+        const style = [
+          "flex",
+          "flex-67-33",
+          aside.serif && "serif",
+          aside.large && "p-1-25",
+          aside.standalone && "standalone-url"
+        ].filter(Boolean).join(", ");
+        main.append(WebImporter.Blocks.createBlock(document, { name: "Section Metadata", cells: { style } }));
       }
+      main.append(...disclaimerSection(document));
       document.body.replaceChildren(main);
       executeTransformers("afterTransform", main, payload);
       if (meta.Title) meta.Title = meta.Title.replace(/\s*\|\s*Stryker\s*$/i, "");

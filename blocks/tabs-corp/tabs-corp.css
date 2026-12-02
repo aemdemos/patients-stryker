@@ -4,7 +4,8 @@
    A strip of Futura tab labels (gold rule under the active one), a "Showing x of y" line,
    then tiles split by light grey rules: an Egyptienne Light title, subtitle, Humanist
    description and a teal "Read More" link with a chevron; a teal Load More button.
-   The list takes two thirds of the row from 600px (source col-md-8 from 841px) */
+   The block fills its column: on the landing pages the section style `flex, flex-67-33`
+   gives it two thirds of the row from 600px (source col-md-8 from 841px) */
 
 .tabs-corp.filtered {
   color: var(--text-color);
@@ -69,14 +70,17 @@
   border-bottom: 1px solid var(--color-surface);
 }
 
+/* the image as the source's 666 x 392 teaser rendition, full width above the text */
 .tabs-corp.filtered .tabs-corp-tile-image img {
   display: block;
   width: 100%;
   height: auto;
+  aspect-ratio: var(--corp-news-tile-image-ratio);
+  object-fit: cover;
 }
 
 .tabs-corp.filtered .tabs-corp-tile-body h2 {
-  margin: 0 0 var(--space-block);
+  margin: var(--space-block) 0;
   color: inherit;
   font-family: var(--heading-font-family);
   font-size: var(--heading-font-size-l);
@@ -162,10 +166,6 @@
 }
 
 @media (width >= 600px) {
-  .tabs-corp.filtered {
-    max-width: calc((100% + 2 * var(--container-gutter)) * 2 / 3 - 2 * var(--container-gutter));
-  }
-
   .tabs-corp.filtered .tabs-corp-tile {
     margin-top: var(--space-section);
     padding-bottom: var(--space-section);
@@ -183,6 +183,10 @@
 /* from 900px (source 1024px) a tile with an image sets it in the first third, the text
    beside it; the text keeps to two thirds of the tile either way */
 @media (width >= 900px) {
+  .tabs-corp.filtered .tabs-corp-tile-body h2 {
+    margin-top: 0;
+  }
+
   .tabs-corp.filtered .tabs-corp-tile {
     display: grid;
     grid-template-columns: calc((100% + 2 * var(--container-gutter)) / 3 - 2 * var(--container-gutter)) minmax(0, 1fr);

@@ -3,25 +3,31 @@
  *
  * Variant `filtered`: a tabbed list of pages read from the site's query index, as on the
  * stryker.com news landing pages (.c-newsandannouncements). Each tab lists the pages under
- * one folder that carry its tags, newest first, as tiles: title, subtitle, short
- * description and a "Read More" link, a page of N tiles at a time with a "Load More" button.
+ * one folder (plus any page tagged with one of the `Also tagged` tags) that carry its tags,
+ * newest first, as tiles: image, title, subtitle, short description and a "Read More" link,
+ * a page of N tiles at a time with a "Load More" button.
  *
  * Authored rows (first cell = name, second = value):
- *   | Pages     | /us/en/…/folder/            |  the folder whose pages are listed
- *   | Items     | 20                          |  tiles per page (8, 20 or 40)
- *   | Showing   | Showing {count} of {total}  |  the count line above the tiles
- *   | Read More | Read More                   |  the tile link label
- *   | Load More | Load More                   |  the button label
- *   | <label>   | <tag> <tag> …               |  one row per tab; no tag = every page
+ *   | Pages       | /us/en/…/folder/            |  the folder whose pages are listed
+ *   | Also tagged | <tag> <tag> …               |  pages elsewhere with one of these tags
+ *   | Items       | 20                          |  tiles per page (8, 20 or 40)
+ *   | Show        | image, description          |  the page image / description on tiles
+ *   | Showing     | Showing {count} of {total}  |  the count line above the tiles
+ *   | Read More   | Read More                   |  the tile link label
+ *   | Load More   | Load More                   |  the button label
+ *   | <label>     | <tag> <tag> …               |  one row per tab; no tag = every page
  *
- * Tile fields come from the index columns: title, subtitle, teaser (the short description),
- * teaser-image, tags and first-published (the sort date). A missing column leaves its part
- * of the tile out; without first-published the pages keep the index order.
+ * Tile fields come from the index columns: title, subtitle, teaser (the short description;
+ * else the page description with `Show: description`), teaser-image (else the page image
+ * with `Show: image`), tags and first-published (the sort date). A missing column leaves its
+ * part of the tile out; without first-published the pages keep the index order.
  */
 
 import { createOptimizedPicture, toClassName } from '../../scripts/aem.js';
 
-const SETTINGS = ['pages', 'items', 'showing', 'read-more', 'load-more'];
+const SETTINGS = ['pages', 'also-tagged', 'items', 'show', 'showing', 'read-more', 'load-more'];
+// the index image of a page without its own share image: no tile image
+const DEFAULT_IMAGE = /\/default-meta-image\.[a-z]+(?:\?|$)/;
 const DEFAULT_ITEMS = 20;
 const INDEX_PAGE_SIZE = 500;
 
@@ -64,7 +70,9 @@ function readConfig(block) {
     const [nameCell, valueCell] = row.children;
     const name = nameCell?.textContent.trim() || '';
     const key = toClassName(name);
-    if (SETTINGS.includes(key)) config[key] = valueCell?.textContent.trim() || '';
+    if (key === 'also-tagged') config[key] = words(valueCell).map((t) => t.toLowerCase());
+    else if (key === 'show') config[key] = words(valueCell).map((t) => t.toLowerCase());
+    else if (SETTINGS.includes(key)) config[key] = valueCell?.textContent.trim() || '';
     else if (name) {
       config.tabs.push({ label: name, tags: words(valueCell).map((t) => t.toLowerCase()) });
     }
@@ -100,11 +108,18 @@ function fill(template, values) {
   return template.replace(/\{(\w+)\}/g, (match, key) => (key in values ? values[key] : match));
 }
 
-function buildTile(row, readMore) {
+/**
+ * One tile: its image, title, subtitle, short description and Read More link.
+ * @param {Object} row The page's index row
+ * @param {string} readMore The link label
+ * @param {string[]} show The page fields the tiles show (`image`, `description`)
+ */
+function buildTile(row, readMore, show) {
   const tile = document.createElement('li');
   tile.className = 'tabs-corp-tile';
 
-  const image = row['teaser-image'];
+  const pageImage = show.includes('image') && !DEFAULT_IMAGE.test(row.image || '') ? row.image : '';
+  const image = row['teaser-image'] || pageImage;
   if (image) {
     const media = document.createElement('div');
     media.className = 'tabs-corp-tile-image';
@@ -123,9 +138,10 @@ function buildTile(row, readMore) {
     subtitle.textContent = row.subtitle;
     body.append(subtitle);
   }
-  if (row.teaser) {
+  const description = row.teaser || (show.includes('description') ? row.description : '');
+  if (description) {
     const teaser = document.createElement('p');
-    teaser.textContent = row.teaser;
+    teaser.textContent = description;
     body.append(teaser);
   }
   const p = document.createElement('p');
@@ -148,6 +164,8 @@ async function decorateFiltered(block) {
   const size = Number.parseInt(config.items, 10) || DEFAULT_ITEMS;
   const readMore = config['read-more'] || 'Read More';
   const showing = config.showing || '';
+  const show = config.show || [];
+  const alsoTagged = config['also-tagged'] || [];
   const tabs = config.tabs.length ? config.tabs : [{ label: '', tags: [] }];
 
   const uid = toClassName(folder || 'tabs') || 'tabs';
@@ -195,12 +213,14 @@ async function decorateFiltered(block) {
 
   let rows = [];
   try {
+    const inFolder = (row) => !folder || (row.path.startsWith(folder) && row.path !== folder);
     rows = (await loadIndex(indexUrl(folder)))
-      .filter((row) => row.path
-        && (!folder || (row.path.startsWith(folder) && row.path !== folder)))
+      .filter((row) => row.path)
+      .map((row) => ({ ...row, tagList: rowTags(row) }))
+      .filter((row) => inFolder(row) || alsoTagged.some((t) => row.tagList.includes(t)))
       .map((row, i) => ({ row, i, time: publishedTime(row) }))
-      .sort((a, b) => (b.time - a.time) || (a.i - b.i))
-      .map(({ row }) => ({ ...row, tagList: rowTags(row) }));
+      .sort((x, y) => (y.time - x.time) || (x.i - y.i))
+      .map(({ row }) => row);
   } catch {
     // the index could not be read: the list stays empty and the count shows 0
   }
@@ -210,7 +230,7 @@ async function decorateFiltered(block) {
 
   const showMore = () => {
     const next = pages.slice(shown, shown + size);
-    list.append(...next.map((row) => buildTile(row, readMore)));
+    list.append(...next.map((row) => buildTile(row, readMore, show)));
     const first = list.children[shown];
     shown += next.length;
     count.textContent = fill(showing, { count: shown, total: pages.length });

@@ -1940,7 +1940,8 @@ body.corp .columns.page-title.block :where(.columns-img-col) {
   margin-bottom: 0;
 }
 
-body.corp .columns.page-title.block > div > div > h1:nth-child(n):nth-child(n) {
+body.corp .columns.page-title.block > div > div > h1:nth-child(n):nth-child(n),
+body.corp .columns.page-title.block > div > div > .prosemirror-editor:nth-child(n):nth-child(n) h1 {
   margin: var(--corp-page-title-margin-top) 0 var(--space-block-s);
   font-family: var(--display-font-family);
   font-size: var(--heading-font-size-xxl);
@@ -1948,19 +1949,33 @@ body.corp .columns.page-title.block > div > div > h1:nth-child(n):nth-child(n) {
   line-height: var(--corp-page-title-line-height-s);
 }
 
-body.corp .columns.page-title.block > div > div > h2:nth-child(n):nth-child(n) {
+body.corp .columns.page-title.block > div > div > h2:nth-child(n):nth-child(n),
+body.corp .columns.page-title.block > div > div > .prosemirror-editor:nth-child(n):nth-child(n) h2 {
   font-family: var(--heading-font-family);
 }
 
-/* a title with nothing under it (stryker.com product-security .c-page-hero: an empty
-   p.content after the h1) has the rule 15px under it */
-body.corp .columns.page-title.block > div > div > h1:last-child:nth-child(n):nth-child(n) {
-  margin-bottom: calc(var(--space-block) - var(--space-block-s));
+/* a page hero without a photo (stryker.com news landing .c-page-hero: h1.title and its
+   p.content intro): the rule sits 15px under the text (the intro's margin; under a lone
+   title, the empty p.content's), and from 600px the text keeps to half the row
+   (source col-sm-6 from 841px) */
+body.corp .columns.page-title.block:not(:has(picture)) {
+  padding-bottom: 0;
+}
+
+body.corp .columns.page-title.block > div > div > h1:last-child:nth-child(n):nth-child(n),
+body.corp .columns.page-title.block > div > div > .prosemirror-editor:last-child:nth-child(n):nth-child(n) h1 {
+  margin-bottom: var(--space-block);
 }
 
 @media (width >= 600px) {
-  body.corp .columns.page-title.block > div > div > h1:nth-child(n):nth-child(n) {
+  body.corp .columns.page-title.block > div > div > h1:nth-child(n):nth-child(n),
+  body.corp .columns.page-title.block > div > div > .prosemirror-editor:nth-child(n):nth-child(n) h1 {
     line-height: var(--heading-line-height);
+  }
+
+  /* the row spans the block plus its cells' 15px insets: half of it is the source column */
+  body.corp .columns.page-title.block:not(:has(picture)) > div > div {
+    max-width: 50%;
   }
 }
 

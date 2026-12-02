@@ -117,6 +117,7 @@
   --corp-load-more-padding: 9px 12px; /* measured: Load More button (Sage newsroom) */
   --corp-color-load-more-hover-border: #355755; /* measured: Load More border on hover */
   --corp-font-weight-light: 300; /* source Load More weight (renders the Futura book face, as on stryker.com) */
+  --corp-news-tile-image-ratio: 666 / 392; /* source tile image: the DM $preset_666_392$ rendition */
 }
 
 /* the HCP notice band text fits on one line from 600px (stryker.com 95px band from 599px,
