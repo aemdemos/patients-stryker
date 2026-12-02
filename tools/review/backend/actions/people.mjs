@@ -34,7 +34,8 @@ const shown = (p, me) => ({
 
 async function audit(files, space, at, entry) {
   const dir = space === 'std' ? 'audit' : `${space}/audit`;
-  await files.write(`${dir}/${at.slice(0, 10)}/${at.replace(/[:.]/g, '-')}-people-${crypto.randomBytes(3).toString('hex')}.json`, JSON.stringify({ at, ...entry }));
+  // (Files unreachable, 2 Dec 2026: the change is made; its audit record is lost then)
+  await files.write(`${dir}/${at.slice(0, 10)}/${at.replace(/[:.]/g, '-')}-people-${crypto.randomBytes(3).toString('hex')}.json`, JSON.stringify({ at, ...entry })).catch(() => null);
 }
 
 export async function main(params) {
