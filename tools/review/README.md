@@ -83,8 +83,11 @@ keeps the invitation, later visits need no link.
   then "Show all". A bar of the sections stays in view (the one shown marked). **General page
   comments** only (comments on blocks belong to the design panel). The QA notes' numbers are
   coloured as on the review page, and a note counts as resolved by its Resolved tick (before,
-  ticked notes still counted as open). On the review page a QA note's tick says **Resolved**, a
-  comment's **Done**.
+  ticked notes still counted as open). On the review page every chat's tick says **Resolved** (it said Done).
+
+- **Pasted pages (2 Dec 2026):** quotes and brackets around an address are left out (a
+  spreadsheet copies a cell with a line break as `"https://….html⏎"`; before, each such cell
+  showed as two "not pages of this review", the address with its quote and a lone `"`).
 
 ## Saving, chats and QA notes (since 25 Nov 2026)
 
@@ -591,6 +594,7 @@ node tools/review/backend/test/status-view.test.mjs <dev server>  # the customer
 node tools/review/backend/test/live-tool.test.mjs <dev server> [page] [space]   # the Live comparison: the copy, fonts, no scripts, sync, links, widths
 node tools/review/backend/test/refresh-tool.test.mjs <dev server>   # live updates (15 s, typing kept), the summary for both roles, results.html forwards
 node tools/review/backend/test/summary-dash-tool.test.mjs <dev server>   # the summary's dashboard: a reviewer's comment as news and waiting for AOE Team, the same counts as the status page, a tile opens it filtered, a new visit (test people)
+node tools/review/backend/test/pages-of.test.mjs   # pasted pages: spreadsheet quotes, line breaks, brackets; only real non-pages reported (no backend)
 node tools/review/backend/test/notes-area-tool.test.mjs <dev server> [page]   # QA notes as areas: drags, across both sides, a click; pictures, outlines (a test person)
 node tools/review/backend/test/source-check-tool.test.mjs <dev server>   # the source check in the background: silent, the card only while a note waits, pages flipped past (a test person)
 node tools/review/backend/test/sync-ends-tool.test.mjs <dev server> [page]   # Scroll Sync reaches both ends, whichever side is scrolled (default: cr-hub, the sides 1,300 px apart)

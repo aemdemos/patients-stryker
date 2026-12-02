@@ -660,8 +660,8 @@ function chatParts(item, kind) {
   const done = deletedNote || (doneMark ? doneMark.value === true : threadState(entries.map((e, i) => ({ ...e, time: e.time || `9${i}` }))).done);
   const count = standing.length;
   const open = always || openChats.has(key);
-  // (a QA note's tick says Resolved, a comment's Done: 2 Dec 2026)
-  const doneWord = kind === 'note' ? 'Resolved' : 'Done';
+  // (every chat's tick says Resolved: 2 Dec 2026)
+  const doneWord = 'Resolved';
   const tick = el('input', { type: 'checkbox', class: 'rv-done', 'aria-label': doneWord });
   tick.checked = done;
   tick.disabled = deletedNote;

@@ -174,9 +174,7 @@ async function render(savedRows, pages, {
       .find((r) => roleOf(r) === 'aoe' && !r.kind.startsWith('status:') && (json(r.value) || {}).text);
     const status = t.status && AOE_STATES[t.status.state]
       ? [AOE_STATES[t.status.state], t.status.release && `in ${t.status.release}`, t.status.reason || (answer ? json(answer.value).text : '')].filter(Boolean).join(', ') : '';
-    // (a QA note is resolved, a comment done)
-    const doneWord = kind === 'note' ? 'resolved' : 'done';
-    return [t.done ? doneWord : 'open', status].filter(Boolean).join(' · ');
+    return [t.done ? 'resolved' : 'open', status].filter(Boolean).join(' · ');
   };
   const title = Object.fromEntries(pages.map((p) => [p.path, p.title]));
   const pageName = (p) => el('a', { href: toolLink(p) }, title[p] || p);

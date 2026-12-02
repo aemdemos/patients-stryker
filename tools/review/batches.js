@@ -185,7 +185,11 @@ export function pagesOf(text, paths, bySource = new Map()) {
   const known = new Set(paths);
   const found = [];
   const missing = [];
-  text.split(/[\s,]+/).map((l) => l.trim()).filter(Boolean).forEach((line) => {
+  // (2 Dec 2026: quotes and brackets around an address left out, e.g. a spreadsheet's cell with a
+  // line break, copied as "https://….html⏎"; a piece with no letters at all, like the lone
+  // closing quote, is no page)
+  const unwrap = (l) => l.trim().replace(/^["'“”‘’«»<([{]+/, '').replace(/["'“”‘’«»>)\]}.;:]+$/, '');
+  text.split(/[\s,]+/).map(unwrap).filter((l) => /[a-z0-9]/i.test(l)).forEach((line) => {
     let path = line;
     try {
       path = new URL(line, 'https://www.stryker.com').pathname;

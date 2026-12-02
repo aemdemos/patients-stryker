@@ -141,7 +141,6 @@ function newsSince(rows, since, me) {
       if (firstOf.get(key) === r && opens(newest.get(key))) n[`${r.kind}s`] += 1;
       else counted = false;
     } else if (r.kind.startsWith('reply:') && !isWithdrawn(r.value)) n.messages += 1;
-    // (a QA note is resolved, a comment done)
     else if (r.kind === 'done:note' && json(r.value) === true) n.resolved += 1;
     else if (r.kind.startsWith('done:') && json(r.value) === true) n.done += 1;
     else if (r.kind === 'state' && r.item === 'page') {
@@ -191,14 +190,14 @@ export function drawSince(box, {
     [sum('messages'), 'message'],
     [statesSet, 'status change'],
     [sum('resolved'), 'QA note resolved', 'QA notes resolved'],
-    [sum('done'), 'comment marked done', 'comments marked done'],
+    [sum('done'), 'comment resolved', 'comments resolved'],
   ].filter(([n]) => n).map(([n, one, many]) => el('span', { class: 'rs-chip' }, plural(n, one, many)));
   const what = (n) => [
     n.notes && plural(n.notes, 'new QA note'),
     n.comments && plural(n.comments, 'new comment'),
     n.messages && plural(n.messages, 'message'),
     n.resolved && `${plural(n.resolved, 'QA note')} resolved`,
-    n.done && `${plural(n.done, 'comment')} marked done`,
+    n.done && `${plural(n.done, 'comment')} resolved`,
     ...n.states,
   ].filter(Boolean).join(' · ');
   box.replaceChildren(...[
