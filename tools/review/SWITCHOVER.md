@@ -129,7 +129,7 @@ All on `da-app-v3` and Stage; they reach Production with step 1 (backend) and st
    showing. The reviewer's side: **Open as a reviewer (test, view only)** on the same sign-in page
    (an AOE member sees what a reviewer sees; on Production nothing is saved in that mode).
 
-5b. [ ] **Owners on Production (2 Dec 2026):** redeploy the backend:
+5b. [x] **Owners on Production (2 Dec 2026):** (done 2 Dec, ~11:45 UTC, with the Files retry; checked read only: 599 entries, Files, schedules, every web action answering) redeploy the backend:
    `node tools/review/backend/deploy.mjs --production` (the `owner-aoe` / `owner-reviewer`
    entries, the overview's people names and `me`). Before that, Production's backend refuses an
    owner; the front end on `main` needs it. Check: `owners-live` passed on Stage.
