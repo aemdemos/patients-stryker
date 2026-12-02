@@ -183,25 +183,8 @@ async function openFiles() {
   throw last;
 }
 
-/**
- * Files that can't be opened (2 Dec 2026: Adobe's token service refused every call in one region,
- * Europe): every use throws that error, so only what really needs Files fails; the database (its
- * own credential) and the signing key's copy there keep sign-in, sessions and the overview going
- */
-const unavailableFiles = (error) => new Proxy({}, {
-  get: (target, name) => (name === 'then' ? undefined : async () => { throw error; }),
-});
-
-// (the database for the signing key's copy: set by open, per container)
-let secretDb = null;
-
 export async function open(params = null) {
-  let files;
-  try {
-    files = await openFiles();
-  } catch (e) {
-    files = unavailableFiles(e);
-  }
+  const files = await openFiles();
   if (!hasCredential(params)) {
     // (Files only: an action that reads no entries, or a call without the package's parameters)
     const none = () => { throw new Error('the database needs the action\'s params (its credential)'); };
@@ -210,46 +193,15 @@ export async function open(params = null) {
   const client = await dbClient(params);
   const state = kv(client);
   state.client = client;
-  secretDb = client;
   return { state, files, client };
 }
 
 /** the signing key (created once by the admin action's `setup`, never leaves the project) */
-// (the key, once read: it never changes; and whether its copy in the database is there)
-let secretKept = null;
-let secretCopied = false;
-const SECRETS = 'secrets';
-async function secretFromDb() {
-  if (!secretDb) return null;
-  const doc = await secretDb.collection(SECRETS).findOne({ _id: 'signing' }).catch(() => null);
-  return doc?.key || null;
-}
-async function secretToDb(key) {
-  if (!secretDb || secretCopied) return;
-  secretCopied = true;
-  await secretDb.collection(SECRETS).replaceOne({ _id: 'signing' }, { _id: 'signing', key, at: new Date().toISOString() }, { upsert: true }).catch(() => { secretCopied = false; });
-}
-
-/**
- * the signing key: from Files (its home), copied into the database when read (2 Dec 2026), and
- * read from there when Files can't be reached; kept in memory once read
- */
 export async function secretOf(files, create = false) {
-  if (secretKept) {
-    await secretToDb(secretKept);
-    return secretKept;
-  }
   try {
     const buf = await files.read(SECRET_FILE);
-    secretKept = JSON.parse(buf.toString()).key;
-    await secretToDb(secretKept);
-    return secretKept;
+    return JSON.parse(buf.toString()).key;
   } catch (e) {
-    const copy = await secretFromDb();
-    if (copy) {
-      secretKept = copy;
-      return copy;
-    }
     if (!create) throw new Error('not set up: run the admin action with op "setup"');
     // (a key that is there but could not be read: never replaced, every invitation depends on it)
     if ((await files.list(SECRET_FILE)).length) throw e;
@@ -435,16 +387,9 @@ export async function saveChanges({ state, files }, {
     // (a space's audit files in a folder of their own: <space>/audit/…; std's in audit/)
     const dir = space && space !== 'std' ? `${space}/audit` : 'audit';
     const name = `${dir}/${at.slice(0, 10)}/${at.replace(/[:.]/g, '-')}-${crypto.randomBytes(4).toString('hex')}.json`;
-    const record = {
+    await files.write(name, JSON.stringify({
       at, by, inv, role, changes: audit,
-    };
-    try {
-      await files.write(name, JSON.stringify(record));
-    } catch (e) {
-      // (Files unreachable, 2 Dec 2026: the audit record kept in the database instead, its
-      // file name kept with it; the save itself is already done)
-      await client.collection('audit-fallback').insertOne({ name, ...record }).catch(() => null);
-    }
+    }));
   }
   return { at, results };
 }

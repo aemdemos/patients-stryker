@@ -50,13 +50,7 @@ export async function main(params) {
     if (list.none) return reply(params, 200, { none: true, pages: [] });
     const mine = list.pages.filter((p) => inScope(invite.scope, p.path));
     if (invite.role !== 'aoe') return reply(params, 200, { pages: mine.filter((p) => p.published) });
-    // (Files unreachable, 2 Dec 2026: the pages still answered, without the capture's facts)
-    const [cs, shots, site, kept] = await Promise.all([
-      readCaptureState(stores.files, space).catch(() => ({ firstSeen: {}, problems: {} })),
-      pagesWithShots(stores.files, space).catch(() => new Set()),
-      readSite(stores.files, space).catch(() => null),
-      readScopeCopy(stores.files, space).catch(() => null),
-    ]);
+    const [cs, shots, site, kept] = await Promise.all([readCaptureState(stores.files, space), pagesWithShots(stores.files, space), readSite(stores.files, space), readScopeCopy(stores.files, space)]);
     const waiting = mine.filter((p) => p.published && !shots.has(p.path))
       .map((p) => ({ path: p.path, source: p.source, since: cs.firstSeen[p.path] || null, problem: cs.problems[p.path] || null }));
     return reply(params, 200, {

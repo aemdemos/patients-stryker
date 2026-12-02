@@ -39,8 +39,7 @@ async function merge(files, space, pages, built) {
     if (s === null) delete out.pages[page];
     else if (!had || (had._at || 0) <= s._at) out.pages[page] = s;
   });
-  // (Files unreachable, 2 Dec 2026: the summary answered as built, kept next time Files is back)
-  await files.write(summaryFile(space), JSON.stringify(out)).catch(() => null);
+  await files.write(summaryFile(space), JSON.stringify(out));
   return out;
 }
 
