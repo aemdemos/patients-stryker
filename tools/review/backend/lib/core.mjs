@@ -245,10 +245,18 @@ export async function secretOf(files, create = false) {
     await secretToDb(secretKept);
     return secretKept;
   } catch (e) {
+    // (the copy is read each time, never kept: once Files answers again, every container goes
+    // back to the key in Files at once)
     const copy = await secretFromDb();
-    if (copy) {
-      secretKept = copy;
-      return copy;
+    if (copy) return copy;
+    // (Files unreachable and no copy yet, 2 Dec 2026: a temporary key in the database, the same
+    // one for every container (the first one written wins); sessions signed before can't be
+    // checked, so people sign in again; once Files answers, its key replaces this one)
+    if (secretDb && /BAD_CREDENTIALS|TVM|ECONNRESET|ETIMEDOUT|socket hang up|50[234]/i.test(String(e?.message || e))) {
+      const coll = secretDb.collection(SECRETS);
+      await coll.updateOne({ _id: 'signing' }, { $setOnInsert: { key: crypto.randomBytes(32).toString('base64url'), temporary: true, at: new Date().toISOString() } }, { upsert: true }).catch(() => null);
+      const made = await secretFromDb();
+      if (made) return made;
     }
     if (!create) throw new Error('not set up: run the admin action with op "setup"');
     // (a key that is there but could not be read: never replaced, every invitation depends on it)
