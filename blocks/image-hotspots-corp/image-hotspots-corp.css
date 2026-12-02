@@ -3,10 +3,11 @@
    1440): the image one column gutter wider than the text on each side (the source viewer
    fills its column, gutter included: edge to edge below 1024px, 1410px from x=15 at 1440),
    each hotspot the source's white ring icon (56 x 56px at every width, 60% opacity) centred
-   on its point, a pointer; on hover the source's "over" icon (a slightly crisper, brighter
-   ring: the viewer's .s7icon:hover rule, html5_interactiveimage.css), also on keyboard
-   focus; the viewer's double-size icons on high-density screens; an icon at the image edge
-   is cut off there, as the source viewer clips it (no sideways scrolling). The keyboard
+   on its point, a pointer; on hover the source's "over" icon (the ring and dot fully white
+   instead of 85%: the viewer's .s7icon:hover rule, html5_interactiveimage.css), also on
+   keyboard focus. The icons are /icons/hotspot.svg and /icons/hotspot-hover.svg, drawn from
+   the source PNGs (ImageMapEffect_icon1_light_up / over_touch, 1x and 2x). An icon at the
+   image edge is cut off there, as the source viewer clips it (no sideways scrolling). The keyboard
    focus ring and full opacity show the focused hotspot. */
 
 .image-hotspots-corp .image-hotspots-corp-media {
@@ -30,13 +31,13 @@
   height: var(--corp-hotspot-size);
   translate: -50% -50%;
   border-radius: 50%;
-  background: image-set(url('./hotspot.png') 1x, url('./hotspot-2x.png') 2x) center / 100% 100% no-repeat;
+  background: url('/icons/hotspot.svg') center / 100% 100% no-repeat;
   opacity: var(--corp-hotspot-opacity);
 }
 
 .image-hotspots-corp .image-hotspots-corp-spot:hover,
 .image-hotspots-corp .image-hotspots-corp-spot:focus-visible {
-  background-image: image-set(url('./hotspot-hover.png') 1x, url('./hotspot-hover-2x.png') 2x);
+  background-image: url('/icons/hotspot-hover.svg');
 }
 
 /* the ring inside the icon, so a hotspot at the image edge keeps all of it */
