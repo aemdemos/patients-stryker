@@ -1,15 +1,14 @@
 /*
  * The summary page's dashboard (2 Dec 2026): what happened since the viewer's last visit (or the
  * last day or week), where the work is (every page's status as the status page counts it, group
- * approvals included), what has waited longest (pages assigned to each side, chats waiting for
- * an answer), and the progress by batch and by template. Tiles and rows open the status page
+ * approvals included), what has waited longest (the pages assigned to each team, oldest first;
+ * not the chats: a chat doesn't say whom it waits for, 2 Dec 2026), and the progress by batch
+ * and by template. Tiles and rows open the status page
  * with the matching filters (the filters are shared, batches.js). DOM only (no innerHTML).
  */
 import { STATE_ORDER, setFilters, clearFilters } from './batches.js';
 import { storageKey } from './config.js';
-import {
-  threadState, threadKindOf, firstText, opens, isWithdrawn, isOrg,
-} from './threads.js';
+import { opens, isWithdrawn, isOrg } from './threads.js';
 
 /** the statuses as the status page names them */
 export const STATE_LABELS = {
@@ -115,7 +114,7 @@ function newsSince(rows, since, me) {
   const at = (page) => {
     if (!byPage.has(page)) {
       byPage.set(page, {
-        page, notes: 0, comments: 0, messages: 0, done: 0, states: [], people: new Set(), last: '',
+        page, notes: 0, comments: 0, messages: 0, resolved: 0, done: 0, states: [], people: new Set(), last: '',
       });
     }
     return byPage.get(page);
@@ -142,6 +141,8 @@ function newsSince(rows, since, me) {
       if (firstOf.get(key) === r && opens(newest.get(key))) n[`${r.kind}s`] += 1;
       else counted = false;
     } else if (r.kind.startsWith('reply:') && !isWithdrawn(r.value)) n.messages += 1;
+    // (a QA note is resolved, a comment done)
+    else if (r.kind === 'done:note' && json(r.value) === true) n.resolved += 1;
     else if (r.kind.startsWith('done:') && json(r.value) === true) n.done += 1;
     else if (r.kind === 'state' && r.item === 'page') {
       const v = json(r.value) ?? '';
@@ -189,16 +190,18 @@ export function drawSince(box, {
     [sum('comments'), 'new comment'],
     [sum('messages'), 'message'],
     [statesSet, 'status change'],
-    [sum('done'), 'chat marked done', 'chats marked done'],
+    [sum('resolved'), 'QA note resolved', 'QA notes resolved'],
+    [sum('done'), 'comment marked done', 'comments marked done'],
   ].filter(([n]) => n).map(([n, one, many]) => el('span', { class: 'rs-chip' }, plural(n, one, many)));
   const what = (n) => [
     n.notes && plural(n.notes, 'new QA note'),
     n.comments && plural(n.comments, 'new comment'),
     n.messages && plural(n.messages, 'message'),
-    n.done && `${plural(n.done, 'chat')} marked done`,
+    n.resolved && `${plural(n.resolved, 'QA note')} resolved`,
+    n.done && `${plural(n.done, 'comment')} marked done`,
     ...n.states,
   ].filter(Boolean).join(' · ');
-  box.replaceChildren(
+  box.replaceChildren(...[
     el('p', { class: 'rs-since-head' }, 'What others did since ', pick, news.length ? ` on ${plural(news.length, 'page')}:` : ':'),
     chips.length ? el('div', { class: 'rs-chips' }, ...chips) : null,
     shortTable(['Page', 'What happened', 'Who', 'Latest'], news.map((n) => [
@@ -207,7 +210,7 @@ export function drawSince(box, {
       [...n.people].join(', '),
       when(n.last),
     ]), 'Nothing new.'),
-  );
+  ].filter(Boolean));
 }
 
 /* ---------- where the work is ---------- */
@@ -250,65 +253,21 @@ export function drawWork(box, { list, role }) {
 
 /* ---------- what has waited longest ---------- */
 
-/** open chats waiting for an answer: the last message from the other side → { page, item, … } */
-function waitingChats(rows) {
-  const threads = new Map();
-  rows.forEach((r) => {
-    const kind = threadKindOf(r.kind);
-    if (!kind || r.page === '*') return;
-    const key = `${r.page}|${r.item}|${kind}`;
-    if (!threads.has(key)) {
-      threads.set(key, {
-        page: r.page, item: r.item, kind, rows: [],
-      });
-    }
-    threads.get(key).rows.push(r);
-  });
-  const out = [];
-  threads.forEach((t) => {
-    const opener = t.rows.filter((r) => r.kind === t.kind)
-      .sort((a, b) => (a.time < b.time ? 1 : -1))[0];
-    if (!opener || !opens(opener)) return;
-    const s = threadState(t.rows);
-    if (s.done || !s.last) return;
-    const note = t.kind === 'note' ? json(opener.value) || {} : null;
-    out.push({
-      ...t, last: s.last, waitsFor: s.last.role === 'aoe' ? 'reviewer' : 'aoe', words: firstText(t.rows), note,
-    });
-  });
-  return out.sort((a, b) => (a.last.time < b.last.time ? -1 : 1));
-}
-
-/** the "Waiting longest" section: the viewer's side first */
-export function drawWaiting(box, {
-  list, rows, role, title,
-}) {
+/** "Waiting longest": the pages assigned to each team, oldest first, the viewer's first */
+export function drawWaiting(box, { list, role, title }) {
   const sides = role === 'aoe' ? ['aoe', 'reviewer'] : ['reviewer', 'aoe'];
   const stateOf = { aoe: 'waiting-aoe', reviewer: 'waiting-customer' };
-  const chats = waitingChats(rows);
   const link = (page) => el('a', { href: toolLink(page) }, title[page] || page);
-  const parts = sides.flatMap((side) => {
+  box.replaceChildren(...sides.flatMap((side) => {
     const pages = list.filter((p) => p.state === stateOf[side])
       .sort((a, b) => ((a.set?.at || '') < (b.set?.at || '') ? -1 : 1));
-    const mine = chats.filter((c) => c.waitsFor === side);
     return [
-      el('h3', {}, `For ${SIDE[side]}`),
-      el('h4', {}, `Pages assigned to ${SIDE[side]} (${pages.length})`),
+      el('h3', {}, `Assigned to ${SIDE[side]} (${pages.length})`),
       shortTable(['Page', 'Assigned by', 'Since', 'Waiting'], pages.map((p) => [
         link(p.path), p.set?.by || '', when(p.set?.at), p.set?.at ? age(p.set.at) : '',
       ]), 'None.'),
-      el('h4', {}, `Chats waiting for an answer from ${SIDE[side]} (${mine.length})`),
-      shortTable(['Page', 'Chat', 'Last message', 'Waiting'], mine.map((c) => [
-        link(c.page),
-        el('a', {
-          href: toolLink(c.page, c.note ? `&vp=${c.note.vp || ''}&note=${encodeURIComponent(c.note.id || '')}` : ''),
-        }, `${c.kind === 'note' ? 'QA note' : 'Comment'}${c.words ? `: ${c.words.slice(0, 90)}${c.words.length > 90 ? '…' : ''}` : ''}`),
-        `${c.last.by} · ${when(c.last.time)}`,
-        age(c.last.time),
-      ]), 'None.'),
     ];
-  });
-  box.replaceChildren(...parts);
+  }));
 }
 
 /* ---------- progress by batch and by template ---------- */

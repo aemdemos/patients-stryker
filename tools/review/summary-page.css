@@ -131,3 +131,23 @@ td a { color: var(--c-link); font-weight: 600; }
 @media (width >= 600px) {
   .rs-state-tiles { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
 }
+
+/* the sections' bar: jump to a section, kept in view while the page scrolls (2 Dec 2026) */
+.rs-jump { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 4px; max-width: 1200px; margin: 0 auto var(--sp-3); padding: 8px 20px; background: rgb(246 245 243 / 92%); backdrop-filter: blur(6px); box-shadow: 0 1px 0 var(--c-line); }
+.rs-jump a { padding: 4px 12px; border-radius: var(--r-pill); color: var(--c-ink-2); font-size: var(--fs-s); font-weight: 700; text-decoration: none; white-space: nowrap; }
+.rs-jump a:hover { background: var(--c-surface-2); color: var(--c-ink); }
+.rs-jump a.rs-jump-on { background: var(--c-ink); color: #fff; }
+.rs-jump a[hidden] { display: none; }
+.rs-section { scroll-margin-top: 72px; }
+
+/* the QA notes' numbers: coloured as on the review page (open yellow, resolved green) */
+.rs-tile.rs-tile-open { border-color: #f0d68a; border-top: 4px solid #ffb500; background: #fffaeb; color: var(--c-ink); }
+.rs-tile.rs-tile-resolved { border-color: #b9e0c4; border-top: 4px solid var(--c-ok); background: #eaf6ee; color: var(--c-ink); }
+.rs-tile:is(.rs-tile-open, .rs-tile-resolved) span { color: var(--c-ink-2); }
+
+@media (width >= 900px) {
+  .rs-jump { top: var(--bar-h); }
+  .rs-section { scroll-margin-top: calc(var(--bar-h) + 72px); }
+  /* (the tables' heads stay below the sections' bar) */
+  .rs-summary .rs-section th { top: calc(var(--bar-h) + 46px); }
+}

@@ -174,7 +174,9 @@ async function render(savedRows, pages, {
       .find((r) => roleOf(r) === 'aoe' && !r.kind.startsWith('status:') && (json(r.value) || {}).text);
     const status = t.status && AOE_STATES[t.status.state]
       ? [AOE_STATES[t.status.state], t.status.release && `in ${t.status.release}`, t.status.reason || (answer ? json(answer.value).text : '')].filter(Boolean).join(', ') : '';
-    return [t.done ? 'done' : 'open', status].filter(Boolean).join(' · ');
+    // (a QA note is resolved, a comment done)
+    const doneWord = kind === 'note' ? 'resolved' : 'done';
+    return [t.done ? doneWord : 'open', status].filter(Boolean).join(' · ');
   };
   const title = Object.fromEntries(pages.map((p) => [p.path, p.title]));
   const pageName = (p) => el('a', { href: toolLink(p) }, title[p] || p);
@@ -224,7 +226,7 @@ async function render(savedRows, pages, {
     rows: allRows, me, title, visit,
   });
   drawWaiting($('#waiting .rs-body'), {
-    list: statuses, rows: allRows, role, title,
+    list: statuses, role, title,
   });
   drawBatches($('#batches .rs-body'), { list: statuses });
 
@@ -262,8 +264,17 @@ async function render(savedRows, pages, {
       }
       if (e.item === 'page' && e.kind === 'comment' && e.value && wordsOf(page, 'page', 'comment')) pageCommentRows.push([pageName(page), wordsOf(page, 'page', 'comment'), e.reviewer, when(e.time), aoeOf(page, 'page', 'comment')]);
       if (e.kind === 'note' && e.value && !e.value.deleted) {
+        // (2 Dec 2026: resolved by its chat's Resolved tick, as on the review page; before, the
+        // note's own old status field was read, so ticked notes still counted as open)
+        const own = allRows.filter((r) => r.page === page && r.item === e.item && threadKindOf(r.kind) === 'note');
         noteRows.push({
-          page, ...e.value, text: wordsOf(page, e.item, 'note'), reviewer: e.reviewer, time: e.time, aoe: aoeOf(page, e.item, 'note'),
+          page,
+          ...e.value,
+          status: threadState(own).done ? 'resolved' : 'open',
+          text: wordsOf(page, e.item, 'note'),
+          reviewer: e.reviewer,
+          time: e.time,
+          aoe: aoeOf(page, e.item, 'note'),
         });
       }
     });
@@ -299,12 +310,22 @@ async function render(savedRows, pages, {
   commentRows.sort((a, b) => a.type.localeCompare(b.type));
   const commentCsv = [...commentRows.map((c) => c.row), ...pageCommentRows.map((r) => [r[0], 'page', r[1], r[2], r[3], r[4]])]
     .map((r) => [r[0].textContent || r[0], r[1], r[2], r[3], r[4], r[5]]);
-  $('#comments .rs-body').replaceChildren(
-    el('h3', {}, `On blocks (${commentRows.length})`, commentRows.length || pageCommentRows.length ? csvLink('review-comments.csv', ['Page', 'Block', 'Comment', 'By', 'When', 'AOE'], commentCsv) : null),
-    table(['Page', 'Block', 'Comment', 'By', 'When', 'AOE'], commentRows.map((c) => c.row)),
-    el('h3', {}, `On pages (${pageCommentRows.length})`),
-    table(['Page', 'Comment', 'By', 'When', 'AOE'], pageCommentRows),
-  );
+  // (comments on blocks only with the design panel, where blocks can be commented; else the
+  // general page comments only, 2 Dec 2026)
+  if (!REVIEW.design) {
+    const pageCsv = pageCommentRows.map((r) => [r[0].textContent || r[0], r[1], r[2], r[3], r[4]]);
+    $('#comments .rs-body').replaceChildren(...[
+      pageCommentRows.length ? el('p', {}, csvLink('review-page-comments.csv', ['Page', 'Comment', 'By', 'When', 'AOE'], pageCsv)) : null,
+      shortTable(['Page', 'Comment', 'By', 'When', 'AOE'], pageCommentRows, 'Nothing yet.'),
+    ].filter(Boolean));
+  } else {
+    $('#comments .rs-body').replaceChildren(
+      el('h3', {}, `On blocks (${commentRows.length})`, commentRows.length || pageCommentRows.length ? csvLink('review-comments.csv', ['Page', 'Block', 'Comment', 'By', 'When', 'AOE'], commentCsv) : null),
+      table(['Page', 'Block', 'Comment', 'By', 'When', 'AOE'], commentRows.map((c) => c.row)),
+      el('h3', {}, `On pages (${pageCommentRows.length})`),
+      table(['Page', 'Comment', 'By', 'When', 'AOE'], pageCommentRows),
+    );
+  }
 
   /* ---------- QA notes ---------- */
   noteRows.sort((a, b) => {
@@ -324,8 +345,9 @@ async function render(savedRows, pages, {
     el(
       'div',
       { class: 'rs-tiles' },
-      el('div', { class: 'rs-tile' }, el('b', {}, String(open.length)), el('span', {}, 'open')),
-      el('div', { class: 'rs-tile' }, el('b', {}, String(noteRows.length - open.length)), el('span', {}, 'resolved')),
+      // (coloured as on the review page: open yellow, resolved green)
+      el('div', { class: 'rs-tile rs-tile-open' }, el('b', {}, String(open.length)), el('span', {}, 'open')),
+      el('div', { class: 'rs-tile rs-tile-resolved' }, el('b', {}, String(noteRows.length - open.length)), el('span', {}, 'resolved')),
       ...byCat.map(([name, list]) => el('div', { class: 'rs-tile' }, el('b', {}, String(list.length)), el('span', {}, name))),
     ),
     noteRows.length ? csvLink('review-qa-notes.csv', ['Page', '#', 'Category', 'Note', 'Width', 'Status', 'By', 'When', 'AOE'], noteRows.map((n) => [title[n.page] || n.page, n.n, CATEGORIES[n.cat] || n.cat, n.text, `${WIDTHS[n.vp] || n.vp}${n.side === 'src' ? ' (on the source)' : ''}`, n.status, n.reviewer, when(n.time), n.aoe])) : null,
@@ -399,6 +421,31 @@ async function start() {
     url.searchParams.delete('invite');
     window.history.replaceState(null, '', url);
   }
+  // the sections' bar: the one in view marked (2 Dec 2026)
+  // (with the design panel: its decisions, and comments on blocks too)
+  if (REVIEW.design) {
+    $('.rs-jump a[href="#designs"]').hidden = false;
+    $('.rs-jump a[href="#comments"]').textContent = 'Comments';
+    $('#comments h2').textContent = 'Comments';
+  }
+  // (the section whose top has passed below the bars; at the page's end, the last one)
+  const links = [...document.querySelectorAll('.rs-jump a')];
+  let marking = 0;
+  const markOn = () => {
+    marking = 0;
+    const shown = links.filter((a) => !a.hidden);
+    const below = $('.rs-jump').getBoundingClientRect().bottom + 60;
+    const atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+    const topOf = (a) => document.querySelector(a.getAttribute('href')).getBoundingClientRect().top;
+    const passed = shown.filter((a) => topOf(a) <= below);
+    const lastShown = shown[shown.length - 1];
+    const on = atEnd && window.scrollY > 0 ? lastShown : passed[passed.length - 1] || shown[0];
+    links.forEach((a) => a.classList.toggle('rs-jump-on', a === on));
+  };
+  window.addEventListener('scroll', () => {
+    if (!marking) marking = window.requestAnimationFrame(markOn);
+  }, { passive: true });
+  markOn();
   $('.rs-hide-tests').addEventListener('change', draw);
   $('.rs-refresh').addEventListener('click', () => load());
   await load();

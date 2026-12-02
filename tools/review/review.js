@@ -660,7 +660,9 @@ function chatParts(item, kind) {
   const done = deletedNote || (doneMark ? doneMark.value === true : threadState(entries.map((e, i) => ({ ...e, time: e.time || `9${i}` }))).done);
   const count = standing.length;
   const open = always || openChats.has(key);
-  const tick = el('input', { type: 'checkbox', class: 'rv-done', 'aria-label': 'Done' });
+  // (a QA note's tick says Resolved, a comment's Done: 2 Dec 2026)
+  const doneWord = kind === 'note' ? 'Resolved' : 'Done';
+  const tick = el('input', { type: 'checkbox', class: 'rv-done', 'aria-label': doneWord });
   tick.checked = done;
   tick.disabled = deletedNote;
   tick.addEventListener('change', () => {
@@ -683,7 +685,7 @@ function chatParts(item, kind) {
         if (!open) focusChat(key);
       },
     }, toggleLabel),
-    count ? el('label', { class: 'rv-done-label', title: 'This is dealt with (either side can tick it)' }, tick, ' Done') : null,
+    count ? el('label', { class: 'rv-done-label', title: 'This is dealt with (either side can tick it)' }, tick, ` ${doneWord}`) : null,
   );
   if (!open) return [head];
   const list = el('div', { class: 'rv-chat' });

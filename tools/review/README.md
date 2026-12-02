@@ -77,10 +77,14 @@ keeps the invitation, later visits need no link.
   the last visit per browser, a tab's reloads and the 15-second refresh no new visit; or the last
   24 hours / 7 days), **Where the work is** (a tile per status, counted from the overview like
   the status page, so pages approved with their group count; before, only pages approved
-  themselves did), **Waiting longest** (pages assigned to each team and chats waiting for an
-  answer from each, oldest first) and **Progress by batch and template**. Tiles and names open
-  the status page with those filters (the shared filters). Long lists show 15 rows, then
-  "Show all".
+  themselves did), **Waiting longest** (the pages assigned to each team, oldest first; no chat
+  lists: a chat doesn't say whom it waits for) and **Progress by batch and template**. Tiles and
+  names open the status page with those filters (the shared filters). Long lists show 15 rows,
+  then "Show all". A bar of the sections stays in view (the one shown marked). **General page
+  comments** only (comments on blocks belong to the design panel). The QA notes' numbers are
+  coloured as on the review page, and a note counts as resolved by its Resolved tick (before,
+  ticked notes still counted as open). On the review page a QA note's tick says **Resolved**, a
+  comment's **Done**.
 
 ## Saving, chats and QA notes (since 25 Nov 2026)
 

@@ -2,8 +2,9 @@
 /*
  * The summary page's dashboard (2 Dec 2026), in a browser on the review's dev server (Stage): a
  * reviewer test person writes a comment on a published page nobody used; the AOE team's summary
- * then shows it in "Since your last visit" (a first visit: the last 24 hours) and among the chats
- * waiting for an answer from the AOE Team; the status tiles count what the status page counts
+ * and assigns the page to AOE Team; the AOE team's summary then shows it in "Since your last
+ * visit" (a first visit: the last 24 hours), under General page comments and the page under
+ * Assigned to AOE Team in Waiting longest; no "null"; the sections' bar; the QA notes' colours; the status tiles count what the status page counts
  * (group approvals included); a tile opens the status page on that status; the progress by batch
  * and template is there; the Design decisions section never shows. The test people and their
  * entries are removed after.
@@ -41,9 +42,9 @@ try {
   const put = await (await fetch(`${webBase(TEST.ns)}/save`, {
     method: 'POST',
     headers: { 'x-review-invite': rev.token, 'content-type': 'application/json', origin: 'http://localhost:3223' },
-    body: JSON.stringify({ page: PAGE, changes: [{ item: 'page', kind: 'comment', value: JSON.stringify(TEXT), rev: 0 }] }),
+    body: JSON.stringify({ page: PAGE, changes: [{ item: 'page', kind: 'comment', value: JSON.stringify(TEXT), rev: 0 }, { item: 'page', kind: 'state', value: JSON.stringify('waiting-aoe'), rev: 0 }] }),
   })).json();
-  check('a reviewer\'s comment saved', put?.results?.[0]?.ok !== false && !put?.error, JSON.stringify(put).slice(0, 200));
+  check('a reviewer\'s comment saved, the page assigned to AOE Team', put?.results?.[0]?.ok !== false && !put?.error, JSON.stringify(put).slice(0, 200));
   const ctx = await browser.newContext({ viewport: { width: 1400, height: 1000 } });
   const p = await ctx.newPage();
   p.setDefaultTimeout(60000);
@@ -73,8 +74,13 @@ try {
         .map((t) => [t.querySelector('span').textContent, Number(t.querySelector('b').textContent)])),
       head: document.querySelector('#progress .rs-work-head')?.textContent || '',
       since: document.querySelector('#since .rs-since-head')?.textContent || '',
-      sinceRow: rowsOf('#since').find((r) => /1 new comment/.test(r) && /tool test dashboard reviewer/.test(r)) || '',
-      waiting: rowsOf('#waiting').find((r) => r.includes(text)) || '',
+      sinceRow: rowsOf('#since').find((r) => /1 new comment/.test(r) && /assigned to AOE Team by tool test dashboard reviewer/.test(r)) || '',
+      waiting: [...document.querySelectorAll('#waiting h3')].map((h) => h.textContent),
+      waitingRow: (() => { const h = [...document.querySelectorAll('#waiting h3')].find((x) => /AOE Team/.test(x.textContent)); return h ? h.nextElementSibling.textContent : ''; })(),
+      nulls: [...document.querySelectorAll('.rs-section')].filter((x) => /\bnull\b/.test(x.textContent)).map((x) => x.id),
+      comments: { head: document.querySelector('#comments h2').textContent, blocks: /On blocks/.test(document.querySelector('#comments').textContent), mine: document.querySelector('#comments').textContent.includes(text) },
+      noteTiles: ['.rs-tile-open', '.rs-tile-resolved'].map((c) => getComputedStyle(document.querySelector(`#notes ${c}`)).backgroundColor),
+      jump: [...document.querySelectorAll('.rs-jump a')].filter((a) => !a.hidden).map((a) => a.textContent),
       batches: document.querySelectorAll('#batches tbody tr').length,
       order: [...document.querySelectorAll('.rs-section')].filter((s) => !s.hidden).map((s) => s.id),
     };
@@ -84,7 +90,21 @@ try {
   check('the status tiles count what the status page counts', same && Object.keys(dash.tiles).length >= 6, JSON.stringify({ summary: dash.tiles, status: statusCounts }));
   check('the dashboard comes first: since, where the work is, waiting, by batch and template', dash.order.slice(0, 4).join() === 'since,progress,waiting,batches', dash.order.join());
   check('since your last visit (a first one: the last 24 hours): the reviewer\'s new comment', /last 24 hours/.test(dash.since) && !!dash.sinceRow, JSON.stringify({ since: dash.since, row: dash.sinceRow }));
-  check('waiting longest: the comment waits for an answer from AOE Team', !!dash.waiting, dash.waiting);
+  check('waiting longest: pages only, the test page assigned to AOE Team (no chat lists)', dash.waiting.length === 2 && dash.waiting.every((h) => /^Assigned to /.test(h)) && /tool test dashboard reviewer/.test(dash.waitingRow), JSON.stringify({ heads: dash.waiting, row: dash.waitingRow.slice(0, 200) }));
+  check('no "null" anywhere', dash.nulls.length === 0, dash.nulls.join());
+  check('General page comments: the comment there, no "On blocks"', dash.comments.head === 'General page comments' && !dash.comments.blocks && dash.comments.mine, JSON.stringify(dash.comments));
+  check('QA notes numbers coloured: open yellow, resolved green', dash.noteTiles[0] === 'rgb(255, 250, 235)' && dash.noteTiles[1] === 'rgb(234, 246, 238)', dash.noteTiles.join(' | '));
+  check('the sections\' bar: every section but Design decisions', dash.jump.join('|') === 'Since your last visit|Where the work is|Waiting longest|By batch and template|General page comments|QA notes', dash.jump.join('|'));
+  // (a jump: the section at the top, the bar still in view)
+  await p.click('.rs-jump a[href="#waiting"]');
+  await p.waitForTimeout(900);
+  const jumped = await p.evaluate(() => ({ top: Math.round(document.querySelector('#waiting').getBoundingClientRect().top), bar: Math.round(document.querySelector('.rs-jump').getBoundingClientRect().top), on: document.querySelector('.rs-jump a.rs-jump-on')?.textContent || '' }));
+  check('a jump brings the section up, below the bar that stays in view, marked', jumped.bar >= 0 && jumped.bar < 120 && jumped.top > jumped.bar && jumped.top < 260 && jumped.on === 'Waiting longest', JSON.stringify(jumped));
+  await p.click('.rs-jump a[href="#notes"]');
+  await p.waitForTimeout(900);
+  const last = await p.evaluate(() => document.querySelector('.rs-jump a.rs-jump-on')?.textContent || '');
+  check('… to the last section: marked too (the page at its end)', last === 'QA notes', last);
+  await p.evaluate(() => window.scrollTo(0, 0));
   check('progress by batch and template: rows', dash.batches > 1, dash.batches);
   // 3. a tile opens the status page on its status
   await p.click('#progress .rs-state.st-waiting-aoe');
@@ -99,8 +119,8 @@ try {
   await p2.goto(`${base}/tools/review/summary.html`);
   await p2.waitForSelector('#since .rs-since-head', { timeout: 90000 });
   await p2.waitForTimeout(1500);
-  const next = await p2.evaluate(() => ({ head: document.querySelector('#since .rs-since-head').textContent, rows: [...document.querySelectorAll('#since tbody tr')].filter((tr) => /tool test dashboard reviewer/.test(tr.textContent)).length }));
-  check('a new tab, a new visit: since your last visit, the comment is no news', /your last visit/.test(next.head) && next.rows === 0, JSON.stringify(next));
+  const next = await p2.evaluate(() => ({ head: document.querySelector('#since .rs-since-head').textContent, rows: [...document.querySelectorAll('#since tbody tr')].filter((tr) => /tool test dashboard reviewer/.test(tr.textContent)).length, text: document.querySelector('#since .rs-body').textContent }));
+  check('a new tab, a new visit: since your last visit, the comment is no news (and no "null")', /your last visit/.test(next.head) && next.rows === 0 && !/\bnull\b/.test(next.text), JSON.stringify({ ...next, text: next.text.slice(-120) }));
   check('no page errors', errors.length === 0, errors.join(' | '));
   await ctx.close();
 } finally {
