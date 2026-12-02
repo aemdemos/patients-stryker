@@ -1952,6 +1952,12 @@ body.corp .columns.page-title.block > div > div > h2:nth-child(n):nth-child(n) {
   font-family: var(--heading-font-family);
 }
 
+/* a title with nothing under it (stryker.com product-security .c-page-hero: an empty
+   p.content after the h1) has the rule 15px under it */
+body.corp .columns.page-title.block > div > div > h1:last-child:nth-child(n):nth-child(n) {
+  margin-bottom: calc(var(--space-block) - var(--space-block-s));
+}
+
 @media (width >= 600px) {
   body.corp .columns.page-title.block > div > div > h1:nth-child(n):nth-child(n) {
     line-height: var(--heading-line-height);

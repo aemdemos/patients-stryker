@@ -1416,6 +1416,14 @@
           ]
         }
       ]
+    },
+    {
+      "name": "news-landing",
+      "description": "www.stryker.com news landing pages: Columns (page-title) with the gold H1, then Tabs Corp (filtered) listing the folder's pages from the query index (tabs by tag, newest first by first-published, Items per page + Load More). published + last-updated: show for the Last Updated line.",
+      "urls": [
+        "https://www.stryker.com/us/en/about/governance/cyber-security/product-security.html"
+      ],
+      "blocks": []
     }
   ]
 }
