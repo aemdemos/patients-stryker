@@ -28,7 +28,7 @@ function absolute(href) {
 }
 
 function newTab(source, href) {
-  if (!href || href.includes('#')) return href;
+  if (!href || href.includes('#') || source.hasAttribute('data-same-tab')) return href;
   const isPdf = /\.pdf(\?|$)/i.test(href);
   const blank = (source.getAttribute('target') || '').toLowerCase() === '_blank';
   return isPdf || blank ? `${href}#_blank` : href;

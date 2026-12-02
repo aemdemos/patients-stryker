@@ -111,6 +111,7 @@ function absoluteAsset(href) {
  */
 function newTabHref(source, href) {
   if (!href || href.includes('#') || /^(mailto|tel):/i.test(href)) return href;
+  if (source.hasAttribute('data-same-tab')) return href;
   const isPdf = /\.pdf(\?|$)/i.test(href);
   const newTab = (source.getAttribute('target') || '').toLowerCase() === '_blank';
   return isPdf || newTab ? `${href}#_blank` : href;
@@ -1637,7 +1638,12 @@ export default function buildArticle(element, { keep = '', spacer = true, compon
           && component.closest('.row').parentElement.closest('.row')?.querySelectorAll(':scope > [class*="col-"]').length === 1))) {
       // (a percentage margin on the source, blankLineSpacers in sections.js: `spacer, wide`)
       const wide = component.hasAttribute('data-spacer-wide') ? ', wide' : '';
-      sections.push({ kind: 'spacer', style: separatorNext ? `${separatorNext}, spacer${wide}` : `spacer${wide}`, nodes: [] });
+      sections.push({
+        kind: 'spacer',
+        style: separatorNext ? `${separatorNext}, spacer${wide}` : `spacer${wide}`,
+        nodes: [],
+        id: component.getAttribute('data-section-id') || undefined,
+      });
       separatorNext = false;
       current = null;
       return;
@@ -1858,10 +1864,13 @@ export default function buildArticle(element, { keep = '', spacer = true, compon
       : { nodes: headlineNodes(component, doc), centred: false };
     const align = (centred && 'center') || (right && 'right') || '';
     if (!nodes.length) return;
+    // a jump target title (`data-section-id`) opens a section of its own that carries the id
+    const anchor = component.getAttribute('data-section-id');
+    if (anchor) current = null;
     // a run of rich text with the same alignment and copy styles is one section; the
     // copy styles sit next to `center` (e.g. `center, p-1-25, serif`). A plain-bold
     // paragraph (boldBody) gets a section of its own with `bold-body`.
-    nodes.forEach((node) => {
+    nodes.forEach((node, i) => {
       const copyStyle = node.copyStyle !== undefined ? node.copyStyle : size;
       const extra = node.headingStyle ? [node.headingStyle]
         : [copyStyle || '', node.boldBody ? 'bold-body' : ''].filter(Boolean);
@@ -1877,6 +1886,7 @@ export default function buildArticle(element, { keep = '', spacer = true, compon
       if (!current || current.kind !== kind || otherH3Font) {
         startSection(kind, styles.join(', ') || undefined);
       }
+      if (anchor && !i) current.id = anchor;
       if (h3Font) {
         if (h3Font === 'serif' && current.h3Font !== 'serif') {
           current.style = [current.style, 'h-serif'].filter(Boolean).join(', ');
@@ -1926,6 +1936,7 @@ export default function buildArticle(element, { keep = '', spacer = true, compon
     while (sections[i].kind === 'spacer' && sections[i].style === 'spacer'
       && sections[i + n] && sections[i + n].kind === 'spacer' && sections[i + n].style === 'spacer' && n < 4) n += 1;
     if (n > 1) {
+      sections[i].id = sections.slice(i, i + n).map((section) => section.id).find(Boolean);
       sections.splice(i + 1, n - 1);
       sections[i].style = `spacer, ${SIZES[n - 1]}`;
     }
@@ -1945,12 +1956,16 @@ export default function buildArticle(element, { keep = '', spacer = true, compon
     });
     marked.forEach((a) => a.removeAttribute('data-btn-style'));
     section.nodes.forEach((node) => { if (node.nodeType === 1) node.removeAttribute('data-keep'); });
-    // the section's style, then its properties (the hero's `Text position` …)
+    // the section's style and id, then its properties (the hero's `Text position` …)
     const props = section.props || {};
-    if (section.style || Object.keys(props).length) {
+    if (section.style || section.id || Object.keys(props).length) {
       out.push(WebImporter.Blocks.createBlock(doc, {
         name: 'Section Metadata',
-        cells: { ...(section.style ? { style: section.style } : {}), ...props },
+        cells: {
+          ...(section.style ? { style: section.style } : {}),
+          ...(section.id ? { id: section.id } : {}),
+          ...props,
+        },
       }));
     }
   });
