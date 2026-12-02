@@ -231,6 +231,8 @@ Sent by the AOE team on Wednesday, once the PR is merged (step 10). Placeholders
 > - **The start page** shows where the review stands and has a short step-by-step guide.
 > - **The Status page** lists every page with its status. Open a page from there in the
 >   **Review tool**.
+> - **The Summary page** is the place to start your day: what others did since your last visit,
+>   where the work stands, which pages have waited longest, and the progress by batch.
 > - **Help:** the **ⓘ** at the top right of every page explains that page.
 >
 > **Reviewing a page**
@@ -240,16 +242,20 @@ Sent by the AOE team on Wednesday, once the PR is merged (step 10). Placeholders
 > - **To point something out,** click **+ Add QA note** and drag a box around it. The box can
 >   reach across both sides to show a difference.
 >   - A picture of the box is saved with your note, so we always see what you saw.
->   - If you need the screenshot side, the review first checks that it matches the live
->     stryker.com page. If not, it takes a new screenshot, so your note goes on the current one.
+>   - When you open a page, the review checks that the screenshot still matches the live
+>     stryker.com page. If the page has changed, a new screenshot is taken, so your notes go on the
+>     current one.
 > - **For the page as a whole,** write in **General page comments**.
 > - **When you're done, set the page's status:**
 >   - **In review:** you're working on it.
->   - **Send to the AOE team:** there's something for us to fix.
+>   - **Send to the AOE team:** there's something for us to fix. The page then shows **Assigned to
+>     AOE Team**.
 >   - **Approve:** the page is right.
 >   - **Skip: don't migrate:** the page shouldn't be migrated.
 > - **We'll answer** in the same notes and comments. When a page shows **Assigned to
 >   Reviewers**, we've fixed it or answered, and it's back with you.
+> - **Tick Resolved** on a note or comment once it's dealt with. A message or note added by
+>   mistake can be withdrawn: it folds away, and anyone can still open it.
 >
 > **Many pages at once**
 >
