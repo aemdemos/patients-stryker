@@ -19,6 +19,10 @@ const PAGE_TEMPLATE = {
     'https://www.stryker.com/us/en/orthopaedic-instruments/news.html',
     'https://www.stryker.com/us/en/sustainability/news.html',
     'https://www.stryker.com/us/en/endoscopy/news.html',
+    'https://www.stryker.com/us/en/communications/news.html',
+    'https://www.stryker.com/us/en/emergency-care/news.html',
+    'https://www.stryker.com/us/en/sage/news.html',
+    'https://www.stryker.com/us/en/smart-care/news.html',
   ],
   blocks: [],
 };
@@ -46,6 +50,12 @@ const ALSO_TAGGED = {
     'stryker:business-unit/acute-care/news',
     'stryker:business-unit/acute-care/news/articles',
     'stryker:custom/acute-care/acute-care-bu-news',
+  ],
+  // the Communications newsroom lists two features that now live in /us/en/about/news/2024/
+  // features/ (their /us/en/communications/news/ links redirect there), tagged innovation and
+  // research as the tab on the page
+  '/us/en/communications/news': [
+    'stryker:content-type/news/communications/innovation-and-research',
   ],
 };
 const GOLD = /(?:#ffb500|rgb\(\s*255\s*,\s*181\s*,\s*0\s*\))/i;

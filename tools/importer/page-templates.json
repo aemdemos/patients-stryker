@@ -1426,7 +1426,11 @@
         "https://www.stryker.com/us/en/ent/news.html",
         "https://www.stryker.com/us/en/orthopaedic-instruments/news.html",
         "https://www.stryker.com/us/en/sustainability/news.html",
-        "https://www.stryker.com/us/en/endoscopy/news.html"
+        "https://www.stryker.com/us/en/endoscopy/news.html",
+        "https://www.stryker.com/us/en/communications/news.html",
+        "https://www.stryker.com/us/en/emergency-care/news.html",
+        "https://www.stryker.com/us/en/sage/news.html",
+        "https://www.stryker.com/us/en/smart-care/news.html"
       ],
       "blocks": []
     }

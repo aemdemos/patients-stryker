@@ -130,6 +130,10 @@ export default {
     // keywords, as on the source page (<meta name="keywords">, e.g. "News, Our impact")
     const keywords = document.querySelector('meta[name="keywords" i]')?.getAttribute('content')?.trim();
     if (keywords) meta.Keywords = keywords;
+    // the subtitle the stryker.com news landing tiles show under the title
+    // (<meta name="syk-gsa-subtitle">): `subtitle`, shown by the Tabs Corp (filtered) tiles
+    const subtitle = document.querySelector('meta[name="syk-gsa-subtitle"]')?.getAttribute('content')?.trim();
+    if (subtitle) meta.subtitle = subtitle;
     // metadata a page correction sets (corp-page-corrections.js: `data-meta-<name>`
     // on the body, e.g. the `tags` authors added in DA, which the source page does not carry);
     // an empty value removes the row
