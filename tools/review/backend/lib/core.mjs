@@ -164,8 +164,27 @@ export function inScope(scope, page) {
  * the stores: the database (its token from the package's credential in params; the key–value
  * view `state` and the client) and Files
  */
+/**
+ * Files, opened (2 Dec 2026: with two more tries): its keys come from Adobe's token service
+ * (TVM), which now and then refuses one call ("ERROR_BAD_CREDENTIALS … unauthorized access to the
+ * TVM"); a moment later it answers again. Before, every action failed with a 500 then.
+ */
+async function openFiles() {
+  let last = null;
+  for (let i = 0; i < 3; i += 1) {
+    try {
+      return await filesLib.init();
+    } catch (e) {
+      last = e;
+      if (!/BAD_CREDENTIALS|TVM|ECONNRESET|ETIMEDOUT|socket hang up|50[234]/i.test(String(e?.message || e))) throw e;
+      await new Promise((ok) => { setTimeout(ok, 500 * (i + 1)); });
+    }
+  }
+  throw last;
+}
+
 export async function open(params = null) {
-  const files = await filesLib.init();
+  const files = await openFiles();
   if (!hasCredential(params)) {
     // (Files only: an action that reads no entries, or a call without the package's parameters)
     const none = () => { throw new Error('the database needs the action\'s params (its credential)'); };
