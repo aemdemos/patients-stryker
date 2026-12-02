@@ -34,6 +34,9 @@ import {
 } from './batches.js';
 import { mountPicker } from './picker.js';
 import {
+  ownerPicker, nameOf, myRef, candidates, ownerChoices, SIDES, OWNER_KINDS,
+} from './owners.js';
+import {
   ABOUT, NOTE, installed, latest, stateText, steps, downloadButton,
 } from './pilot.js';
 
@@ -1922,6 +1925,48 @@ async function confirmGroupApproval() {
   return ask(message, [['Approve the group', true, 'primary'], ['Cancel', false]]);
 }
 
+/**
+ * the page's owners: the overview's (the organisation, like the status page), a change made here
+ * since on top (it is in the page's own entries once saved)
+ */
+function pageOwners() {
+  const owners = { aoe: null, reviewer: null, ...(orgOf.get(state.page)?.owners || {}) };
+  ['aoe', 'reviewer'].forEach((side) => {
+    const own = savedOf('page', OWNER_KINDS[side]);
+    if (own) owners[side] = own.value || null;
+  });
+  return owners;
+}
+
+/**
+ * the page's owners under its status (2 Dec 2026): each side's owner by name; my side's (both for
+ * the AOE team) to change, with "Assign to me" when I may own it and don't yet
+ */
+function ownersLine(owners) {
+  const mine = me.role === 'aoe' ? ['aoe', 'reviewer'] : ['reviewer'];
+  const set = (side, ref) => {
+    saveRow('page', OWNER_KINDS[side], ref || null);
+    statusHooks.render();
+  };
+  const parts = ['aoe', 'reviewer'].map((side) => {
+    const current = owners[side] || '';
+    if (!mine.includes(side)) {
+      return el('span', { class: 'rv-owner' }, `${SIDES[side]}: `, el('b', {}, nameOf(current) || 'nobody'));
+    }
+    const pick = ownerPicker(side, [state.page], current);
+    pick.addEventListener('change', () => set(side, pick.value));
+    const may = myRef() && side === me.role
+      && candidates(side, [state.page]).some((c) => c.ref === myRef());
+    return el(
+      'span',
+      { class: 'rv-owner' },
+      el('label', {}, `${SIDES[side]}: `, pick),
+      may && current !== myRef() ? el('button', { type: 'button', class: 'rv-owner-me', onclick: () => set(side, myRef()) }, 'Assign to me') : null,
+    );
+  });
+  return el('span', { class: 'rv-status-owners' }, el('span', { class: 'rv-status-kicker' }, 'Owners'), ...parts);
+}
+
 /** the status banner (Feedback panel) and the toolbar badge: whose turn it is, prominently */
 function renderPageStatus() {
   const own = pageState(currentRows());
@@ -1937,6 +1982,7 @@ function renderPageStatus() {
     el('strong', {}, STATUS_LABELS[st.state]),
     el('span', { class: 'rv-status-by' }, pending ? 'saving…' : by),
     g ? el('span', { class: 'rv-status-group' }, `Approved with its group: ${g.page} approved by ${g.by}, ${when(g.at)}`) : null,
+    ownersLine(pageOwners()),
   ].filter(Boolean));
   const badge = $('.rv-page-badge');
   badge.className = `rv-page-badge st-${st.state}`;
@@ -2784,6 +2830,9 @@ function filterPanel() {
       ...(f.reps ? { checked: '' } : {}),
       onchange: (e) => set({ reps: e.target.checked }),
     }), 'Representative pages only'),
+    // (owners, 2 Dec 2026: shared with the status page)
+    el('p', { class: 'rv-filter-head' }, 'Owner'),
+    select('Owner', f.owner, [['', 'Anyone'], ...ownerChoices().map((o) => [o.value, o.label])], (v) => set({ owner: v })),
   ].filter(Boolean));
 }
 

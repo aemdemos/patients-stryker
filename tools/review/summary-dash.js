@@ -9,6 +9,7 @@
 import { STATE_ORDER, setFilters, clearFilters } from './batches.js';
 import { storageKey } from './config.js';
 import { opens, isWithdrawn, isOrg } from './threads.js';
+import { myRef, nameOf } from './owners.js';
 
 /** the statuses as the status page names them */
 export const STATE_LABELS = {
@@ -114,7 +115,7 @@ function newsSince(rows, since, me) {
   const at = (page) => {
     if (!byPage.has(page)) {
       byPage.set(page, {
-        page, notes: 0, comments: 0, messages: 0, resolved: 0, done: 0, states: [], people: new Set(), last: '',
+        page, notes: 0, comments: 0, messages: 0, resolved: 0, done: 0, states: [], mine: [], people: new Set(), last: '',
       });
     }
     return byPage.get(page);
@@ -132,7 +133,9 @@ function newsSince(rows, since, me) {
     if (!newest.has(key) || r.time > newest.get(key).time) newest.set(key, r);
   });
   rows.forEach((r) => {
-    if (r.time <= since || r.reviewer === me || r.page === '*' || isOrg(r)) return;
+    // (a page assigned to me by someone else: news too, 2 Dec 2026)
+    const toMe = (r.kind === 'owner-aoe' || r.kind === 'owner-reviewer') && myRef() && json(r.value) === myRef();
+    if (r.time <= since || r.reviewer === me || r.page === '*' || (isOrg(r) && !toMe)) return;
     const n = at(r.page);
     const key = `${r.page}|${r.item}|${r.kind}`;
     let counted = true;
@@ -143,6 +146,7 @@ function newsSince(rows, since, me) {
     } else if (r.kind.startsWith('reply:') && !isWithdrawn(r.value)) n.messages += 1;
     else if (r.kind === 'done:note' && json(r.value) === true) n.resolved += 1;
     else if (r.kind.startsWith('done:') && json(r.value) === true) n.done += 1;
+    else if (toMe) n.mine.push(`assigned to you by ${r.reviewer}`);
     else if (r.kind === 'state' && r.item === 'page') {
       const v = json(r.value) ?? '';
       n.states.push(`${SET_LABELS[v] ?? v} by ${r.reviewer}`);
@@ -189,6 +193,7 @@ export function drawSince(box, {
     [sum('comments'), 'new comment'],
     [sum('messages'), 'message'],
     [statesSet, 'status change'],
+    [news.reduce((a, n) => a + n.mine.length, 0), 'page assigned to you', 'pages assigned to you'],
     [sum('resolved'), 'QA note resolved', 'QA notes resolved'],
     [sum('done'), 'comment resolved', 'comments resolved'],
   ].filter(([n]) => n).map(([n, one, many]) => el('span', { class: 'rs-chip' }, plural(n, one, many)));
@@ -199,6 +204,7 @@ export function drawSince(box, {
     n.resolved && `${plural(n.resolved, 'QA note')} resolved`,
     n.done && `${plural(n.done, 'comment')} resolved`,
     ...n.states,
+    ...n.mine,
   ].filter(Boolean).join(' · ');
   box.replaceChildren(...[
     el('p', { class: 'rs-since-head' }, 'What others did since ', pick, news.length ? ` on ${plural(news.length, 'page')}:` : ':'),
@@ -257,13 +263,23 @@ export function drawWaiting(box, { list, role, title }) {
   const sides = role === 'aoe' ? ['aoe', 'reviewer'] : ['reviewer', 'aoe'];
   const stateOf = { aoe: 'waiting-aoe', reviewer: 'waiting-customer' };
   const link = (page) => el('a', { href: toolLink(page) }, title[page] || page);
-  box.replaceChildren(...sides.flatMap((side) => {
+  // (2 Dec 2026: first the pages I own whose turn it is for my team)
+  const me = myRef();
+  const mine = me ? list.filter((p) => p.owners?.[role === 'aoe' ? 'aoe' : 'reviewer'] === me && p.state === stateOf[sides[0]])
+    .sort((a, b) => ((a.set?.at || '') < (b.set?.at || '') ? -1 : 1)) : [];
+  const forMe = me ? [
+    el('h3', {}, `Assigned to you, waiting for you (${mine.length})`),
+    shortTable(['Page', 'Assigned by', 'Since', 'Waiting'], mine.map((p) => [
+      link(p.path), p.set?.by || '', when(p.set?.at), p.set?.at ? age(p.set.at) : '',
+    ]), 'Nothing waits for you.'),
+  ] : [];
+  box.replaceChildren(...forMe, ...sides.flatMap((side) => {
     const pages = list.filter((p) => p.state === stateOf[side])
       .sort((a, b) => ((a.set?.at || '') < (b.set?.at || '') ? -1 : 1));
     return [
       el('h3', {}, `Assigned to ${SIDE[side]} (${pages.length})`),
-      shortTable(['Page', 'Assigned by', 'Since', 'Waiting'], pages.map((p) => [
-        link(p.path), p.set?.by || '', when(p.set?.at), p.set?.at ? age(p.set.at) : '',
+      shortTable(['Page', 'Owner', 'Assigned by', 'Since', 'Waiting'], pages.map((p) => [
+        link(p.path), nameOf(p.owners?.[side]) || '—', p.set?.by || '', when(p.set?.at), p.set?.at ? age(p.set.at) : '',
       ]), 'None.'),
     ];
   }));

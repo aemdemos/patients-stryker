@@ -39,6 +39,8 @@ All on `da-app-v3` and Stage; they reach Production with step 1 (backend) and st
 | **Groups named by template** (`product-detail-g3`) with a description of what each consists of; Production's one test group is still a number | step 3d |
 | **Page statuses imported from a spreadsheet** (`import-statuses.mjs`, dry run first, undo) | step 4b, if needed |
 | **QA notes as areas:** a drag (or a click) marks the area, across both sides if needed; the first message carries a picture of it; the note on the screenshot waits for the live check and goes on the newest screenshot; the tile action's redirect carries CORS headers (for the picture) | deployed with the backend (the tile action, 30 Nov evening: redeploy it on Production, `deploy.mjs --production --only tile`); step 7 |
+| **Owners (2 Dec 2026):** one owner per page and team, set on the status page (row, selection bar), the review page (Assign to me) and shown on the start page and the summary; the Owner filter and saved views. The backend checks who may own a page | **step 5b: redeploy the backend to Production before the merge** |
+| **The summary as a dashboard** (since your last visit, where the work is, waiting longest, by batch and template; the sections' bar), Resolved on every chat's tick, pasted addresses in quotes found | front end only (the merge) |
 
 ## Decisions before Tuesday (the team)
 
@@ -126,6 +128,11 @@ All on `da-app-v3` and Stage; they reach Production with step 1 (backend) and st
    They should be greeted with the AOE role and land on the branch preview, Production's data
    showing. The reviewer's side: **Open as a reviewer (test, view only)** on the same sign-in page
    (an AOE member sees what a reviewer sees; on Production nothing is saved in that mode).
+
+5b. [ ] **Owners on Production (2 Dec 2026):** redeploy the backend:
+   `node tools/review/backend/deploy.mjs --production` (the `owner-aoe` / `owner-reviewer`
+   entries, the overview's people names and `me`). Before that, Production's backend refuses an
+   owner; the front end on `main` needs it. Check: `owners-live` passed on Stage.
 
 ## Wednesday: go live
 
@@ -253,6 +260,14 @@ Sent by the AOE team on Wednesday, once the PR is merged (step 10). Placeholders
 >   - You can create and change groups yourself on the Status page.
 > - **Many pages in one go:** on the Status page, tick pages, or tick the box at the top for
 >   every page the filters show. Then set their status, or put them in a group, all at once.
+>
+> **Your own pages**
+>
+> - Each page can have an **owner** in your team (and one in the AOE team). Assign a page to
+>   yourself with **Assign to me** on the review page, or many pages at once on the Status page.
+> - On the Status page, the **Owner** filter's **Assigned to me** shows just your pages. The start
+>   page says how many are assigned to you and waiting for you.
+> - **Save these filters** keeps a set of filters under a name, to pick again later.
 >
 > **Optional: the live stryker.com page inside the review**
 >

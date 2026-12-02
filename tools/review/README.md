@@ -89,6 +89,24 @@ keeps the invitation, later visits need no link.
   spreadsheet copies a cell with a line break as `"https://….html⏎"`; before, each such cell
   showed as two "not pages of this review", the address with its quote and a lone `"`).
 
+- **Owners and saved views (2 Dec 2026):** each page has one owner per team, or none
+  (`owner-aoe`, `owner-reviewer`: organisation entries like batch and group, threads.js
+  `OWNER_KINDS`). The status says whose team's turn it is, the owner who on that team.
+  - **Stored as a person's code** (`people.mjs personRef`: sha256 of space and email, 12 hex),
+    never an email: the overview gives `people` (code → name, role, pages; no emails) and `me`.
+    Reviewers see the AOE owners' names.
+  - **Who assigns:** the AOE team both sides' owners, reviewers the reviewers'; the backend
+    checks the person is of the review, of that side, not removed, and their pages include the
+    page (save.mjs). The people list is kept 10 s per container.
+  - **In the tools** (`owners.js`): the status page's Owners column (Assign in the row), the
+    Owner filter (Assigned to me / no owner for my team / a person; shared with the review
+    tool's Filter), Owner for … in the selection bar (asked first when it replaces someone); the
+    review page's owners under the status, with Assign to me; the start page's "N pages assigned
+    to you"; the summary's "Assigned to you, waiting for you" and "assigned to you by …" news.
+  - **Saved views** (`views.js`): the filters saved under a name in this browser, applied in one
+    click; "Assigned to me" built in.
+  - Tests: `owners-live.test.mjs` (the backend's rules), `owners-tool.test.mjs` (the browser).
+
 ## Saving, chats and QA notes (since 25 Nov 2026)
 
 - **Saved at once**: no Save or Undo button. A message is saved on Send (Ctrl+Enter), the page
@@ -594,6 +612,8 @@ node tools/review/backend/test/status-view.test.mjs <dev server>  # the customer
 node tools/review/backend/test/live-tool.test.mjs <dev server> [page] [space]   # the Live comparison: the copy, fonts, no scripts, sync, links, widths
 node tools/review/backend/test/refresh-tool.test.mjs <dev server>   # live updates (15 s, typing kept), the summary for both roles, results.html forwards
 node tools/review/backend/test/summary-dash-tool.test.mjs <dev server>   # the summary's dashboard: a reviewer's comment as news and waiting for AOE Team, the same counts as the status page, a tile opens it filtered, a new visit (test people)
+node tools/review/backend/test/owners-tool.test.mjs <dev server>   # owners in the browser: selection bar, column, filter, saved views, review page, start page, summary (test people)
+node tools/review/backend/test/owners-live.test.mjs   # the owners' rules on the deployed backend: who assigns whom, pages, names not emails (test people)
 node tools/review/backend/test/pages-of.test.mjs   # pasted pages: spreadsheet quotes, line breaks, brackets; only real non-pages reported (no backend)
 node tools/review/backend/test/notes-area-tool.test.mjs <dev server> [page]   # QA notes as areas: drags, across both sides, a click; pictures, outlines (a test person)
 node tools/review/backend/test/source-check-tool.test.mjs <dev server>   # the source check in the background: silent, the card only while a note waits, pages flipped past (a test person)

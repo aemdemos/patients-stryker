@@ -14,7 +14,7 @@
 import { readAll } from './core.mjs';
 import { pageRows } from './dbstate.mjs';
 import { pageState, pageStates } from './states.mjs';
-import { ORG_KINDS, groupOf } from '../../threads.js';
+import { ORG_KINDS, groupOf, refOf } from '../../threads.js';
 
 const pre = (space) => (!space || space === 'std' ? '' : `${space}/`);
 export const summaryFile = (space) => `${pre(space)}summary/overview.json`;
@@ -99,6 +99,10 @@ export async function updateSummary({ state, files }, space, changes) {
       if (!s.group) s.representative = false;
     }
     if (c.kind === 'representative') s.representative = v === true && !!groupOf(s.group);
+    // (each side's owner, 2 Dec 2026)
+    if (c.kind === 'owner-aoe' || c.kind === 'owner-reviewer') {
+      s.owners = { aoe: null, reviewer: null, ...(s.owners || {}), [c.kind === 'owner-aoe' ? 'aoe' : 'reviewer']: refOf(v) };
+    }
     s._at = at;
     pages[c.page] = s;
   });

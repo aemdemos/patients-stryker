@@ -12,6 +12,7 @@
 import { call } from './store.js';
 import { storageKey } from './config.js';
 import { groupOf, compareGroups } from './threads.js';
+import { setPeople, ownerMatches } from './owners.js';
 
 const FILTER_KEY = storageKey('filters');
 // (an organising save takes at most this many changes: backend MAX_ORG_CHANGES)
@@ -45,11 +46,15 @@ export function markFirstRepresentatives(items) {
 export async function loadOrganisation(paths = null) {
   const { status, body } = await call('overview');
   if (status !== 200) return { org: new Map(), body, status };
+  // (the people by name and the viewer's code: owners, owners.js)
+  setPeople(body.people, body.me, body.role);
   const shown = paths ? new Set(paths) : null;
-  const items = (body.pages || []).filter((p) => p.batch || p.group).map((p) => ({
+  const owned = (p) => p.owners?.aoe || p.owners?.reviewer;
+  const items = (body.pages || []).filter((p) => p.batch || p.group || owned(p)).map((p) => ({
     path: p.page,
     batch: p.batch || null,
     group: p.group || null,
+    owners: p.owners || null,
     representative: !!p.representative,
     groupApproved: p.groupApproved || null,
   }));
@@ -94,6 +99,8 @@ export function getFilters() {
     // (a group's id since 30 Nov 2026; an older number as its g<N>)
     group: f.group === 'none' ? 'none' : groupOf(f.group) || '',
     reps: f.reps === true,
+    // (2 Dec 2026: '' any, 'me', 'none' no owner on my side, or a person's code)
+    owner: typeof f.owner === 'string' ? f.owner : '',
     area: typeof f.area === 'string' ? f.area : '',
     template: typeof f.template === 'string' ? f.template : '',
     states: Array.isArray(f.states) ? f.states.filter((x) => typeof x === 'string') : [],
@@ -107,12 +114,12 @@ export function setFilters(filters) {
 /** every filter off (the order stays: it is no filter) */
 export function clearFilters() {
   setFilters({
-    batches: [], group: '', reps: false, area: '', template: '', states: [], search: '',
+    batches: [], group: '', reps: false, area: '', template: '', states: [], search: '', owner: '',
   });
 }
 /** how many filters are set */
 export function filtersSet(f = getFilters()) {
-  return [f.batches.length, f.group !== '', f.reps, f.area, f.template, f.states.length, f.search.trim()]
+  return [f.batches.length, f.group !== '', f.reps, f.area, f.template, f.states.length, f.search.trim(), f.owner]
     .filter(Boolean).length;
 }
 /** a change of the filters in another tab (the status page and the tool side by side) */
@@ -135,6 +142,7 @@ export function passes(path, info, filters = getFilters()) {
   if (filters.batches.length && !filters.batches.includes(o.batch || 'none')) return false;
   if (filters.group !== '' && (o.group || 'none') !== filters.group) return false;
   if (filters.reps && !o.representative && !o.representativeAuto) return false;
+  if (filters.owner && !ownerMatches(o.owners, filters.owner)) return false;
   return true;
 }
 

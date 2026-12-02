@@ -22,8 +22,12 @@ import {
   onFiltersChange, matches, sortPages, groupName, groupsOf, describeGroup, saveStates,
 } from './batches.js';
 import {
-  STATES_BY_ROLE, GROUP_ID, nextGroupId, compareGroups, groupTemplate, templateSlug,
+  STATES_BY_ROLE, GROUP_ID, nextGroupId, compareGroups, groupTemplate, templateSlug, OWNER_KINDS,
 } from './threads.js';
+import {
+  setPeople, ownerChoices, ownerPicker, nameOf, myRef, SIDES,
+} from './owners.js';
+import { mountViews } from './views.js';
 
 const { hostname } = window.location;
 const LOCAL = ['localhost', '127.0.0.1'].includes(hostname) || /^preview-aemcoder\.adobe\.io$/.test(hostname);
@@ -91,6 +95,8 @@ const selected = new Set();
 // the list the filters show now (all of it): for the selection
 let listed = [];
 let editing = null;
+// the page whose owners are being chosen in its row (2 Dec 2026)
+let editingOwners = null;
 // what each group consists of ({ <id>: { description, by, at } }) and every group id in use
 let groupInfo = {};
 let groupIds = [];
@@ -119,6 +125,7 @@ async function organise(steps, done) {
     problems.push(...(r?.refused || []), ...(r?.failed || []).map((f) => `not saved: ${f}`));
   }), Promise.resolve());
   editing = null;
+  editingOwners = null;
   await hooks.load({ quick: true });
   // (said once the page shows it)
   msg.textContent = problems.length ? `${done}, except: ${problems.join('; ')}` : done;
@@ -211,6 +218,39 @@ function groupSteps(paths, choice) {
       return r.ok ? {} : { failed: [`the description of ${choice.id}: ${r.error}`] };
     } : null,
   ].filter(Boolean);
+}
+
+/**
+ * the owners of one page (2 Dec 2026): the AOE team chooses both sides' owners, a reviewer the
+ * reviewers' (the AOE team's shown); only people whose pages include it are offered
+ */
+function ownersEditor(p) {
+  const sides = me.role === 'aoe' ? ['aoe', 'reviewer'] : ['reviewer'];
+  const picks = Object.fromEntries(sides.map((s) => [s, ownerPicker(s, [p.path], p.owners?.[s] || '')]));
+  const save = () => {
+    const steps = sides.filter((s) => (picks[s].value || null) !== (p.owners?.[s] || null))
+      .map((s) => () => markOrg([p.path], OWNER_KINDS[s], picks[s].value || null));
+    if (!steps.length) {
+      editingOwners = null;
+      hooks.draw();
+      return;
+    }
+    organise(steps, `${p.title}: owners saved`);
+  };
+  return el(
+    'div',
+    { class: 'st-ed' },
+    me.role === 'aoe' ? null : el('span', {}, `${SIDES.aoe}: ${nameOf(p.owners?.aoe) || 'none'}`),
+    ...sides.map((s) => el('label', {}, `${SIDES[s]} `, picks[s])),
+    el('span', {}, el('button', { type: 'button', class: 'rs-btn', onclick: save }, 'Save'), ' ', el('button', {
+      type: 'button',
+      class: 'rs-btn',
+      onclick: () => {
+        editingOwners = null;
+        hooks.draw();
+      },
+    }, 'Cancel')),
+  );
 }
 
 /** the editor in a page's Batch / group cell: batch (the AOE team), group, representative */
@@ -445,6 +485,36 @@ function drawBulk() {
       }), 'Each becomes its group\'s representative (one per group)'),
       btn('Clear representative', sure(`Clear the representative of ${n}`, () => organise([() => clearRepresentatives(pages)], 'Representatives cleared (each group\'s first page stands in)'), { yes: 'Clear them', kind: 'group', touched: chosenReps })),
     ),
+    // (owners, 2 Dec 2026: the AOE team both sides', reviewers their own; only people whose pages
+    // include every selected page are offered)
+    ...(aoe ? ['aoe', 'reviewer'] : ['reviewer']).map((side) => {
+      const pick = ownerPicker(side, pages);
+      return el('span', { class: 'st-bulk-group' }, `Owner for ${SIDES[side]} `, pick, btn('Assign', async () => {
+        const ref = pick.value || null;
+        const name = ref ? nameOf(ref) : '';
+        const others = pages.filter((path) => {
+          const o = pageAt(path)?.owners?.[side] || null;
+          return o && o !== ref;
+        });
+        const said = ref ? `${n} assigned to ${name} (${SIDES[side]})` : `${n}: no owner for ${SIDES[side]} any more`;
+        const go = () => organise([() => markOrg(pages, OWNER_KINDS[side], ref)], said);
+        if (!others.length) {
+          go();
+          return;
+        }
+        const counts = new Map();
+        others.forEach((path) => {
+          const who = nameOf(pageAt(path).owners[side]);
+          counts.set(who, (counts.get(who) || 0) + 1);
+        });
+        const message = askMessage({
+          head: ref ? `Assign ${n} to ${name}?` : `Take the owner for ${SIDES[side]} off ${n}?`,
+          parts: [{ title: `${others.length} of them have another owner for ${SIDES[side]} now`, items: [...counts].map(([who, c]) => `${who}: ${c} page${c === 1 ? '' : 's'}`) }],
+          foot: 'Only the owner changes: the pages\' statuses, comments and notes stay as they are.',
+        });
+        if (await ask(message, [[ref ? `Assign ${n}` : 'Take it off', true, 'primary'], ['Cancel', false]])) go();
+      }, `Who owns these pages for ${SIDES[side]}`));
+    }),
     btn('Clear the selection', () => {
       selected.clear();
       hooks.draw();
@@ -545,9 +615,26 @@ function showFilters({ fromElsewhere = false } = {}) {
   $('.st-template').value = f.template;
   $('.st-unit').value = f.area;
   $('.st-group').value = String(f.group);
+  $('.st-owner').value = f.owner;
   $('.st-reps').checked = f.reps;
   $('.st-state').value = f.states.length === 1 ? f.states[0] : '';
   $('.st-order').value = f.order;
+}
+
+/** the saved views of the filters (views.js), next to the filters; drawn again with the people */
+let views = null;
+function drawViews() {
+  if (views) {
+    views.draw();
+    return;
+  }
+  views = mountViews($('.st-views'), {
+    onApply: () => {
+      shown = PAGE_SIZE;
+      showFilters();
+      hooks.draw();
+    },
+  });
 }
 
 const pickedStates = (state, before) => {
@@ -565,6 +652,7 @@ function takeFilters() {
     template: $('.st-template').value,
     area: $('.st-unit').value,
     group: v,
+    owner: $('.st-owner').value,
     reps: $('.st-reps').checked,
     // (the select picks one status; the tiles may have picked several)
     states: pickedStates(state, before),
@@ -703,7 +791,7 @@ function draw() {
   // (template and design choices: only where the pages have them)
   const templates = all.some((p) => p.template);
   const aoe = me.role === 'aoe';
-  const head = ['State', 'Page', 'Batch / group', 'Area', templates && 'Template', 'Threads', REVIEW.design && 'Design choices', 'Approved', 'Latest activity'].filter(Boolean);
+  const head = ['State', 'Page', 'Batch / group', 'Owners', 'Area', templates && 'Template', 'Threads', REVIEW.design && 'Design choices', 'Approved', 'Latest activity'].filter(Boolean);
   const visible = list.slice(0, shown);
   listed = list;
   // (a tick per page, and one for every page the filters show: both sides, 30 Nov 2026)
@@ -756,6 +844,19 @@ function draw() {
         },
       }, 'Edit'),
     ]),
+    el('td', { class: 'st-owners' }, editingOwners === p.path ? ownersEditor(p) : [
+      ...['aoe', 'reviewer'].filter((s) => p.owners?.[s]).map((s) => el('div', { class: `st-owner-line${p.owners[s] === myRef() ? ' st-owner-me' : ''}` }, `${SIDES[s]}: `, el('b', {}, nameOf(p.owners[s])))),
+      p.owners?.aoe || p.owners?.reviewer ? null : el('span', { class: 'rs-muted' }, 'None '),
+      el('button', {
+        type: 'button',
+        class: 'st-owners-open',
+        title: aoe ? 'Choose who owns this page for each team' : 'Choose who owns this page for the reviewers',
+        onclick: () => {
+          editingOwners = p.path;
+          hooks.draw();
+        },
+      }, 'Assign'),
+    ]),
     el('td', {}, areaLabel(p.unit || '')),
     templates ? el('td', {}, p.template) : null,
     el('td', {}, threadsText(p.threads)),
@@ -804,6 +905,8 @@ async function load({ quick = false, rebuild = false, quiet = false } = {}) {
     return;
   }
   me = { name: body.reviewer, role: body.role || 'reviewer' };
+  // (the people by name and my own code: the owners, owners.js)
+  setPeople(body.people, body.me, me.role);
   groupInfo = body.groups || {};
   groupIds = body.groupIds || [];
   bar?.setRole(me.role, me.name);
@@ -849,6 +952,9 @@ async function load({ quick = false, rebuild = false, quiet = false } = {}) {
     { value: 'none', label: 'In no group' },
   ]);
   $('.st-reps').checked = getFilters().reps;
+  options($('.st-owner'), ownerChoices());
+  $('.st-owner').value = getFilters().owner;
+  drawViews();
   // the AOE team marks pages for a batch
   $('.st-mark').hidden = me.role !== 'aoe';
   options($('.st-state'), ORDER[me.role === 'aoe' ? 'aoe' : 'reviewer'].map((s) => ({ value: s, label: label(s) })));
@@ -968,7 +1074,7 @@ async function start() {
     // (the source of the scope table: the EDS path doesn't give it back)
     $('.st-mark-list').value = sorted(filtered()).map((p) => p.source || `https://www.stryker.com${p.path}.html`).join('\n');
   });
-  ['.st-search', '.st-template', '.st-unit', '.st-group', '.st-reps', '.st-state', '.st-order', '.st-new'].forEach((sel) => {
+  ['.st-search', '.st-template', '.st-unit', '.st-group', '.st-owner', '.st-reps', '.st-state', '.st-order', '.st-new'].forEach((sel) => {
     $(sel).addEventListener(sel === '.st-search' ? 'input' : 'change', () => {
       shown = PAGE_SIZE;
       if (sel !== '.st-new') takeFilters();

@@ -16,6 +16,7 @@ import {
 import {
   drawSince, drawWork, drawWaiting, drawBatches, pageStatuses, previousVisit, markVisit, shortTable,
 } from './summary-dash.js';
+import { setPeople } from './owners.js';
 import { keysOfHtml, toPosition } from './blockkeys.js';
 import {
   threadState, threadKindOf, roleOf, firstText,
@@ -396,7 +397,11 @@ async function start() {
       const [got, ov] = await Promise.all([readAll(), call('overview').catch(() => null)]);
       ({ role } = got);
       me = got.reviewer;
-      if (ov?.status === 200) overview = ov.body;
+      if (ov?.status === 200) {
+        overview = ov.body;
+        // (the people by name and my own code: the owners, owners.js)
+        setPeople(ov.body.people, ov.body.me, role);
+      }
       help.setRole(role);
       $('.rs-hide-tests').closest('label').hidden = role !== 'aoe';
       // (the 15-second refresh: drawn again only when something changed)

@@ -131,3 +131,8 @@ body { margin: 0; background: var(--ln-bg); color: var(--ln-ink); font: 1rem/1.5
 .ln-pilot .pl-download:hover { background: var(--ln-red-deep); }
 .ln-pilot-note { margin: 0; color: var(--ln-ink-2); font-size: 14px; }
 .ln-tile-wait .ln-tile-n { color: #c8c8c8; }
+
+/* my pages (2 Dec 2026): how many are assigned to me, a link to them */
+.ln-mine { margin: 14px 0 0; padding: 10px 14px; border-radius: 10px; background: #fff; box-shadow: inset 0 0 0 1px #e4e2dd; font-size: 0.9375rem; }
+.ln-mine a { margin-inline-start: 4px; font-weight: 700; }
+.ln-mine[hidden] { display: none; }

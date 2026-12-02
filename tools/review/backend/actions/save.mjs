@@ -11,7 +11,9 @@
  * with its own `page`, up to MAX_ORG_CHANGES; each side its own statuses (stateProblem), each
  * page within the person's pages; each saved with the usual rev check against the page's status
  * as stored now. Organising: batches the AOE team's, groups and representatives both sides'
- * (threads.js ORG_BY_ROLE).
+ * (threads.js ORG_BY_ROLE). Owners (2 Dec 2026): each side's owner of a page, a person's code
+ * (people.mjs personRef); the person must be of this review, of that side, with the page in
+ * their pages; the AOE team assigns both sides, reviewers their own.
  * Withdrawing (25 Nov 2026): a message, or a comment's own text, written by this invitation
  * gets withdrawn: true (its rev, the author only: the stored entry's invitation). Since 30 Nov
  * 2026 it keeps what it said (threads.js withdrawnOf: the tool folds it away, anyone may open it);
@@ -29,6 +31,7 @@ import {
   ORG_KINDS, ORG_BY_ROLE, orgProblem, isWithdrawn, withdrawalProblem, withdrawnOf,
 } from '../../threads.js';
 import { entryOf, entriesOf } from '../lib/dbstate.mjs';
+import { peopleByRef } from '../lib/people.mjs';
 
 export async function main(params) {
   if (isPreflight(params)) return reply(params, 204, '');
@@ -84,9 +87,29 @@ export async function main(params) {
     if (badDone) return fail(params, 400, 'bad-done', badDone);
     // batches the AOE team's; groups and representatives both sides' (on the page item)
     const orgChanges = changes.filter(org);
-    if (orgChanges.some((c) => !ORG_BY_ROLE[c.kind].includes(invite.role))) return fail(params, 403, 'aoe-only', 'Only the AOE team plans the batches.');
+    const refused = orgChanges.find((c) => !ORG_BY_ROLE[c.kind].includes(invite.role));
+    if (refused) return fail(params, 403, 'aoe-only', refused.kind === 'owner-aoe' ? 'Only the AOE team assigns pages to its members.' : 'Only the AOE team plans the batches.');
     const badOrg = orgChanges.map((c) => (c.item !== 'page' ? `a ${c.kind} is on item page` : orgProblem(c.kind, c.value))).find(Boolean);
     if (badOrg) return fail(params, 400, 'bad-org', badOrg);
+    // owners (2 Dec 2026): a person of this review, of that side, whose pages include the page
+    const owners = orgChanges.filter((c) => c.kind === 'owner-aoe' || c.kind === 'owner-reviewer');
+    if (owners.some((c) => JSON.parse(c.value) !== null)) {
+      let people = await peopleByRef(stores.state, spaceOf(invite.scope));
+      // (someone added in the last seconds: read again once)
+      if (owners.some((c) => JSON.parse(c.value) && !people.has(JSON.parse(c.value)))) {
+        people = await peopleByRef(stores.state, spaceOf(invite.scope), { fresh: true });
+      }
+      const badOwner = owners.map((c) => {
+        const ref = JSON.parse(c.value);
+        if (ref === null) return null;
+        const who = people.get(ref);
+        const side = c.kind === 'owner-aoe' ? 'aoe' : 'reviewer';
+        if (!who || who.removed) return 'that person is not part of this review';
+        if (who.role !== side) return side === 'aoe' ? 'an AOE owner is a member of the AOE team' : 'a reviewers\' owner is a reviewer';
+        return inScope({ paths: who.paths?.length ? who.paths : ['/'] }, c.page || page) ? null : `${who.name}'s pages don't include ${c.page || page}`;
+      }).find(Boolean);
+      if (badOwner) return fail(params, 400, 'bad-owner', badOwner);
+    }
     orgChanges.forEach((c) => Object.assign(c, { org: true }));
     const pages = [...new Set(changes.map((c) => c.page || page))];
     const outside = pages.find((p) => !inScope(invite.scope, p));
@@ -102,6 +125,8 @@ export async function main(params) {
     const orgBefore = summary ? (p, kind) => {
       const s = summary.pages[p];
       if (!s) return null;
+      if (kind === 'owner-aoe') return s.owners?.aoe ?? null;
+      if (kind === 'owner-reviewer') return s.owners?.reviewer ?? null;
       return kind === 'representative' ? !!s.representative : s[kind] ?? null;
     } : null;
     const result = await saveChanges(stores, {

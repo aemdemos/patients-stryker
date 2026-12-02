@@ -10,6 +10,7 @@ import { REVIEW } from './config.js';
 import loadPages from './pages.js';
 import { keepFresh } from './live.js';
 import { mountHelp } from './help.js';
+import { clearFilters, setFilters } from './batches.js';
 import {
   ABOUT, NOTE, installed, latest, stateText, steps, downloadButton,
 } from './pilot.js';
@@ -219,6 +220,37 @@ function drawStats(pages, states) {
   );
 }
 
+/**
+ * my pages (2 Dec 2026): the pages I own for my team, and how many of them are my team's turn
+ * now; a link opens the status page on them (the shared filters: Assigned to me)
+ */
+function drawMine(pages, body) {
+  let box = $('.ln-mine');
+  if (!box) {
+    box = el('p', { class: 'ln-mine', 'aria-live': 'polite' });
+    $('.ln-stats').after(box);
+  }
+  const me = body.me || null;
+  const side = body.role === 'aoe' ? 'aoe' : 'reviewer';
+  const turn = side === 'aoe' ? 'waiting-aoe' : 'waiting-customer';
+  const published = new Set(pages.map((p) => p.path));
+  const owned = (p) => p.owners?.aoe === me || p.owners?.reviewer === me;
+  const mine = me ? (body.pages || []).filter((p) => published.has(p.page) && owned(p)) : [];
+  box.hidden = !me;
+  if (!me) return;
+  const now = mine.filter((p) => p.state === turn).length;
+  const open = el('a', {
+    href: './status.html',
+    onclick: () => {
+      clearFilters();
+      setFilters({ owner: 'me' });
+    },
+  }, 'See them');
+  box.replaceChildren(...(mine.length
+    ? [el('b', {}, `${mine.length} page${mine.length === 1 ? '' : 's'} assigned to you`), now ? `, ${now} of them waiting for you now. ` : '. ', open]
+    : ['No pages are assigned to you yet.']));
+}
+
 async function start() {
   if (!PREVIEW) {
     $('.ln-blocked').hidden = false;
@@ -266,6 +298,7 @@ async function start() {
     }
     pages = pages || (await loadPages()).filter((p) => p.published !== false);
     drawStats(pages, body.pages || []);
+    drawMine(pages, body);
   };
   await load();
   // kept up to date (live.js)

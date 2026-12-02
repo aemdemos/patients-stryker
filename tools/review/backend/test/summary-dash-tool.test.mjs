@@ -90,7 +90,7 @@ try {
   check('the status tiles count what the status page counts', same && Object.keys(dash.tiles).length >= 6, JSON.stringify({ summary: dash.tiles, status: statusCounts }));
   check('the dashboard comes first: since, where the work is, waiting, by batch and template', dash.order.slice(0, 4).join() === 'since,progress,waiting,batches', dash.order.join());
   check('since your last visit (a first one: the last 24 hours): the reviewer\'s new comment', /last 24 hours/.test(dash.since) && !!dash.sinceRow, JSON.stringify({ since: dash.since, row: dash.sinceRow }));
-  check('waiting longest: pages only, the test page assigned to AOE Team (no chat lists)', dash.waiting.length === 2 && dash.waiting.every((h) => /^Assigned to /.test(h)) && /tool test dashboard reviewer/.test(dash.waitingRow), JSON.stringify({ heads: dash.waiting, row: dash.waitingRow.slice(0, 200) }));
+  check('waiting longest: pages only, the test page assigned to AOE Team (no chat lists)', dash.waiting.length === 3 && /^Assigned to you, waiting for you/.test(dash.waiting[0]) && dash.waiting.every((h) => /^Assigned to /.test(h)) && /tool test dashboard reviewer/.test(dash.waitingRow), JSON.stringify({ heads: dash.waiting, row: dash.waitingRow.slice(0, 200) }));
   check('no "null" anywhere', dash.nulls.length === 0, dash.nulls.join());
   check('General page comments: the comment there, no "On blocks"', dash.comments.head === 'General page comments' && !dash.comments.blocks && dash.comments.mine, JSON.stringify(dash.comments));
   check('QA notes numbers coloured: open yellow, resolved green', dash.noteTiles[0] === 'rgb(255, 250, 235)' && dash.noteTiles[1] === 'rgb(234, 246, 238)', dash.noteTiles.join(' | '));

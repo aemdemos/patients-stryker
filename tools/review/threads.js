@@ -30,11 +30,26 @@ export const PAGE_STATES = ['in-review', 'waiting-aoe', 'waiting-customer', 'app
 // change a page's state, its threads or its latest activity. batch: the review batch (a number);
 // group: the pages of exactly the same structure (an id, below); representative: the group's page
 // the customer reviews for the whole group (true / false)
-export const ORG_KINDS = ['batch', 'group', 'representative'];
+// (2 Dec 2026: each side's owner of a page, a person's code: OWNER_KINDS)
+export const ORG_KINDS = ['batch', 'group', 'representative', 'owner-aoe', 'owner-reviewer'];
 export const isOrg = (r) => ORG_KINDS.includes(r.kind);
 // who organises what (30 Nov 2026): batches are the AOE team's plan; groups and their
 // representatives both sides' (the customer often knows best which pages are alike)
-export const ORG_BY_ROLE = { batch: ['aoe'], group: ['aoe', 'reviewer'], representative: ['aoe', 'reviewer'] };
+export const ORG_BY_ROLE = {
+  batch: ['aoe'],
+  group: ['aoe', 'reviewer'],
+  representative: ['aoe', 'reviewer'],
+  // (each side assigns its own people; the AOE team the reviewers' owners too)
+  'owner-aoe': ['aoe'],
+  'owner-reviewer': ['aoe', 'reviewer'],
+};
+/**
+ * A page's owners (2 Dec 2026): one person per side, or none; the side holding the page (its
+ * status) says whose turn it is, the owner who on that side. Stored as a person's code (the
+ * backend's personRef: never an email, reviewers see names only).
+ */
+export const OWNER_KINDS = { aoe: 'owner-aoe', reviewer: 'owner-reviewer' };
+export const PERSON_REF = /^[a-f0-9]{12}$/;
 
 /*
  * A group's id (30 Nov 2026): its template and its number within the template, e.g.
@@ -44,6 +59,9 @@ export const ORG_BY_ROLE = { batch: ['aoe'], group: ['aoe', 'reviewer'], represe
  */
 export const GROUP_ID = /^(?:[a-z0-9]+(?:-[a-z0-9]+)*-)?g[1-9]\d{0,3}$/;
 /** a stored group value → its id ('g<N>' for an older number), or null */
+/** a person's code, or null */
+export const refOf = (v) => (typeof v === 'string' && /^[a-f0-9]{12}$/.test(v) ? v : null);
+
 export function groupOf(v) {
   if (typeof v === 'string' && GROUP_ID.test(v)) return v;
   if (Number.isInteger(v) && v >= 1 && v <= 999) return `g${v}`;
@@ -75,6 +93,15 @@ export const batchProblem = (value) => {
 };
 /** an organisation value: batch 1–999 or null, group an id or null, representative a boolean */
 export const orgProblem = (kind, value) => {
+  if (kind === 'owner-aoe' || kind === 'owner-reviewer') {
+    let v;
+    try {
+      v = JSON.parse(value);
+    } catch (e) {
+      v = undefined;
+    }
+    return v === null || (typeof v === 'string' && PERSON_REF.test(v)) ? null : 'an owner is a person of the review (or null)';
+  }
   if (kind === 'representative' || kind === 'group') {
     let v;
     try {
@@ -289,6 +316,8 @@ export function pageState(allRows) {
     group: groupOf(group),
     // (a representative only of a group)
     representative: !!groupOf(group) && orgValue('representative') === true,
+    // (each side's owner: a person's code, or null)
+    owners: { aoe: refOf(orgValue('owner-aoe')), reviewer: refOf(orgValue('owner-reviewer')) },
   };
 }
 

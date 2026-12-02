@@ -9,6 +9,7 @@
  * { k: 's', sp: space, e: email, exp }, 12 hours. checkInvite takes it like an invitation and
  * reads the person on every call (core.mjs sessionIdentity), so a removed person is refused at once.
  */
+import crypto from 'crypto';
 import { sign, secretOf, personKey } from './core.mjs';
 
 export const SESSION_HOURS = 12;
@@ -47,6 +48,24 @@ export async function listPeople(state, space) {
     got.forEach((g) => { if (g) out.push(JSON.parse(g.value)); });
   }
   return out.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/**
+ * a person's code in a review (2 Dec 2026): what pages store as their owner and the tools show
+ * by name; never the email (reviewers see the AOE team's names, not their addresses)
+ */
+export const personRef = (space, email) => crypto.createHash('sha256').update(`${space}:${cleanEmail(email)}`).digest('hex').slice(0, 12);
+
+// (the people by code, kept 10 s per container: the overview reads them on every refresh; a
+// person just added can be chosen as an owner within seconds)
+const cache = new Map();
+/** every person of the space by code → Map(ref → person) */
+export async function peopleByRef(state, space, { fresh = false } = {}) {
+  const hit = cache.get(space);
+  if (!fresh && hit && Date.now() - hit.at < 10000) return hit.map;
+  const map = new Map((await listPeople(state, space)).map((p) => [personRef(space, p.email), p]));
+  cache.set(space, { at: Date.now(), map });
+  return map;
 }
 
 /**

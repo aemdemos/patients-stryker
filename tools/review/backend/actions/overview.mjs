@@ -4,7 +4,9 @@
  * GET with header x-review-invite → { at, reviewer, role, scope, pages: [{ page, state, threads,
  * choices, reviewed, reviewers, last, lastAoe }] }; pages without entries are not listed (the
  * status page shows them as not reviewed yet). groups: what each group consists of (30 Nov 2026,
- * lib/groups.mjs: { <id>: { description, by, at } }).
+ * lib/groups.mjs: { <id>: { description, by, at } }). Owners (2 Dec 2026): each page's owners
+ * { aoe, reviewer } (person codes), people: { <code>: { name, role, paths, removed } } (names,
+ * never emails) and me: the viewer's own code (a review session; null for an invitation link).
  * POST { op: 'group-info', id, description } → { id, group } (the AOE team; a reviewer for a group
  * with a page of theirs; empty: removed).
  */
@@ -15,6 +17,7 @@ import { movedMessage } from '../lib/move.mjs';
 import { withGroupApproval } from '../lib/states.mjs';
 import { summaryFor } from '../lib/summary.mjs';
 import { readGroups, writeGroupInfo, groupInfoProblem } from '../lib/groups.mjs';
+import { peopleByRef, personRef } from '../lib/people.mjs';
 
 export async function main(params) {
   if (isPreflight(params)) return reply(params, 204, '');
@@ -40,14 +43,20 @@ export async function main(params) {
       return reply(params, 200, { id: params.id, group: entry });
     }
     // (the review's summary: one file instead of every entry; rebuild=1 builds it again)
-    const [summary, groups] = await Promise.all([
+    const [summary, groups, people] = await Promise.all([
       summaryFor(stores, space, { rebuild: params.rebuild === '1' }),
       readGroups(stores.files, space),
+      peopleByRef(stores.state, space).catch(() => new Map()),
     ]);
+    // (the people by code: names only; an AOE member testing as a reviewer is no reviewer's code)
+    const named = Object.fromEntries([...people].map(([ref, p]) => [ref, {
+      name: p.name, role: p.role, paths: p.paths?.length ? p.paths : ['/'], ...(p.removed ? { removed: true } : {}),
+    }]));
+    const me = invite.session && invite.email && !invite.testing ? personRef(space, invite.email) : null;
     const pages = Object.values(summary.pages).filter((p) => inScope(invite.scope, p.page))
       .map(({ _at, ...p }) => p);
     return reply(params, 200, {
-      at: new Date().toISOString(), built: summary.built, reviewer: invite.name, role: invite.role, scope: invite.scope, pages: withGroupApproval(pages), groups: groups.groups,
+      at: new Date().toISOString(), built: summary.built, reviewer: invite.name, role: invite.role, scope: invite.scope, pages: withGroupApproval(pages), groups: groups.groups, people: named, me,
       // (every group id in use, pages outside the scope's too: a new group's number never repeats one)
       groupIds: [...new Set(Object.values(summary.pages).map((p) => p.group).filter(Boolean))],
     });
