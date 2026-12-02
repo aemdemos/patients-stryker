@@ -87,7 +87,7 @@ try {
     headers: { 'x-review-invite': rev.token, 'content-type': 'application/json', origin: 'http://localhost:3220' },
     body: JSON.stringify({ page: PAGE, changes: [{ item: 'page', kind: 'state', value: JSON.stringify('waiting-aoe'), rev: 0 }] }),
   });
-  const shown = await st.p.waitForFunction(() => /Assigned to the AOE team/.test(document.body.textContent) && /read /.test(document.querySelector('.rs-updated').textContent), null, { timeout: 40000 })
+  const shown = await st.p.waitForFunction(() => /Assigned to AOE Team/.test(document.body.textContent) && /read /.test(document.querySelector('.rs-updated').textContent), null, { timeout: 40000 })
     .then(() => true).catch(() => false);
   check('the status page shows the page\'s new status by itself', shown && !!TEXT2, before.slice(0, 120));
   await st.ctx.close();
@@ -122,7 +122,7 @@ try {
       legend: document.querySelectorAll('.ln-legend .ln-chip').length,
     }));
     check(`start page for the ${who}: greeting with the role, numbers, the way of working`, r.hello.includes(aoeSide ? 'AOE team' : 'Reviewer') && r.tiles.length === 5 && r.tiles.every((t) => /^\d+$/.test(t)) && r.steps === 5 && r.legend === 7, JSON.stringify(r));
-    check(`… the same sides for everyone: tiles, AOE team in red and reviewers in blue, no "customer"`, r.labels.join('|') === 'Pages in the review|Assigned to the AOE team|Assigned to the reviewer|In review|Approved'
+    check(`… the same sides for everyone: tiles, AOE team in red and reviewers in blue, no "customer"`, r.labels.join('|') === 'Pages in the review|Assigned to AOE Team|Assigned to Reviewers|In review|Approved'
       && r.role === (aoeSide ? 'rgb(235, 16, 0)' : 'rgb(9, 105, 218)')
       && r.who.join() === 'AOE team:rgb(235, 16, 0),Reviewer:rgb(9, 105, 218),Reviewer:rgb(9, 105, 218),AOE team:rgb(235, 16, 0),Reviewer:rgb(9, 105, 218)'
       && !r.customer, JSON.stringify(r));

@@ -52,6 +52,7 @@ keeps the invitation, later visits need no link.
 | `NEW-PAGES.md` | The design of the migration scope, published pages and the backend's first shots (built 23 Nov 2026), with the facts and decisions behind it |
 | `people.html`, `people.js`, `people.css`, `invites.css` | The AOE team's People page: who takes part, their role and pages (`invites.css`: the form and list styles it shares, first made for the Invitations page) |
 | `summary.html`, `summary-page.js`, `summary-page.css` | The review summary (the results page until 25 Nov 2026; `results.html` forwards): progress, comments, QA notes, CSV downloads; for every invitation (no design decisions here) |
+| `summary-dash.js` | The summary page's dashboard (2 Dec 2026): since the last visit, where the work is (statuses from the overview, as the status page counts them), waiting longest, progress by batch and template |
 | `live.js` | Keeps an open page up to date: every 15 s while its tab is visible, at once when it is shown again |
 | `launch.html`, `launch.js`, `launch.css` | The start page (where invitation links open): who you are, where the review stands (kept up to date), a card per page of the review, the way of working between the customer and the AOE team with the statuses in their colours; Adobe red |
 | `help.js`, `help.css` | The help on every page: "Start" and an ⓘ at the right end of the top bar; the ⓘ opens what is on the page and how to use it, for the viewer's side (AOE: theirs first, the reviewers' folded below) |
@@ -64,12 +65,22 @@ keeps the invitation, later visits need no link.
 | `backend/` | The review backend on App Builder (`backend/README.md`): invitations, state per page, audit; spaces |
 
 - **Wording (1 Dec 2026):** the statuses "Waiting for the AOE team / the reviewer" are called
-  **Assigned to the AOE team / Assigned to the reviewer** everywhere (the stored values stay
+  **Assigned to AOE Team / Assigned to Reviewers** everywhere (the stored values stay
   `waiting-aoe` / `waiting-customer`; the status import still reads the old words), and the
   order "What waits for me first" is **Assigned to me first**.
 - **The selection bar's messages (1 Dec 2026):** what a bulk change did (or why it couldn't) is
   said in the dark selection bar itself, which stays in view down the list; without a selection,
   above the list as before (`.st-org-msg`, moved by `drawBulk`).
+
+- **The summary as a dashboard (2 Dec 2026, `summary-dash.js`):** at the top, **Since your last
+  visit** (the others' new QA notes and comments, messages, statuses and Done ticks by page;
+  the last visit per browser, a tab's reloads and the 15-second refresh no new visit; or the last
+  24 hours / 7 days), **Where the work is** (a tile per status, counted from the overview like
+  the status page, so pages approved with their group count; before, only pages approved
+  themselves did), **Waiting longest** (pages assigned to each team and chats waiting for an
+  answer from each, oldest first) and **Progress by batch and template**. Tiles and names open
+  the status page with those filters (the shared filters). Long lists show 15 rows, then
+  "Show all".
 
 ## Saving, chats and QA notes (since 25 Nov 2026)
 
@@ -85,8 +96,8 @@ keeps the invitation, later visits need no link.
   `withdrawalProblem`); messages withdrawn before 30 Nov kept nothing but the audit's copy.
 - **The start page** (`launch.html`, 25 Nov 2026): where new invitation links open (a link to one
   page still opens the review tool on it; older links keep opening the tool). The viewer's name
-  and role, the review in numbers (pages in the review, assigned to the AOE team, assigned to the
-  reviewer, in review, approved, % done; the same for both sides, kept up to date), buttons in
+  and role, the review in numbers (pages in the review, assigned to AOE Team, assigned to
+  Reviewers, in review, approved, % done; the same for both sides, kept up to date), buttons in
   the order of the work (summary, pages, review tool), a card per page (Review tool, Status page,
   Summary, People for the AOE team), and the way of working step by step with the statuses.
   Colours: everything of the AOE team (Adobe) red, everything of the reviewers blue; the word is
@@ -137,7 +148,7 @@ keeps the invitation, later visits need no link.
   button, always there), which works as before; the box closes on Esc, a click anywhere else
   (inside the pages too) or another view. Every dropdown triangle on the page (page box, Filter,
   Extension, Screenshot) is the same ▾, one size (`.rv-caret`). The group line under the page status takes the banner's text colour (white on
-  Assigned to the AOE team, Assigned to the reviewer and Skipped).
+  Assigned to AOE Team, Assigned to Reviewers and Skipped).
 - **Render's warning** (30 Nov 2026): without the extension, Render has a "!" badge and, on hover
   or focus, a tooltip: may not always be 1:1 with the live site; for the real page, the extension
   (the Extension button, top right). With the extension, Render and its pane are
@@ -575,6 +586,7 @@ node tools/review/backend/test/scope-tool.test.mjs <dev server>   # the scope on
 node tools/review/backend/test/status-view.test.mjs <dev server>  # the customer's status page (no AOE parts), new tabs, state kept on refresh
 node tools/review/backend/test/live-tool.test.mjs <dev server> [page] [space]   # the Live comparison: the copy, fonts, no scripts, sync, links, widths
 node tools/review/backend/test/refresh-tool.test.mjs <dev server>   # live updates (15 s, typing kept), the summary for both roles, results.html forwards
+node tools/review/backend/test/summary-dash-tool.test.mjs <dev server>   # the summary's dashboard: a reviewer's comment as news and waiting for AOE Team, the same counts as the status page, a tile opens it filtered, a new visit (test people)
 node tools/review/backend/test/notes-area-tool.test.mjs <dev server> [page]   # QA notes as areas: drags, across both sides, a click; pictures, outlines (a test person)
 node tools/review/backend/test/source-check-tool.test.mjs <dev server>   # the source check in the background: silent, the card only while a note waits, pages flipped past (a test person)
 node tools/review/backend/test/sync-ends-tool.test.mjs <dev server> [page]   # Scroll Sync reaches both ends, whichever side is scrolled (default: cr-hub, the sides 1,300 px apart)

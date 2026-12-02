@@ -39,8 +39,8 @@ const $ = (sel) => document.querySelector(sel);
 
 /** the states, worded for the viewer's side */
 const STATES = {
-  'waiting-customer': { reviewer: 'Assigned to the reviewer', aoe: 'Assigned to the reviewer' },
-  'waiting-aoe': { reviewer: 'Assigned to the AOE team', aoe: 'Assigned to the AOE team' },
+  'waiting-customer': { reviewer: 'Assigned to Reviewers', aoe: 'Assigned to Reviewers' },
+  'waiting-aoe': { reviewer: 'Assigned to AOE Team', aoe: 'Assigned to AOE Team' },
   'in-review': { reviewer: 'In review', aoe: 'In review' },
   resolved: { reviewer: 'Resolved', aoe: 'Resolved' },
   approved: { reviewer: 'Approved as is', aoe: 'Approved as is' },

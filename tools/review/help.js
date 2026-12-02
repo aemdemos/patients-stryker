@@ -38,7 +38,7 @@ export const HELP = {
     title: 'The start page',
     intro: 'Where the review starts: the pages you use, where the review stands, and how the reviewers and the AOE team work through it together.',
     reviewer: [
-      ['What you see', P('Your name and role, from your sign-in (your Adobe account, through Document Authoring).', 'The review in numbers, kept up to date while the page is open: the pages in the review, the pages assigned to the AOE team (red) and to the reviewer (blue), in review and approved.', 'A card for each tool of the review (Summary, Status page, Review tool), and the way of working, step by step, with the colours of each status.')],
+      ['What you see', P('Your name and role, from your sign-in (your Adobe account, through Document Authoring).', 'The review in numbers, kept up to date while the page is open: the pages in the review, the pages assigned to AOE Team (red) and to the reviewer (blue), in review and approved.', 'A card for each tool of the review (Summary, Status page, Review tool), and the way of working, step by step, with the colours of each status.')],
       ['Where to begin', P(['The **Summary** gathers everything said and decided so far.', 'The **Status page** lists the pages that are yours to review (your batch, if the AOE team gave you one).', 'Open a page in the **Review tool**, compare it with the original, comment and approve.', 'You sign in with your Adobe account through Document Authoring; the sign-in lasts 12 hours, then the review asks again (one click while you are signed in to Adobe).'])],
     ],
     aoe: [
@@ -54,7 +54,7 @@ export const HELP = {
       ['Deciding', P(['The status at the top of the right panel says whose turn it is.', '**Approve** when the page is right; **Send to the AOE team** when something must change; **Skip: don\'t migrate** for a page that should not be migrated; **In review** while you are at it. Pressing the current status clears it.', 'Everything is saved at once, and the page updates itself when someone else writes.'])],
     ],
     aoe: [
-      ['For the AOE team', P(['Answer in the chats; a message may carry a status (**in progress**, **done**, **won\'t do**, **open again**).', 'When the page is fixed: **Send back to the reviewer** (Assigned to the reviewer).', '**DA ↗** (next to EDS ↗ and Source ↗) opens the page\'s document in Document Authoring.', '**Refresh source shot** (▾ next to Screenshot) takes a new snapshot of the stryker.com page; every earlier one is kept, with its date.', 'Where the source is checked every day for changes, the same box says since when, and what the last check found.'])],
+      ['For the AOE team', P(['Answer in the chats; a message may carry a status (**in progress**, **done**, **won\'t do**, **open again**).', 'When the page is fixed: **Send back to the reviewer** (Assigned to Reviewers).', '**DA ↗** (next to EDS ↗ and Source ↗) opens the page\'s document in Document Authoring.', '**Refresh source shot** (▾ next to Screenshot) takes a new snapshot of the stryker.com page; every earlier one is kept, with its date.', 'Where the source is checked every day for changes, the same box says since when, and what the last check found.'])],
     ],
   },
   status: {
@@ -73,7 +73,7 @@ export const HELP = {
     title: 'The summary',
     intro: 'Everything said and decided in the review, in one place, kept up to date while the page is open.',
     reviewer: [
-      ['What is on it', P(['**Progress**: pages approved, pages with activity, who reviewed what.', '**Comments** by page and block, and **QA notes** by category, each with the AOE team\'s answer and status; a note\'s link opens the review tool at its pin.', '**Download** the comments and the QA notes as CSV files for a spreadsheet.', 'You see the pages of your review only.'])],
+      ['What is on it', P(['**Since your last visit**: what the others did since you last opened this page (or in the last 24 hours, or 7 days): new QA notes and comments, messages, statuses, chats marked done, by page.', '**Where the work is**: how many pages have each status, counted as on the Status page (pages approved with their group included); a tile opens the Status page on those pages. Also who reviewed what and every page approved.', '**Waiting longest**: the pages assigned to each team, and the chats waiting for an answer from each, oldest first, with how long they have waited. Your side is first.', '**Progress by batch and template**: pages approved and each status per batch and per template; a name opens the Status page on it.', '**Comments** by page and block, and **QA notes** by category, each with the AOE team\'s answer and status; a note\'s link opens the review tool at its pin.', '**Download** the comments and the QA notes as CSV files for a spreadsheet.', 'You see the pages of your review only.'])],
     ],
     aoe: [
       ['For the AOE team', P(['**Hide test entries** (yours only): leave it on to see the review as the reviewers do.', 'The same page the reviewers see: use it to agree on what is left.'])],

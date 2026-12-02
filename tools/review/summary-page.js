@@ -1,13 +1,21 @@
 /*
  * The review summary (summary.html; the results page until 25 Nov 2026, results.html forwards):
  * where the review stands and what it decided, from every entry the invitation may see (store.js
- * readAll: any invitation, the customer's too, within its pages). Progress (pages reviewed),
+ * readAll: any invitation, the customer's too, within its pages). Since 2 Dec 2026 first the
+ * dashboard (summary-dash.js: since the last visit, where the work is, waiting longest, by batch
+ * and template; the statuses from the overview, as the status page counts them). Progress
+ * (pages reviewed),
  * design decisions (group choices and their reach, the page choices with block type and design),
  * comments, QA notes with links to their pins; CSV downloads of the to-do lists. Kept up to date
  * every 15 s while visible (live.js). For the AOE team only: the "Hide test entries" switch (test
  * entries are hidden for everyone else).
  */
-import { readAll, merge, inviteToken } from './store.js';
+import {
+  readAll, merge, inviteToken, call,
+} from './store.js';
+import {
+  drawSince, drawWork, drawWaiting, drawBatches, pageStatuses, previousVisit, markVisit, shortTable,
+} from './summary-dash.js';
 import { keysOfHtml, toPosition } from './blockkeys.js';
 import {
   threadState, threadKindOf, roleOf, firstText,
@@ -128,7 +136,9 @@ const AOE_STATES = {
   progress: 'in progress', done: 'done', wontdo: "won't do", open: 'open again',
 };
 
-async function render(savedRows, pages) {
+async function render(savedRows, pages, {
+  overview = null, me = '', role = 'reviewer', visit = '',
+} = {}) {
   // entries saved under a block key → the block's position on the page now (a key not on the page
   // any more keeps its key and drops out of the block lists: the summary lists it for a re-check)
   const keyed = [...new Set(savedRows.map((r) => r.page).filter((p) => p !== '*'))];
@@ -179,21 +189,6 @@ async function render(savedRows, pages) {
   const { groupLabel } = await loadGroups();
 
   /* ---------- progress ---------- */
-  // approved pages: the page state `approved`, or the older reviewed mark
-  const approvedOf = (m) => {
-    const chosen = m.get('page|state');
-    if (chosen) return chosen.value === 'approved' ? chosen : null;
-    return m.get('page|reviewed')?.value === true ? m.get('page|reviewed') : null;
-  };
-  const reviewed = [...state].filter(([, m]) => approvedOf(m))
-    .map(([p, m]) => ({ page: p, ...approvedOf(m) }));
-  const touched = [...state].filter(([, m]) => [...m.values()].some((e) => {
-    if (e.kind === 'note') return e.value && !e.value.deleted;
-    if (e.kind === 'comment') return !!e.value;
-    if (e.kind === 'reviewed') return e.value === true;
-    if (e.kind === 'state') return !!e.value;
-    return set(e.value);
-  })).map(([p]) => p);
   const reviewers = new Map();
   rows.forEach((r) => {
     const x = reviewers.get(r.reviewer) || { rows: 0, pages: new Set(), last: '' };
@@ -202,24 +197,36 @@ async function render(savedRows, pages) {
     if (r.time > x.last) x.last = r.time;
     reviewers.set(r.reviewer, x);
   });
-  const pct = Math.round((reviewed.length / pages.length) * 100);
+  // (2 Dec 2026: every page's status as the status page counts it, group approvals included;
+  // before, only the pages approved themselves counted)
+  const statuses = pageStatuses(pages, overview);
+  const work = el('div');
+  drawWork(work, { list: statuses, role });
+  const approvedList = statuses.filter((p) => p.state === 'approved' || p.state === 'resolved')
+    .map((p) => {
+      const g = p.groupApproved;
+      return {
+        page: p.path,
+        by: p.approved?.by || (g ? `with its group (${title[g.page] || g.page}, ${g.by})` : ''),
+        at: p.approved?.at || g?.at || '',
+      };
+    })
+    .sort((a, b) => (a.at < b.at ? 1 : -1));
   $('#progress .rs-body').replaceChildren(
-    el(
-      'div',
-      { class: 'rs-tiles' },
-      el('div', { class: 'rs-tile' }, el('b', {}, `${reviewed.length} / ${pages.length}`), el('span', {}, 'pages approved')),
-      el('div', { class: 'rs-tile' }, el('b', {}, String(touched.length)), el('span', {}, 'pages with review activity')),
-      el('div', { class: 'rs-tile' }, el('b', {}, String(pages.length - new Set([...touched, ...reviewed.map((r) => r.page)]).size)), el('span', {}, 'pages not opened for review')),
-      el('div', { class: 'rs-tile' }, el('b', {}, String(reviewers.size)), el('span', {}, 'reviewers')),
-    ),
-    el('div', { class: 'rs-bar-meter', title: `${pct}% reviewed` }, el('div', { style: `width: ${pct}%` })),
+    work,
     el('h3', {}, 'Reviewers'),
     table(['Reviewer', 'Saved changes', 'Pages', 'Last activity'], [...reviewers].sort((a, b) => (a[1].last < b[1].last ? 1 : -1))
       .map(([name, x]) => [name || 'someone', String(x.rows), String(x.pages.size), when(x.last)])),
-    el('h3', {}, 'Pages approved'),
-    table(['Page', 'By', 'When'], reviewed.sort((a, b) => (a.time < b.time ? 1 : -1))
-      .map((r) => [pageName(r.page), r.reviewer, when(r.time)])),
+    el('h3', {}, `Pages approved (${approvedList.length})`),
+    shortTable(['Page', 'By', 'When'], approvedList.map((r) => [pageName(r.page), r.by, when(r.at)]), 'Nothing yet.'),
   );
+  drawSince($('#since .rs-body'), {
+    rows: allRows, me, title, visit,
+  });
+  drawWaiting($('#waiting .rs-body'), {
+    list: statuses, rows: allRows, role, title,
+  });
+  drawBatches($('#batches .rs-body'), { list: statuses });
 
   /* ---------- design decisions ---------- */
   const groupRows = [...groups.values()]
@@ -347,30 +354,41 @@ async function start() {
   const pages = await loadPages();
   let all = [];
   let role = 'reviewer';
+  let me = '';
+  let overview = null;
   let stamp = '';
+  // (the viewer's last visit, for "Since your last visit"; this tab's reloads are no new visit)
+  const visit = previousVisit();
   const draw = async () => {
     // (test entries: hidden for everyone but the AOE team, who may show them)
     const hide = role !== 'aoe' || $('.rs-hide-tests').checked;
     const rows = all.filter((r) => !hide || (!TEST_REVIEWERS.test(r.reviewer) && r.page !== '/test' && !r.page.startsWith('/std/')));
     const y = window.scrollY;
-    await render(rows, pages);
+    await render(rows, pages, {
+      overview, me, role, visit,
+    });
     window.scrollTo(0, y);
   };
   const load = async ({ quiet = false } = {}) => {
     if (!quiet) $('.rs-updated').textContent = 'Loading the reviews…';
     try {
-      const got = await readAll();
+      // (the statuses as the status page counts them: the overview, group approvals included)
+      const [got, ov] = await Promise.all([readAll(), call('overview').catch(() => null)]);
       ({ role } = got);
+      me = got.reviewer;
+      if (ov?.status === 200) overview = ov.body;
       help.setRole(role);
       $('.rs-hide-tests').closest('label').hidden = role !== 'aoe';
       // (the 15-second refresh: drawn again only when something changed)
-      const next = JSON.stringify(got.rows.map((r) => [r.page, r.item, r.kind, r.time]));
+      const changes = got.rows.map((r) => [r.page, r.item, r.kind, r.time]);
+      const next = JSON.stringify([changes, overview?.built || overview?.at]);
       if (!quiet || next !== stamp) {
         all = got.rows;
         stamp = next;
         await draw();
       }
       $('.rs-updated').textContent = `${all.length} saved changes · read ${when(new Date().toISOString())}`;
+      markVisit(new Date().toISOString());
     } catch (e) {
       if (!quiet) $('.rs-updated').textContent = e.code ? e.message : 'Could not read the reviews';
     }

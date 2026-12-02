@@ -241,8 +241,8 @@ Sent by the AOE team on Wednesday, once the PR is merged (step 10). Placeholders
 >   - **Send to the AOE team:** there's something for us to fix.
 >   - **Approve:** the page is right.
 >   - **Skip: don't migrate:** the page shouldn't be migrated.
-> - **We'll answer** in the same notes and comments. When a page shows **Assigned to the
->   reviewer**, we've fixed it or answered, and it's back with you.
+> - **We'll answer** in the same notes and comments. When a page shows **Assigned to
+>   Reviewers**, we've fixed it or answered, and it's back with you.
 >
 > **Many pages at once**
 >

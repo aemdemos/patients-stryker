@@ -334,5 +334,5 @@ export async function readAll() {
     err.code = body?.error?.code;
     throw err;
   }
-  return { rows: body.rows, role: body.role || 'reviewer' };
+  return { rows: body.rows, role: body.role || 'reviewer', reviewer: body.reviewer || '' };
 }
