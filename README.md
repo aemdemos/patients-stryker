@@ -185,7 +185,17 @@ a11y-results/keyboard/
 **The HTML report** (`report.html`) is one self-contained file. It has no scripts,
 loads no styles, images or fonts, and doesn't link to the JSON files, so it reads
 the same wherever it's opened. To share a run, send this one file.
-- **Totals:** pairs, pages, EDS results failing, regressions, improvements, both fail.
+- **Totals,** each saying what it counts:
+  - pairs
+  - pages (source · EDS)
+  - viewports
+  - EDS pages failing (out of those tested, and at which viewports)
+  - regressions, improvements and both fail (per viewport)
+  - pages that could not be tested
+  - page tests without tab stops, shown only when there are some
+
+  A page is one URL; a page test is one page at one viewport (2 pages × 2
+  viewports = 4 page tests, shown in the run details).
 - **Overview:** one row per pair and viewport.
 - **Per pair:** expandable sections with:
   - each site's summary and the EDS failures
@@ -205,8 +215,14 @@ the latest run.
 3. Per pair and viewport:
    - one summary line per site: tab stops, traps, stops without visible focus, skip link, component key checks
    - the EDS failures (`✘`)
+   - a warning (`⚠`) when a page has no tab stops, so the comparison isn't meaningful
    - the differences between the two sites
-4. The report path and the run folder.
+4. **Totals:** pairs, pages, viewports, page tests, EDS pages failing, regressions,
+   improvements and both fail per viewport, and pages that could not be tested.
+5. The report path, the run folder, and the page tests passed or failed.
+
+A page where nothing can be reached with Tab is reported as "no tab stops found".
+That usually means it didn't load, needs a login, or has no links or controls.
 
 Differences are labelled **Regression** (passes on source, fails on EDS),
 **Improvement** (fails on source, passes on EDS) and **Both fail**. Checks found on

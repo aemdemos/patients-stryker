@@ -43,7 +43,11 @@ export function pageVerdict(r) {
     if (trap.failure) add('failure', 'Keyboard trap', `${trap.direction} ${trap.type} in ${trap.location}: ${names(trap.stops)}`, trap.stops);
     else add('warning', 'Keyboard trap', `open dialog holds focus (Escape releases it) in ${trap.location}`);
   });
-  if (t.limitReached) add('warning', 'Tab order', `walk stopped after ${t.count} stops (maxTabs limit)`);
+  if (t.count === 0) {
+    add('warning', 'No tab stops', 'nothing on the page could be reached with Tab. The page may not have loaded, may need a login, or has no links or controls. Its other results are not meaningful');
+  } else if (t.limitReached) {
+    add('warning', 'Tab order', `walk stopped after ${t.count} stops (maxTabs limit)`);
+  }
   if (r.reverse && !r.reverse.matches && !r.reverse.trap) {
     add('warning', 'Shift+Tab order', `differs from the Tab order at stop ${r.reverse.mismatch.index} (expected "${r.reverse.mismatch.expected}", got "${r.reverse.mismatch.actual}")`);
   }
@@ -138,6 +142,13 @@ export function comparePair(source, eds) {
   if (source.skipLink && eds.skipLink && source.skipLink.status !== 'missing' && eds.skipLink.status === 'missing') {
     escalations.push({ check: 'Skip link', message: 'the source page has a skip link, the EDS page does not' });
   }
+  // a side without any tab stop makes the comparison meaningless
+  const warnings = [['source', source], ['EDS', eds]]
+    .filter(([, r]) => r.tabOrder && r.tabOrder.count === 0)
+    .map(([site]) => ({
+      check: 'Comparison not meaningful',
+      message: `the ${site} page has no tab stops (not loaded, login needed, or nothing focusable): the differences below are not real results`,
+    }));
   return {
     schemaVersion: 1,
     pair: eds.pair,
@@ -154,7 +165,79 @@ export function comparePair(source, eds) {
     onlySource,
     onlyEds,
     escalations,
+    warnings,
   };
+}
+
+/**
+ * Run statistics, counting pages (not page × viewport) where that is what a
+ * reader expects, with a per-viewport breakdown for everything per viewport.
+ * Used for run.json totals, the terminal summary and the HTML report.
+ */
+export function runStats(run, pages, comparisons) {
+  const viewports = run.options.viewports;
+  const pairs = run.pairs;
+  const find = (pair, vp, site) => pages.find((p) => p.pair === pair && p.viewport === vp && p.site === site);
+  const compareOf = (pair, vp) => comparisons.find((c) => c.pair === pair && c.viewport === vp);
+  const countLabel = (c, label) => (c ? c.differences.filter((d) => d.label === label).length : 0);
+
+  const byViewport = {};
+  viewports.forEach((vp) => {
+    const s = {
+      pageTests: 0, edsFailing: 0, notTestable: 0, regressions: 0, improvements: 0, bothFail: 0,
+    };
+    pairs.forEach((pair) => {
+      ['source', 'eds'].forEach((site) => {
+        const p = find(pair.name, vp, site);
+        if (p) {
+          s.pageTests += 1;
+          if (p.error) s.notTestable += 1;
+        }
+      });
+      const eds = find(pair.name, vp, 'eds');
+      const c = compareOf(pair.name, vp);
+      if (eds && !eds.error && (pageVerdict(eds).failures.length || (c && c.escalations.length))) s.edsFailing += 1;
+      s.regressions += countLabel(c, 'Regression');
+      s.improvements += countLabel(c, 'Improvement');
+      s.bothFail += countLabel(c, 'Both fail');
+    });
+    byViewport[vp] = s;
+  });
+
+  // a page = one URL; it fails / cannot be tested if it does so at any viewport
+  const edsPairs = pairs.filter((p) => p.eds);
+  const edsFailingPages = edsPairs.filter((pair) => viewports.some((vp) => {
+    const eds = find(pair.name, vp, 'eds');
+    const c = compareOf(pair.name, vp);
+    return eds && !eds.error && (pageVerdict(eds).failures.length || (c && c.escalations.length));
+  })).length;
+  const notTestable = { source: 0, eds: 0 };
+  pairs.forEach((pair) => ['source', 'eds'].forEach((site) => {
+    if (viewports.some((vp) => { const p = find(pair.name, vp, site); return p && p.error; })) notTestable[site] += 1;
+  }));
+  const noTabStops = pages.filter((p) => !p.error && p.tabOrder && p.tabOrder.count === 0).length;
+  const sum = (k) => viewports.reduce((n, vp) => n + byViewport[vp][k], 0);
+
+  return {
+    pairs: pairs.length,
+    pages: { total: pairs.filter((p) => p.source).length + edsPairs.length, source: pairs.filter((p) => p.source).length, eds: edsPairs.length },
+    viewports,
+    pageTests: pages.length,
+    edsPagesFailing: edsFailingPages,
+    edsPagesTested: edsPairs.length,
+    notTestable: { total: notTestable.source + notTestable.eds, ...notTestable },
+    noTabStops,
+    regressions: sum('regressions'),
+    improvements: sum('improvements'),
+    bothFail: sum('bothFail'),
+    byViewport,
+  };
+}
+
+/** "desktop 1 · mobile 1" for a per-viewport count (empty when all zero). */
+export function perViewport(stats, key) {
+  const parts = stats.viewports.map((vp) => `${vp} ${stats.byViewport[vp][key]}`);
+  return stats.viewports.some((vp) => stats.byViewport[vp][key]) && stats.viewports.length > 1 ? parts.join(' · ') : '';
 }
 
 /** Counts for one page result (used by the terminal summary and the HTML report). */

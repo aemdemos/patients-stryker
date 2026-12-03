@@ -5,7 +5,9 @@
  */
 import fs from 'fs';
 import path from 'path';
-import { pageVerdict, pageStats } from './compare.mjs';
+import {
+  pageVerdict, pageStats, runStats, perViewport,
+} from './compare.mjs';
 import { readJson } from './run-store.mjs';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({
@@ -32,6 +34,7 @@ a:focus-visible, summary:focus-visible { outline: 3px solid #0047b3; outline-off
 .totals { display: flex; flex-wrap: wrap; gap: 12px; margin: 20px 0; padding: 0; list-style: none; }
 .totals li { border: 1px solid var(--line); border-radius: 6px; padding: 10px 14px; min-width: 130px; }
 .totals strong { display: block; font-size: 1.5rem; }
+.totals .note { display: block; font-size: 0.85rem; color: var(--muted); margin-top: 2px; }
 table { border-collapse: collapse; width: 100%; margin: 8px 0 16px; font-size: 0.95rem; }
 th, td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
 th { background: #f2f2f2; }
@@ -51,7 +54,7 @@ footer { margin-top: 48px; font-size: 0.9rem; }
 
 function badge(state) {
   const map = {
-    pass: ['pass', 'Pass'], fail: ['fail', 'Fail'], error: ['fail', 'Error'], tested: ['na', 'Tested'], 'not tested': ['na', 'Not tested'],
+    pass: ['pass', 'Pass'], fail: ['fail', 'Fail'], error: ['fail', 'Error'], 'no stops': ['warn', 'No tab stops'], tested: ['na', 'Tested'], 'not tested': ['na', 'Not tested'],
   };
   const [cls, text] = map[state] || ['na', state];
   return `<span class="badge ${cls}">${esc(text)}</span>`;
@@ -61,6 +64,7 @@ function siteRow(label, page) {
   if (!page) return `<tr><th scope="row">${esc(label)}</th><td colspan="8" class="na">Not tested</td></tr>`;
   const s = pageStats(page);
   if (s.error) return `<tr><th scope="row">${esc(label)}</th><td colspan="8" class="fail">Could not be tested: ${esc(s.error)}</td></tr>`;
+  if (s.stops === 0) return `<tr><th scope="row">${esc(label)}</th><td colspan="8" class="warn">No tab stops found (page not loaded, login needed, or nothing focusable)</td></tr>`;
   return `<tr><th scope="row">${esc(label)}</th>
     <td class="num">${s.stops}${s.complete ? '' : ' (incomplete)'}</td>
     <td class="num">${s.traps}</td>
@@ -144,6 +148,11 @@ function viewportSection(pair, viewport, source, eds, compare) {
   const edsVerdict = eds ? pageVerdict(eds) : { failures: [], warnings: [] };
   const sourceVerdict = source ? pageVerdict(source) : { failures: [], warnings: [] };
   const parts = [];
+  // pages without any tab stop first: their other results are not meaningful
+  const noStops = [['Source', source], ['EDS', eds]]
+    .filter(([, p]) => p && !p.error && p.tabOrder && p.tabOrder.count === 0)
+    .map(([label]) => ({ check: `${label}: no tab stops`, message: 'nothing on the page could be reached with Tab. The page may not have loaded, may need a login, or has nothing focusable. Its other results and the comparison are not meaningful.' }));
+  if (noStops.length) parts.push(`<h3>Warning</h3>${findingsList(noStops, 'warn')}`);
   parts.push(`<table><caption class="muted">Summary per site</caption><thead><tr>
     <th scope="col">Site</th><th scope="col">Tab stops</th><th scope="col">Traps</th><th scope="col">No visible focus</th>
     <th scope="col">Skip link</th><th scope="col">Components</th><th scope="col">Key checks</th>
@@ -194,7 +203,28 @@ export default function buildReport(runDir) {
   const page = (pair, viewport, site) => pages.find((p) => p.pair === pair && p.viewport === viewport && p.site === site) || null;
   const compareOf = (pair, viewport) => readJson(path.join(runDir, 'compare', `${pair}__${viewport}.json`));
   const viewports = run.options.viewports;
-  const t = run.totals || {};
+  // statistics come from the result files, so rebuilding an older run's report works too
+  const comparisons = run.pairs.flatMap((p) => viewports.map((vp) => compareOf(p.name, vp))).filter(Boolean);
+  const s = runStats(run, pages, comparisons);
+  const pv = (key) => perViewport(s, key);
+  const card = (value, label, note, cls = '') => `<li><strong class="${cls}">${esc(value)}</strong>${esc(label)}${note ? `<span class="note">${esc(note)}</span>` : ''}</li>`;
+  const failingWhere = viewports.filter((vp) => s.byViewport[vp].edsFailing);
+  const totalsCards = [
+    card(s.pairs, s.pairs === 1 ? 'pair' : 'pairs', 'source page + EDS page'),
+    card(s.pages.total, s.pages.total === 1 ? 'page' : 'pages', `${s.pages.source} source · ${s.pages.eds} EDS`),
+    card(viewports.length, viewports.length === 1 ? 'viewport' : 'viewports', viewports.join(', ')),
+    card(`${s.edsPagesFailing} of ${s.edsPagesTested}`, 'EDS pages failing',
+      s.edsPagesFailing ? (s.pairs === 1 ? `fails at ${failingWhere.join(' and ')}` : pv('edsFailing')) : 'none failing',
+      s.edsPagesFailing ? 'fail' : 'pass'),
+    card(s.regressions, s.regressions === 1 ? 'regression' : 'regressions', pv('regressions'), s.regressions ? 'fail' : ''),
+    card(s.improvements, s.improvements === 1 ? 'improvement' : 'improvements', pv('improvements'), s.improvements ? 'pass' : ''),
+    card(s.bothFail, 'both fail', pv('bothFail')),
+    card(s.notTestable.total, `${s.notTestable.total === 1 ? 'page' : 'pages'} could not be tested`,
+      s.notTestable.total ? `${s.notTestable.source} source · ${s.notTestable.eds} EDS` : '', s.notTestable.total ? 'fail' : ''),
+  ];
+  if (s.noTabStops) {
+    totalsCards.push(card(s.noTabStops, 'page tests without tab stops', 'results not meaningful, see warnings', 'warn'));
+  }
 
   const rows = [];
   const sections = [];
@@ -206,7 +236,7 @@ export default function buildReport(runDir) {
       const compare = compareOf(pair.name, vp);
       const edsStats = eds ? pageStats(eds) : null;
       let edsState = 'not tested';
-      if (edsStats) edsState = edsStats.error ? 'error' : (edsStats.failures ? 'fail' : 'pass');
+      if (edsStats) edsState = edsStats.error ? 'error' : (edsStats.stops === 0 ? 'no stops' : (edsStats.failures ? 'fail' : 'pass'));
       const count = (label) => (compare ? compare.differences.filter((d) => d.label === label).length : '—');
       rows.push(`<tr>
         <th scope="row"><a href="#${anchor(pair.name)}">${esc(pair.name)}</a></th>
@@ -216,7 +246,7 @@ export default function buildReport(runDir) {
         <td class="num">${count('Regression')}</td>
         <td class="num">${count('Improvement')}</td>
         <td class="num">${count('Both fail')}</td>
-        <td>${source ? (source.error ? badge('error') : badge('tested')) : badge('not tested')}</td></tr>`);
+        <td>${source ? (source.error ? badge('error') : (source.tabOrder && source.tabOrder.count === 0 ? badge('no stops') : badge('tested'))) : badge('not tested')}</td></tr>`);
       vpSections.push(viewportSection(pair.name, vp, source, eds, compare));
     });
     sections.push(`<section aria-labelledby="${anchor(pair.name)}">
@@ -244,19 +274,15 @@ export default function buildReport(runDir) {
   <dt>Duration</dt><dd>${esc(fmtDuration(run.durationMs))}</dd>
   <dt>Git</dt><dd>${esc(run.git.branch || '—')} @ ${esc(run.git.commit || '—')}</dd>
   <dt>Viewports</dt><dd>${esc(viewports.join(', '))}</dd>
+  <dt>Page tests</dt><dd>${esc(s.pageTests)} (${esc(s.pages.total)} ${s.pages.total === 1 ? 'page' : 'pages'} × ${esc(viewports.length)} ${viewports.length === 1 ? 'viewport' : 'viewports'})</dd>
   <dt>Workers</dt><dd>${esc(run.options.workers)}</dd>
   ${run.options.csv ? `<dt>CSV</dt><dd>${esc(run.options.csv)}</dd>` : ''}
   <dt>Command</dt><dd><code>${esc(run.command)}</code></dd>
 </dl>
 <ul class="totals" aria-label="Totals">
-  <li><strong>${esc(t.pairs ?? run.pairs.length)}</strong>pairs</li>
-  <li><strong>${esc(t.pages ?? pages.length)}</strong>pages tested</li>
-  <li><strong class="${t.edsFailed ? 'fail' : 'pass'}">${esc(t.edsFailed ?? '—')}</strong>EDS results failing</li>
-  <li><strong class="${t.regressions ? 'fail' : ''}">${esc(t.regressions ?? '—')}</strong>regressions</li>
-  <li><strong class="${t.improvements ? 'pass' : ''}">${esc(t.improvements ?? '—')}</strong>improvements</li>
-  <li><strong>${esc(t.bothFail ?? '—')}</strong>both fail</li>
-  <li><strong class="${t.errors ? 'fail' : ''}">${esc(t.errors ?? 0)}</strong>pages not testable</li>
+  ${totalsCards.join('\n  ')}
 </ul>
+<p class="muted">Regressions, improvements and both fail are counted per check and viewport.</p>
 <h2 id="overview">Overview</h2>
 <table>
 <thead><tr><th scope="col">Pair</th><th scope="col">Viewport</th><th scope="col">EDS result</th><th scope="col">EDS failures</th>

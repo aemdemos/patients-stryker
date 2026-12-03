@@ -1,5 +1,7 @@
 import path from 'path';
-import { compareResults, pageVerdict, pageStats } from './lib/compare.mjs';
+import {
+  compareResults, pageVerdict, pageStats, runStats, perViewport,
+} from './lib/compare.mjs';
 import {
   readJson, writeJson, updateIndex, isoLocal,
 } from './lib/run-store.mjs';
@@ -19,7 +21,8 @@ const rel = (p) => path.relative(process.cwd(), p) || p;
 
 function pageLine(p) {
   const s = pageStats(p);
-  if (s.error) return `error: ${s.error}`;
+  if (s.error) return `could not be tested: ${s.error}`;
+  if (s.stops === 0) return 'no tab stops found: the page may not have loaded, may need a login, or has nothing focusable';
   return [
     `${s.stops} stops${s.complete ? '' : ' (incomplete)'}`,
     `traps ${s.traps}`,
@@ -59,17 +62,24 @@ function summarise(run, pages, comparisons) {
       },
     });
   }));
-  const sum = (k) => results.reduce((n, r) => n + (r[k] || 0), 0);
-  const totals = {
-    pairs: run.pairs.length,
-    pages: pages.length,
-    errors: pages.filter((p) => p.error).length,
-    edsFailed: results.filter((r) => r.eds === 'fail' || r.eds === 'error').length,
-    regressions: sum('regressions'),
-    improvements: sum('improvements'),
-    bothFail: sum('bothFail'),
+  return { results, totals: runStats(run, pages, comparisons) };
+}
+
+/** One-line totals for the end of the terminal output. */
+function totalsLines(s) {
+  const pv = (key) => {
+    const b = perViewport(s, key);
+    return b ? ` (${b})` : '';
   };
-  return { results, totals };
+  return [
+    `Totals: ${s.pairs} pair(s) · ${s.pages.total} page(s) (${s.pages.source} source, ${s.pages.eds} EDS) · `
+      + `${s.viewports.length} viewport(s): ${s.viewports.join(', ')} · ${s.pageTests} page tests`,
+    `        EDS pages failing: ${s.edsPagesFailing} of ${s.edsPagesTested}${pv('edsFailing')}`
+      + ` · regressions ${s.regressions}${pv('regressions')} · improvements ${s.improvements}${pv('improvements')}`
+      + ` · both fail ${s.bothFail}${pv('bothFail')}`,
+    `        could not be tested: ${s.notTestable.total} page(s)`
+      + `${s.noTabStops ? ` · ${s.noTabStops} page test(s) found no tab stops (see warnings)` : ''}`,
+  ];
 }
 
 class KeyboardReporter {
@@ -91,7 +101,7 @@ class KeyboardReporter {
       if (project) this.dir = project.outputDir;
     }
     const n = suite.allTests().length;
-    console.log(`\nKeyboard tests: ${n} page test(s) (each page × site × viewport), ${config.workers} worker(s)`);
+    console.log(`\nKeyboard tests: ${n} page test(s) (pages × viewports), ${config.workers} worker(s)`);
     console.log(`Run folder: ${rel(this.dir)}`);
     console.log('Options and docs: npm run test:a11y:keyboard -- --help\n');
   }
@@ -143,6 +153,7 @@ class KeyboardReporter {
         escalated += 1;
         console.log(`         ✘ ${e.check}: ${e.message}`);
       });
+      (c.warnings || []).forEach((w) => console.log(`  ⚠ ${w.check}: ${w.message}`));
       console.log(`  tab stops: source ${c.tabStops.source}, eds ${c.tabStops.eds}`
         + ` (only on source: ${c.tabStops.onlySource.length}, only on eds: ${c.tabStops.onlyEds.length})`);
       if (!c.differences.length) console.log('  no differences in shared checks');
@@ -159,9 +170,20 @@ class KeyboardReporter {
 
     const failed = this.failed > 0 || escalated > 0;
     console.log('');
+    const runFile = this.runDir ? path.join(this.runDir, 'run.json') : null;
+    const run = runFile ? readJson(runFile) : null;
+    // without a run folder, work out pairs and viewports from the page results
+    const statsRun = run || {
+      pairs: [...new Set(pages.map((p) => p.pair))].map((name) => ({
+        name,
+        source: pages.some((p) => p.pair === name && p.site === 'source') ? 'yes' : null,
+        eds: pages.some((p) => p.pair === name && p.site === 'eds') ? 'yes' : null,
+      })),
+      options: { viewports: [...new Set(pages.map((p) => p.viewport))] },
+    };
+    totalsLines(runStats(statsRun, pages, comparisons)).forEach((l) => console.log(l));
+    console.log('');
     if (this.runDir) {
-      const runFile = path.join(this.runDir, 'run.json');
-      const run = readJson(runFile);
       if (run) {
         const { results, totals } = summarise(run, pages, comparisons);
         const status = fullResult.status === 'interrupted' || fullResult.status === 'timedout'
@@ -190,8 +212,8 @@ class KeyboardReporter {
     } else {
       console.log(`Result files (JSON): ${rel(this.dir)} (temporary: use npm run test:a11y:keyboard to keep results)`);
     }
-    const total = this.failed + escalated;
-    console.log(`${total ? `${this.failed} failed${escalated ? ` (+${escalated} from comparison)` : ''}, ` : ''}${this.passed} passed in ${fmt(Date.now() - this.started)}`);
+    const tests = this.failed + this.passed;
+    console.log(`${tests} page test(s): ${this.failed} failed${escalated ? ` (+${escalated} from the comparison)` : ''}, ${this.passed} passed in ${fmt(Date.now() - this.started)}`);
     return escalated ? { status: 'failed' } : undefined;
   }
 }

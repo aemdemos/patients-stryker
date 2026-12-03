@@ -43,7 +43,7 @@ a11y-results/keyboard/                       (git-ignored, local to the machine 
       "finishedAt": "2026-11-24T14:06:01+01:00",
       "status": "failed",
       "pairs": [{ "name": "neuroelite", "source": "https://…", "eds": "https://…" }],
-      "totals": { "pairs": 1, "pages": 4, "errors": 0, "edsFailed": 1, "regressions": 0, "improvements": 1, "bothFail": 2 },
+      "totals": { "pairs": 1, "pages": { "total": 2, "source": 1, "eds": 1 }, "pageTests": 4, "edsPagesFailing": 1, "…": "see run.json" },
       "report": "2026-11-24_140512_neuroelite/report.html"
     }
   ]
@@ -64,9 +64,31 @@ a11y-results/keyboard/                       (git-ignored, local to the machine 
 | `git` | `{ branch, commit }` of the working copy (code under test when EDS pages are local) |
 | `options` | `{ viewports, workers, sourceConcurrency, baseUrl, csv }` |
 | `pairs` | `[{ name, source, eds }]`, full URLs; `source` is `null` for EDS-only rows |
-| `totals` | `pairs`, `pages` (page tests run), `errors` (pages that could not be tested), `edsFailed` (pair × viewport results where EDS fails), `regressions`, `improvements`, `bothFail` |
+| `totals` | See [Totals](#totals) below |
 | `results` | One row per pair and viewport: `{ pair, viewport, eds, source, edsFailures, regressions, improvements, bothFail, files }`. `eds`: `pass`, `fail`, `error`, `not tested`. `source`: `tested`, `error`, `not tested`. `files`: paths of the page and comparison files, relative to the run folder |
 | `report` | `report.html`, or `null` if it could not be built |
+
+### Totals
+
+A **page** is one URL (a source page or an EDS page). A **page test** is one page
+at one viewport, so 2 pages × 2 viewports = 4 page tests. Counts of pages say
+whether a page fails or could not be tested **at any viewport**. Counts of
+regressions, improvements and both fail are per check and viewport.
+
+| Field | Meaning |
+|---|---|
+| `pairs` | Number of pairs |
+| `pages` | `{ total, source, eds }`: pages (URLs), not page tests |
+| `viewports` | Viewports tested, e.g. `["desktop", "mobile"]` |
+| `pageTests` | Page tests with a result (pages × viewports) |
+| `edsPagesFailing`, `edsPagesTested` | EDS pages failing at one viewport or more, out of the EDS pages tested |
+| `notTestable` | `{ total, source, eds }`: pages that could not be tested (page error) at one viewport or more |
+| `noTabStops` | Page tests where nothing could be reached with Tab (page not loaded, login needed, nothing focusable): their results are not meaningful |
+| `regressions`, `improvements`, `bothFail` | Totals over all pairs and viewports |
+| `byViewport` | Per viewport: `{ pageTests, edsFailing, notTestable, regressions, improvements, bothFail }` |
+
+The same numbers are computed from the page and comparison files by `runStats()`
+in `tests/a11y/lib/compare.mjs` (the terminal, `run.json` and the report all use it).
 
 ## `pages/<name>__<viewport>__<site>.json`
 
@@ -99,3 +121,4 @@ place. `results` in `run.json` holds the counts.
 | `onlySource`, `onlyEds` | Checks found on one site only: `{ check, status, detail? }` |
 | `tabStops` | `{ source, eds, onlySource[], onlyEds[] }`: stop counts, and stops (role + name) found on one site only |
 | `escalations` | Failures only the comparison can find, e.g. a skip link on the source but not on EDS |
+| `warnings` | `{ check, message }` when the comparison is not meaningful, e.g. one side has no tab stops |
