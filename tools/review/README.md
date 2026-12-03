@@ -630,6 +630,7 @@ node tools/review/backend/test/owners-tool.test.mjs <dev server>   # owners in t
 node tools/review/backend/test/owners-live.test.mjs   # the owners' rules on the deployed backend: who assigns whom, pages, names not emails (test people)
 node tools/review/backend/test/pages-of.test.mjs   # pasted pages: spreadsheet quotes, line breaks, brackets; only real non-pages reported (no backend)
 node tools/review/backend/test/notes-area-tool.test.mjs <dev server> [page]   # QA notes as areas: drags, across both sides, a click; pictures, outlines (a test person)
+node tools/review/backend/test/view-switch-tool.test.mjs <dev server>   # the AOE team's name menu: view as a reviewer (test) on the same page and back; reviewers get no menu, the backend refuses them (test people)
 node tools/review/backend/test/source-check-tool.test.mjs <dev server>   # the source check in the background: silent, the card only while a note waits, pages flipped past (a test person)
 node tools/review/backend/test/sync-ends-tool.test.mjs <dev server> [page]   # Scroll Sync reaches both ends, whichever side is scrolled (default: cr-hub, the sides 1,300 px apart)
 node tools/review/backend/test/org-edit.test.mjs <dev server> [space] [prefix of 3 pages]   # changing batches, groups, representatives (pages nobody used; purged after)

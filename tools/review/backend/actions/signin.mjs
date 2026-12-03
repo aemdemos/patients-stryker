@@ -8,9 +8,14 @@
  * reviewerTest too: a second session with a reviewer's rights, to test as a reviewer (29 Nov
  * 2026; view only on Production)
  *   401 the sign-in not accepted · 403 { error: not-in-review, email } signed in, not on the list
+ * Switching view (3 Dec 2026), with the review session instead of an Adobe token (header
+ * x-review-invite): GET ?as=reviewer from an AOE member's session → { session, expires, viewOnly }
+ * (the "test as reviewer" one, view only on Production as at the sign-in); GET ?as=aoe from that
+ * test session → the AOE member's own session again. Only for a person of the review whose role
+ * is the AOE team (the person is read again: a removed one is refused).
  */
 import {
-  open, reply, fail, isPreflight, SPACES, testWritesOpen,
+  open, reply, fail, isPreflight, SPACES, testWritesOpen, checkInvite, inviteOf,
 } from '../lib/core.mjs';
 import { movedMessage } from '../lib/move.mjs';
 import {
@@ -22,6 +27,23 @@ export async function main(params) {
   if (movedMessage(params)) return fail(params, 410, 'moved', movedMessage(params));
   const space = String(params.space || 'main');
   if (!SPACES[space]) return fail(params, 400, 'bad-space', 'No such review.');
+  if (params.as === 'reviewer' || params.as === 'aoe') {
+    try {
+      const stores = await open(params);
+      const { invite, error } = await checkInvite(stores, inviteOf(params));
+      if (error) return fail(params, 401, error, 'Your sign-in is not valid: sign in again.');
+      // (an AOE member's own session, or their test session as a reviewer)
+      const aoeMember = invite.session && (invite.role === 'aoe' || invite.testing);
+      if (!aoeMember || !invite.email) return fail(params, 403, 'aoe-only', 'Only the AOE team can switch to the reviewers\' view.');
+      if (params.as === 'reviewer') {
+        const viewOnly = isProduction() && !(await testWritesOpen(stores.files));
+        return reply(params, 200, { ...(await issueSession(stores.files, space, invite.email, { asReviewer: true })), viewOnly });
+      }
+      return reply(params, 200, await issueSession(stores.files, space, invite.email));
+    } catch (e) {
+      return fail(params, 500, 'server', String(e.message || e).slice(0, 200));
+    }
+  }
   const token = String(params.__ow_headers?.authorization || '').replace(/^Bearer\s+/i, '').trim();
   const who = await adobeId(token);
   if (who.error) return fail(params, who.error.status, who.error.code, who.error.message);

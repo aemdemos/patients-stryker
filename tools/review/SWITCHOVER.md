@@ -188,6 +188,12 @@ review's statuses can't be changed by a test. (Leaving such entries out of every
 could be written on Production too, needs the status rules changed in the backend and the tool:
 after the go-live, if wanted.)
 
+Since 3 Dec 2026 the same switch is in the top bar: an AOE member's name opens a menu with **View
+as a reviewer (test)** (the page they are on, opened on the reviewers' host with the test session:
+backend `signin?as=reviewer`), **Back to my AOE team view** while testing (`signin?as=aoe`, the
+branch preview again) and **Sign in again**. Reviewers' names open no menu, and the backend
+refuses the switch to anyone but the AOE team.
+
 ## Going back (if the sign-in fails on Wednesday)
 
 - Until step 11 the invitation links work: the live review goes on with them.

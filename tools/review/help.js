@@ -42,7 +42,7 @@ export const HELP = {
       ['Where to begin', P(['The **Summary** gathers everything said and decided so far.', 'The **Status page** lists the pages that are yours to review (your batch, if the AOE team gave you one).', 'Open a page in the **Review tool**, compare it with the original, comment and approve.', 'You sign in with your Adobe account through Document Authoring; the sign-in lasts 12 hours, then the review asks again (one click while you are signed in to Adobe).'])],
     ],
     aoe: [
-      ['For the AOE team', P('The same page and the same numbers the reviewers see.', ['The **People** card: add reviewers and AOE members by the email of their Adobe account, change their role or pages, remove them.', 'The way of working is the same for everyone: point new reviewers to this page.'])],
+      ['For the AOE team', P('The same page and the same numbers the reviewers see.', ['The **People** card: add reviewers and AOE members by the email of their Adobe account, change their role or pages, remove them.', 'The way of working is the same for everyone: point new reviewers to this page.', '**Your name** (top right) opens a menu: **View as a reviewer (test)** shows the page you are on as a reviewer sees it (on the published site, marked Test), **Back to my AOE team view** returns, **Sign in again** opens the sign-in page.'])],
     ],
   },
   review: {
@@ -54,7 +54,7 @@ export const HELP = {
       ['Deciding', P(['The status at the top of the right panel says whose turn it is.', '**Approve** when the page is right; **Send to the AOE team** when something must change; **Skip: don\'t migrate** for a page that should not be migrated; **In review** while you are at it. Pressing the current status clears it.', 'Everything is saved at once, and the page updates itself when someone else writes.'])],
     ],
     aoe: [
-      ['For the AOE team', P(['Answer in the chats; a message may carry a status (**in progress**, **done**, **won\'t do**, **open again**).', 'When the page is fixed: **Send back to the reviewer** (Assigned to Reviewers).', '**DA ↗** (next to EDS ↗ and Source ↗) opens the page\'s document in Document Authoring.', '**Refresh source shot** (▾ next to Screenshot) takes a new snapshot of the stryker.com page; every earlier one is kept, with its date.', 'Where the source is checked every day for changes, the same box says since when, and what the last check found.'])],
+      ['For the AOE team', P(['Answer in the chats; a message may carry a status (**in progress**, **done**, **won\'t do**, **open again**).', 'When the page is fixed: **Send back to the reviewer** (Assigned to Reviewers).', '**DA ↗** (next to EDS ↗ and Source ↗) opens the page\'s document in Document Authoring.', '**Refresh source shot** (▾ next to Screenshot) takes a new snapshot of the stryker.com page; every earlier one is kept, with its date.', 'Where the source is checked every day for changes, the same box says since when, and what the last check found.', '**Your name** (top right) opens a menu: **View as a reviewer (test)** shows the page you are on as a reviewer sees it (on the published site, marked Test), **Back to my AOE team view** returns, **Sign in again** opens the sign-in page.'])],
     ],
   },
   status: {
