@@ -30,7 +30,9 @@ const check = (label, ok, detail = '') => {
   if (!ok) failed += 1;
 };
 
-const used = new Set((await admin({ op: 'export' })).rows.map((r) => r.page));
+// (pages with a batch or group only count as unused: organising, not review; Stage's pages are all in batches)
+const ORG = ['batch', 'group', 'representative'];
+const used = new Set((await admin({ op: 'export' })).rows.filter((r) => !ORG.includes(r.kind)).map((r) => r.page));
 const live = await (await fetch('https://main--stryker-com--strykerenterprise.aem.live/us/en/query-index.json?limit=2000')).json();
 const PAGE = live.data.map((p) => p.path).filter((p) => !used.has(p) && p.startsWith('/us/en/about/')).sort()[0];
 const TITLE = live.data.find((p) => p.path === PAGE)?.title || PAGE;
@@ -173,7 +175,7 @@ try {
   await dropPerson(admin, rev);
   await dropPerson(admin, aoe);
   await admin({ op: 'rebuild-summary' });
-  const left = (await admin({ op: 'export' })).rows.filter((x) => x.page === PAGE).length;
+  const left = (await admin({ op: 'export' })).rows.filter((x) => x.page === PAGE && !ORG.includes(x.kind)).length;
   check('clean-up: nothing left on the test page', left === 0, left);
 }
 console.log(failed ? `${failed} FAILED` : 'all passed');

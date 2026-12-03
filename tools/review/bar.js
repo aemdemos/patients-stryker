@@ -1,7 +1,8 @@
 /*
  * The review's top bar on every page (25 Nov 2026): the brand (to the start page), the tools in
  * the order of the work (Summary, Status, Review tool; People for the AOE team), who you are
- * (a red AOE team chip or a blue Reviewer chip), then Start and ⓘ (help.js). DOM only.
+ * (a red AOE team chip or a blue Reviewer chip), then ⓘ (help.js; the brand opens the start
+ * page). DOM only.
  * mountBar(page, bar) → { setRole(role, name) }; page: review | status | summary | people
  */
 import { mountHelp } from './help.js';

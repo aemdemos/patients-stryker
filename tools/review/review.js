@@ -29,7 +29,7 @@ import {
   loadShots, loadVersion, requestShot, shotTag, changesText, checkSource,
 } from './shots.js';
 import {
-  loadOrganisation, getFilters, setFilters, areaOf, areaLabel, orgLabel, ORDERS, STATE_ORDER,
+  loadOrganisation, getFilters, setFilters, areaOf, areaLabel, ORDERS, STATE_ORDER,
   groupName, clearFilters, filtersSet, onFiltersChange, matches, sortPages,
 } from './batches.js';
 import { mountPicker } from './picker.js';
@@ -137,6 +137,12 @@ let pages = [];
 let orgOf = new Map();
 // what each group consists of (its description, the overview's groups: { <id>: { description } })
 let groupInfo = {};
+
+/** a page's batch and its group (★ chosen representative, ☆ the first page), each on its line */
+const orgLines = (o) => [
+  o?.batch ? `Batch ${o.batch}` : '',
+  o?.group ? `${o.group}${(o.representative && ' ★') || (o.representativeAuto && ' ☆') || ''}` : '',
+];
 // every page's status and latest activity (the overview): for the filters and the order
 let infoOf = new Map();
 let picker = null;
@@ -174,10 +180,19 @@ const STAGE_PAD = 10;
 function layout() {
   const box = stage.getBoundingClientRect();
   const W = box.width - 2 * STAGE_PAD;
-  const H = box.height - 2 * STAGE_PAD;
   const side = state.mode === 'side';
   const gap = side ? 12 : 0;
   const paneW = side ? (W - gap) / 2 : W;
+  // the strip above the pages (3 Dec 2026): the widths and the migrated page's links over its
+  // pane, the comparisons and the source's link over the other one; one pane: half each
+  const sbStd = $('.rv-sb-std');
+  const sbCmp = $('.rv-sb-cmp');
+  const half = side ? paneW : W / 2;
+  Object.assign(sbStd.style, { left: `${STAGE_PAD}px`, width: `${half}px` });
+  Object.assign(sbCmp.style, { left: `${STAGE_PAD + (side ? paneW + gap : W / 2)}px`, width: `${half}px` });
+  // (the pages start below it, however tall it is: on a narrow pane its buttons wrap)
+  const top = Math.max(sbStd.offsetHeight, sbCmp.offsetHeight) + 12;
+  const H = box.height - top - STAGE_PAD;
   const scale = Math.min(1, paneW / state.vp);
   // (the pins keep their size however small the page is drawn: the pages are scaled down)
   const unscale = String(1 / scale);
@@ -190,7 +205,7 @@ function layout() {
     let left = STAGE_PAD + (paneW - w) / 2;
     if (side && key !== 'std') left += paneW + gap;
     Object.assign(pane.style, {
-      left: `${left}px`, top: `${STAGE_PAD}px`, width: `${w}px`, height: `${H}px`,
+      left: `${left}px`, top: `${top}px`, width: `${w}px`, height: `${H}px`,
     });
     Object.assign((frames[key] || scroller).style, {
       width: `${state.vp}px`, height: `${H / scale}px`, transform: `scale(${scale})`,
@@ -208,11 +223,6 @@ function layout() {
   document.querySelectorAll('[data-cmp]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cmp === state.cmp)));
   $('.rv-opacity input').value = state.opacity;
   $('.rv-opacity-label').textContent = COMPARE[state.cmp];
-  const other = COMPARE[state.cmp];
-  let showing = `${BASE_LABEL} and ${other}`;
-  if (state.mode === 'flip') showing = state.show === 'std' ? `Showing: ${BASE_WORD} (Space: ${other})` : `Showing: ${other} (Space: ${BASE_WORD})`;
-  else if (state.mode === 'opacity') showing = `${other[0].toUpperCase()}${other.slice(1)} over ${BASE_WORD}, ${state.opacity}%`;
-  $('.rv-showing').textContent = showing;
   writeUrl();
 }
 
@@ -1987,10 +1997,8 @@ function renderPageStatus() {
     g ? el('span', { class: 'rv-status-group' }, `Approved with its group: ${g.page} approved by ${g.by}, ${when(g.at)}`) : null,
     ownersLine(pageOwners()),
   ].filter(Boolean));
-  const badge = $('.rv-page-badge');
-  badge.className = `rv-page-badge st-${st.state}`;
-  badge.textContent = STATUS_LABELS[st.state];
-  badge.title = `Status of this page${by ? `, ${by}` : ''}`;
+  // (the page box: the status as a dot before the title, 3 Dec 2026)
+  picker?.setStatus(st.state, `${STATUS_LABELS[st.state]}${by ? `, ${by}` : ''}`);
   // the buttons: each side its own statuses (threads.js); pressing the current one clears it
   $('.rv-status-actions').replaceChildren(...STATES_BY_ROLE[me.role === 'aoe' ? 'aoe' : 'reviewer'].map((value) => el('button', {
     type: 'button',
@@ -2470,7 +2478,7 @@ function loadPage() {
   const page = pages[i];
   picker?.update();
   $('.rv-count').textContent = i >= 0 ? `${i + 1} / ${pages.length}` : `– / ${pages.length}`;
-  $('.rv-batch-badge').textContent = orgLabel(orgOf.get(state.page));
+  picker?.setOrg(orgLines(orgOf.get(state.page)));
   document.title = `Review: ${page ? page.title : state.page}`;
   $('.rv-open-link[data-open="eds"]').href = `${BASE}${state.page}`;
   // (the source: from the shot, else the scope's row)
@@ -2936,27 +2944,21 @@ function setUpShell() {
     if (filter.open) filterPanel();
   });
   $('.rv-count').after(filter);
-  // the page in a new tab, by the page box: the migrated page, the as-is copy (where the review
-  // has one), the source, its document in DA (the AOE team's)
-  $('.rv-page-badge').after(el(
-    'span',
-    { class: 'rv-open', role: 'group', 'aria-label': 'Open in a new tab' },
-    ...[
-      el('a', {
-        class: 'rv-open-link', 'data-open': 'eds', target: '_blank', rel: 'noopener', title: `The ${BASE_WORD} page (EDS) in a new tab`,
-      }, 'EDS ↗'),
-      REVIEW.compare.includes('rs') ? el('a', {
-        class: 'rv-open-link', 'data-open': 'rs', target: '_blank', rel: 'noopener', title: 'The as-is page (as migrated, before standardisation) in a new tab',
-      }, 'As-is ↗') : null,
-      el('a', {
-        class: 'rv-open-link', 'data-open': 'src', target: '_blank', rel: 'noopener', title: 'The stryker.com page in a new tab',
-      }, 'Source ↗'),
-      el('a', {
-        class: 'rv-open-link rv-aoe-only', 'data-open': 'da', target: '_blank', rel: 'noopener', title: 'Edit the page\'s document in Document Authoring (a new tab)',
-      }, 'DA ↗'),
-    ].filter(Boolean),
-  ));
-  $('.rv-page-badge').after(el('span', { class: 'rv-batch-badge', 'aria-live': 'polite' }));
+  // the page in a new tab, above its pane (3 Dec 2026): the migrated page and its document in DA
+  // (the AOE team's) over it, the as-is copy (where the review has one) and the source over the
+  // other one
+  const link = (open, text, title, extra = '') => el('a', {
+    class: `rv-open-link${extra}`, 'data-open': open, target: '_blank', rel: 'noopener', title,
+  }, text);
+  $('.rv-sb-links-std').replaceChildren(
+    link('eds', 'EDS ↗', `The ${BASE_WORD} page (EDS) in a new tab`),
+    link('da', 'DA ↗', 'Edit the page\'s document in Document Authoring (a new tab)', ' rv-aoe-only'),
+  );
+  $('.rv-sb-links-cmp').replaceChildren(...[
+    REVIEW.compare.includes('rs') ? link('rs', 'As-is ↗', 'The as-is page (as migrated, before standardisation) in a new tab') : null,
+    link('src', 'Source ↗', 'The stryker.com page in a new tab'),
+  ].filter(Boolean));
+
   // the page picker: the page's title and short path; its list right below it (picker.js)
   picker = mountPicker($('.rv-pick-box'), {
     list: () => pages.map((p) => ({ ...p, stateLabel: stateName(p.state) })),
@@ -2973,7 +2975,7 @@ function setUpShell() {
       clearFilters();
       applyFilters();
     },
-    extra: (p) => orgLabel(orgOf.get(p.path)),
+    extra: (p) => orgLines(orgOf.get(p.path)),
   });
   // the widths
   const widths = $('[aria-label="Viewport"]');
@@ -3271,6 +3273,8 @@ async function start() {
   // the open page kept up to date (live.js)
   keepFresh(refreshSaved);
   Object.assign(helpHooks, mountBar('review', $('.rv-appbar')));
+  // (whether the changes are saved: in the top bar, between the tools and who you are; 3 Dec 2026)
+  $('.rv-appbar .ui-nav')?.after($('.rv-status'));
   setUpExtensionButton();
   if (me.name) helpHooks.setRole(me.role, me.name);
 }

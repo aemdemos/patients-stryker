@@ -107,6 +107,15 @@ keeps the invitation, later visits need no link.
     click; "Assigned to me" built in.
   - Tests: `owners-live.test.mjs` (the backend's rules), `owners-tool.test.mjs` (the browser).
 
+- **The review page's layout (3 Dec 2026):** one bar above the pages: the page box (the status
+  as a dot before the title, the path selectable, the batch and group on the right; no Copy), ‹ ›
+  and the count, Filter, then Flip / Overlay / Side by side, the overlay's slider and Scroll Sync.
+  On the dark backdrop above each pane (`.rv-stagebar`, placed by `layout()`): the widths and
+  EDS ↗ / DA ↗ over the migrated page, the comparisons (Screenshot ▾, Render, Live,
+  Representative) and Source ↗ over the other one; one pane (Flip, Overlay): half each. The
+  saving state in the middle of the top bar; **+ Add QA note** on the QA notes heading in the
+  Feedback panel. No Start link in the top bar (every page): the brand opens the start page.
+
 ## Saving, chats and QA notes (since 25 Nov 2026)
 
 - **Saved at once**: no Save or Undo button. A message is saved on Send (Ctrl+Enter), the page

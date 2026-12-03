@@ -144,8 +144,8 @@ try {
   }
   for (const path of ['status.html', 'summary.html', `index.html?page=${encodeURIComponent(PAGE)}`]) {
     const x = await open(rev.token, path);
-    const has = await x.p.waitForFunction(() => document.querySelector('.hp-info') && document.querySelector('.hp-start'), null, { timeout: 60000 }).then(() => true).catch(() => false);
-    check(`${path.split('?')[0]}: Start link and ⓘ in its top bar`, has);
+    const has = await x.p.waitForFunction(() => document.querySelector('.hp-info') && !document.querySelector('.hp-start') && document.querySelector('.ui-brand[href="./launch.html"]'), null, { timeout: 60000 }).then(() => true).catch(() => false);
+    check(`${path.split('?')[0]}: ⓘ in its top bar, the brand to the start page (no Start link since 3 Dec 2026)`, has);
     await x.ctx.close();
   }
   const old = await open(rev.token, 'results.html');

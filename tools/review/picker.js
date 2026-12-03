@@ -8,7 +8,9 @@
  *
  * mountPicker(box, hooks) → { update() }; hooks: list() (the pages the filters show, in order),
  * total(), current() (path), find(path) (any page), go(path), filters() (what they show, '' for
- * none), clear(), extra(page) (a short label, e.g. the batch)
+ * none), clear(), extra(page) (short lines, e.g. the batch and the group). Since 3 Dec 2026 the box
+ * has the page's status as a dot before its title (setStatus) and its batch and group on the right
+ * (setOrg), instead of a Copy button: the path stays selectable
  */
 import { searchMatches } from './batches.js';
 
@@ -63,26 +65,15 @@ function marked(text, words) {
 
 export function mountPicker(box, hooks) {
   const title = el('span', { class: 'rv-pick-title' });
+  // (the page's status, as in the list: a coloured dot before the title)
+  const dot = el('span', { class: 'rv-dot rv-pick-dot st-unreviewed', 'aria-hidden': 'true' });
   const button = el('button', {
     type: 'button', class: 'rv-pick-open', 'aria-haspopup': 'listbox', 'aria-expanded': 'false', title: 'Choose a page (/)',
-  }, title, el('span', { class: 'rv-pick-caret rv-caret', 'aria-hidden': 'true' }, '▾'));
-  // (the page's full path, never cut: selectable with the mouse, and a Copy button)
+  }, dot, title, el('span', { class: 'rv-pick-caret rv-caret', 'aria-hidden': 'true' }, '▾'));
+  // (the page's full path, never cut: selectable with the mouse; its batch and group beside it)
   const path = el('span', { class: 'rv-pick-path' });
-  const copy = el('button', {
-    type: 'button',
-    class: 'rv-pick-copy',
-    title: 'Copy the path',
-    onclick: async () => {
-      try {
-        await navigator.clipboard.writeText(hooks.current() || '');
-        copy.textContent = 'Copied';
-      } catch (e) {
-        copy.textContent = 'Select it to copy';
-      }
-      window.setTimeout(() => { copy.textContent = 'Copy'; }, 1500);
-    },
-  }, 'Copy');
-  const frame = el('div', { class: 'rv-pick' }, button, el('div', { class: 'rv-pick-pathrow' }, path, copy));
+  const org = el('span', { class: 'rv-pick-org', 'aria-live': 'polite' });
+  const frame = el('div', { class: 'rv-pick' }, button, el('div', { class: 'rv-pick-pathrow' }, path, org));
   const search = el('input', {
     type: 'search',
     class: 'rv-pick-search',
@@ -100,6 +91,8 @@ export function mountPicker(box, hooks) {
   box.replaceChildren(frame, pop);
   let items = [];
   let active = -1;
+  // (a page's batch and group, each on its line)
+  const lines = (p) => [].concat(hooks.extra?.(p) || []).filter(Boolean);
   const hooksGo = (p) => {
     if (p && p !== hooks.current()) hooks.go(p);
   };
@@ -147,7 +140,7 @@ export function mountPicker(box, hooks) {
         el('span', { class: 'rv-pick-item-title' }, ...marked(p.title || p.path, words)),
         el('span', { class: 'rv-pick-item-path' }, ...marked(p.path, words)),
       ),
-      hooks.extra?.(p) ? el('span', { class: 'rv-pick-extra' }, hooks.extra(p)) : null,
+      lines(p).length ? el('span', { class: 'rv-pick-extra' }, ...lines(p).map((t) => el('span', {}, t))) : null,
       p.path === current ? el('span', { class: 'rv-pick-here' }, 'current') : null,
     )));
     if (!items.length) list.append(el('li', { class: 'rv-pick-none' }, all.length ? 'No page has these words.' : 'No page passes the filters.'));
@@ -228,9 +221,20 @@ export function mountPicker(box, hooks) {
       const p = hooks.find(hooks.current());
       title.textContent = p?.title || hooks.current() || 'Choose a page';
       path.textContent = hooks.current() || '';
-      copy.hidden = !hooks.current();
       button.title = `${hooks.current() || ''}\nChoose a page (/)`;
       if (!pop.hidden) draw();
+    },
+    /** the page's status: its dot's colour, and what it says on hover */
+    setStatus(state, label) {
+      dot.className = `rv-dot rv-pick-dot st-${state || 'unreviewed'}`;
+      dot.title = label || '';
+      dot.removeAttribute('aria-hidden');
+      dot.setAttribute('role', 'img');
+      dot.setAttribute('aria-label', label || '');
+    },
+    /** the page's batch and group (the lines extra gives) */
+    setOrg(lines2) {
+      org.replaceChildren(...[].concat(lines2 || []).filter(Boolean).map((t) => el('span', {}, t)));
     },
     close,
   };

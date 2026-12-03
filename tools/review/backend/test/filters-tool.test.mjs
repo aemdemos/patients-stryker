@@ -92,10 +92,10 @@ try {
     const path = document.querySelector('.rv-pick-path');
     const item = document.querySelector('.rv-pick-item-path');
     return {
-      path: path.textContent, select: getComputedStyle(path).userSelect, cut: path.scrollWidth > path.clientWidth, copy: !!document.querySelector('.rv-pick-copy:not([hidden])'), item: item?.textContent || '',
+      path: path.textContent, select: getComputedStyle(path).userSelect, cut: path.scrollWidth > path.clientWidth, org: document.querySelector('.rv-pick-org')?.textContent || '', dot: !!document.querySelector('.rv-pick-open .rv-pick-dot'), copy: !!document.querySelector('.rv-pick-copy'), item: item?.textContent || '',
     };
   });
-  check('… the box shows the full path, never cut, selectable, with Copy', box.path.startsWith('/us/en/') && box.select !== 'none' && !box.cut && box.copy, JSON.stringify(box));
+  check('… the box shows the full path, never cut, selectable; the status dot, no Copy (3 Dec 2026)', box.path.startsWith('/us/en/') && box.select !== 'none' && !box.cut && box.dot && !box.copy, JSON.stringify(box));
   // (a drag over a path in the list selects it and doesn't open the page)
   await tool.keyboard.press('/');
   // (the list settles first: it scrolls to the current page as it opens)

@@ -12,45 +12,26 @@
 <body>
   <header class="rv-appbar"></header>
   <header class="rv-bar">
-    <!-- row 1: which page (the page picker, where it is in the list, the filter, its status, its two pages) -->
+    <!-- one row (3 Dec 2026): which page (the page box: its status dot, title, path, batch and
+         group; where it is in the list; the filter), then how the two pages are shown -->
     <div class="rv-row rv-row-page">
       <div class="rv-group rv-pages">
         <button type="button" class="rv-btn" data-action="prev" title="Previous page (Alt+←)">‹</button>
         <div class="rv-pick-box"></div>
         <button type="button" class="rv-btn" data-action="next" title="Next page (Alt+→)">›</button>
         <span class="rv-count" aria-live="polite"></span>
-        <span class="rv-page-badge" aria-live="polite"></span>
+        <div class="rv-group rv-viewmode" role="group" aria-label="View">
+          <button type="button" class="rv-btn" data-mode="flip" title="Flip between the standard page and the other one (Space)">Flip</button>
+          <button type="button" class="rv-btn" data-mode="opacity" title="The other page over the standard page">Overlay</button>
+          <button type="button" class="rv-btn" data-mode="side" title="Side by side">Side by side</button>
+          <label class="rv-opacity"><span class="rv-opacity-label">As-is</span> <input type="range" min="0" max="100" step="5" aria-label="Opacity"></label>
+          <label class="rv-check" title="Both pages scroll together"><input type="checkbox" class="rv-sync" checked> Scroll Sync</label>
+        </div>
       </div>
       <div class="rv-group rv-end">
         <span class="rv-status rv-saved" aria-live="polite"><span class="rv-status-text">All changes saved</span> <button type="button" class="rv-btn rv-retry" hidden>Retry</button></span>
         <label class="rv-name">Your name <input type="text" class="rv-reviewer" autocomplete="name"></label>
       </div>
-    </div>
-    <!-- row 2: how to look at it -->
-    <div class="rv-row rv-row-view">
-      <div class="rv-group" role="group" aria-label="Viewport">
-        <button type="button" class="rv-btn" data-vp="1440">Desktop</button>
-        <button type="button" class="rv-btn" data-vp="375">Phone</button>
-      </div>
-      <div class="rv-group" role="group" aria-label="Compare with">
-        <span class="rv-label">Compare with</span>
-        <button type="button" class="rv-btn" data-cmp="rs" title="The page as migrated, before standardisation">As-is</button>
-        <button type="button" class="rv-btn" data-cmp="src" title="A screenshot of the stryker.com page, taken by the review (its date, the earlier ones: ▾)">Screenshot</button>
-        <button type="button" class="rv-btn" data-cmp="live" title="The stryker.com page as it is now, rendered by the review backend at this width (as rendered: menus, tabs and carousels don't move; links open the real page in a new tab)">Render</button>
-        <button type="button" class="rv-btn" data-cmp="real" title="The real stryker.com page, interactive (menus, tabs, carousels work), with Scroll Sync: needs the review extension (pilot)">Live</button>
-        <button type="button" class="rv-btn" data-cmp="rep" title="No representative has been established or migrated for this page yet" disabled>Representative</button>
-      </div>
-      <div class="rv-group" role="group" aria-label="View">
-        <button type="button" class="rv-btn" data-mode="flip" title="Flip between the standard page and the other one (Space)">Flip</button>
-        <button type="button" class="rv-btn" data-mode="opacity" title="The other page over the standard page">Overlay</button>
-        <button type="button" class="rv-btn" data-mode="side" title="Side by side">Side by side</button>
-        <label class="rv-opacity"><span class="rv-opacity-label">As-is</span> <input type="range" min="0" max="100" step="5" aria-label="Opacity"></label>
-        <label class="rv-check" title="Both pages scroll together"><input type="checkbox" class="rv-sync" checked> Scroll Sync</label>
-      </div>
-      <div class="rv-group">
-        <button type="button" class="rv-btn rv-note-btn" data-action="note" aria-pressed="false" title="Then click the spot on the migrated page or on the source screenshot (N; Esc to stop)">+ Add QA note</button>
-      </div>
-      <div class="rv-group rv-showing" aria-live="polite"></div>
     </div>
   </header>
   <div class="rv-main">
@@ -65,6 +46,27 @@
       </div>
     </aside>
     <main class="rv-stage">
+      <!-- above each page (3 Dec 2026): the widths and the migrated page's links over it, the
+           comparisons and the source's link over the other one (layout places them) -->
+      <div class="rv-stagebar">
+        <div class="rv-sb rv-sb-std">
+          <div class="rv-group" role="group" aria-label="Viewport">
+            <button type="button" class="rv-btn" data-vp="1440">Desktop</button>
+            <button type="button" class="rv-btn" data-vp="375">Phone</button>
+          </div>
+          <span class="rv-sb-links rv-sb-links-std"></span>
+        </div>
+        <div class="rv-sb rv-sb-cmp">
+          <div class="rv-group" role="group" aria-label="Compare with">
+            <button type="button" class="rv-btn" data-cmp="rs" title="The page as migrated, before standardisation">As-is</button>
+            <button type="button" class="rv-btn" data-cmp="src" title="A screenshot of the stryker.com page, taken by the review (its date, the earlier ones: ▾)">Screenshot</button>
+            <button type="button" class="rv-btn" data-cmp="live" title="The stryker.com page as it is now, rendered by the review backend at this width (as rendered: menus, tabs and carousels don't move; links open the real page in a new tab)">Render</button>
+            <button type="button" class="rv-btn" data-cmp="real" title="The real stryker.com page, interactive (menus, tabs, carousels work), with Scroll Sync: needs the review extension (pilot)">Live</button>
+            <button type="button" class="rv-btn" data-cmp="rep" title="No representative has been established or migrated for this page yet" disabled>Representative</button>
+          </div>
+          <span class="rv-sb-links rv-sb-links-cmp"></span>
+        </div>
+      </div>
       <div class="rv-frame rv-std" data-side="std"><iframe title="Standard page"></iframe><span class="rv-tag">Standard</span></div>
       <div class="rv-frame rv-rs" data-side="rs"><iframe title="As-is page"></iframe><span class="rv-tag">As-is</span></div>
       <div class="rv-frame rv-src" data-side="src">
@@ -104,7 +106,9 @@
           <div class="rv-pagebox-body"></div>
         </section>
         <section class="rv-notesbox">
-          <h3>QA notes <span class="rv-notes-count"></span></h3>
+          <h3 class="rv-notes-head">QA notes <span class="rv-notes-count"></span>
+            <button type="button" class="rv-btn rv-note-btn" data-action="note" aria-pressed="false" title="Then drag a box around what the note is about, on the migrated page or the source screenshot (N; Esc to stop)">+ Add QA note</button>
+          </h3>
           <div class="rv-note-editor" hidden></div>
           <ol class="rv-notes"></ol>
         </section>

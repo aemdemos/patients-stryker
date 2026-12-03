@@ -46,7 +46,6 @@ body {
 }
 
 .rv-row { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
-.rv-row-view { padding-top: 6px; border-top: 1px solid var(--c-line); }
 .rv-group { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 .rv-end { margin-inline-start: auto; }
 
@@ -106,9 +105,6 @@ body {
 .rv-pick-caret { flex: none; color: var(--c-ink-3); }
 .rv-pick-pathrow { display: flex; grid-column: 1 / -1; gap: 8px; align-items: baseline; }
 .rv-pick-path { flex: 1 1 auto; min-inline-size: 0; color: var(--c-ink-3); font: var(--fs-xs) / 1.3 var(--font-mono); overflow-wrap: anywhere; cursor: text; user-select: text; }
-.rv-pick-copy { flex: none; padding: 0 8px; border: 1px solid var(--c-line-2); border-radius: var(--r-pill); background: var(--c-surface); color: var(--c-ink-2); font-size: var(--fs-2xs); font-weight: 700; cursor: pointer; }
-.rv-pick-copy:hover { border-color: var(--c-ink); color: var(--c-ink); }
-.rv-pick-copy[hidden] { display: none; }
 
 .rv-pick-pop {
   position: absolute;
@@ -146,13 +142,8 @@ body {
 .rv-pick-foot { margin: 0; padding: 6px 12px; color: var(--c-ink-3); font-size: var(--fs-2xs); }
 /* a status as a dot (its colour; the name in the tooltip and the filter) */
 .rv-dot { flex: none; inline-size: 10px; block-size: 10px; border-radius: 50%; background: var(--st); box-shadow: 0 0 0 1px rgb(0 0 0 / 15%); }
-.rv-count, .rv-showing { color: var(--rv-muted); }
+.rv-count { color: var(--rv-muted); }
 .rv-count { flex: none; white-space: nowrap; }
-/* (what is compared, in words: on wide screens only; the buttons say it too) */
-.rv-showing { display: none; }
-@media (width >= 1200px) {
-  .rv-showing { display: flex; }
-}
 .rv-opacity, .rv-check, .rv-name { display: flex; gap: 6px; align-items: center; color: var(--c-ink-2); font-weight: 600; }
 .rv-reviewer { inline-size: 160px; min-block-size: 28px; }
 /* with a review link the name comes from it, and the top bar shows it */
@@ -197,8 +188,6 @@ body.rv-resizing iframe { pointer-events: none; }
 .rv-status-by { font-size: var(--fs-xs); opacity: 0.85; }
 .rv-status-actions { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 12px 12px; }
 .rv-status-actions:empty { display: none; }
-.rv-page-badge { padding: 3px 12px; border-radius: var(--r-pill); background: var(--st, var(--c-ink)); color: var(--st-ink, #fff); font-weight: 800; white-space: nowrap; }
-.rv-page-badge:empty { display: none; }
 .rv-panel-head { display: flex; gap: 6px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 .rv-panel-head h2 { margin: 0; }
 .rv-collapse { flex: 0 0 auto; inline-size: 26px; block-size: 26px; padding: 0; border: 1px solid var(--c-line-2); border-radius: 50%; background: var(--c-surface); color: var(--c-ink-2); font-size: var(--fs-l); line-height: 1; cursor: pointer; }
@@ -527,8 +516,6 @@ body.mode-opacity .rv-rs { pointer-events: none; }
 .rv-filter-note { margin: 2px 0 0; color: var(--c-ink-3); font-size: var(--fs-2xs); }
 .rv-filter-states { display: flex; flex-direction: column; gap: 3px; }
 .rv-filter-state .rv-dot { margin-inline-end: 2px; }
-.rv-batch-badge { padding: 3px 12px; border-radius: var(--r-pill); background: #ececea; color: var(--c-ink); font-weight: 700; white-space: nowrap; }
-.rv-batch-badge:empty { display: none; }
 
 /* the AOE team's links (Edit in Document Authoring) */
 body:not(.rv-role-aoe) .rv-aoe-only { display: none; }
@@ -648,3 +635,38 @@ body.mode-opacity :is(.rv-live, .rv-real) { pointer-events: none; }
 .rv-owner { display: inline-flex; gap: 6px; align-items: center; }
 .rv-owner select { max-inline-size: 190px; min-block-size: 24px; padding-block: 1px; color: var(--c-ink); font-size: var(--fs-xs); }
 .rv-owner-me { padding: 2px 10px; border: 1px solid currentcolor; border-radius: var(--r-pill); background: transparent; color: inherit; font-size: var(--fs-xs); font-weight: 700; cursor: pointer; }
+
+/* the layout of 3 Dec 2026: one bar above the pages (page box, filter, view), a strip on the dark
+   backdrop above each pane (widths and links; comparisons and the source's link) */
+.rv-stagebar { position: absolute; inset: 0 0 auto; z-index: 30; pointer-events: none; }
+.rv-sb { position: absolute; top: 8px; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; justify-content: space-between; pointer-events: auto; }
+.rv-sb .rv-group { gap: 0; }
+.rv-sb .rv-btn { min-block-size: 26px; padding: 2px 11px; border-color: rgb(255 255 255 / 55%); background: transparent; color: #fff; font-size: var(--fs-xs); }
+.rv-sb .rv-btn:hover:not(:disabled) { border-color: #fff; background: rgb(255 255 255 / 12%); color: #fff; }
+.rv-sb .rv-btn[aria-pressed="true"] { border-color: #fff; background: #fff; color: var(--c-ink); }
+.rv-sb .rv-btn:disabled { border-color: rgb(255 255 255 / 25%); color: rgb(255 255 255 / 45%); }
+.rv-sb .rv-btn .rv-caret { color: inherit; }
+.rv-sb-links { display: inline-flex; gap: 6px; }
+.rv-sb .rv-open-link { padding: 2px 10px; border: 1px solid rgb(255 255 255 / 55%); border-radius: var(--r-pill); color: #fff; font-size: var(--fs-xs); font-weight: 700; text-decoration: none; }
+.rv-sb .rv-open-link:hover { border-color: #fff; background: rgb(255 255 255 / 12%); }
+.rv-sb .rv-open-link[hidden] { display: none; }
+
+/* whether the changes are saved: in the dark top bar, between the tools and who you are */
+.rv-appbar .rv-status { margin-inline: auto; color: rgb(255 255 255 / 85%); font-size: var(--fs-xs); }
+.rv-appbar .rv-status.rv-saving, .rv-appbar .rv-status.rv-unsaved { color: #ffd27a; }
+.rv-appbar .rv-status.rv-failed { color: #ff8a80; }
+.rv-appbar .rv-status .rv-btn { min-block-size: 24px; padding: 1px 10px; border-color: rgb(255 255 255 / 60%); background: transparent; color: #fff; font-size: var(--fs-2xs); }
+
+/* the page box: the status dot before the title, larger; the batch and group on the right */
+.rv-dot.rv-pick-dot { inline-size: 14px; block-size: 14px; }
+.rv-pick-item .rv-dot { inline-size: 13px; block-size: 13px; }
+.rv-pick-org { display: flex; flex: none; flex-direction: column; align-items: flex-end; margin-inline-start: auto; color: var(--c-ink-2); font-size: var(--fs-2xs); font-weight: 700; line-height: 1.3; white-space: nowrap; }
+.rv-pick-extra { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.3; }
+
+/* + Add QA note: in the Feedback panel, by the QA notes it makes */
+.rv-notes-head { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.rv-notes-head .rv-note-btn { margin-inline-start: auto; min-block-size: 28px; padding: 3px 12px; font-size: var(--fs-xs); text-transform: none; letter-spacing: normal; }
+
+/* the ▾ of Screenshot on the dark strip: like its button (white when Screenshot is shown) */
+.rv-sb .rv-group[role="group"] > .rv-btn[data-cmp="src"][aria-pressed="true"] + .rv-shot-more { border-color: #fff; background: #fff; color: var(--c-ink); }
+.rv-sb .rv-group[role="group"] > .rv-btn[data-cmp="src"]:hover + .rv-shot-more, .rv-sb .rv-group[role="group"] > .rv-btn[data-cmp="src"]:has(+ .rv-shot-more:hover) { border-color: #fff; }
