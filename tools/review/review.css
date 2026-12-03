@@ -233,7 +233,9 @@ body.rv-resizing iframe { pointer-events: none; }
 .rv-controls select { flex: 1 1 100%; min-inline-size: 0; min-block-size: 28px; padding: 2px 6px; font-size: var(--fs-xs); }
 
 /* the pages on a dark backdrop, a margin all around: the tool's parts are never taken for the page */
-.rv-stage { position: relative; order: 1; flex: 1 1 auto; overflow: hidden; background: #3a3936; }
+/* (its own stacking context, 3 Dec 2026: the strip and the note layer stay above the pages, never
+   above the bars' dropdowns: the page list, Filter) */
+.rv-stage { position: relative; isolation: isolate; order: 1; flex: 1 1 auto; overflow: hidden; background: #3a3936; }
 
 .rv-frame {
   position: absolute;
