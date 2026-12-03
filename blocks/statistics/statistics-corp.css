@@ -1,0 +1,95 @@
+/* Statistics, www.stryker.com (body.corp; loaded by scripts/corp.js → CORP_BLOCK_STYLES).
+ *
+ * `icons`: the Mako SmartRobotics overview's global statistics (stryker.com XF
+ * "global-statistics", measured at 390 / 1000 / 1440): each stat's icon in the left quarter of
+ * its tile (15px in on each side: 87px at 1440, 53px at 1000) and in the left third on phones
+ * (100px at 390), the number and description beside it, left-aligned, one per row on phones
+ * and 3 per row from 600px (the source switches at 650px). The number Futura bold 35px
+ * (lines 1.06) in the stat's colour; its label (the number cell's italic part: "Mako
+ * procedures", "countries") Futura bold 24.5px in the same colour, on its own line or after
+ * the number; the description Egyptienne light 17.5px (lines 1.15), black.
+ * Every rule needs the `icons` class: other Statistics blocks are unchanged.
+ */
+
+/* the tiles reach into the page gutter, so each icon lines up with the page text (the
+   tiles' own 15px padding) */
+body.corp .statistics.icons {
+  --statistics-number-size: var(--corp-figure-size-l);
+  --statistics-item-gap: 0;
+
+  margin-inline: calc(-1 * var(--container-gutter));
+}
+
+body.corp .statistics.icons .statistics-item {
+  display: grid;
+  grid-template-columns: calc(100% / 3) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  align-items: start;
+  padding: 0;
+  text-align: start;
+}
+
+/* the icon 20px above the next stat on phones, 30px from 600px; the description 15px */
+body.corp .statistics.icons .statistics-icon {
+  grid-row: 1 / span 2;
+  margin-bottom: var(--space-block-l);
+  padding-inline: var(--container-gutter);
+}
+
+body.corp .statistics.icons .statistics-icon :is(picture, img) {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+body.corp .statistics.icons :is(.statistics-value, .statistics-desc) {
+  padding-inline: var(--container-gutter);
+}
+
+body.corp .statistics.icons .statistics-value,
+body.corp .statistics.icons .statistics-value p {
+  margin: 0;
+  line-height: var(--corp-stat-figure-line-height);
+}
+
+body.corp .statistics.icons .statistics-value em {
+  font-size: var(--heading-font-size-xl);
+  font-style: normal;
+  line-height: var(--heading-line-height);
+}
+
+body.corp .statistics.icons .statistics-desc,
+body.corp .statistics.icons .statistics-desc p {
+  --statistics-desc-size: var(--heading-font-size-m);
+
+  font-family: var(--heading-font-family);
+  font-size: var(--statistics-desc-size);
+  line-height: var(--heading-line-height-h4);
+}
+
+body.corp .statistics.icons .statistics-desc {
+  margin-block: var(--corp-stat-desc-gap) var(--space-block);
+}
+
+/* the label on a line of its own (a 2nd paragraph of the number cell) */
+body.corp .statistics.icons .statistics-value p + p {
+  line-height: var(--corp-stat-label-line-height);
+}
+
+@media (width >= 600px) {
+  body.corp .statistics.icons {
+    --statistics-item-gap: var(--corp-stat-row-gap);
+  }
+
+  body.corp .statistics.icons ul.statistics-list {
+    grid-template-columns: repeat(var(--statistics-columns, 3), 1fr);
+  }
+
+  body.corp .statistics.icons .statistics-item {
+    grid-template-columns: 25% minmax(0, 1fr);
+  }
+
+  body.corp .statistics.icons .statistics-icon {
+    margin-bottom: var(--space-section);
+  }
+}

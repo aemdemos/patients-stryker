@@ -48,6 +48,54 @@ body.corp .columns.course-boxes > div > div > :where(p) {
 
 
 
+/* ---- pillars: the three corporate responsibility pillars (stryker.com XF "our corporate
+   responsibility commitments", .has-background.bg-purple / -teal / -blue, measured at 390 /
+   1000 / 1440): a colour per cell, purple, teal, blue.
+   A photo cell: the text under the photo in its colour box, 7% in, white: the Bold title
+   Futura bold 21px, the text Egyptienne light 21px (lines 1.06); the photo 9px above the box
+   on phones, 21px from 600px, 17px from 1200px.
+   A list cell: its first heading the colour title bar (5% in, 1% below the text, white Futura
+   bold 17.5px, lines 1.15), the list right under it in a light grey box 10px in (14px Humanist
+   on 20px lines) ---- */
+body.corp .columns.pillars > div > :where(div:nth-child(3n + 1)) { --columns-corp-pillar: var(--color-purple); }
+body.corp .columns.pillars > div > :where(div:nth-child(3n + 2)) { --columns-corp-pillar: var(--color-primary); }
+body.corp .columns.pillars > div > :where(div:nth-child(3n + 3)) { --columns-corp-pillar: var(--color-navy-bright); }
+
+body.corp .columns.pillars > div > div:has(> p > picture) > :where(p:not(:has(picture))) {
+  margin: 0;
+  padding: 7% 7% calc(7% + var(--space-block));
+  background: var(--columns-corp-pillar);
+  color: var(--color-white);
+  font-family: var(--heading-font-family);
+  font-size: var(--heading-font-size-l);
+  line-height: var(--heading-line-height);
+}
+
+body.corp .columns.pillars > div > div > :where(:is(h2, h3, h4):first-child) {
+  margin: 0;
+  padding: 5% 5% calc(1% + var(--space-block));
+  background: var(--columns-corp-pillar);
+  color: var(--color-white);
+  font-family: var(--display-font-family);
+  font-size: var(--heading-font-size-m);
+  line-height: var(--corp-pillar-bar-line-height);
+}
+
+body.corp .columns.pillars > div > div > :where(:is(h2, h3, h4):first-child :is(strong, em)) {
+  color: var(--color-white);
+}
+
+body.corp .columns.pillars > div > div > :where(:is(h2, h3, h4):first-child + ul) {
+  margin: 0;
+  padding: var(--space-block-s) var(--space-block-s) calc(var(--space-block-s) + var(--space-block))
+    calc(var(--space-block-s) + var(--corp-pillar-list-indent));
+  background: var(--color-surface);
+  font-family: var(--body-font-family);
+  font-size: var(--body-font-size-m);
+  line-height: var(--corp-pillar-list-line-height);
+}
+
+
 /* ---- corp text: the corp body style instead of the patients 17.5px column copy ---- */
 
 body.corp .columns p,
@@ -55,6 +103,11 @@ body.corp .columns ul,
 body.corp .columns li {
   font-size: var(--body-font-size-m);
   line-height: var(--paragraph-line-height);
+}
+
+/* pillars: the lists in the grey boxes on the source's 20px lines */
+body.corp .columns:where(.pillars) li {
+  line-height: var(--corp-pillar-list-line-height);
 }
 
 /* <strong> is Futura bold on corp (labels such as "Explore"); <b> keeps the body font */
@@ -75,6 +128,15 @@ body.corp .columns:is(.plain-bold, .faculty, .chapter-labels, .gray-cards, .prod
    iSuite product tiles: "Surgical tables at Stryker are designed…") */
 body.corp .columns .columns-img-col + p:not(.columns-bold) strong:not(:where(em > strong, :has(> em))) {
   font-family: var(--body-font-family);
+}
+
+/* pillars: the Bold title in the colour box under the photo is Futura bold, white, on a line of
+   its own, the text 35px below it as on the source */
+body.corp .columns.pillars .columns-img-col + p strong {
+  display: inline-block;
+  margin-bottom: var(--corp-pillar-title-gap);
+  color: var(--color-white);
+  font-family: var(--display-font-family);
 }
 
 /* label-bold: a line's first Bold before another Bold is a Futura bold label, the Bold after
@@ -542,6 +604,40 @@ body.corp .columns .columns-img-col:has(+ h3) {
 /* large-headline sets no paragraph gaps: an image keeps a column gutter below it */
 body.corp .columns.large-headline .columns-img-col {
   margin-bottom: var(--space-section);
+}
+
+/* pillars: the photo 9px above its colour box on phones, 21px from 600px, 17px from 1200px */
+body.corp .columns.pillars .columns-img-col {
+  margin-bottom: var(--corp-pillar-photo-gap-s);
+}
+
+@media (width >= 600px) {
+  body.corp .columns.pillars .columns-img-col {
+    margin-bottom: var(--corp-pillar-photo-gap-m);
+  }
+}
+
+@media (width >= 1200px) {
+  body.corp .columns.pillars .columns-img-col {
+    margin-bottom: var(--corp-pillar-photo-gap-l);
+  }
+}
+
+/* pillars: from 900px the grey list boxes of a row end on one line (the source pads the
+   shorter lists with empty lines to the same height) */
+@media (width >= 900px) {
+  body.corp .columns.pillars > div:has(> div > :is(h2, h3, h4):first-child + ul) {
+    align-items: stretch;
+  }
+
+  body.corp .columns.pillars > div > div:has(> :is(h2, h3, h4):first-child + ul) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  body.corp .columns.pillars > div > div > :is(h2, h3, h4):first-child + ul {
+    flex-grow: 1;
+  }
 }
 
 /* media-pair: images (each a link when a link line follows it, columns.js) one per row

@@ -29,7 +29,7 @@ import decorateMapLinks from './map-embed.js';
  * patients blocks reused on corp pages with a `blocks/<name>/<name>-corp.css` overlay.
  * Add a name here in the same PR that adds its overlay file.
  */
-const CORP_BLOCK_STYLES = ['accordion', 'columns', 'marketo-form', 'panel'];
+const CORP_BLOCK_STYLES = ['accordion', 'columns', 'marketo-form', 'panel', 'statistics'];
 
 /**
  * Marks the page as corp and loads the corp global styles before the page appears.
@@ -330,6 +330,11 @@ function decoratePurpleButtons(main) {
  * @param {Element} main The container element
  */
 export function decorateSections(main) {
+  // a fragment's sections (decorated before the Fragment block shows them, outside the page):
+  // `fragment-section`, so a page theme can leave a shared fragment's text in its own sizes
+  if (!main.isConnected) {
+    main.querySelectorAll(':scope > .section').forEach((s) => s.classList.add('fragment-section'));
+  }
   buildAccordionSections(main);
   decorateImageLinks(main);
   decorateFlexSections(main);

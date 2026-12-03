@@ -144,6 +144,18 @@ export default function decorate(block) {
       item.classList.add(DEFAULT_COLOR_CLASS);
     }
 
+    // `icons` variant (www.stryker.com Mako global statistics): a 4th cell holds the stat's
+    // icon, shown left of its number and description (statistics-corp.css). Without the
+    // variant the block keeps its 2 / 3-cell model; an extra cell is left out as before.
+    if (block.classList.contains('icons')) {
+      const iconCell = cells.find((cell) => cell.querySelector('picture, img'));
+      if (iconCell) {
+        cells.splice(cells.indexOf(iconCell), 1);
+        iconCell.className = 'statistics-icon';
+        item.append(iconCell);
+      }
+    }
+
     const [value, desc] = cells;
     if (value) {
       value.className = 'statistics-value';
