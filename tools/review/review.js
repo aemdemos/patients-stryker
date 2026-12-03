@@ -183,9 +183,11 @@ let sbSide = null;
  * and Flip or Overlay, each group of buttons glides from where it was to where it goes, and each
  * page from its pane to its new one, growing or shrinking with it (one scale, so it isn't
  * stretched); a page that Flip hides fades out on the way, one that comes back fades in. So the
- * change of places can be followed (none with reduced motion, or on the first layout).
+ * change of places can be followed (none with reduced motion, or on the first layout). The page
+ * that stays in view is drawn above the one fading, whichever of them Flip shows (the source
+ * pane is above the migrated one otherwise).
  */
-const GLIDE = { duration: 600, easing: 'cubic-bezier(0.45, 0, 0.25, 1)' };
+const GLIDE = { duration: 300, easing: 'cubic-bezier(0.45, 0, 0.25, 1)' };
 const isHidden = (e) => getComputedStyle(e).visibility === 'hidden';
 function glideParts() {
   const shown = (e) => e.offsetParent || getComputedStyle(e).display !== 'none';
@@ -196,7 +198,10 @@ function glideParts() {
 }
 function glide(before) {
   if (!before || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  glideParts().forEach((e) => {
+  const parts = glideParts();
+  const fading = Object.values(panes).some((e) => before.has(e) && parts.includes(e)
+    && before.get(e).hidden !== isHidden(e));
+  parts.forEach((e) => {
     const was = before.get(e);
     if (!was) return;
     const now = e.getBoundingClientRect();
@@ -215,6 +220,10 @@ function glide(before) {
       Object.assign(to, { visibility: 'visible', opacity: 0 });
     }
     if (!hiddenNow && was.hidden) Object.assign(from, { opacity: 0 });
+    if (pane && fading && !hiddenNow && !was.hidden) {
+      Object.assign(from, { zIndex: 3 });
+      Object.assign(to, { zIndex: 3 });
+    }
     e.animate([from, to], GLIDE);
   });
 }
