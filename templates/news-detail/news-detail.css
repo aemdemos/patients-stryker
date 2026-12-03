@@ -247,6 +247,15 @@ body.news-detail main > .section:not(.cards-corp-container, .bu-resources, .conn
   border-bottom: 0;
 }
 
+/* a Bold Heading 2 is the source's h2 > span.futura-bold: the Futura span makes its lines
+   28px apart (34px from 600px, at 24.5px), not the heading's 1.06 (stryker.com "Explore the
+   ways smart, connected stretchers…" of the smart stretchers fall prevention article).
+   Not in a section that sizes its headings (h2-…, headline-… styles keep their own lines);
+   :where keeps the rule below the section styles that set their own heading lines */
+body.news-detail main > .section:where(:not([class*="h2-"], [class*="headline-"])) > .default-content-wrapper :where(h2:has(> strong:only-child)) {
+  line-height: var(--heading-line-height-xl-nested-s);
+}
+
 /* bold inside running text keeps the body font; a bold line on its own stays Futura
    (news-detail.js marks it .standalone), and so does bold + italic (the rule below) */
 body.news-detail main > .section > .default-content-wrapper :is(p, li)
@@ -922,6 +931,10 @@ body.news-detail main > .section.white-lead .columns > div > div:not(:has(.colum
 }
 
 @media (width >= 600px) {
+  body.news-detail main > .section:where(:not([class*="h2-"], [class*="headline-"])) > .default-content-wrapper :where(h2:has(> strong:only-child)) {
+    line-height: var(--heading-line-height-xl-nested);
+  }
+
   body.news-detail {
     --news-h3-size: var(--heading-font-size-l);
     --news-h2-size: var(--heading-font-size-xl);
