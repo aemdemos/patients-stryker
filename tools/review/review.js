@@ -1858,10 +1858,11 @@ function currentRows() {
 }
 
 /**
- * Approving a page of a group approves the group (threads.js withGroupApproval): before it does,
- * the reviewer is told what happens to the group's other pages, by status, and confirms (26 Nov
- * 2026). Not asked when the page is in no group, alone in it, or its group is approved already.
- * → true to go on
+ * Approving a group's representative approves the group (threads.js withGroupApproval; since 3
+ * Dec 2026 only the representative's approval: any other page of the group is approved alone):
+ * before it does, the reviewer is told what happens to the group's other pages, by status, and
+ * confirms (26 Nov 2026). Not asked for a page that isn't its group's representative, one in no
+ * group or alone in it, or a group approved already. → true to go on
  */
 /**
  * Reviewers see only what is live (the DA sign-in, 27 Nov 2026): a page goes back to the reviewer
@@ -1902,6 +1903,8 @@ async function publishedForReviewer() {
 async function confirmGroupApproval() {
   const own = orgOf.get(state.page);
   if (!own?.group || own.groupApproved) return true;
+  // (only the representative, chosen ★ or the first page ☆, approves its group)
+  if (!own.representative && !own.representativeAuto) return true;
   const others = [...orgOf.values()].filter((m) => m.group === own.group && m.path !== state.page);
   if (!others.length) return true;
   const stateOf = (p) => infoOf.get(p)?.state || 'unreviewed';
@@ -1914,7 +1917,7 @@ async function confirmGroupApproval() {
   const kept = others.filter((m) => !counted.includes(m) && !approved.includes(m));
   const items = (list) => list.map((m) => `${name(m.path)} — ${stateName(stateOf(m.path))}`);
   const message = askMessage({
-    head: `This page is in group ${groupName(own.group, groupInfo)}, with ${others.length} other page${others.length > 1 ? 's' : ''}. Approving it approves the whole group:`,
+    head: `This page is the representative of group ${groupName(own.group, groupInfo)}, with ${others.length} other page${others.length > 1 ? 's' : ''}. Approving it approves the whole group:`,
     parts: [
       counted.length && { title: `${counted.length} will count as approved (their status now: not reviewed yet or in review)`, items: items(counted) },
       kept.length && { title: `${kept.length} keep${kept.length > 1 ? '' : 's'} its status, shown with the group's approval`, items: items(kept) },
@@ -1970,7 +1973,7 @@ function ownersLine(owners) {
 /** the status banner (Feedback panel) and the toolbar badge: whose turn it is, prominently */
 function renderPageStatus() {
   const own = pageState(currentRows());
-  // approving one page of a group approves the group (threads.js withGroupApproval)
+  // approving the group's representative approves the group (threads.js withGroupApproval)
   const g = !own.approved ? orgOf.get(state.page)?.groupApproved : null;
   // (not a page set to In review by hand since the group's approval: that choice stands)
   const st = approvedWithGroup(own, g) ? { ...own, state: 'approved' } : own;

@@ -333,28 +333,33 @@ export function approvedWithGroup(s, approval) {
 }
 
 /**
- * Group approval (the user's rule, 23 Nov 2026: approving one page of a group approves the
- * group): when a page of a group is approved, every other page of the group gets
- * groupApproved { page, by, at } (the first approval); those not reviewed yet or in review count
- * as approved (approvedWithGroup: not a page set to In review after the approval). Pages in
- * another state (sent to the AOE team, skipped, set to In review since, …) keep it and show the
- * group's approval next to it. Derived: nothing is written on the other pages, so a page moved
- * out of the group leaves the approval.
+ * Group approval (the user's rule, 23 Nov 2026; since 3 Dec 2026 only the representative's): when
+ * the group's representative is approved, every other page of the group gets groupApproved
+ * { page, by, at }; those not reviewed yet or in review count as approved (approvedWithGroup: not
+ * a page set to In review after the approval). Pages in another state (sent to the AOE team,
+ * skipped, set to In review since, …) keep it and show the group's approval next to it. Approving
+ * any other page of the group approves that page only (the client checks important pages one by
+ * one, then approves the representative). The representative: the chosen one (representative),
+ * else the group's first page by path among the published ones (published: a Set of paths; none
+ * given: every page counts as published), as the status page marks it (☆). Derived: nothing is
+ * written on the other pages, so a page moved out of the group leaves the approval.
  */
-export function withGroupApproval(states) {
+export function withGroupApproval(states, { published = null } = {}) {
   const groups = new Map();
   states.filter((s) => s.group).forEach((s) => {
     if (!groups.has(s.group)) groups.set(s.group, []);
     groups.get(s.group).push(s);
   });
   groups.forEach((members) => {
-    const first = members.filter((m) => m.approved)
-      .sort((a, b) => (a.approved.at < b.approved.at ? -1 : 1))[0];
-    if (!first) return;
-    members.filter((m) => m !== first && !m.approved).forEach((m) => {
-      const { by, at } = first.approved;
-      Object.assign(m, { groupApproved: { page: first.page, by, at } });
-      if (approvedWithGroup(m, first.approved)) Object.assign(m, { state: 'approved' });
+    // (no page of the group published: its first page)
+    const live = members.filter((m) => !published || published.has(m.page));
+    const rep = members.find((m) => m.representative)
+      || [...(live.length ? live : members)].sort((a, b) => (a.page < b.page ? -1 : 1))[0];
+    if (!rep?.approved) return;
+    const { by, at } = rep.approved;
+    members.filter((m) => m !== rep && !m.approved).forEach((m) => {
+      Object.assign(m, { groupApproved: { page: rep.page, by, at } });
+      if (approvedWithGroup(m, rep.approved)) Object.assign(m, { state: 'approved' });
     });
   });
   return states;

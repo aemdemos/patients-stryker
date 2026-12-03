@@ -108,17 +108,26 @@ try {
   await p.click('[data-action="note"]');
   check('… note mode switches it to the Screenshot', await p.evaluate(() => document.querySelector('[data-cmp="src"]').getAttribute('aria-pressed') === 'true'));
   await p.click('[data-action="note"]');
-  // (approving a page of a group: what happens to the others is said first, OK or Cancel)
-  await fetch(`${webBase(TEST.ns)}/save`, {
-    method: 'POST',
-    headers: { 'x-review-invite': rev.token, 'content-type': 'application/json', origin: 'http://localhost:3220' },
-    body: JSON.stringify({ page: B, changes: [{ item: 'page', kind: 'state', value: JSON.stringify('in-review'), rev: 0 }] }),
-  });
-  await open(A);
+  // (3 Dec 2026: only the representative approves its group) a page that isn't it: approved
+  // alone, no question
   const approveBtn = '.rv-status-actions .rv-page-state-approved';
+  await open(A);
+  await p.click(approveBtn);
+  const asked = await p.waitForSelector('dialog.ui-dialog[open] .ui-ask', { timeout: 2500 }).then(() => true).catch(() => false);
+  const alone = await p.waitForFunction(() => document.querySelector('.rv-status-banner strong').textContent === 'Approved as is', null, { timeout: 15000 }).then(() => true).catch(() => false);
+  await p.waitForTimeout(2500);
+  const ov1 = await (await fetch(`${webBase(TEST.ns)}/overview`, { headers: { 'x-review-invite': rev.token, origin: 'http://localhost:3220' } })).json();
+  const repAfter = ov1.pages?.find((x) => x.page === B);
+  check('Approve on a page that is not the representative: no question, approved alone (the representative not)', !asked && alone && !repAfter?.groupApproved && repAfter?.state !== 'approved', JSON.stringify({ asked, alone, rep: repAfter && { state: repAfter.state, groupApproved: repAfter.groupApproved } }));
+  // (that page set to In review instead, for the representative's question)
+  await p.click('.rv-status-actions .rv-page-state-in-review');
+  await p.waitForFunction(() => document.querySelector('.rv-status-banner strong').textContent === 'In review', null, { timeout: 15000 }).catch(() => null);
+  await p.waitForTimeout(2500);
+  // (the representative: what happens to the others is said first, OK or Cancel)
+  await open(B);
   await p.click(approveBtn);
   const dialog = await p.waitForSelector('dialog.ui-dialog[open] .ui-ask', { timeout: 10000 }).then(() => p.evaluate(() => document.querySelector('dialog.ui-dialog .ui-ask').textContent)).catch(() => '');
-  check('Approve on a page of a group: first says what happens to the others (the one in review counts as approved)', /group zz-test-g997/.test(dialog) && /will count as approved/.test(dialog) && /In review/.test(dialog), dialog.slice(0, 300));
+  check('Approve on the representative: first says what happens to the others (the one in review counts as approved)', /representative of group zz-test-g997/.test(dialog) && /will count as approved/.test(dialog) && /In review/.test(dialog), dialog.slice(0, 300));
   await p.click('dialog.ui-dialog button:has-text("Cancel")');
   await p.waitForTimeout(1500);
   const cancelled = await p.evaluate(() => document.querySelector('.rv-status-banner strong').textContent);
@@ -127,7 +136,10 @@ try {
   await p.waitForSelector('dialog.ui-dialog[open] .ui-ask', { timeout: 10000 });
   await p.click('dialog.ui-dialog button:has-text("Approve the group")');
   const approved = await p.waitForFunction(() => document.querySelector('.rv-status-banner strong').textContent === 'Approved as is', null, { timeout: 15000 }).then(() => true).catch(() => false);
-  check('… Approve the group: the page approved', approved);
+  await p.waitForTimeout(2500);
+  const ov2 = await (await fetch(`${webBase(TEST.ns)}/overview`, { headers: { 'x-review-invite': rev.token, origin: 'http://localhost:3220' } })).json();
+  const other = ov2.pages?.find((x) => x.page === A);
+  check('… Approve the group: the representative approved, the other page with its group', approved && other?.state === 'approved' && other?.groupApproved?.page === B, JSON.stringify({ approved, other: other && { state: other.state, groupApproved: other.groupApproved } }));
   // 2. the representative itself, and a page in no group: there, disabled, the tooltip says why
   const onB = await open(B);
   check('the representative itself: Representative there but disabled, said why', onB.shown && !onB.enabled && /is its group's representative/.test(onB.title), JSON.stringify(onB));

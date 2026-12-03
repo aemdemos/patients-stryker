@@ -445,7 +445,12 @@ page**: the only page the customer reviews, to approve the whole group. Set by h
   `migration-work/status-imports/<id>.json` (git-ignored: names); `--undo <that file> --apply`
   puts them back exactly (pages without one: not reviewed yet again; pages changed since the
   import: left as they are). Tested on Stage on 30 Nov 2026.
-- **Approving one page approves its group:** when a page of a group is approved, every other page
+- **Approving the representative approves its group** (since 3 Dec 2026 only the
+  representative's approval: the client checks important pages of a group one by one, assigned
+  to someone, then approves the representative last; any other page approved is approved alone).
+  The representative: the chosen one (★), else the group's first published page (☆); the
+  overview works it out over every page of the review (the published pages from the site's
+  index), then answers with the viewer's. When it is approved, every other page
   of the group shows "Approved with its group" (status page, tool); those not reviewed yet or in
   review count as approved, the others keep their own state too (`withGroupApproval` in
   `threads.js`, used by the overview and the tool). Since 30 Nov 2026 a page set to **In review**

@@ -81,6 +81,32 @@ check('group approved: a page not reviewed yet counts as approved', byPage['/b']
 check('… a page in review by activity only (a comment) too', byPage['/c'].state === 'approved', byPage['/c'].state);
 check('… a page set to In review after the approval keeps In review (the approval shown next to it)', byPage['/d'].state === 'in-review' && byPage['/d'].groupApproved?.page === '/a', JSON.stringify(byPage['/d']));
 check('… a page sent to the AOE team keeps it', byPage['/e'].state === 'waiting-aoe', byPage['/e'].state);
+// (3 Dec 2026) only the representative approves its group: the chosen one, else the first published page
+const repGroup = 'news-detail-g5';
+const second = Object.fromEntries(withGroupApproval([
+  member('/a', [aoe('page', 'group', repGroup)]),
+  member('/b', [aoe('page', 'group', repGroup), approvedRow]),
+  member('/c', [aoe('page', 'group', repGroup)]),
+]).map((x) => [x.page, x]));
+check('a page that is not the representative: approved alone', second['/b'].state === 'approved' && second['/a'].state !== 'approved' && !second['/a'].groupApproved && !second['/c'].groupApproved, JSON.stringify(second));
+const chosen = Object.fromEntries(withGroupApproval([
+  member('/a', [aoe('page', 'group', repGroup), approvedRow]),
+  member('/b', [aoe('page', 'group', repGroup), aoe('page', 'representative', true)]),
+  member('/c', [aoe('page', 'group', repGroup)]),
+]).map((x) => [x.page, x]));
+check('a chosen representative not approved yet: the first page\'s approval approves only it', chosen['/a'].state === 'approved' && !chosen['/c'].groupApproved, JSON.stringify(chosen['/c']));
+const chosenOk = Object.fromEntries(withGroupApproval([
+  member('/a', [aoe('page', 'group', repGroup)]),
+  member('/b', [aoe('page', 'group', repGroup), aoe('page', 'representative', true), approvedRow]),
+  member('/c', [aoe('page', 'group', repGroup)]),
+]).map((x) => [x.page, x]));
+check('the chosen representative approved: the group with it', chosenOk['/a'].state === 'approved' && chosenOk['/c'].groupApproved?.page === '/b', JSON.stringify(chosenOk['/a']));
+const live = Object.fromEntries(withGroupApproval([
+  member('/a', [aoe('page', 'group', repGroup)]),
+  member('/b', [aoe('page', 'group', repGroup), approvedRow]),
+  member('/c', [aoe('page', 'group', repGroup)]),
+], { published: new Set(['/b', '/c']) }).map((x) => [x.page, x]));
+check('none chosen: the first published page is the representative (/a not published)', live['/c'].groupApproved?.page === '/b' && live['/c'].state === 'approved', JSON.stringify(live['/c']));
 const before = pageState([row('page', 'state', 'in-review')]);
 check('… a page set to In review before the approval counts as approved', approvedWithGroup(before, { at: '2099-01-01T00:00:00.000Z' }) && !approvedWithGroup(before, { at: '2000-01-01T00:00:00.000Z' }));
 // a deleted QA note (30 Nov 2026): a done thread, whatever its tick said

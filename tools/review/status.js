@@ -115,6 +115,15 @@ function numberOf(input) {
 const orgMap = (over = {}) => new Map(all.filter((p) => (over[p.path] ?? p.group))
   .map((p) => [p.path, { ...p, group: over[p.path] ?? p.group }]));
 
+/**
+ * what a change did, in view (3 Dec 2026): the list drawn again after a change can push the
+ * selection bar, and its message, below the screen; scrolled just enough to show it
+ */
+const inView = (msg) => {
+  const r = msg.getBoundingClientRect();
+  if (r.height && (r.top < 0 || r.bottom > window.innerHeight)) msg.scrollIntoView({ block: 'nearest' });
+};
+
 /** organising steps, one after the other, then the page read again; the outcome said */
 async function organise(steps, done) {
   const msg = $('.st-org-msg');
@@ -129,6 +138,7 @@ async function organise(steps, done) {
   await hooks.load({ quick: true });
   // (said once the page shows it)
   msg.textContent = problems.length ? `${done}, except: ${problems.join('; ')}` : done;
+  inView(msg);
 }
 
 /** a page of the list by its path */
@@ -329,6 +339,7 @@ async function setStatuses(paths, value) {
     const times = targets.length ? await bulkTimes({ paths: targets.map((p) => p.path) }) : {};
     if (!times) {
       msg.textContent = 'Adobe\'s admin service couldn\'t be asked whether these pages are published: sign in to Sidekick for the site, then try again.';
+      inView(msg);
       return;
     }
     const known = targets.filter((p) => times[p.path]).map((p) => [p.path, times[p.path]]);
@@ -353,10 +364,12 @@ async function setStatuses(paths, value) {
   targets.forEach((p) => counts.set(named(p.state), (counts.get(named(p.state)) || 0) + 1));
   const parts = [{ title: 'Their status now', items: [...counts].map(([l, c]) => `${l}: ${c} page${c === 1 ? '' : 's'}`) }, ...left];
   if (value === 'approved') {
-    const groups = new Set(targets.map((p) => p.group).filter(Boolean));
+    // (3 Dec 2026: only a group's representative, chosen ★ or the first page ☆, approves it)
+    const groups = new Set(targets.filter((p) => p.representative || p.representativeAuto)
+      .map((p) => p.group).filter(Boolean));
     const withThem = all.filter((m) => groups.has(m.group) && !targets.includes(m)
       && !m.approved && !m.groupApproved && ['unreviewed', 'in-review'].includes(m.state));
-    if (withThem.length) parts.push({ title: `${withThem.length} other page${withThem.length === 1 ? '' : 's'} of their groups will count as approved with them (approving a page approves its group)`, items: withThem.map((m) => `${m.title} (${m.group})`) });
+    if (withThem.length) parts.push({ title: `${withThem.length} other page${withThem.length === 1 ? '' : 's'} of their groups will count as approved with them (approving a group's representative approves the group)`, items: withThem.map((m) => `${m.title} (${m.group})`) });
   }
   const n = `${targets.length} page${targets.length === 1 ? '' : 's'}`;
   const yes = await ask(askMessage({
@@ -370,6 +383,7 @@ async function setStatuses(paths, value) {
   editing = null;
   await hooks.load({ quick: true });
   msg.textContent = `${done} page${done === 1 ? '' : 's'} set to "${name}"${failed.length ? `, except: ${failed.join('; ')}` : ''}`;
+  inView(msg);
 }
 
 /** the bar for the ticked pages: the same change for all of them */
@@ -700,17 +714,17 @@ function tiles() {
 
 /** the group mark's explanation */
 function repTitle(p) {
-  if (p.representative) return 'The representative page of its group (chosen): the reviewer reviews it for the whole group';
-  if (p.representativeAuto) return 'The first page of its group: its representative while none is chosen';
+  if (p.representative) return 'The representative page of its group (chosen): approving it approves the whole group';
+  if (p.representativeAuto) return 'The first page of its group: its representative while none is chosen (approving it approves the whole group)';
   return '';
 }
 
-/** approved: by whom and when, or with its group (approving one page approves the group) */
+/** approved: by whom and when, or with its group (approving its representative approves it) */
 function approvedText(p) {
   if (p.approved) return `${p.approved.by} · ${when(p.approved.at)}`;
   if (!p.groupApproved) return '';
   const g = p.groupApproved;
-  return el('span', { class: 'st-group-ok', title: `Approved with its group: ${g.page} was approved` }, `With its group · ${g.by} · ${when(g.at)}`);
+  return el('span', { class: 'st-group-ok', title: `Approved with its group: its representative ${g.page} was approved` }, `With its group · ${g.by} · ${when(g.at)}`);
 }
 
 /** the migration scope's facts for the AOE team: counts and what to look at */

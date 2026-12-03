@@ -112,7 +112,7 @@ try {
     const said = await p.evaluate(() => {
       const m = document.querySelector('.st-org-msg');
       const r = m.getBoundingClientRect();
-      return { inBar: !!m.closest('.st-bulk'), inView: r.height > 0 && r.top >= 0 && r.bottom <= window.innerHeight, text: m.textContent };
+      return { inBar: !!m.closest('.st-bulk'), inView: r.height > 0 && r.top >= 0 && r.bottom <= window.innerHeight, text: m.textContent, top: Math.round(r.top), bottom: Math.round(r.bottom), h: window.innerHeight, barH: Math.round(m.closest('.st-bulk')?.getBoundingClientRect().height || 0) };
     });
     check('the outcome in the selection bar, in view', said.inBar && said.inView && /moved to batch 998/.test(said.text), JSON.stringify(said));
     check(`"Move 1 page" in the dialog saves: ${free} in batch 998 (it was selected, then filtered out)`, /Move 1 page to batch 998\?/.test(asked) && /not in the list the filters show now/.test(asked) && saved && entry?.value === '998', JSON.stringify({ asked: asked.slice(0, 120), saved, entry }));
