@@ -10,6 +10,7 @@ import { REVIEW } from './config.js';
 import loadPages from './pages.js';
 import { keepFresh } from './live.js';
 import { mountHelp } from './help.js';
+import mountOutage from './outage.js';
 import { clearFilters, setFilters } from './batches.js';
 import {
   ABOUT, NOTE, installed, latest, stateText, steps, downloadButton,
@@ -265,6 +266,7 @@ async function start() {
   document.title = `${REVIEW.title}: start`;
   $('.ln-title').textContent = REVIEW.title;
   const help = mountHelp('launch', $('.ln-bar'));
+  mountOutage();
   drawFlow();
   drawCards('reviewer');
   // (the tiles' places at once: the numbers follow when the review is read, the page doesn't jump)

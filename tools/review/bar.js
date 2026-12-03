@@ -13,6 +13,7 @@
 import { mountHelp } from './help.js';
 import { call, signInUrl } from './store.js';
 import { REVIEW } from './config.js';
+import mountOutage from './outage.js';
 
 const css = document.createElement('link');
 css.rel = 'stylesheet';
@@ -58,6 +59,7 @@ export function mountBar(page, bar) {
   bar.prepend(brand, nav);
   bar.append(who);
   document.body.append(menu);
+  mountOutage();
   const help = mountHelp(page, bar);
   let shown = '';
   // (this page where the other view is, with its session; the People page, the AOE team's only,

@@ -195,11 +195,75 @@ const unavailableFiles = (error) => new Proxy({}, {
 // (the database for the signing key's copy: set by open, per container)
 let secretDb = null;
 
+/*
+ * The outage record (3 Dec 2026): whenever Files fails as in the outage (Adobe's token service,
+ * the network) and the workaround takes over, the database keeps when it started, the last
+ * failure and whether a temporary signing key was made, so the AOE team's pages can say why some
+ * parts don't work (outageOf, in the overview and the People page). One document, `outages`
+ * `files`; a failure more than an hour after the last one starts a new record. Written at most
+ * once a minute per container.
+ */
+const OUTAGE_ERROR = /BAD_CREDENTIALS|TVM|ECONNRESET|ETIMEDOUT|socket hang up|50[234]/i;
+const OUTAGES = 'outages';
+const OUTAGE_GAP = 60 * 60 * 1000;
+let outageWritten = 0;
+// (force: admin outage simulate, the tests' way through this very code)
+export async function noteOutage(error, extra = {}, { force = false } = {}) {
+  if (!secretDb || !OUTAGE_ERROR.test(String(error?.message || error))) return;
+  if (!force && !extra.temporaryKey && Date.now() - outageWritten < 60000) return;
+  outageWritten = Date.now();
+  const now = new Date().toISOString();
+  const coll = secretDb.collection(OUTAGES);
+  try {
+    // (findOne throws when there is no such document: none then)
+    const had = await coll.findOne({ _id: 'files' }, { readPreference: 'primary' }).catch(() => null);
+    const fresh = !had || Date.now() - Date.parse(had.last || 0) > OUTAGE_GAP;
+    const doc = fresh ? { _id: 'files', since: now, count: 0 } : had;
+    await coll.replaceOne({ _id: 'files' }, {
+      ...doc, last: now, count: (doc.count || 0) + 1, error: String(error?.message || error).slice(0, 200), ...extra,
+    }, { upsert: true });
+  } catch (e) {
+    outageWritten = 0;
+  }
+}
+
+/** Files as opened, its failures in the outage recorded (the error still thrown) */
+const watchedFiles = (files) => new Proxy(files, {
+  get: (target, name) => {
+    const v = target[name];
+    if (typeof v !== 'function') return v;
+    return async (...args) => {
+      try {
+        return await v.apply(target, args);
+      } catch (e) {
+        await noteOutage(e);
+        throw e;
+      }
+    };
+  },
+});
+
+/**
+ * the outage, for the AOE team's pages: null when Files hasn't failed in the last 30 minutes;
+ * else { since, last, count, ongoing (a failure in the last 5 minutes), temporaryKey }
+ */
+export async function outageOf(client) {
+  if (!client) return null;
+  const doc = await client.collection(OUTAGES).findOne({ _id: 'files' }, { readPreference: 'primary' }).catch(() => null);
+  const ago = doc ? Date.now() - Date.parse(doc.last || 0) : Infinity;
+  if (!(ago < 30 * 60 * 1000)) return null;
+  return {
+    since: doc.since, last: doc.last, count: doc.count || 0, ongoing: ago < 5 * 60 * 1000, temporaryKey: doc.temporaryKey || '',
+  };
+}
+
 export async function open(params = null) {
   let files;
+  let failed = null;
   try {
     files = await openFiles();
   } catch (e) {
+    failed = e;
     files = unavailableFiles(e);
   }
   if (!hasCredential(params)) {
@@ -211,6 +275,8 @@ export async function open(params = null) {
   const state = kv(client);
   state.client = client;
   secretDb = client;
+  if (failed) await noteOutage(failed);
+  else files = watchedFiles(files);
   return { state, files, client };
 }
 
@@ -256,7 +322,10 @@ export async function secretOf(files, create = false) {
       const coll = secretDb.collection(SECRETS);
       await coll.updateOne({ _id: 'signing' }, { $setOnInsert: { key: crypto.randomBytes(32).toString('base64url'), temporary: true, at: new Date().toISOString() } }, { upsert: true }).catch(() => null);
       const made = await secretFromDb();
-      if (made) return made;
+      if (made) {
+        await noteOutage(e, { temporaryKey: (await secretDb.collection(SECRETS).findOne({ _id: 'signing' }).catch(() => null))?.at || new Date().toISOString() });
+        return made;
+      }
     }
     if (!create) throw new Error('not set up: run the admin action with op "setup"');
     // (a key that is there but could not be read: never replaced, every invitation depends on it)

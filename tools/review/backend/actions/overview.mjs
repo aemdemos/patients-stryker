@@ -11,7 +11,7 @@
  * with a page of theirs; empty: removed).
  */
 import {
-  open, checkInvite, inScope, reply, fail, isPreflight, inviteOf, spaceOf,
+  open, checkInvite, inScope, reply, fail, isPreflight, inviteOf, spaceOf, outageOf,
 } from '../lib/core.mjs';
 import { movedMessage } from '../lib/move.mjs';
 import { withGroupApproval } from '../lib/states.mjs';
@@ -65,6 +65,8 @@ export async function main(params) {
       at: new Date().toISOString(), built: summary.built, reviewer: invite.name, role: invite.role, scope: invite.scope, pages, groups: groups.groups, people: named, me,
       // (every group id in use, pages outside the scope's too: a new group's number never repeats one)
       groupIds: [...new Set(Object.values(summary.pages).map((p) => p.group).filter(Boolean))],
+      // (the AOE team only: Files failing and the workaround on, 3 Dec 2026; null when not)
+      ...(invite.role === 'aoe' ? { outage: await outageOf(stores.client) } : {}),
     });
   } catch (e) {
     return fail(params, 500, 'server', String(e.message || e).slice(0, 200));

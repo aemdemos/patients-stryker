@@ -125,6 +125,10 @@ export function goSignIn() {
 }
 
 /** a call to the review backend with the session (state, save, results, overview) */
+let outageKept;
+/** the last outage record an answer carried (undefined: none carried one yet) */
+export const lastOutage = () => outageKept;
+
 export async function call(path, opts = {}) {
   const resp = await fetch(`${CONFIG.backend}/${path}`, {
     ...opts,
@@ -137,6 +141,12 @@ export async function call(path, opts = {}) {
     body = null;
   }
   if (resp.status === 401 && SIGN_IN.includes(body?.error?.code)) goSignIn();
+  // (the outage record, the AOE team's only: outage.js shows it, 3 Dec 2026; kept for a notice
+  // mounted after the answer came, e.g. the review page's top bar)
+  if (body && typeof body === 'object' && 'outage' in body) {
+    outageKept = body.outage;
+    window.dispatchEvent(new CustomEvent('review-outage', { detail: body.outage }));
+  }
   return { status: resp.status, body };
 }
 

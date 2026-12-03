@@ -42,6 +42,11 @@
  *   groups-rename { apply? }                groups from before (numbers) → template ids
  *   test-writes { hours | off }             an AOE member's reviewer test may save on Production
  *                                           for a while (closes by itself); nothing: read
+ *   outage { clear | test }                 the record of Files failing (3 Dec 2026): { record, shown
+ *                                           (what the AOE team's pages get) }; clear: true removes
+ *                                           it; test: { ongoing, temporaryKey } writes a pretend one;
+ *                                           simulate: true records a pretend Files failure the way
+ *                                           a real one is (both Stage only, for the notice's test)
  *   import { rows: [{ page, item, kind, value, reviewer, time, inv?, role? }] }  rows from elsewhere (e.g. a CSV), as they were
  *   rekey { page, moves: [{ from, to }] }  entries moved to another item name (e.g. position → block key)
  *   audit { date, page }                    the audit files of one day (default today), optionally one page
@@ -58,7 +63,7 @@
 import crypto from 'crypto';
 import {
   open, secretOf, readAll, saveChanges, entryKey, pagePattern, groupPattern, parseKey, replyProblem, SPACES,
-  personKey, MAX_ORG_CHANGES, setTestWrites, testWritesUntil,
+  personKey, MAX_ORG_CHANGES, setTestWrites, testWritesUntil, outageOf, noteOutage,
 } from '../lib/core.mjs';
 import { createInvite, listInvites, revokeInvite } from '../lib/invites.mjs';
 import { readScopeCopy, writeScopeCopy, pageList } from '../lib/scope.mjs';
@@ -69,6 +74,7 @@ import { entriesOf } from '../lib/dbstate.mjs';
 import { readPublished, writePublished } from '../lib/published.mjs';
 import {
   listPeople, putPerson, removePerson, personProblem, issueSession, getPerson, cleanEmail,
+  isProduction,
 } from '../lib/people.mjs';
 import { schedule } from '../lib/runtime.mjs';
 import { readCaptureState, tileFile } from '../lib/capture-state.mjs';
@@ -208,6 +214,29 @@ async function run(params) {
     if (op === 'restore') {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(params.day || '')) return bad('day: YYYY-MM-DD');
       return ok(await restore(stores, params.day, { only: Array.isArray(params.only) ? params.only : null }));
+    }
+    if (op === 'outage') {
+      const coll = stores.client.collection('outages');
+      if (params.clear === true) await coll.deleteOne({ _id: 'files' });
+      if ((params.test || params.simulate) && isProduction()) return bad('a pretend outage only on Stage');
+      if (params.simulate === true) {
+        await noteOutage(new Error('[FilesLib:ERROR_BAD_CREDENTIALS] a pretend failure (admin outage simulate)'), { test: true }, { force: true });
+      }
+      if (params.test) {
+        const now = Date.now();
+        const since = new Date(now - 45 * 60000).toISOString();
+        await coll.replaceOne({ _id: 'files' }, {
+          _id: 'files',
+          since,
+          last: new Date(now - (params.test.ongoing === false ? 10 * 60000 : 20000)).toISOString(),
+          count: 7,
+          error: 'a pretend outage (admin outage test)',
+          test: true,
+          ...(params.test.temporaryKey ? { temporaryKey: since } : {}),
+        }, { upsert: true });
+      }
+      const record = await coll.findOne({ _id: 'files' }, { readPreference: 'primary' }).catch(() => null);
+      return ok({ record, shown: await outageOf(stores.client) });
     }
     if (op === 'test-writes') {
       // an AOE member's reviewer test may save on Production for a while (30 Nov 2026): { hours }

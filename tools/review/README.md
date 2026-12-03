@@ -602,6 +602,41 @@ comes from the summary), up to 3,000 a request. Measured 24 Nov 2026: 220 pages 
 in ~0.5 s (State: ~3 s, at first ~8.5 s), a single change ~0.15 s, the overview ~0.1 s; six
 saves of one item at the same moment: one written, five conflicts.
 
+### When Files fails (the outage of 2 Dec 2026)
+
+On 2 Dec 2026 Adobe's token service for Files (TVM) refused calls, first in Europe, then in every
+region (Adobe status incident 202612020014, App Builder). Every action failed with a 500 then.
+What the backend does since (`backend/lib/core.mjs`), kept on purpose after the outage (3 Dec
+2026: such outages may come again):
+- Files is opened with two more tries; when it still fails, every use of it throws, so only what
+  needs Files fails: sign-in, sessions, the overview, saving statuses, chats and QA notes keep
+  working on the database.
+- The **signing key** is copied into the database (collection `secrets`) whenever it is read, and
+  read from there while Files can't be. With no copy yet, a **temporary key** is made there:
+  everyone signs in again then, and once more when Files is back (its key replaces the
+  temporary one).
+- A save's **audit record** goes to the database (collection `audit-fallback`, with the file name
+  it should have had) when Files can't take it; the People page's audit record is lost then. The
+  summary is answered as built and kept the next time Files answers; the pages action answers
+  without the capture's facts.
+- Not working meanwhile: pictures in chats, the source screenshots and their refresh, the
+  capture's details on the status page, the scope table.
+
+**The outage record and notice** (3 Dec 2026): each such Files failure is recorded in the
+database (collection `outages`, document `files`: `since`, `last`, `count`, `error`,
+`temporaryKey`; a failure more than an hour after the last one starts a new record; written at
+most once a minute per container). The overview and the People page give it to the AOE team
+(`outage`, null when Files hasn't failed in the last 30 minutes), and `outage.js` shows a card in
+the bottom-left corner of every page: since when it fails, what may not work, the temporary key,
+and to check with the App Builder team (Adobe support); "was failing" once there is no failure
+for 5 minutes; **Hide** hides it until another outage. Reviewers see nothing of it.
+`admin.mjs outage` reads the record; `{"clear":true}` removes it; on Stage `{"simulate":true}`
+records a pretend failure the way a real one is and `{"test":{"ongoing":true,"temporaryKey":true}}`
+writes a pretend record (the notice's test).
+
+After an outage: move the records in `audit-fallback` into Files (`audit/…`, their `name`) and
+empty the collection.
+
 ## Tests
 
 **The browser tests (`*-tool.test.mjs`, `status-view`)** sign in the DA way (30 Nov 2026): each adds
@@ -631,6 +666,7 @@ node tools/review/backend/test/owners-live.test.mjs   # the owners' rules on the
 node tools/review/backend/test/pages-of.test.mjs   # pasted pages: spreadsheet quotes, line breaks, brackets; only real non-pages reported (no backend)
 node tools/review/backend/test/notes-area-tool.test.mjs <dev server> [page]   # QA notes as areas: drags, across both sides, a click; pictures, outlines (a test person)
 node tools/review/backend/test/view-switch-tool.test.mjs <dev server>   # the AOE team's name menu: view as a reviewer (test) on the same page and back; reviewers get no menu, the backend refuses them (test people)
+node tools/review/backend/test/outage-notice-tool.test.mjs <dev server>   # Files failing: recorded, the AOE team's card on the status, review and start pages, Hide, over, cleared; reviewers see nothing (Stage, a pretend record, removed after)
 node tools/review/backend/test/source-check-tool.test.mjs <dev server>   # the source check in the background: silent, the card only while a note waits, pages flipped past (a test person)
 node tools/review/backend/test/sync-ends-tool.test.mjs <dev server> [page]   # Scroll Sync reaches both ends, whichever side is scrolled (default: cr-hub, the sides 1,300 px apart)
 node tools/review/backend/test/org-edit.test.mjs <dev server> [space] [prefix of 3 pages]   # changing batches, groups, representatives (pages nobody used; purged after)

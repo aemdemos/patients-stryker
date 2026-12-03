@@ -11,7 +11,7 @@
  */
 import crypto from 'crypto';
 import {
-  open, checkInvite, reply, fail, isPreflight, inviteOf, spaceOf,
+  open, checkInvite, reply, fail, isPreflight, inviteOf, spaceOf, outageOf,
 } from '../lib/core.mjs';
 import { movedMessage } from '../lib/move.mjs';
 import {
@@ -52,7 +52,9 @@ export async function main(params) {
     const by = { name: invite.name, ...(me ? { email: me } : { inv: invite.id }) };
     const method = (params.__ow_method || 'get').toLowerCase();
     if (method === 'get') {
-      return reply(params, 200, { me, space, people: (await listPeople(state, space)).map((p) => shown(p, me)) });
+      return reply(params, 200, {
+        me, space, people: (await listPeople(state, space)).map((p) => shown(p, me)), outage: await outageOf(stores.client),
+      });
     }
     const op = String(params.op || '');
     const email = cleanEmail(params.email);

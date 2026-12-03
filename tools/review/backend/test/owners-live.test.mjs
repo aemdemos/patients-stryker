@@ -20,7 +20,10 @@ const check = (label, ok, detail = '') => {
   if (!ok) failed += 1;
 };
 const web = webBase(TEST.ns);
-const used = new Set((await admin({ op: 'export' })).rows.map((r) => r.page));
+// (a page nobody wrote on: batch, group and representative entries don't count, every Stage
+// page is in a batch since 2 Dec 2026)
+const ORG = ['batch', 'group', 'representative'];
+const used = new Set((await admin({ op: 'export' })).rows.filter((r) => !ORG.includes(r.kind)).map((r) => r.page));
 const live = await (await fetch('https://main--stryker-com--strykerenterprise.aem.live/us/en/query-index.json?limit=2000')).json();
 const PAGE = live.data.map((p) => p.path).filter((p) => !used.has(p) && p.startsWith('/us/en/about/')).sort()[0];
 console.log(`test page: ${PAGE}`);
@@ -40,6 +43,8 @@ const save = async (who, kind, value) => {
   return { status: r.status, body: await r.json() };
 };
 try {
+  // (the backend keeps the people list for 10 seconds: the new test people after that)
+  await new Promise((ok) => { setTimeout(ok, 11000); });
   const o1 = await overview(aoe);
   const codeOf = (name) => Object.entries(o1.people || {}).find(([, p]) => p.name === name)?.[0];
   const aoeRef = codeOf('tool test owners AOE');
@@ -74,8 +79,11 @@ try {
   await dropPerson(admin, rev);
   await dropPerson(admin, other);
   await dropPerson(admin, aoe);
+  // (owners are the page's organisation, kept when a person goes: removed by the test's names)
+  await admin({ op: 'purge-by', by: 'tool test owners AOE' });
+  await admin({ op: 'purge-by', by: 'tool test owners reviewer' });
   await admin({ op: 'rebuild-summary' });
-  const left = (await admin({ op: 'export' })).rows.filter((x) => x.page === PAGE).length;
+  const left = (await admin({ op: 'export' })).rows.filter((x) => x.page === PAGE && !ORG.includes(x.kind)).length;
   check('clean-up: nothing left on the test page', left === 0, left);
 }
 console.log(failed ? `${failed} FAILED` : 'all passed');
