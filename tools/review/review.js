@@ -175,6 +175,31 @@ function writeUrl() {
 const STAGE_PAD = 10;
 // (the space above and below the strip of buttons over the pages)
 const SB_PAD = 9;
+// (the strip's layout last drawn: side by side or one pane; null before the first)
+let sbSide = null;
+
+/**
+ * the strip's buttons moving to their places (3 Dec 2026): between Side by side and Flip or
+ * Overlay, each group of buttons glides from where it was to where it goes, so the change of
+ * places can be followed (none with reduced motion, or on the first layout)
+ */
+function sbParts() {
+  return [...document.querySelectorAll('.rv-sb > *')].filter((e) => e.offsetParent);
+}
+function sbGlide(before) {
+  if (!before || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  sbParts().forEach((e) => {
+    const was = before.get(e);
+    if (!was) return;
+    const now = e.getBoundingClientRect();
+    const dx = was.left - now.left;
+    const dy = was.top - now.top;
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+    e.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], {
+      duration: 600, easing: 'cubic-bezier(0.45, 0, 0.25, 1)',
+    });
+  });
+}
 
 function layout() {
   const box = stage.getBoundingClientRect();
@@ -186,6 +211,9 @@ function layout() {
   // pane, the comparisons and the source's link over the other one; one pane: half each
   const sbStd = $('.rv-sb-std');
   const sbCmp = $('.rv-sb-cmp');
+  const before = sbSide !== null && sbSide !== side
+    ? new Map(sbParts().map((e) => [e, e.getBoundingClientRect()])) : null;
+  sbSide = side;
   const half = side ? paneW : W / 2;
   Object.assign(sbStd.style, { left: `${STAGE_PAD}px`, width: `${half}px` });
   Object.assign(sbCmp.style, { left: `${STAGE_PAD + (side ? paneW + gap : W / 2)}px`, width: `${half}px` });
@@ -224,6 +252,7 @@ function layout() {
   document.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === state.mode)));
   document.querySelectorAll('[data-cmp]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cmp === state.cmp)));
   $('.rv-opacity input').value = state.opacity;
+  sbGlide(before);
   writeUrl();
 }
 
