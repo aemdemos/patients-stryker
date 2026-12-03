@@ -182,7 +182,7 @@ for (const pair of pairs) {
           // source results are information only; the EDS page passes or fails
           const { failures } = pageVerdict(result);
           if (site === 'eds' && failures.length) {
-            throw new Error(`${failures.length} keyboard failure(s): ${failures.map((f) => f.check).join('; ')}`);
+            throw new Error(`${failures.length} keyboard ${failures.length === 1 ? 'failure' : 'failures'}: ${failures.map((f) => f.check).join('; ')}`);
           }
         });
       }

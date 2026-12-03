@@ -19,19 +19,130 @@ const KIND_LABEL = {
   field: 'Form field',
 };
 
+const KIND_PLURAL = {
+  menu: 'menus',
+  disclosure: 'disclosures',
+  accordion: 'accordions',
+  'hidden-submenu': 'submenus',
+  tabs: 'tab sets',
+  carousel: 'carousels',
+  modal: 'modals',
+  'open-dialog': 'dialogs',
+  field: 'form fields',
+};
+
 const norm = (s) => (s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const names = (list, n = 3) => list.slice(0, n).map((s) => `"${s.name || s.tag}"`).join(', ')
   + (list.length > n ? ` +${list.length - n} more` : '');
 
-/** Failures and warnings for one page result. */
+/** "1 failure", "3 failures". */
+export const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+// ---------- grouping findings by cause ----------
+
+const VIDEO = /\b(play|pause|seek|mute|unmute|volume|full ?screen|captions?|subtitles?|playback)\b/i;
+const FIELD_ROLES = ['textbox', 'searchbox', 'combobox', 'checkbox', 'radio', 'listbox', 'spinbutton'];
+const AREA = {
+  header: 'header', nav: 'navigation', footer: 'footer', main: 'page content', aside: 'sidebar', form: 'form', body: 'page',
+};
+
+/** What kind of element a tab stop is: [key, singular label, plural label]. */
+function elementKind(stop) {
+  if (VIDEO.test(stop.name || '')) return ['video', 'video player control', 'video player controls'];
+  if (FIELD_ROLES.includes(stop.role)) return ['field', 'form field', 'form fields'];
+  const area = (stop.container || 'body').split(/[.#]/)[0];
+  const where = AREA[area] || area;
+  if (stop.role === 'link') return [`link-${area}`, `${where} link`, `${where} links`];
+  if (stop.role === 'button') return [`button-${area}`, `${where} button`, `${where} buttons`];
+  return [`${stop.role}-${area}`, `${where} ${stop.role}`, `${where} ${stop.role}s`];
+}
+
+/** Why a stop has no visible focus: [key, text]. */
+function focusReason(m) {
+  const r = m.reason || '';
+  if (r.startsWith('element hidden')) return ['hidden', 'invisible while focused'];
+  if (r.startsWith('covered')) return ['covered', 'covered by another element when focused'];
+  return ['nostyle', 'no focus style'];
+}
+
+/**
+ * Stops without visible focus, grouped by element kind and cause, e.g.
+ * "15 video player controls — invisible while focused (transparent)".
+ */
+export function focusGroups(missing) {
+  const groups = new Map();
+  (missing || []).forEach((m) => {
+    const [kindKey, one, many] = elementKind(m);
+    const [reasonKey, reasonText] = focusReason(m);
+    const key = `focus|${kindKey}|${reasonKey}`;
+    if (!groups.has(key)) {
+      groups.set(key, {
+        key, one, many, reasonText, details: new Set(), names: [], count: 0,
+      });
+    }
+    const g = groups.get(key);
+    g.count += 1;
+    const name = m.name || m.tag;
+    if (!g.names.includes(name)) g.names.push(name);
+    const detail = (m.reason.match(/\(([^)]+)\)/) || [])[1];
+    if (reasonKey === 'hidden' && detail) detail.split(', ').forEach((d) => g.details.add(d));
+  });
+  return [...groups.values()]
+    .sort((a, b) => b.count - a.count)
+    .map((g) => {
+      const reason = g.details.size ? `${g.reasonText} (${[...g.details].join(', ')})` : g.reasonText;
+      return {
+        key: g.key,
+        count: g.count,
+        label: plural(g.count, g.one, g.many),
+        reason,
+        names: g.names,
+        title: `No visible focus: ${g.many} — ${g.reasonText}`,
+      };
+    });
+}
+
+/**
+ * Failing component keys grouped by component type, key and cause, e.g.
+ * "2 menus (CONDITIONS, TREATMENTS) — Space: Space does not toggle it".
+ */
+export function componentFailureGroups(r) {
+  const groups = new Map();
+  Object.values(r.components || {}).flat().forEach((c) => {
+    Object.entries(c.keys).forEach(([key, k]) => {
+      if (k.result !== 'fail') return;
+      const note = k.note || 'fails';
+      const id = `comp|${c.kind}|${key}|${note}`;
+      if (!groups.has(id)) {
+        groups.set(id, {
+          key: id, kind: c.kind, keyName: key, note, severity: k.severity, names: [],
+        });
+      }
+      const g = groups.get(id);
+      if (!g.names.includes(c.name)) g.names.push(c.name);
+    });
+  });
+  return [...groups.values()].map((g) => ({
+    ...g,
+    label: g.names.length === 1
+      ? `${KIND_LABEL[g.kind] || g.kind} "${g.names[0]}"`
+      : `${g.names.length} ${KIND_PLURAL[g.kind] || g.kind}`,
+    title: `${(KIND_PLURAL[g.kind] || g.kind).replace(/^./, (c) => c.toUpperCase())}: ${g.keyName} — ${g.note}`,
+  }));
+}
+
+/** Failures and warnings for one page result. Each has a stable `key` and a `title` for grouping across pages. */
 export function pageVerdict(r) {
   const failures = [];
   const warnings = [];
-  const add = (severity, check, message, items) => {
-    (severity === 'failure' ? failures : warnings).push({ check, message, ...(items ? { items } : {}) });
+  const add = (severity, check, message, extra = {}) => {
+    const key = extra.key || `${severity}|${check}`;
+    (severity === 'failure' ? failures : warnings).push({
+      check, message, key, title: extra.title || check, ...extra,
+    });
   };
   if (r.error) {
-    add('failure', 'Page', `could not be tested: ${r.error}`);
+    add('failure', 'Page', `could not be tested: ${r.error}`, { key: 'page|error', title: 'Page could not be tested' });
     return { failures, warnings };
   }
   if (r.cookieBanner && r.cookieBanner.present) {
@@ -40,8 +151,13 @@ export function pageVerdict(r) {
   }
   const t = r.tabOrder || {};
   (r.traps || []).forEach((trap) => {
-    if (trap.failure) add('failure', 'Keyboard trap', `${trap.direction} ${trap.type} in ${trap.location}: ${names(trap.stops)}`, trap.stops);
-    else add('warning', 'Keyboard trap', `open dialog holds focus (Escape releases it) in ${trap.location}`);
+    if (trap.failure) {
+      add('failure', 'Keyboard trap', `${trap.direction} ${trap.type} in ${trap.location}: ${names(trap.stops)}`, {
+        items: trap.stops, key: `trap|${trap.location}`, title: `Keyboard trap in ${trap.location}`,
+      });
+    } else {
+      add('warning', 'Keyboard trap', `open dialog holds focus (Escape releases it) in ${trap.location}`);
+    }
   });
   if (t.count === 0) {
     add('warning', 'No tab stops', 'nothing on the page could be reached with Tab. The page may not have loaded, may need a login, or has no links or controls. Its other results are not meaningful');
@@ -51,24 +167,27 @@ export function pageVerdict(r) {
   if (r.reverse && !r.reverse.matches && !r.reverse.trap) {
     add('warning', 'Shift+Tab order', `differs from the Tab order at stop ${r.reverse.mismatch.index} (expected "${r.reverse.mismatch.expected}", got "${r.reverse.mismatch.actual}")`);
   }
-  if (t.positiveTabindex && t.positiveTabindex.length) add('warning', 'Positive tabindex', `${t.positiveTabindex.length} element(s): ${names(t.positiveTabindex)}`, t.positiveTabindex);
+  if (t.positiveTabindex && t.positiveTabindex.length) {
+    add('warning', 'Positive tabindex', `${plural(t.positiveTabindex.length, 'element')}: ${names(t.positiveTabindex)}`, { items: t.positiveTabindex });
+  }
   if (t.visualJumps && t.visualJumps.length) {
-    add('warning', 'Visual order', `${t.visualJumps.length} jump(s) back up the page, first: "${t.visualJumps[0].from.name}" → "${t.visualJumps[0].to.name}" (${t.visualJumps[0].upPx}px)`, t.visualJumps);
+    add('warning', 'Visual order', `${plural(t.visualJumps.length, 'jump')} back up the page, first: "${t.visualJumps[0].from.name}" → "${t.visualJumps[0].to.name}" (${t.visualJumps[0].upPx}px)`, { items: t.visualJumps });
   }
   const fv = r.focusVisible;
   if (fv && fv.missing.length) {
-    add('failure', 'Visible focus', `no visible focus on ${fv.missing.length} of ${fv.checked} stops: ${names(fv.missing)}`, fv.missing);
+    const groups = focusGroups(fv.missing);
+    add('failure', 'Visible focus', `no visible focus on ${fv.missing.length} of ${plural(fv.checked, 'stop')}: ${
+      groups.map((g) => `${g.label} — ${g.reason}`).join('; ')}`, { items: fv.missing, groups, key: 'focus' });
   }
   if (r.skipLink && r.skipLink.status === 'missing') add('warning', 'Skip link', 'missing');
   if (r.skipLink && r.skipLink.status === 'broken') add('warning', 'Skip link', `broken: ${r.skipLink.reason}`);
-  Object.values(r.components || {}).flat().forEach((c) => {
-    Object.entries(c.keys).forEach(([key, k]) => {
-      if (k.result !== 'fail') return;
-      add(k.severity, `${KIND_LABEL[c.kind] || c.kind} "${c.name}"`, `${key}: ${k.note || 'fails'}`);
+  componentFailureGroups(r).forEach((g) => {
+    add(g.severity, g.label, `${g.keyName}: ${g.note}${g.names.length > 1 ? ` (${g.names.map((n) => `"${n}"`).join(', ')})` : ''}`, {
+      key: g.key, title: g.title, names: g.names,
     });
   });
   if (r.guard && r.guard.navigations && r.guard.navigations.length) {
-    add('warning', 'Navigation', `${r.guard.navigations.length} key press(es) navigated away; the page was reloaded`);
+    add('warning', 'Navigation', `${plural(r.guard.navigations.length, 'key press', 'key presses')} navigated away; the page was reloaded`);
   }
   return { failures, warnings };
 }
@@ -88,7 +207,7 @@ function checkMap(r) {
     set('Visible focus', fv.missing.length ? 'fail' : 'pass', `${fv.missing.length} of ${fv.checked} stops without visible focus`);
   }
   set('No positive tabindex', t.positiveTabindex && t.positiveTabindex.length ? 'fail' : 'pass');
-  set('Tab order follows the visual order', t.visualJumps && t.visualJumps.length ? 'fail' : 'pass', t.visualJumps ? `${t.visualJumps.length} jump(s)` : undefined);
+  set('Tab order follows the visual order', t.visualJumps && t.visualJumps.length ? 'fail' : 'pass', t.visualJumps ? plural(t.visualJumps.length, 'jump') : undefined);
   if (r.skipLink) set('Skip link', r.skipLink.status === 'works' ? 'pass' : 'fail', r.skipLink.status);
   if (r.cookieBanner && r.cookieBanner.present) set('Cookie banner dismissable by keyboard', r.cookieBanner.dismissedByKeyboard ? 'pass' : 'fail');
   Object.values(r.components || {}).flat().forEach((c) => {
@@ -238,6 +357,38 @@ export function runStats(run, pages, comparisons) {
 export function perViewport(stats, key) {
   const parts = stats.viewports.map((vp) => `${vp} ${stats.byViewport[vp][key]}`);
   return stats.viewports.some((vp) => stats.byViewport[vp][key]) && stats.viewports.length > 1 ? parts.join(' · ') : '';
+}
+
+/**
+ * EDS failures across all pages: each issue once, with the pages and viewports
+ * it was found on, most widespread first. Focus failures count per cause group
+ * (e.g. "No visible focus: video player controls — invisible while focused").
+ */
+export function issuesAcrossPages(pages, comparisons) {
+  const issues = new Map();
+  const note = (key, title, pair, viewport, elements = []) => {
+    if (!issues.has(key)) issues.set(key, { key, title, pages: new Map(), elements: new Set() });
+    const issue = issues.get(key);
+    if (!issue.pages.has(pair)) issue.pages.set(pair, new Set());
+    issue.pages.get(pair).add(viewport);
+    elements.forEach((e) => issue.elements.add(e));
+  };
+  pages.filter((p) => p.site === 'eds').forEach((p) => {
+    pageVerdict(p).failures.forEach((f) => {
+      if (f.groups) f.groups.forEach((g) => note(g.key, g.title, p.pair, p.viewport, g.names));
+      else note(f.key, f.title, p.pair, p.viewport, f.names || []);
+    });
+  });
+  comparisons.forEach((c) => c.escalations.forEach((e) => note(`escalation|${e.check}`, `${e.check}: ${e.message}`, c.pair, c.viewport)));
+  return [...issues.values()]
+    .map((i) => ({
+      key: i.key,
+      title: i.title,
+      pageCount: i.pages.size,
+      pages: [...i.pages.entries()].map(([pair, vps]) => ({ pair, viewports: [...vps] })),
+      elements: [...i.elements],
+    }))
+    .sort((a, b) => b.pageCount - a.pageCount || a.title.localeCompare(b.title));
 }
 
 /** Counts for one page result (used by the terminal summary and the HTML report). */

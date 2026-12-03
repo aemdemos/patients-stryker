@@ -1,6 +1,6 @@
 import path from 'path';
 import {
-  compareResults, pageVerdict, pageStats, runStats, perViewport,
+  compareResults, pageVerdict, pageStats, runStats, perViewport, plural,
 } from './lib/compare.mjs';
 import {
   readJson, writeJson, updateIndex, isoLocal,
@@ -29,7 +29,7 @@ function pageLine(p) {
     `no visible focus ${s.noVisibleFocus}/${s.focusChecked}`,
     `skip link ${s.skipLink || '-'}`,
     `components ${s.components} (${s.keyChecksPassed} key checks pass, ${s.keyChecksFailed} fail)`,
-    `${s.failures} failure(s), ${s.warnings} warning(s)`,
+    `${plural(s.failures, 'failure')}, ${plural(s.warnings, 'warning')}`,
   ].join(' · ');
 }
 
@@ -72,13 +72,13 @@ function totalsLines(s) {
     return b ? ` (${b})` : '';
   };
   return [
-    `Totals: ${s.pairs} pair(s) · ${s.pages.total} page(s) (${s.pages.source} source, ${s.pages.eds} EDS) · `
-      + `${s.viewports.length} viewport(s): ${s.viewports.join(', ')} · ${s.pageTests} page tests`,
+    `Totals: ${plural(s.pairs, 'pair')} · ${plural(s.pages.total, 'page')} (${s.pages.source} source, ${s.pages.eds} EDS) · `
+      + `${plural(s.viewports.length, 'viewport')}: ${s.viewports.join(', ')} · ${plural(s.pageTests, 'page test')}`,
     `        EDS pages failing: ${s.edsPagesFailing} of ${s.edsPagesTested}${pv('edsFailing')}`
       + ` · regressions ${s.regressions}${pv('regressions')} · improvements ${s.improvements}${pv('improvements')}`
       + ` · both fail ${s.bothFail}${pv('bothFail')}`,
-    `        could not be tested: ${s.notTestable.total} page(s)`
-      + `${s.noTabStops ? ` · ${s.noTabStops} page test(s) found no tab stops (see warnings)` : ''}`,
+    `        could not be tested: ${plural(s.notTestable.total, 'page')}`
+      + `${s.noTabStops ? ` · ${plural(s.noTabStops, 'page test')} found no tab stops (see warnings)` : ''}`,
   ];
 }
 
@@ -101,7 +101,7 @@ class KeyboardReporter {
       if (project) this.dir = project.outputDir;
     }
     const n = suite.allTests().length;
-    console.log(`\nKeyboard tests: ${n} page test(s) (pages × viewports), ${config.workers} worker(s)`);
+    console.log(`\nKeyboard tests: ${plural(n, 'page test')} (pages × viewports), ${plural(config.workers, 'worker')}`);
     console.log(`Run folder: ${rel(this.dir)}`);
     console.log('Options and docs: npm run test:a11y:keyboard -- --help\n');
   }
@@ -163,8 +163,8 @@ class KeyboardReporter {
       });
       const failingOnly = (list2) => list2.filter((x) => x.status === 'fail').length;
       if (c.onlySource.length || c.onlyEds.length) {
-        console.log(`  only on source: ${c.onlySource.length} check(s), ${failingOnly(c.onlySource)} failing;`
-          + ` only on eds: ${c.onlyEds.length} check(s), ${failingOnly(c.onlyEds)} failing`);
+        console.log(`  only on source: ${plural(c.onlySource.length, 'check')}, ${failingOnly(c.onlySource)} failing;`
+          + ` only on eds: ${plural(c.onlyEds.length, 'check')}, ${failingOnly(c.onlyEds)} failing`);
       }
     });
 
@@ -213,7 +213,7 @@ class KeyboardReporter {
       console.log(`Result files (JSON): ${rel(this.dir)} (temporary: use npm run test:a11y:keyboard to keep results)`);
     }
     const tests = this.failed + this.passed;
-    console.log(`${tests} page test(s): ${this.failed} failed${escalated ? ` (+${escalated} from the comparison)` : ''}, ${this.passed} passed in ${fmt(Date.now() - this.started)}`);
+    console.log(`${plural(tests, 'page test')}: ${this.failed} failed${escalated ? ` (+${escalated} from the comparison)` : ''}, ${this.passed} passed in ${fmt(Date.now() - this.started)}`);
     return escalated ? { status: 'failed' } : undefined;
   }
 }

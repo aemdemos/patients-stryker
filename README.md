@@ -184,7 +184,10 @@ a11y-results/keyboard/
 
 **The HTML report** (`report.html`) is one self-contained file. It has no scripts,
 loads no styles, images or fonts, and doesn't link to the JSON files, so it reads
-the same wherever it's opened. To share a run, send this one file.
+the same wherever it's opened. To share a run, send this one file. Printing it
+(or saving it as PDF) shows every section opened. From top to bottom:
+- **The result in words,** e.g. "2 of 2 EDS pages failing", with the run details:
+  date and time, duration, page tests, git branch and commit, command.
 - **Totals,** each saying what it counts:
   - pairs
   - pages (source · EDS)
@@ -196,13 +199,23 @@ the same wherever it's opened. To share a run, send this one file.
 
   A page is one URL; a page test is one page at one viewport (2 pages × 2
   viewports = 4 page tests, shown in the run details).
-- **Overview:** one row per pair and viewport.
-- **Per pair:** expandable sections with:
-  - each site's summary and the EDS failures
-  - the differences, and checks and tab stops found on one site only
-  - warnings and source issues
-  - the full tab order of each site, with the stops that are hidden or show no visible focus
-  - every component with the result of each key
+- **Go to:** links to each part and each pair.
+- **Common issues on EDS pages** (when more than one EDS page was tested): each
+  EDS failure once, with how many pages it affects, on which pages and viewports,
+  and the elements involved. Most widespread first, so a fix that applies to every
+  page is easy to spot.
+- **Overview:** one row per pair, with the EDS result per viewport (desktop,
+  mobile), regressions, improvements and both fail, and whether the source was tested.
+- **Per pair and viewport:** a panel (open when the EDS page fails) with:
+  - each site's summary
+  - **EDS failures, grouped by cause:**
+    - visible focus is split by element kind and reason, e.g. "15 video player controls — invisible while focused" and "12 form fields — no focus style", with the elements listed
+    - the same failing key on several components is shown once, e.g. "2 menus: Space does not toggle it"
+  - the differences between source and EDS
+  - one **Details** panel with the EDS warnings, the source issues, checks and tab
+    stops found on one site only, the full tab order of each site, and every
+    component with the result of each key
+  - a "Back to overview" link
 
 To rebuild a report from the JSON files:
 `npm run test:a11y:keyboard:report -- [run-folder]`. Without a folder, it rebuilds
