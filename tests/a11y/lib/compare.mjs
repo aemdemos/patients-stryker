@@ -37,6 +37,7 @@ const names = (list, n = 3) => list.slice(0, n).map((s) => `"${s.name || s.tag}"
 
 /** "1 failure", "3 failures". */
 export const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const cap = (s) => String(s).replace(/^./, (c) => c.toUpperCase());
 
 // ---------- grouping findings by cause ----------
 
@@ -182,9 +183,11 @@ export function pageVerdict(r) {
   if (r.skipLink && r.skipLink.status === 'missing') add('warning', 'Skip link', 'missing');
   if (r.skipLink && r.skipLink.status === 'broken') add('warning', 'Skip link', `broken: ${r.skipLink.reason}`);
   componentFailureGroups(r).forEach((g) => {
-    add(g.severity, g.label, `${g.keyName}: ${g.note}${g.names.length > 1 ? ` (${g.names.map((n) => `"${n}"`).join(', ')})` : ''}`, {
-      key: g.key, title: g.title, names: g.names,
-    });
+    // '2 menus ("CONDITIONS", "TREATMENTS")' + 'Space does not toggle it'; the key is only
+    // repeated when the note doesn't already name it
+    const check = g.names.length > 1 ? `${g.label} (${g.names.map((n) => `"${n}"`).join(', ')})` : g.label;
+    const message = g.note.toLowerCase().includes(g.keyName.toLowerCase()) ? cap(g.note) : `${g.keyName}: ${g.note}`;
+    add(g.severity, check, message, { key: g.key, title: g.title, names: g.names });
   });
   if (r.guard && r.guard.navigations && r.guard.navigations.length) {
     add('warning', 'Navigation', `${plural(r.guard.navigations.length, 'key press', 'key presses')} navigated away; the page was reloaded`);

@@ -546,9 +546,13 @@ npm run test:a11y:keyboard -- --help
 - Every run is kept in `a11y-results/keyboard/<date>_<time>_<label>/` (git-ignored),
   with `report.html`, `run.json`, `pages/` and `compare/`. All runs are listed in
   `a11y-results/keyboard/index.json`. The format is in `tests/a11y/RESULTS.md`.
-- Report per page (source and EDS) and the differences, from the reporter output or
-  the run's `compare/*.json`: **Regression**, **Improvement**, **Both fail**, and
-  checks found on one site only. Name the URLs tested and the report path.
+- To read the results, start from the `Results:` path printed at the end of the run:
+  that run's `run.json`. It has the totals and, per pair and viewport, the result and
+  the paths of its `pages/` and `compare/` files. Don't parse the terminal text. Use
+  `--details` only when the full detail is needed in the terminal.
+- Report per page (source and EDS) and the differences: **Regression**,
+  **Improvement**, **Both fail**, and checks found on one site only. Name the URLs
+  tested and the report path.
 - Source results are information only. An EDS page fails on a keyboard trap, no
   visible focus, a component that doesn't respond to its keys, or a missing skip
   link the source has.

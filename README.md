@@ -123,6 +123,7 @@ npm run test:a11y:keyboard -- [options]                          pairs in tests/
 | `--workers <n>` | `A11Y_WORKERS` | `2` | Pages tested in parallel. Each worker starts its own browser |
 | `--source-concurrency <n>` | `A11Y_SOURCE_CONCURRENCY` | `2` | Most pages open at once on one source host |
 | `--base-url <url>` | `A11Y_BASE_URL` | `http://localhost:3000` | Host for EDS paths (configured pairs, or an EDS path instead of a URL) |
+| `--details` | `A11Y_KBD_DETAILS` (`1`) | off | Also print the per-site counts and every difference in the terminal |
 | `-h`, `--help` | | | Show usage, options, examples and where results go |
 
 The environment variables do the same as the options (useful in CI); an option
@@ -221,18 +222,60 @@ To rebuild a report from the JSON files:
 `npm run test:a11y:keyboard:report -- [run-folder]`. Without a folder, it rebuilds
 the latest run.
 
-**The terminal** shows, in order:
+**The terminal** shows a short summary, written like the report (the report has
+everything):
 
-1. One line per page test as it finishes: `✓` / `✘`, then pair, site and viewport.
-2. **Pages tested**: the source and EDS URL of each pair.
-3. Per pair and viewport:
-   - one summary line per site: tab stops, traps, stops without visible focus, skip link, component key checks
-   - the EDS failures (`✘`)
-   - a warning (`⚠`) when a page has no tab stops, so the comparison isn't meaningful
-   - the differences between the two sites
-4. **Totals:** pairs, pages, viewports, page tests, EDS pages failing, regressions,
-   improvements and both fail per viewport, and pages that could not be tested.
-5. The report path, the run folder, and the page tests passed or failed.
+```text
+Keyboard tests
+  1 pair · 2 pages (1 source, 1 EDS) × 2 viewports (desktop, mobile) = 4 page tests · 1 worker
+  Run folder: a11y-results/keyboard/2026-12-03_193415_mild
+
+Testing
+  ✓ mild · source · desktop  tested                 77.6s
+  ✘ mild · EDS · desktop     2 failures             17.7s
+  …
+
+Results
+  mild
+    source  https://patients.stryker.com/us/en/ivs/treatments/mild.html
+    EDS     https://main--patients-stryker--aemdemos.aem.live/us/en/ivs/treatments/mild
+
+    desktop  EDS fail · 2 failures · 0 regressions · 3 improvements · 2 both fail
+      ✘ No visible focus on 12 of 61 stops: 12 form fields — no focus style
+      ✘ 2 menus ("CONDITIONS", "TREATMENTS"): Space does not toggle it
+    mobile   EDS fail · 1 failure · 0 regressions · 0 improvements · 2 both fail
+      ✘ No visible focus on 12 of 53 stops: 12 form fields — no focus style
+
+Summary
+  ✘ 1 of 1 EDS page failing (desktop, mobile)
+  0 regressions · 3 improvements (desktop 3 · mobile 0) · 4 both fail (desktop 2 · mobile 2)
+  0 pages could not be tested
+  4 page tests: 2 failed, 2 passed in 3 min 6 s
+
+Report:   a11y-results/keyboard/2026-12-03_193415_mild/report.html
+Results:  a11y-results/keyboard/2026-12-03_193415_mild/run.json
+```
+
+1. **Keyboard tests:** what is tested (pairs, pages × viewports = page tests) and
+   where the results go.
+2. **Testing:** one line per page test as it finishes. A source test says
+   "tested", since source results are information only. An EDS test says "pass" or
+   its number of failures.
+3. **Results:** per pair, the URLs, then per viewport the EDS result and the
+   comparison counts. Below that come the EDS failures (`✘`, grouped by cause as in
+   the report), each regression by name, and warnings (`⚠`, e.g. a page without tab
+   stops).
+4. **Common issues on EDS pages** (more than one EDS page): each failure once, with
+   how many pages it affects.
+5. **Summary:** the same totals as the report, and the page tests passed or failed.
+6. **Report** and **Results:** the paths of `report.html` and `run.json`.
+   `run.json` is the place to start when reading the results with a script or an
+   AI: it has the totals and, per pair and viewport, the result and the paths of
+   its page and comparison files.
+
+With `--details`, each viewport also lists the per-site counts (tab stops, traps,
+no visible focus, skip link, component key checks), every difference, and the
+checks and tab stops found on one site only.
 
 A page where nothing can be reached with Tab is reported as "no tab stops found".
 That usually means it didn't load, needs a login, or has no links or controls.

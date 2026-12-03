@@ -21,6 +21,7 @@ const OPTIONS = {
   workers: { type: 'string', env: 'A11Y_WORKERS' },
   'source-concurrency': { type: 'string', env: 'A11Y_SOURCE_CONCURRENCY' },
   'base-url': { type: 'string', env: 'A11Y_BASE_URL' },
+  details: { type: 'boolean', env: 'A11Y_KBD_DETAILS' },
   help: { type: 'boolean', short: 'h' },
 };
 
@@ -62,6 +63,8 @@ Options
   --source-concurrency <n>   most pages open at once on one source host
                              (default: ${config.sourceConcurrency}; keeps load on a live site low)
   --base-url <url>           host for EDS paths (default: http://localhost:3000)
+  --details                  also print the per-site counts and every difference in the
+                             terminal (default: a short summary; the report has everything)
   -h, --help                 show this help
 
   Environment variables do the same (useful in CI); an option on the command line wins:
@@ -78,7 +81,9 @@ Configured pairs (tests/a11y/keyboard.config.mjs): ${pairs}
 Results (kept for every run, never overwritten; not in git)
   ${config.resultsRoot}/<YYYY-MM-DD_HHMMSS>_<label>/
     report.html                                 open in a browser: overview and details
-    run.json                                    when, options, git commit, pairs, totals
+    run.json                                    when, options, git commit, pairs, totals, and per
+                                                pair and viewport the result and its file paths
+                                                (start here to read the results with a script or AI)
     pages/<name>__<viewport>__<site>.json       one per page
     compare/<name>__<viewport>.json             source vs EDS, one per pair and viewport
   ${config.resultsRoot}/index.json                  every run, newest first
@@ -200,6 +205,8 @@ const git = (...args) => {
 
   // ---- Playwright ----
   const env = { ...process.env, A11Y_KEYBOARD_RUN: '1', A11Y_KBD_RUN_DIR: dir };
+  // --details (or A11Y_KBD_DETAILS=1 / true) → the reporter prints the full lines
+  env.A11Y_KBD_DETAILS = opt.details === true || /^(1|true|yes)$/i.test(String(opt.details || '')) ? '1' : '0';
   const args = ['test', '--project=keyboard', '--reporter=./tests/a11y/keyboard.reporter.js', `--workers=${workers}`];
   // Resolve the local playwright binary directly — avoids shell:true and its deprecation warning
   const pw = path.resolve('node_modules', '.bin', 'playwright');
