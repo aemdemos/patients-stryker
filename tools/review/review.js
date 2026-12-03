@@ -62,9 +62,6 @@ const SNAPSHOTS = LOCAL ? REVIEW.snapshots.local : REVIEW.snapshots.preview;
 const READY_TIMEOUT = 8000;
 const NAME_KEY = storageKey('reviewer');
 const MODES = ['flip', 'opacity', 'side'];
-const COMPARE = {
-  rs: 'as-is', src: 'source screenshot', live: 'source render', real: 'live stryker.com', rep: 'group representative',
-};
 const WIDTHS = REVIEW.widths.map((w) => w.vp);
 
 const params = new URLSearchParams(window.location.search);
@@ -227,7 +224,6 @@ function layout() {
   document.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === state.mode)));
   document.querySelectorAll('[data-cmp]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cmp === state.cmp)));
   $('.rv-opacity input').value = state.opacity;
-  $('.rv-opacity-label').textContent = COMPARE[state.cmp];
   writeUrl();
 }
 
