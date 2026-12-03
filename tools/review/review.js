@@ -179,25 +179,43 @@ const SB_PAD = 9;
 let sbSide = null;
 
 /**
- * the strip's buttons moving to their places (3 Dec 2026): between Side by side and Flip or
- * Overlay, each group of buttons glides from where it was to where it goes, so the change of
- * places can be followed (none with reduced motion, or on the first layout)
+ * the strip's buttons and the pages moving to their places (3 Dec 2026): between Side by side
+ * and Flip or Overlay, each group of buttons glides from where it was to where it goes, and each
+ * page from its pane to its new one, growing or shrinking with it (one scale, so it isn't
+ * stretched); a page that Flip hides fades out on the way, one that comes back fades in. So the
+ * change of places can be followed (none with reduced motion, or on the first layout).
  */
-function sbParts() {
-  return [...document.querySelectorAll('.rv-sb > *')].filter((e) => e.offsetParent);
+const GLIDE = { duration: 600, easing: 'cubic-bezier(0.45, 0, 0.25, 1)' };
+const isHidden = (e) => getComputedStyle(e).visibility === 'hidden';
+function glideParts() {
+  const shown = (e) => e.offsetParent || getComputedStyle(e).display !== 'none';
+  return [
+    ...document.querySelectorAll('.rv-sb > *'),
+    ...Object.values(panes).filter((e) => !e.classList.contains('rv-off')),
+  ].filter(shown);
 }
-function sbGlide(before) {
+function glide(before) {
   if (!before || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  sbParts().forEach((e) => {
+  glideParts().forEach((e) => {
     const was = before.get(e);
     if (!was) return;
     const now = e.getBoundingClientRect();
-    const dx = was.left - now.left;
-    const dy = was.top - now.top;
-    if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
-    e.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], {
-      duration: 600, easing: 'cubic-bezier(0.45, 0, 0.25, 1)',
-    });
+    const dx = was.rect.left - now.left;
+    const dy = was.rect.top - now.top;
+    const pane = Object.values(panes).includes(e);
+    const k = pane && now.width ? was.rect.width / now.width : 1;
+    const hiddenNow = pane && isHidden(e);
+    const still = Math.abs(dx) < 1 && Math.abs(dy) < 1 && Math.abs(k - 1) < 0.01;
+    if (still && hiddenNow === was.hidden) return;
+    const from = { transform: `translate(${dx}px, ${dy}px) scale(${k})`, transformOrigin: '0 0' };
+    const to = { transform: 'none', transformOrigin: '0 0' };
+    // (hidden by Flip now: kept visible while it fades out; back from hidden: fades in)
+    if (hiddenNow && !was.hidden) {
+      Object.assign(from, { visibility: 'visible', opacity: 1 });
+      Object.assign(to, { visibility: 'visible', opacity: 0 });
+    }
+    if (!hiddenNow && was.hidden) Object.assign(from, { opacity: 0 });
+    e.animate([from, to], GLIDE);
   });
 }
 
@@ -212,7 +230,10 @@ function layout() {
   const sbStd = $('.rv-sb-std');
   const sbCmp = $('.rv-sb-cmp');
   const before = sbSide !== null && sbSide !== side
-    ? new Map(sbParts().map((e) => [e, e.getBoundingClientRect()])) : null;
+    ? new Map(glideParts().map((e) => [e, {
+      rect: e.getBoundingClientRect(), hidden: isHidden(e),
+    }]))
+    : null;
   sbSide = side;
   const half = side ? paneW : W / 2;
   Object.assign(sbStd.style, { left: `${STAGE_PAD}px`, width: `${half}px` });
@@ -252,7 +273,7 @@ function layout() {
   document.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === state.mode)));
   document.querySelectorAll('[data-cmp]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cmp === state.cmp)));
   $('.rv-opacity input').value = state.opacity;
-  sbGlide(before);
+  glide(before);
   writeUrl();
 }
 
