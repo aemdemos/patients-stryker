@@ -318,6 +318,87 @@ function fragmentBlock(doc, path) {
   return WebImporter.Blocks.createBlock(doc, { name: 'Fragment', cells: [[a]] });
 }
 
+/**
+ * An Experience Fragment's "building blocks" (AEM responsive grid columns, .buildingblock with
+ * aem-GridColumn--default--N: the corporate responsibility commitments' tiles and icons, the
+ * Mako global statistics) as the column rows the pages use: each run of sibling building
+ * blocks, 12 grid columns per row, becomes a `.cols > .colctrl > .row` with one
+ * `col-xs-12 col-sm-N` column per block, so the Columns rows below build them as on the pages
+ * (a 3-wide block: 4 per row, `stack`; a 4-wide block: 3 per row).
+ * Fragment imports only (the XF's own page): building blocks in an XF left inline on a page
+ * keep their earlier output (e.g. Environmental programs' renewable energy Columns).
+ */
+function buildingBlockRows(main, doc) {
+  const width = (el) => Number((el.className.match(/\baem-GridColumn--default--(\d+)\b/) || [])[1]) || 12;
+  const isBlock = (el) => el && el.nodeType === 1 && el.matches('.buildingblock');
+  const parents = new Set([...main.querySelectorAll('.buildingblock')].map((b) => b.parentElement));
+  parents.forEach((parent) => {
+    const kids = [...parent.children];
+    let i = 0;
+    while (i < kids.length) {
+      let j = i;
+      let sum = 0;
+      const run = [];
+      while (j < kids.length && isBlock(kids[j]) && width(kids[j]) < 12
+        && sum + width(kids[j]) <= 12) {
+        sum += width(kids[j]);
+        run.push(kids[j]);
+        j += 1;
+      }
+      if (run.length > 1) {
+        const cols = doc.createElement('div');
+        cols.className = `cols${run.length}`;
+        const colctrl = doc.createElement('div');
+        colctrl.className = 'colctrl';
+        const row = doc.createElement('div');
+        row.className = 'row';
+        run.forEach((b) => {
+          const col = doc.createElement('div');
+          col.className = `col-xs-12 col-sm-${width(b)}`;
+          col.append(...b.childNodes);
+          row.append(col);
+        });
+        colctrl.append(row);
+        cols.append(colctrl);
+        run[0].replaceWith(cols);
+        run.slice(1).forEach((b) => b.remove());
+      }
+      i = j > i ? j : i + 1;
+    }
+  });
+}
+
+/**
+ * The page's live XFs with no slot on the page: the page changed after the customer's export
+ * (Connected OR operating system: stryker.com no longer shows the endoscopy "Connect with us"
+ * band and contact aside the CSV maps to it; decided 2026-12-03: our page follows the CSV,
+ * #490). The band goes before the form's title row, the contact aside after the form row, as
+ * on the other pages with the pair; any other missing XF marks the page for the report.
+ */
+function missingXfs(main, doc, xfs, matched) {
+  const missing = xfs.filter((xf) => !matched.has(xf) && fragmentPath(xf));
+  if (!missing.length) return;
+  const form = main.querySelector('.c-marketo-form');
+  const row = form && form.closest('.colctrl');
+  const wrapper = row && row.parentElement && /\bcols/.test(row.parentElement.className) ? row.parentElement : row;
+  missing.forEach((xf) => {
+    const isBand = /\/contact_information\/header\/master$/.test(xf);
+    const isAside = /\/contact_information\/contact\/master$/.test(xf);
+    if (!wrapper || (!isBand && !isAside)) {
+      main.ownerDocument.body.setAttribute('data-xf-unresolved', String(xfs.length));
+      return;
+    }
+    const block = fragmentBlock(doc, fragmentPath(xf));
+    block.setAttribute('data-keep', 'section');
+    if (isAside) {
+      wrapper.after(block);
+      return;
+    }
+    const title = wrapper.previousElementSibling;
+    (title && text(title) ? title : wrapper).before(block);
+  });
+}
+
 function experienceFragments(main, doc, xfs, slots) {
   const filled = [...main.querySelectorAll('.experiencefragment')]
     .filter((slot) => !slot.parentElement.closest('.experiencefragment'))
@@ -326,17 +407,25 @@ function experienceFragments(main, doc, xfs, slots) {
       slot.remove();
       return false;
     });
-  if (!filled.length) return;
+  if (!filled.length) {
+    missingXfs(main, doc, xfs, new Set());
+    return;
+  }
   // the export gives a page's XFs, not their order: one XF → every slot shows it; two or
-  // more → each slot is matched by its position (long-page-detail-corp-xf-slots.js). A
-  // slot that matches nothing is imported inline and the page is marked for the report.
+  // more → each slot is matched by its position (long-page-detail-corp-xf-slots.js), XFs with
+  // the same position (Mako SmartRobotics overview: global statistics, then the Training Academy
+  // call-out, both outside a column row) in the export's order, which is the page's. A slot
+  // that matches nothing is imported inline and the page is marked for the report.
   const seen = new Set();
+  const matched = new Set();
   filled.forEach((slot) => {
     let xf = xfs.length === 1 ? xfs[0] : null;
     if (!xf && slots) {
       const signature = slotSignature(slot);
-      xf = Object.keys(slots).find((key) => slots[key] === signature) || null;
+      xf = Object.keys(slots).find((key) => slots[key] === signature && !matched.has(key))
+        || Object.keys(slots).find((key) => slots[key] === signature) || null;
     }
+    if (xf) matched.add(xf);
     if (!xf) {
       main.ownerDocument.body.setAttribute('data-xf-unresolved', String(xfs.length));
       return;
@@ -353,6 +442,7 @@ function experienceFragments(main, doc, xfs, slots) {
     block.setAttribute('data-keep', 'section');
     slot.replaceWith(block);
   });
+  missingXfs(main, doc, xfs, matched);
 }
 
 function sectionTitles(main, doc) {
@@ -1264,6 +1354,28 @@ function spaceUrlColons(main, doc) {
   }
 }
 
+/**
+ * A Marketo form with the contact aside fragment after it in its section (the endoscopy and
+ * communications pages: on stryker.com the form in the left 2/3 of a 2/3 + 1/3 row, the
+ * aside in the right third): `Marketo Form (with-aside)`, the form 2/3 beside the aside.
+ */
+function formsWithAside(main) {
+  [...main.querySelectorAll('table')].forEach((table) => {
+    const head = table.querySelector('tr');
+    const name = text(head);
+    if (!/^marketo form\b/i.test(name)) return;
+    let next = table.nextElementSibling;
+    while (next && next.tagName !== 'TABLE' && next.tagName !== 'HR' && !text(next)) next = next.nextElementSibling;
+    const link = next && next.tagName === 'TABLE' && /^fragment$/i.test(text(next.querySelector('tr')))
+      && next.querySelector('a[href]');
+    if (!link || !/\/contact-information\/contact\/master$/.test(link.getAttribute('href'))) return;
+    const m = name.match(/^([^(]+?)\s*(?:\((.*)\))?$/);
+    const list = (m[2] || '').split(',').map((v) => v.trim()).filter(Boolean);
+    if (!list.includes('with-aside')) list.push('with-aside');
+    head.firstElementChild.textContent = `${m[1]} (${list.join(', ')})`;
+  });
+}
+
 export default function transform(hookName, element, payload) {
   if (hookName !== 'beforeTransform') return;
   if (!payload || !payload.template || !TEMPLATES.includes(payload.template.name)) return;
@@ -1344,6 +1456,7 @@ export default function transform(hookName, element, payload) {
   const helpers = {
     cellNodes, richText, text, tagCopy,
   };
+  if (isFragment) buildingBlockRows(main, doc);
   convertBeforeRows(main, doc, helpers);
   markRowEnds(main);
   columnRows(main, doc);
@@ -1366,6 +1479,7 @@ export default function transform(hookName, element, payload) {
     spacer: false,
     componentStyle: columnStyle,
   });
+  formsWithAside(element);
   // the local navigation: a section of its own above the page
   if (nav) element.prepend(nav, doc.createElement('hr'));
 }

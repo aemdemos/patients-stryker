@@ -177,6 +177,135 @@ function vlcPosters(main) {
   });
 }
 
+/* ---- step 3b fragment looks (2026-12-03, approved: reproduce stryker.com): the corporate
+   responsibility commitments (F03) and the Mako global statistics (F07), as named variants of
+   existing blocks (`Columns (pillars)`, `Statistics (icons)`). Keyed to these two XFs, so no
+   other fragment or page changes. ---- */
+const F03 = /\/corporate_responsibi\/overview\/our-corporate-responsibility-commitments\/master$/;
+const F07 = /\/mako_smartrobotics_o\/global-statistics\/master$/;
+
+const headOf = (table) => table.querySelector('tr');
+const blockName = (table) => text(headOf(table)).toLowerCase();
+function renameBlock(table, name) {
+  headOf(table).firstElementChild.textContent = name;
+}
+
+/** the Section Metadata table of the section an element is in (null when it has none) */
+function sectionMetadataOf(el) {
+  for (let n = el.nextElementSibling; n && n.tagName !== 'HR'; n = n.nextElementSibling) {
+    if (n.tagName === 'TABLE' && blockName(n) === 'section metadata') return n;
+  }
+  return null;
+}
+
+/**
+ * F03: the photo tiles and the reporting lists (purple / teal / blue cells on stryker.com) as
+ * `Columns (pillars)`; "Creating a better, healthier world" (a 3vw gold Futura bold Large
+ * Headline, no box) as a bold Heading 3 in a `headline-box, center, gold-titles` section (the
+ * page theme `large-headlines` sizes it, as on instruments new accounts)
+ */
+function correctF03(main, document) {
+  [...main.querySelectorAll('table')].forEach((t) => {
+    const name = blockName(t);
+    if (!/^columns\b/.test(name)) return;
+    const pillars = /^(stronger people|healthier planet|good business)/;
+    const cells = [...t.querySelectorAll('tr:nth-child(2) > td')];
+    if (cells.length === 3 && cells.every((c) => pillars.test(text(c).toLowerCase()) || pillars.test(text(c.querySelector('p:last-child, h2, h3, h4') || c).toLowerCase()))) {
+      renameBlock(t, 'Columns (pillars)');
+      // a list cell's title bar: Futura bold 17.5px on stryker.com, the corp Heading 4 size (a
+      // fully Bold Heading 2 in a cell is the 35px display line)
+      cells.forEach((c) => {
+        const h2 = c.querySelector(':scope > h2:first-child');
+        if (!h2) return;
+        const h4 = document.createElement('h4');
+        h4.append(...h2.childNodes);
+        h2.replaceWith(h4);
+      });
+    }
+  });
+  [...main.querySelectorAll('p')].filter((p) => text(p) === 'Creating a better, healthier world').forEach((p) => {
+    const h3 = document.createElement('h3');
+    const strong = document.createElement('strong');
+    strong.textContent = text(p);
+    h3.append(strong);
+    p.replaceWith(h3);
+    const meta = sectionMetadataOf(h3);
+    if (meta) {
+      const cell = meta.querySelector('tr:nth-child(2) > td:last-child');
+      if (cell) cell.textContent = 'headline-box, center, gold-titles';
+    } else {
+      h3.after(WebImporter.Blocks.createBlock(document, { name: 'Section Metadata', cells: { style: 'headline-box, center, gold-titles' } }));
+    }
+  });
+  // the lead-in lines above the boxes (17.5px Egyptienne light, Bold words Futura bold): Heading 4
+  // with its plain words in Italic, the corp 17.5px Egyptienne heading (approved 2026-12-03)
+  const LEADS = /^(At Stryker, corporate responsibility is connected|Our corporate responsibility objective|Therefore, our approach to corporate responsibility)/;
+  [...main.querySelectorAll('p')].filter((p) => !p.closest('table') && LEADS.test(text(p))).forEach((p) => {
+    const h4 = document.createElement('h4');
+    h4.append(...p.childNodes);
+    [...h4.childNodes].forEach((n) => {
+      if (n.nodeType !== 3 || !n.textContent.trim()) return;
+      const em = document.createElement('em');
+      n.before(em);
+      em.append(n);
+    });
+    p.replaceWith(h4);
+  });
+}
+
+// the Statistics colour keywords of the figures' colours (stryker.com inline colours)
+const STAT_COLOURS = {
+  '#4c7d7a': 'teal', '#1c5687': 'navy', '#85458a': 'purple', '#ffb500': 'gold', '#af6d04': 'dark-gold',
+};
+function hexColour(value) {
+  const v = (value || '').trim().toLowerCase();
+  const m = v.match(/^rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)$/);
+  return m ? `#${m.slice(1).map((n) => Number(n).toString(16).padStart(2, '0')).join('')}` : v;
+}
+
+/**
+ * F07: each building block with an icon (icon + a rich text: the figure in a 2.5em span, its
+ * label in a 1.75em span, the description in an Egyptienne 1.25em span) as a row of
+ * `Statistics (icons)`: colour | figure (the label in italic, on its own line when the source
+ * breaks the line after the figure) | description | icon (the Dynamic Media image link)
+ */
+function statisticsF07(document, src) {
+  const rows = [];
+  src.querySelectorAll('.buildingblock').forEach((b) => {
+    const img = b.querySelector('img');
+    const p = b.querySelector('.c-rich-text-editor p');
+    const figureSpan = p && p.querySelector('.fontsize-2-5em');
+    if (!img || !figureSpan || !text(figureSpan)) return;
+    const coloured = [...figureSpan.querySelectorAll('[style*="color"]')].filter((el) => text(el)).pop()
+      || figureSpan.closest('[style*="color"]');
+    const colour = STAT_COLOURS[hexColour(coloured && coloured.style.color)] || 'teal';
+    const labelSpan = [...p.querySelectorAll('.fontsize-1-75em')].find((el) => text(el));
+    const descSpan = p.querySelector('.urw-egyptienne');
+    const value = document.createElement('div');
+    const first = document.createElement('p');
+    first.textContent = text(figureSpan);
+    value.append(first);
+    if (labelSpan) {
+      const em = document.createElement('em');
+      em.textContent = text(labelSpan);
+      if (figureSpan.querySelector('br')) {
+        const second = document.createElement('p');
+        second.append(em);
+        value.append(second);
+      } else {
+        first.append(document.createTextNode(' '), em);
+      }
+    }
+    const desc = document.createElement('p');
+    desc.textContent = text(descSpan);
+    const a = document.createElement('a');
+    a.href = img.getAttribute('src');
+    a.textContent = img.getAttribute('alt') || img.getAttribute('src');
+    rows.push([colour, value, desc, a]);
+  });
+  return rows.length ? WebImporter.Blocks.createBlock(document, { name: 'Statistics (icons)', cells: rows }) : null;
+}
+
 function findBlocksOnPage(document, template) {
   const pageBlocks = [];
   template.blocks.forEach((blockDef) => {
@@ -205,6 +334,8 @@ export default {
       const isHeader = /\/header\/master$/.test(key);
       const nodes = isHeader ? buildConnect(document, src) : buildContact(document, src);
       main.replaceChildren(...nodes, sectionMetadata(document, isHeader ? 'connect-band' : 'contact-aside'));
+    } else if (F07.test(key) && statisticsF07(document, src)) {
+      main.replaceChildren(statisticsF07(document, src));
     } else {
       executeTransformers('beforeTransform', main, payload);
       findBlocksOnPage(document, PAGE_TEMPLATE).forEach((block) => {
@@ -217,6 +348,7 @@ export default {
       });
       executeTransformers('afterTransform', main, payload);
       if (/\/wright_meded_vlc\//.test(key)) vlcPosters(main);
+      if (F03.test(key)) correctF03(main, document);
     }
     // links to site pages: their EDS paths (after the cleanup's .html rewrite)
     edsLinkPaths(main);
