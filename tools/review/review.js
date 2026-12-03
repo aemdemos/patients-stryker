@@ -176,6 +176,8 @@ function writeUrl() {
 
 // (the pages sit on a dark backdrop with this margin: where a page starts is never in doubt)
 const STAGE_PAD = 10;
+// (the space above and below the strip of buttons over the pages)
+const SB_PAD = 9;
 
 function layout() {
   const box = stage.getBoundingClientRect();
@@ -190,8 +192,11 @@ function layout() {
   const half = side ? paneW : W / 2;
   Object.assign(sbStd.style, { left: `${STAGE_PAD}px`, width: `${half}px` });
   Object.assign(sbCmp.style, { left: `${STAGE_PAD + (side ? paneW + gap : W / 2)}px`, width: `${half}px` });
-  // (the pages start below it, however tall it is: on a narrow pane its buttons wrap)
-  const top = Math.max(sbStd.offsetHeight, sbCmp.offsetHeight) + 12;
+  // (one pane, Flip or Overlay: the migrated page's buttons at its left, the source's at its right)
+  $('.rv-stagebar').classList.toggle('rv-sb-one', !side);
+  // (the pages start below it, as much space under it as above it; on a narrow pane its buttons
+  // wrap, and the pages start lower)
+  const top = Math.max(sbStd.offsetHeight, sbCmp.offsetHeight) + 2 * SB_PAD;
   const H = box.height - top - STAGE_PAD;
   const scale = Math.min(1, paneW / state.vp);
   // (the pins keep their size however small the page is drawn: the pages are scaled down)

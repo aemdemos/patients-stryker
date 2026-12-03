@@ -639,7 +639,7 @@ body.mode-opacity :is(.rv-live, .rv-real) { pointer-events: none; }
 /* the layout of 3 Dec 2026: one bar above the pages (page box, filter, view), a strip on the dark
    backdrop above each pane (widths and links; comparisons and the source's link) */
 .rv-stagebar { position: absolute; inset: 0 0 auto; z-index: 30; pointer-events: none; }
-.rv-sb { position: absolute; top: 8px; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; justify-content: space-between; pointer-events: auto; }
+.rv-sb { position: absolute; top: 9px; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; justify-content: space-between; pointer-events: auto; }
 .rv-sb .rv-group { gap: 0; }
 .rv-sb .rv-btn { min-block-size: 26px; padding: 2px 11px; border-color: rgb(255 255 255 / 55%); background: transparent; color: #fff; font-size: var(--fs-xs); }
 .rv-sb .rv-btn:hover:not(:disabled) { border-color: #fff; background: rgb(255 255 255 / 12%); color: #fff; }
@@ -670,3 +670,11 @@ body.mode-opacity :is(.rv-live, .rv-real) { pointer-events: none; }
 /* the ▾ of Screenshot on the dark strip: like its button (white when Screenshot is shown) */
 .rv-sb .rv-group[role="group"] > .rv-btn[data-cmp="src"][aria-pressed="true"] + .rv-shot-more { border-color: #fff; background: #fff; color: var(--c-ink); }
 .rv-sb .rv-group[role="group"] > .rv-btn[data-cmp="src"]:hover + .rv-shot-more, .rv-sb .rv-group[role="group"] > .rv-btn[data-cmp="src"]:has(+ .rv-shot-more:hover) { border-color: #fff; }
+
+/* the saving state centred between the tools and the right side: the next item doesn't push
+   itself right too (its own auto margin would take a share of the space) */
+.rv-appbar .rv-status + * { margin-inline-start: 0; }
+.rv-appbar .ui-nav:has(+ .rv-status) { margin-inline-end: 0; }
+/* one pane (Flip, Overlay): the migrated page's buttons at its left, the source's at its right */
+.rv-sb-one .rv-sb-std { justify-content: flex-start; }
+.rv-sb-one .rv-sb-cmp { justify-content: flex-end; }
