@@ -5030,6 +5030,64 @@ var CustomImportScript = (() => {
         ["Wu L, Munakomi S", "disclaimer"]
       ])
     ],
+    // from-behind-the-scenes-to-the-front-line (XF article): as in DA, the article (its XF,
+    // .../from_behind_the_scen/text---from-behind-the-scenes-to-the-front-line/master) is a
+    // fragment document and the page holds a Fragment block, the "Learn more" line and the
+    // small print; no text tags
+    "https://www.stryker.com/us/en/about/news/features/from-behind-the-scenes-to-the-front-line.html": [
+      (m, d) => {
+        var _a;
+        m.querySelectorAll("h1, h2").forEach((h) => {
+          const t = txt(h);
+          if (!t.startsWith("[[rule-gold]")) return;
+          const strong = d.createElement("strong");
+          const u = d.createElement("u");
+          u.textContent = t.replace(/^\[\[rule-gold\]/, "").replace(/\]$/, "");
+          strong.append(u);
+          h.replaceChildren(strong);
+        });
+        const title = m.querySelector("h1");
+        style(m, d, title, "h1-1-25, h1-2-5");
+        const second = find(m, "p", "In response, medical technol");
+        style(m, d, second, null);
+        const first = find(m, "h2", "Morgan Goldsmith");
+        if (first && ((_a = prevOf(topOf(m, first))) == null ? void 0 : _a.tagName) !== "HR") breakBefore(m, d, first, null);
+        spacerBefore(m, d, first, "spacer");
+        [...m.querySelectorAll("p")].filter((p) => txt(p).startsWith("[[text-1-25]")).forEach((p) => {
+          const walker = d.createTreeWalker(p, 4);
+          const texts = [];
+          while (walker.nextNode()) texts.push(walker.currentNode);
+          if (texts.length) texts[0].textContent = texts[0].textContent.replace(/^\s*\[\[text-1-25\]/, "");
+          const last = texts.reverse().find((n) => n.textContent.includes("]"));
+          if (last) last.textContent = last.textContent.replace(/\]\s*$/, "");
+        });
+        blocks(m, /^columns/).forEach((t) => setVariants(t, ["columns-75-25", "caption-serif"]));
+        const more = find(m, "p", "Learn more about our COVID-19");
+        const link2 = more && more.querySelector("a");
+        if (link2) {
+          const plain = d.createElement("a");
+          plain.setAttribute("href", link2.getAttribute("href"));
+          plain.textContent = txt(link2).toUpperCase();
+          (link2.closest("strong") || link2).replaceWith(" ", plain);
+          more.normalize();
+          more.childNodes.forEach((n) => {
+            if (n.nodeType === 3) n.textContent = n.textContent.replace(/\s+/g, " ");
+          });
+        }
+        const lastRow = blocks(m, /^columns/).pop();
+        if (title && lastRow) {
+          const kids = [...m.children];
+          const start = kids.indexOf(topOf(m, title));
+          const lastSection = sectionOf(m, lastRow);
+          const end = kids.indexOf(lastSection[lastSection.length - 1]);
+          const part = d.createElement("div");
+          part.setAttribute("data-fragment-document", "/us/en/fragments/stryker/corporate/en/about/news/features/from-behind-the-scenes-to-the-front-line/master");
+          kids[start].before(part);
+          part.append(...kids.slice(start, end + 1));
+          part.before(WebImporter.Blocks.createBlock(d, { name: "Section Metadata", cells: { style: "spacer" } }), d.createElement("hr"));
+        }
+      }
+    ],
     // why-powered-fleet-is-key-ems-fire-departments
     "https://www.stryker.com/us/en/emergency-care/news/2025/why-powered-fleet-is-key-ems-fire-departments.html": [
       (m, d) => {

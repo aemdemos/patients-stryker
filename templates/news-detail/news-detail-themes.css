@@ -118,7 +118,7 @@ body.news-detail.full-width.basic main > .section:not(.disclaimer) > .default-co
    stryker.com) */
 body.news-detail.body-l main > .section:not(.disclaimer, .p-1) > .default-content-wrapper :is(p, li) {
   font-size: var(--body-font-size-l);
-  line-height: var(--paragraph-line-height);
+  line-height: var(--heading-line-height-ml);
 }
 
 /* body-l: a heading 2 authored in italic (the Egyptienne subheads, e.g. "iSPIES: Minimally
