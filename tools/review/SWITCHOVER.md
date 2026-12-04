@@ -1,24 +1,27 @@
-# Switch-over to the DA sign-in (Wednesday 2 Dec 2026)
+# Switch-over to the DA sign-in (planned 2 Dec 2026; the merge after the client's first feedback)
 
 From invitation links to the DA sign-in (`DA-APP.md`) for the client review of stryker.com.
 
-**Where things stand (30 Nov 2026, afternoon):** Production is prepared (steps 0–4 below, done
-on 30 Nov). The user decided that Production's batches, groups and feedback could be discarded:
-nobody from the client had started. So:
-- **Production** runs `da-app-v3`'s backend (bfaaba6, every action) with no review entries (838
-  test entries removed after a backup of that day, `backups/2026-11-30`), the first screenshots in
-  its own storage, the publish times, and the six AOE members as people. Invitations still work
-  (the old tool on `client-review-v3` reaches it) until they are revoked (step 11).
-- What is left: the client's reviewers as people (step 4), the sign-in test (step 5) and Wednesday
-  (steps 6–12).
-- **The tool is not on `main` yet** (PR #559, `client-review-v3` → `main`, open).
-- **`da-app-v3`** (the DA sign-in) runs on Stage, with every change below (Stage's groups renamed
-  to template ids). It differs from `main` only in `tools/review/` and a few lines of `.gitignore`
-  (the corp exports, the status imports' saved files).
+**Where things stand (4 Dec 2026):** the merge is next (step 6). Everything before it is done:
+- **Production** runs `da-app-v3`'s whole backend as of 3 Dec 2026 (the outage notice, commit
+  5daa2eb; nothing in `backend/` changed after it). The AOE team has worked on it through the
+  branch (`?ref=da-app-v3`) since 2 Dec: 599 entries (their batches), the six AOE members as
+  people, no test entries, test writes closed, no outage on record.
+- **The client hasn't started:** no reviewers on the People page yet (step 4). The demo to the
+  client was on 2 Dec 2026; the merge waited for their first feedback (only the representative's
+  approval approves its group, 3 Dec) and the AOE team's (the review page's layout, the view
+  switch, the outage notice).
+- **The tool is not on `main` yet:** PR #573 (`da-app-v3` → `main`, replaces #559), reviewers
+  requested. It merges without conflicts (4 Dec: `main` 12 commits ahead, none in
+  `tools/review/`). Outside `tools/review/` it changes only `.gitignore` and `.eslintignore`.
+- **Checks on the PR:** `build` passes; `a11y` and `aem-psi-check` fail, as on every PR merged
+  lately (#572, #574, #576): the PSI check gets the branch preview's login answer for a tool page
+  (not HTML), and the a11y check needs an `- After: <url>` line in the description.
+- Old invitation links: 8 still active on Production, revoked after the merge (step 11).
 
 **Why it is safe to prepare ahead:** the new backend still accepts invitation links, and the live
 tool's requests: since 30 Nov it also turns the live tool's older withdrawal (`{ withdrawn: true }`
-alone) into the new form, so withdrawing keeps working there between Tuesday and Wednesday. Until
+alone) into the new form, so withdrawing keeps working there until the merge. Until
 the links are revoked (the last step), the live review keeps working as it does, and going back is
 redeploying `client-review-v3`'s backend. Deploy `da-app-v3`'s backend **whole** (step 1), never
 single actions of it before the switch-over.
@@ -39,16 +42,21 @@ All on `da-app-v3` and Stage; they reach Production with step 1 (backend) and st
 | **Groups named by template** (`product-detail-g3`) with a description of what each consists of; Production's one test group is still a number | step 3d |
 | **Page statuses imported from a spreadsheet** (`import-statuses.mjs`, dry run first, undo) | step 4b, if needed |
 | **QA notes as areas:** a drag (or a click) marks the area, across both sides if needed; the first message carries a picture of it; the note on the screenshot waits for the live check and goes on the newest screenshot; the tile action's redirect carries CORS headers (for the picture) | deployed with the backend (the tile action, 30 Nov evening: redeploy it on Production, `deploy.mjs --production --only tile`); step 7 |
-| **Owners (2 Dec 2026):** one owner per page and team, set on the status page (row, selection bar), the review page (Assign to me) and shown on the start page and the summary; the Owner filter and saved views. The backend checks who may own a page | **step 5b: redeploy the backend to Production before the merge** |
+| **Owners (2 Dec 2026):** one owner per page and team, set on the status page (row, selection bar), the review page (Assign to me) and shown on the start page and the summary; the Owner filter and saved views. The backend checks who may own a page | on Production since 2 Dec (step 5b); nothing more |
 | **The summary as a dashboard** (since your last visit, where the work is, waiting longest, by batch and template; the sections' bar), Resolved on every chat's tick, pasted addresses in quotes found | front end only (the merge) |
+| **Only the representative's approval approves its group** (3 Dec 2026, the client's first feedback): the chosen ★ page, else the first published page of the group; another member's approval approves only itself | on Production since 3 Dec; nothing more |
+| **The review page's layout** (3 Dec 2026): one bar less; the widths and EDS/DA over the migrated page, the comparisons and Source over the other one; the status dot and the batch/group in the page box; Flip, Overlay, Side by side and Scroll Sync after Filter; "All changes saved" in the middle of the top bar; + Add QA note on the notes' heading. Switching modes, the buttons and the pages glide to their places (0.3 s) | front end only (the merge); step 7 |
+| **Switch view from the name** (3 Dec 2026): an AOE member's name opens View as a reviewer (test) on the same page, Back to my AOE team view, Sign in again (backend `signin ?as=`) | on Production since 3 Dec; step 8 |
+| **Adobe's file storage failing** (2–3 Dec 2026): the backend keeps sign-in, statuses, chats and notes working on its database (kept on purpose, README → "When Files fails"); each failure is recorded and the AOE team sees a card saying what may not work | on Production since 3 Dec; nothing more |
 
-## Decisions before Tuesday (the team)
+## Decisions (the team)
 
-- [ ] **Where reviewers land:** the published site (`main--stryker-com--strykerenterprise.aem.live`,
-  no Sidekick; the tool's browser code is public there, the review's data is not) or the branch
-  preview with Sidekick, like the AOE team. A small change in `start.js` (`hostFor`).
-- [ ] **The pull request:** a new PR `da-app-v3` → `main` replacing #559 (closed with a note), and
-  who reviews and merges it on Wednesday.
+- [x] **Where reviewers land:** the published site (`main--stryker-com--strykerenterprise.aem.live`,
+  no Sidekick; the tool's browser code is public there, the review's data is not); the AOE team on
+  the branch preview with Sidekick (`start.js` `hostFor`).
+- [x] **The pull request:** #573 `da-app-v3` → `main`, replacing #559 (closed with a note at the
+  merge). **Still open: an approval** from a requested reviewer (amarghioali, InasPlayground);
+  GitHub blocks the merge until then.
 - [x] **Test entries on Production:** all discarded (the user, 30 Nov 2026): 833 by `AOE_iustinp`
   (batches, a test group) and 5 by `test_reviewer1`, removed with `purge-invite` after the day's
   backup; the review starts empty.
@@ -56,18 +64,18 @@ All on `da-app-v3` and Stage; they reach Production with step 1 (backend) and st
   listed by their email for now (their invitations' names): give them their real names on the
   People page.
 
-## From the AOE team / the client (before Tuesday)
+## From the AOE team / the client (before the reviewers start)
 
 - [x] The **AOE members**: added on 30 Nov 2026 from their invitations (all pages, role aoe).
   If one of them signs in with another Adobe account, add that email on the People page.
 - [ ] The **client's reviewers**: name, the email of their Adobe account (a free one on their own
   email works), the pages each reviews (default: all).
-- [ ] The **welcome message** to reviewers (draft below), sent by the AOE team on Wednesday.
+- [ ] The **welcome message** to reviewers (draft below), sent by the AOE team after the merge.
 - [ ] **The spreadsheet's statuses:** either the customer sets them on the status page (ticking
   pages, Status), or the AOE team imports the sheet's export (step 4b): which one, and the export
   (CSV) if imported.
 
-## Tuesday: prepare Production (nothing changes for anyone yet)
+## Prepare Production (nothing changes for anyone yet; done 30 Nov – 3 Dec 2026)
 
 0. [x] **Tests on Stage, `da-app-v3`'s last commit** (README → Tests): `states`, `backend`,
    `people-sessions`, `da-signin-tool`, `scope-live`, `spaces-live`, and the browser tests
@@ -123,7 +131,8 @@ All on `da-app-v3` and Stage; they reach Production with step 1 (backend) and st
    UTC) and the test entries removed (admin `purge-invite` with `p:<email>` and
    `p:<email>#reviewer` for each tester, then `rebuild-summary`), so the client starts on an empty
    review.
-5. [ ] **Try the sign-in against Production before the merge:** the AOE member opens
+5. [x] **Try the sign-in against Production before the merge:** (done: the AOE team has worked on
+   Production this way since 2 Dec 2026) the AOE member opens
    `https://da.live/app/strykerenterprise/stryker-com/tools/review/start?ref=da-app-v3&backend=production`.
    They should be greeted with the AOE role and land on the branch preview, Production's data
    showing. The reviewer's side: **Open as a reviewer (test, view only)** on the same sign-in page
@@ -134,7 +143,21 @@ All on `da-app-v3` and Stage; they reach Production with step 1 (backend) and st
    entries, the overview's people names and `me`). Before that, Production's backend refuses an
    owner; the front end on `main` needs it. Check: `owners-live` passed on Stage.
 
-## Wednesday: go live
+## Go live (the merge, after the approval)
+
+0b. [x] **Tests on Stage of the last commit, again** (4 Dec 2026, every test in
+   `backend/test/`, one after another): **31 of 32 passed.**
+   - `spaces-live` passed after the admin action got 1 GB: with 256 MB it ran out of memory
+     removing a test invitation's entries in Stage's main review (every page in a batch). The same
+     limit applies on Production, where the review will grow: deploy `admin` there too
+     (`deploy.mjs --production --only admin`).
+   - `spaces` needs the backend's libraries installed locally (`npm install --prefix
+     tools/review/backend`); it passed then.
+   - `org-edit` didn't run: it needs three published Stage pages nobody has used, and every Stage
+     page has been in a batch since 2 Dec. Its parts (batches, groups, representatives) are covered
+     by `owners-tool`, `status-select-tool` and `rep-tool`.
+   - Accessibility: the repo's a11y rules (axe, WCAG 2.0–2.2 A/AA) pass on the sign-in, start,
+     Status, review, Summary and People pages (three fixes, 5f6929b).
 
 6. [ ] **Merge** the PR `da-app-v3` → `main` (the team's reviewer); close #559.
 7. [ ] **Check on main:** `https://da.live/app/strykerenterprise/stryker-com/tools/review/start`
@@ -146,8 +169,9 @@ All on `da-app-v3` and Stage; they reach Production with step 1 (backend) and st
    over the page gives the new note a picture of the area (Cancel: nothing saved). On the status
    page: tick a row, the selection bar's **Status** (the AOE team: Send back to the reviewer) and
    **Group** (the groups listed with their descriptions; New group gives the next id of the page's
-   template). **Look only, don't save:** these are the live review's pages (Stage was tested in
-   full on 30 Nov).
+   template). Since 3 Dec also: switching Side by side / Flip / Overlay (the buttons and the pages
+   glide), and the name's menu (View as a reviewer (test) on the same page, then back). **Look
+   only, don't save:** these are the live review's pages (Stage was tested in full on 4 Dec).
 8. [ ] **Reviewer check on main:** an AOE member's **Open as a reviewer (test, view only)** (or a
    real reviewer): the published site, only published pages, the screenshot shows, and the
    **⬇ Extension** button at the top right (its box: the download, the install steps). On the
@@ -170,7 +194,7 @@ review tool, for every role, and the start page's box. With it, **Live** shows t
 stryker.com page instead of **Render** (which is then gone); without it, Render carries a "!"
 saying it may not always be 1:1 with the live site.
 
-- [ ] **Before Wednesday (the team):** loading it needs the browser's Developer mode, which a
+- [ ] **Before the reviewers start (the team):** loading it needs the browser's Developer mode, which a
   company's browser policy can block. Ask the client whether their reviewers can load an unpacked
   extension in Chrome or Edge. If not, they review with Screenshot and Render, as before.
 - [ ] **AOE members on 0.4.0:** the button shows an update (0.4.1 only changes the extension's
@@ -194,7 +218,7 @@ backend `signin?as=reviewer`), **Back to my AOE team view** while testing (`sign
 branch preview again) and **Sign in again**. Reviewers' names open no menu, and the backend
 refuses the switch to anyone but the AOE team.
 
-## Going back (if the sign-in fails on Wednesday)
+## Going back (if the sign-in fails after the merge)
 
 - Until step 11 the invitation links work: the live review goes on with them.
 - The tool on `main`: revert the merge.
@@ -208,7 +232,7 @@ refuses the switch to anyone but the AOE team.
 
 ## Welcome message (draft)
 
-Sent by the AOE team on Wednesday, once the PR is merged (step 10). Placeholders in [brackets].
+Sent by the AOE team once the PR is merged (step 10). Placeholders in [brackets].
 
 > **Subject: The stryker.com migration review is open: how to sign in and get started**
 >

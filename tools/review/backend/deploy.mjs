@@ -55,7 +55,9 @@ const ACTIONS = {
   // the DA sign-in: an Adobe token → a review session; the people of a review (the AOE team)
   signin: { web: true },
   people: { web: true },
-  admin: { web: false, timeout: 300000 },
+  // (1 GB since 4 Dec 2026: purge-invite and rebuild-summary read every entry of a review, and
+  // 256 MB ran out on Stage's main review with every page in a batch)
+  admin: { web: false, timeout: 300000, memory: 1024 },
   // the browser: 2 GB, 5 minutes (a run stops starting pages after 3.5); one run per container
   // (runs at the same time in one container share its CPU: each page then takes ~10x longer)
   capture: {
