@@ -91,6 +91,12 @@ async function scopeAnswer(fresh) {
   return asking;
 }
 
+// (the scope's pages not published yet, { path, source }: for reviewers the backend lists them
+// apart, for the AOE team they are in the list; 4 Dec 2026)
+let notPublished = [];
+/** the scope's pages not published yet ({ path, source }), as the last list said */
+export const unpublishedPages = () => notPublished;
+
 /**
  * the pages ({ all: true }: also the scope's unpublished ones, for the AOE team's admin pages;
  * { fresh: true }: not the kept list)
@@ -107,6 +113,9 @@ export default async function loadPages({ all = false, fresh = false } = {}) {
           changes: body.changes,
           scopeCopy: body.scopeCopy || null,
         } : null;
+        const waiting = body.pages.filter((p) => !p.published);
+        notPublished = body.notPublished
+          || waiting.map((p) => ({ path: p.path, source: p.source }));
         return body.pages.filter((p) => all || p.published);
       }
     }
