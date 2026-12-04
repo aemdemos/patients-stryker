@@ -1667,6 +1667,109 @@ const CORRECTIONS = {
       tags(m, "stryker:content-type/news, stryker:content-type/news/sage, stryker:content-type/news/sage/2");
     },
   ],
+  // survivor-jim-valenti (video story)
+  'https://www.stryker.com/us/en/emergency-care/news/video/survivor-jim-valenti.html': [
+    (m, d) => {
+      // the title and small print full width, as the other survivor video stories
+      m.setAttribute('data-meta-theme', 'full-width');
+      // the body Heading 2 in Futura, as the Vernon Township FD article: Bold, not Italic (Egyptienne)
+      [...m.querySelectorAll('h2')].filter((h) => txt(h) !== 'Related').forEach((h) => {
+        h.querySelectorAll('em').forEach((em) => em.replaceWith(...em.childNodes));
+        boldAll(m, d, h);
+      });
+    },
+  ],
+  // insights-into-imaging-review (APP blog): the layout as reviewed in DA (2026-11-05), its
+  // styles as section styles and formatting (no text tags): the gold Futura headings Bold +
+  // Italic in h2-1-25 / h3-1-25 sections, the Humanist bold lines in bold-body sections
+  'https://www.stryker.com/us/en/interventional-spine/advanced-practice-providers/blogs/insights-into-imaging-review.html': [
+    (m, d) => {
+      m.setAttribute('data-meta-theme', 'full-width, app-blog');
+      const p = (...nodes) => { const el = d.createElement('p'); el.append(...nodes); return el; };
+      const bold = (text) => { const el = d.createElement('strong'); el.textContent = text; return el; };
+      // the style values of the section holding `el`
+      const styleOf = (el) => {
+        const t = sectionOf(m, el).find(isSectionMetadata);
+        const row = t && [...t.querySelectorAll('tr')].find((tr) => txt(tr.cells[0]).toLowerCase() === 'style');
+        return row ? txt(row.cells[1]).split(',').map((x) => x.trim()).filter(Boolean) : [];
+      };
+      const removeSection = (el) => { const sec = sectionOf(m, el); const hr = sec[sec.length - 1].nextElementSibling; sec.forEach((n) => n.remove()); if (hr && hr.tagName === 'HR') hr.remove(); };
+      // the title component: the "APP Guidance" kicker, the title and the byline (its labels
+      // Humanist bold, 1.5em) in one section; the importer reads the byline as a second H1
+      const byline = [...m.querySelectorAll('h1')].find((h) => txt(h).startsWith('Written by:'));
+      const title = [...m.querySelectorAll('h1')].find((h) => h !== byline);
+      if (byline && title) {
+        const [who, when] = txt(byline).replace(/^Written by:\s*/, '').split(/\s*Publish date:\s*/);
+        removeSection(byline);
+        mergeWithPrevious(m, title);
+        title.after(p(bold('Written by:'), ` ${who}`, d.createElement('br'), bold('Publish date:'), ` ${when}`));
+        style(m, d, title, 'h1-1-25, h2-1-25, p-1-5');
+      }
+      // each step heading opens a text component of its own, below the source's empty section
+      // title (a spacer); the text before it ends there
+      const steps = [...m.querySelectorAll('h3')].filter((h) => /^(Getting started|\d\.)/.test(txt(h)));
+      steps.forEach((h) => {
+        const before = prevOf(topOf(m, h));
+        if (before && before.tagName !== 'HR') {
+          const value = styleOf(before).filter((x) => x !== 'h3-1-25').join(', ');
+          breakBefore(m, d, h, 'p-1-25, h3-1-25');
+          style(m, d, before, value || 'p-1-25');
+        } else style(m, d, h, 'p-1-25, h3-1-25');
+        spacerBefore(m, d, h, 'spacer');
+      });
+      // the photo credits sit under their image, in the image section
+      [...m.querySelectorAll('p')].filter((x) => txt(x).startsWith('Photo Courtesy of')).forEach((x) => mergeWithPrevious(m, x));
+      // the author note ends before "If you would like a mild® Quick Start…", a text component of its own
+      const quickStart = find(m, 'p', 'If you would like a mild');
+      if (quickStart && prevOf(quickStart) && prevOf(quickStart).tagName !== 'HR') { breakBefore(m, d, quickStart, 'p-1-25'); }
+      // the source's white text boxes (.has-background.bg-white)
+      const whiteBox = (el) => {
+        const v = el ? styleOf(el) : [];
+        if (el && !v.includes('bg-white')) style(m, d, el, [...v, 'bg-white'].join(', '));
+      };
+      ['My specific area of interest', 'In the small white area', 'By moving our image up', 'In the sagittal view', 'Here, the measurement clearly', 'An ideal mild', 'About James Lynch'].forEach((start) => {
+        const el = find(m, 'p', start);
+        whiteBox(el);
+        // a bold label the importer splits off (`bold-body`) and its text (`join`): one box
+        const sec = el && sectionOf(m, el);
+        const hr = sec && sec[sec.length - 1].nextElementSibling;
+        const next = hr && hr.tagName === 'HR' && hr.nextElementSibling;
+        if (next && styleOf(next).includes('join')) whiteBox(next);
+      });
+      // Key Resources: the heading over a 50/50 row of the brochure (its image, no link on the
+      // source) and the education video, each with its bold caption (curated CTAs)
+      const key = find(m, 'h3', 'Key Resources');
+      const video = blockTable(m, 'video');
+      const brochureCaption = find(m, 'p', 'mild® patient brochure');
+      const videoCaption = find(m, 'p', 'mild® patient education video');
+      if (key && video && brochureCaption && videoCaption) {
+        const videoLink = video.querySelector('a');
+        const brochure = d.createElement('a');
+        brochure.href = 'https://media-assets.stryker.com/is/image/stryker/mild_PatientBrochure_040925_XL_rev?$max_width_1410$';
+        brochure.textContent = 'mild® patient brochure';
+        const cells = [[[p(brochure), brochureCaption], [p(videoLink), videoCaption]]];
+        [brochureCaption, videoCaption].forEach((c) => removeSection(c));
+        removeSection(video);
+        const block = WebImporter.Blocks.createBlock(d, { name: 'Columns (columns-50-50)', cells });
+        key.after(block);
+        style(m, d, key, 'h3-1-25, bold-body, curated-cta');
+        spacerBefore(m, d, key, 'spacer, large');
+      }
+      // every bold of the post's text is Humanist bold on the source, also a label opening a
+      // paragraph ("Why is imaging review important?" + line break), which the template sets
+      // in Futura: the text sections are `bold-body`
+      [...m.querySelectorAll('table')].filter(isSectionMetadata).forEach((t) => {
+        const row = [...t.querySelectorAll('tr')].find((tr) => txt(tr.cells[0]).toLowerCase() === 'style');
+        const v = row ? txt(row.cells[1]).split(',').map((x) => x.trim()).filter(Boolean) : [];
+        if (v.some((x) => /^p-1(-\d+)?$/.test(x)) && !v.includes('bold-body')) row.cells[1].textContent = [...v, 'bold-body'].join(', ');
+      });
+      // the table of contents links to the step headings (the source's own anchors are gone),
+      // by the heading ids EDS gives them (github-slugger: "1. Linking the…" → 1-linking-the-…)
+      const slug = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, '').replace(/\s/g, '-');
+      const toc = [...m.querySelectorAll('a[href^="#"]')].filter((a) => !/^#fn-/.test(a.getAttribute('href')));
+      toc.forEach((a, i) => { if (steps[i]) a.setAttribute('href', `#${slug(txt(steps[i]))}`); });
+    },
+  ],
   // why-powered-fleet-is-key-ems-fire-departments
   'https://www.stryker.com/us/en/emergency-care/news/2025/why-powered-fleet-is-key-ems-fire-departments.html': [
     (m, d) => {

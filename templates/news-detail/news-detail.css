@@ -235,6 +235,13 @@ body.news-detail main > .section.h2-1-25 > .default-content-wrapper > h2 {
   line-height: var(--heading-line-height);
 }
 
+/* a gold Heading 2 (Bold + Italic) is the heading's size: the patients compact gold heading
+   (styles.css h2 em strong) is not a news style (stryker.com h2 > span.futura-bold in gold,
+   e.g. the 30.625px "APP Guidance" kicker of the imaging review APP blog post) */
+body.news-detail main > .section > .default-content-wrapper > h2 :is(em strong, strong em) {
+  font-size: inherit;
+}
+
 /* article headings: light serif, no rule below (corp default content draws one). These
    keep the corp Futura bold heading with its rule (stryker.com section titles): the
    heading over the cards, the business-unit "Resources" heading (`bu-resources`
@@ -1275,12 +1282,14 @@ body.news-detail main > .section.gold-boxes .columns.block strong {
 /* Columns: a caption under the photo of a cell (stryker.com: a rich text below the image
    component in the same grid column, e.g. the bio under Darryl Conway's headshot) is body
    copy (14px, not the section's copy size) and sits the image component's 20px (30px from
-   600px) and the caption's own 3% margin below the photo (44px at 1440px, 30px at 390px) */
+   600px) and the caption's own 3% margin below the photo (44px at 1440px, 30px at 390px).
+   A curated CTA's title under its image keeps the CTA title size (rule above, 16.25px:
+   stryker.com "mild® patient brochure" on the APP blog posts) */
 body.news-detail main .columns.block:not(.large-headline, .caption-tight) > div > div > p.columns-img-col:has(+ p) {
   margin-bottom: calc(var(--space-block-l) + 3%);
 }
 
-body.news-detail main .columns.block:not(.large-headline) > div > div > p.columns-img-col ~ p:nth-child(n) {
+body.news-detail main > :where(.section:not(.curated-cta)) .columns.block:not(.large-headline) > div > div > p.columns-img-col ~ p:nth-child(n) {
   font-size: var(--body-font-size-m);
   line-height: var(--paragraph-line-height);
 }
