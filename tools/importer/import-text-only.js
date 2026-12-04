@@ -181,6 +181,17 @@ export default {
     // (<meta name="syk-gsa-subtitle">): `subtitle`, shown by the Tabs Corp (filtered) tiles
     const subtitle = document.querySelector('meta[name="syk-gsa-subtitle"]')?.getAttribute('content')?.trim();
     if (subtitle) meta.subtitle = subtitle;
+    // the share image is the source's og:image; a page without one (e.g. "The importance of
+    // ergonomics with PPE") uses its <meta name="syk-gsa-thumbnail">, the image the stryker.com
+    // news landing tiles show (a /content/dam path on the source host)
+    if (!meta.Image) {
+      const thumbnail = document.querySelector('meta[name="syk-gsa-thumbnail"]')?.getAttribute('content')?.trim();
+      if (thumbnail) {
+        const img = document.createElement('img');
+        img.src = new URL(thumbnail, params.originalURL || url).href;
+        meta.Image = img;
+      }
+    }
     // metadata a page correction sets (corp-page-corrections.js: `data-meta-<name>`
     // on the body, e.g. the `tags` authors added in DA, which the source page does not carry),
     // in the DA order: after Keywords
