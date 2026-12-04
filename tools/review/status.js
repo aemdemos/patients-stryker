@@ -14,7 +14,9 @@ import { keepFresh } from './live.js';
 import { mountBar } from './bar.js';
 import ask, { askMessage } from './ask.js';
 import { REVIEW, storageKey } from './config.js';
-import loadPages, { editUrl, scopeFacts, handOverScope } from './pages.js';
+import loadPages, {
+  editUrl, scopeFacts, handOverScope, unpublishedPages,
+} from './pages.js';
 import { bulkTimes, handOverTimes } from './published.js';
 import {
   getFilters, setFilters, pagesOf, markOrg, makeRepresentatives, areaLabel, orgLabel,
@@ -1030,18 +1032,28 @@ async function start() {
   const result = (text) => {
     $('.st-mark-result').textContent = text;
   };
+  // (why pasted lines were left out)
+  const reasons = ({ unpublished, none }) => [
+    unpublished.length ? `Not published yet (${unpublished.length}): in the review's scope, but reviewers see published pages only, so ${unpublished.length === 1 ? 'it' : 'they'} can be selected once published:\n${unpublished.join('\n')}` : '',
+    none.length ? `Not pages of this review (${none.length}), left out:\n${none.join('\n')}` : '',
+  ].filter(Boolean);
   const pasted = () => {
     // (the scope table's pairs first: source path → EDS path)
     const bySource = new Map(all.filter((p) => p.source)
       .map((p) => [new URL(p.source).pathname, p.path]));
-    const { found, missing } = pagesOf($('.st-mark-list').value, all.map((p) => p.path), bySource);
+    const { found, missing: lines } = pagesOf($('.st-mark-list').value, all.map((p) => p.path), bySource);
+    // (lines not found: pages of the scope not published yet, which a reviewer's list leaves out,
+    // or no page of this review at all; 4 Dec 2026)
+    const waiting = unpublishedPages().filter((p) => !all.some((a) => a.path === p.path));
+    const later = pagesOf(lines.join('\n'), waiting.map((p) => p.path), new Map(waiting.filter((p) => p.source)
+      .map((p) => [new URL(p.source).pathname, p.path])));
+    const missing = { unpublished: later.found, none: later.missing };
     if (!found.length) {
-      result(missing.length ? `None of these is a page of this review:\n${missing.join('\n')}` : 'Paste the pages first.');
+      result(lines.length ? reasons(missing).join('\n\n') : 'Paste the pages first.');
     }
     return { found, missing };
   };
-  const report = (lines, missing) => result([...lines, missing.length ? `Not pages of this review (${missing.length}), left out:\n${missing.join('\n')}` : '']
-    .filter(Boolean).join('\n\n'));
+  const report = (lines, missing) => result([...lines, ...reasons(missing)].filter(Boolean).join('\n\n'));
   // (the pasted pages become the selection, whatever was ticked before: the selection bar then
   // groups them, sets their status, owner or representative, or moves them to a batch, with its
   // questions and warnings, 4 Dec 2026)

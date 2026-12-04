@@ -60,8 +60,11 @@ try {
   const revBox = await p.evaluate(() => ({ shown: !document.querySelector('.st-mark').hidden, batches: !document.querySelector('.st-mark-aoe').hidden }));
   check('reviewer: the box, without batches', revBox.shown && !revBox.batches, JSON.stringify(revBox));
 
-  // the list: a stryker.com address, a spreadsheet cell in quotes, a path, and no page at all
-  const list = [`https://www.stryker.com${PAGES[0]}.html`, `"https://www.stryker.com${PAGES[1]}.html"`, PAGES[2], 'https://www.stryker.com/us/en/no-such-page-at-all.html'].join('\n');
+  // the list: a stryker.com address, a spreadsheet cell in quotes, a path, no page at all, and a
+  // page of the scope not published yet (a reviewer's list leaves it out: said so, 4 Dec 2026)
+  const waiting = (await (await fetch(`https://${TEST.ns}.adobeioruntime.net/api/v1/web/std-review/pages`, { headers: { 'x-review-invite': rev.token } })).json()).notPublished || [];
+  const later = waiting.find((w) => w.source);
+  const list = [`https://www.stryker.com${PAGES[0]}.html`, `"https://www.stryker.com${PAGES[1]}.html"`, PAGES[2], 'https://www.stryker.com/us/en/no-such-page-at-all.html', later?.source].filter(Boolean).join('\n');
   await p.click('.st-mark > summary');
   await p.fill('.st-mark-list', list);
   await p.click('.st-mark-select');
@@ -71,7 +74,8 @@ try {
     result: document.querySelector('.st-mark-result')?.textContent || '',
   }));
   check('Select these pages: the selection bar with 3 pages', /3 pages selected/.test(sel.bar) && !/Batch/.test(sel.bar), sel.bar.slice(0, 120));
-  check('… the line that is no page reported', /no-such-page-at-all/.test(sel.result) && /3 pages selected/.test(sel.result), sel.result);
+  check('… the line that is no page reported', /Not pages of this review \(1\)[\s\S]*no-such-page-at-all/.test(sel.result) && /3 pages selected/.test(sel.result), sel.result);
+  check('… a scope page not published yet said to be so', !!later && /Not published yet \(1\)/.test(sel.result) && sel.result.includes(later.path), JSON.stringify({ later, result: sel.result }));
 
   // Group → New group, with a description
   const pick = await p.$('.st-bulk .st-group-pick');
