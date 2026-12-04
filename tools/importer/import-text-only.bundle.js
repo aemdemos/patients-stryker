@@ -303,7 +303,28 @@ var CustomImportScript = (() => {
         "/us/en/sustainability/news/lca0.html",
         "/us/en/sustainability/news/say-yes-to-reprocessing.html",
         "/us/en/sustainability/news/quality-you-can-count-on--five-quality-standards-in-medical-devi.html",
-        "/us/en/sustainability/news/world-environment-day-2025-.html"
+        "/us/en/sustainability/news/world-environment-day-2025-.html",
+        "/us/en/sustainability/news/stryker-named-vizient-2026-stewardship-supplier-of-the-year.html"
+      ]
+    },
+    {
+      // a sustainability news article reviewed in DA with the `sustainability` theme alone
+      // (the standard centred news column, without mix-width): otherwise as the group above
+      name: "sustainability-news-centred",
+      theme: "sustainability",
+      paths: [
+        "/us/en/sustainability/news/employees-create-a-wwe-themed-magic-wheelchair.html"
+      ]
+    },
+    {
+      // an article whose text and image share the full-width row on stryker.com (col-8 text +
+      // col-4 image, the title and small print across the container): the `full-width` theme.
+      // Only the theme: the source text is not rewritten
+      name: "full-width",
+      theme: "full-width",
+      rewrite: false,
+      paths: [
+        "/us/en/ent/news/stryker-aao-hnsf--shared-commitment-to-advancing-ent-care.html"
       ]
     },
     {
