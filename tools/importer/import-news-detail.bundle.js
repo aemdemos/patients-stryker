@@ -1752,6 +1752,7 @@ var CustomImportScript = (() => {
       const img = doc.createElement("img");
       img.setAttribute("src", source.getAttribute("src"));
       img.setAttribute("alt", source.getAttribute("alt") || "");
+      if (source.classList.contains("bor-gray")) img.setAttribute("data-bor-gray", "");
       const p = doc.createElement("p");
       p.append(img);
       const sourceLink = source.closest("a[href]");
@@ -4611,7 +4612,7 @@ var CustomImportScript = (() => {
           const rest = sectionOf(m, key).filter((n) => !isSectionMetadata(n));
           sectionOf(m, key).filter(isSectionMetadata).forEach((t) => t.remove());
           const hr = rest[0].previousElementSibling;
-          const table = WebImporter.Blocks.createBlock(d, { name: "Columns (columns-50-50)", cells: [[[img], rest]] });
+          const table = WebImporter.Blocks.createBlock(d, { name: "Columns (columns-50-50, image-border-gray)", cells: [[[img], rest]] });
           hr.after(table);
         }
         style(m, d, body, "join");
@@ -5864,9 +5865,22 @@ var CustomImportScript = (() => {
     "cards-corp-resources": parse3,
     "marketo-form": parse5
   };
+  function greyBorderColumns(hookName, element) {
+    if (hookName !== "afterTransform") return;
+    element.querySelectorAll("table").forEach((table) => {
+      const head = table.querySelector("tr > :is(th, td)");
+      const m = head && head.textContent.trim().match(/^Columns(?:\s*\((.*)\))?$/i);
+      if (!m || !table.querySelector("img:is(.bor-gray, [data-bor-gray])")) return;
+      const variants = (m[1] || "").split(",").map((v) => v.trim()).filter(Boolean);
+      if (!variants.includes("image-border-gray")) variants.push("image-border-gray");
+      head.textContent = `Columns (${variants.join(", ")})`;
+    });
+    element.querySelectorAll("img[data-bor-gray]").forEach((img) => img.removeAttribute("data-bor-gray"));
+  }
   var transformers = [
     transform,
     transform2,
+    greyBorderColumns,
     transform3,
     transform4,
     // persisted DA edits (excat-persist-content-edit): last, on the final page

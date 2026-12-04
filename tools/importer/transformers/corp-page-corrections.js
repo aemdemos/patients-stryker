@@ -1543,14 +1543,15 @@ const CORRECTIONS = {
       tags(m, "stryker:content-type/news, stryker:content-type/corporatenews, stryker:content-type/news/in-the-news");
       const body = find(m, 'p', 'PORTAGE, Mich., USA');
       spacerBefore(m, d, body, 'spacer, small');
-      // the image and the key features are a 50/50 Columns block in DA
+      // the image and the key features are a 50/50 Columns block in DA; the image keeps the
+      // source's grey frame (img.bor-gray): `image-border-gray`
       const img = [...m.querySelectorAll('p')].find((p) => txt(p) === 'OptaBlate-BVN-ablation-vertebral-body');
       const key = find(m, 'p', 'Key features of the system include');
       if (img && key && !blockTable(m, 'columns')) {
         const rest = sectionOf(m, key).filter((n) => !isSectionMetadata(n));
         sectionOf(m, key).filter(isSectionMetadata).forEach((t) => t.remove());
         const hr = rest[0].previousElementSibling;
-        const table = WebImporter.Blocks.createBlock(d, { name: 'Columns (columns-50-50)', cells: [[[img], rest]] });
+        const table = WebImporter.Blocks.createBlock(d, { name: 'Columns (columns-50-50, image-border-gray)', cells: [[[img], rest]] });
         hr.after(table);
       }
       style(m, d, body, 'join');

@@ -68,6 +68,25 @@ const parsers = {
   'marketo-form': marketoFormParser,
 };
 
+/**
+ * A Columns block holding an image the source frames in grey (img.bor-gray, 1px #b2b4ae,
+ * e.g. the vertebral body of the OptaBlate BVN release; news-detail-sections.js marks it
+ * data-bor-gray) gets the `image-border-gray` variant. Runs in afterTransform right after
+ * the sections transformer (which builds the Columns tables), before the DM image rewrite.
+ */
+function greyBorderColumns(hookName, element) {
+  if (hookName !== 'afterTransform') return;
+  element.querySelectorAll('table').forEach((table) => {
+    const head = table.querySelector('tr > :is(th, td)');
+    const m = head && head.textContent.trim().match(/^Columns(?:\s*\((.*)\))?$/i);
+    if (!m || !table.querySelector('img:is(.bor-gray, [data-bor-gray])')) return;
+    const variants = (m[1] || '').split(',').map((v) => v.trim()).filter(Boolean);
+    if (!variants.includes('image-border-gray')) variants.push('image-border-gray');
+    head.textContent = `Columns (${variants.join(', ')})`;
+  });
+  element.querySelectorAll('img[data-bor-gray]').forEach((img) => img.removeAttribute('data-bor-gray'));
+}
+
 // TRANSFORMER REGISTRY — pages normalised to a representative article get its markup
 // first (news-representative-normalise.js lists them); the sections transformer then
 // rebuilds the body (it runs only for news-detail); the shared cleanup and DM image
@@ -75,6 +94,7 @@ const parsers = {
 const transformers = [
   representativeNormaliseTransformer,
   newsDetailSectionsTransformer,
+  greyBorderColumns,
   cleanupTransformer,
   dmImagesTransformer,
   // persisted DA edits (excat-persist-content-edit): last, on the final page
