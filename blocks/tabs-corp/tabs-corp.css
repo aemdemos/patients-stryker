@@ -129,6 +129,7 @@
   padding-inline-start: 0.5em;
   font-family: var(--corp-icon-font-family);
   font-size: 0.85em;
+  transform: translateY(var(--corp-chevron-offset));
 }
 
 .tabs-corp.filtered .tabs-corp-more-row {
