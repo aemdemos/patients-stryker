@@ -3113,7 +3113,8 @@ var CustomImportScript = (() => {
       "people",
       "people-fragments",
       "ivs-footnotes",
-      "ivs-footnotes-fragments"
+      "ivs-footnotes-fragments",
+      "news-landing"
     ].includes(payload.template.name));
     const isSkinnedContent = isSaResources || isIvsTreatment || isNewsDetail;
     if (hookName === TransformHook2.beforeTransform) {
@@ -5971,7 +5972,7 @@ var CustomImportScript = (() => {
   }
   var import_news_xf_default = {
     transform: (payload) => {
-      var _a, _b;
+      var _a, _b, _c, _d, _e, _f;
       const { document, url, params } = payload;
       const main = document.body;
       const published = publishedDate(document);
@@ -5993,6 +5994,16 @@ var CustomImportScript = (() => {
       if (meta.Title) meta.Title = meta.Title.replace(/\s*\|\s*Stryker\s*$/i, "");
       const keywords = (_b = (_a = document.querySelector('meta[name="keywords" i]')) == null ? void 0 : _a.getAttribute("content")) == null ? void 0 : _b.trim();
       if (keywords) meta.Keywords = keywords;
+      const subtitle2 = (_d = (_c = document.querySelector('meta[name="syk-gsa-subtitle"]')) == null ? void 0 : _c.getAttribute("content")) == null ? void 0 : _d.trim();
+      if (subtitle2) meta.subtitle = subtitle2;
+      if (!meta.Image) {
+        const thumbnail = (_f = (_e = document.querySelector('meta[name="syk-gsa-thumbnail"]')) == null ? void 0 : _e.getAttribute("content")) == null ? void 0 : _f.trim();
+        if (thumbnail) {
+          const img = document.createElement("img");
+          img.src = new URL(thumbnail, params.originalURL || url).href;
+          meta.Image = img;
+        }
+      }
       const dropMeta = [];
       [...main.attributes].filter((a) => a.name.startsWith("data-meta-")).forEach((a) => {
         const name = a.name.slice("data-meta-".length);

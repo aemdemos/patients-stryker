@@ -101,6 +101,7 @@
   --corp-social-icon-size-l: 48px;
   --corp-contact-button-width: 98px; /* source contact-aside .btn-teal (LinkedIn / X / YouTube) */
   --corp-chevron-glyph: "\e250"; /* strykericons right chevron (source .standalone-link a::after) */
+  --corp-chevron-offset: 2px; /* measured: stryker.com moves that chevron down (transform: translateY(2px)) to sit level with the text */
 
   /* stacked Marketo form fields (blocks/marketo-form, variant `stacked`): source Bootstrap
      .form-control field text: 18px/1.5 on phones, 14px/1.2 from 600px (Marketo's field line) */
@@ -114,6 +115,13 @@
   --corp-color-navy-bright-dark: #184972;
   --corp-color-navy-bright-pressed: #133b5d;
   --corp-people-image-width: 300px;
+
+  /* tabs-corp (filtered): the stryker.com news landing list (.c-newsandannouncements) */
+  --corp-filter-tab-padding: 12px 0 7px; /* measured: tab label span 12px above, 7px above its 1px rule */
+  --corp-load-more-padding: 9px 12px; /* measured: Load More button (Sage newsroom) */
+  --corp-color-load-more-hover-border: #355755; /* measured: Load More border on hover */
+  --corp-font-weight-light: 300; /* source Load More weight (renders the Futura book face, as on stryker.com) */
+  --corp-news-tile-image-ratio: 666 / 392; /* source tile image: the DM $preset_666_392$ rendition */
 }
 
 /* the HCP notice band text fits on one line from 600px (stryker.com 95px band from 599px,
