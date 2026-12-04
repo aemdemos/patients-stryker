@@ -3968,6 +3968,90 @@ var CustomImportScript = (() => {
     paras.forEach((p) => p.remove());
     ol.after(WebImporter.Blocks.createBlock(doc, { name: "Section Metadata", cells: { style: "disclaimer" } }));
   }
+  var APP_BROCHURE = "https://media-assets.stryker.com/is/image/stryker/mild_PatientBrochure_040925_XL_rev?$max_width_1410$";
+  function appBlogMatches(el, start) {
+    if (start.startsWith("img:")) {
+      const file = start.slice(4);
+      return [...el.querySelectorAll("a[href], img[src]"), el].some((x) => (x.getAttribute && (x.getAttribute("href") || x.getAttribute("src")) || "").split("?")[0].endsWith(`/${file}`));
+    }
+    if (start.startsWith("block:")) return el.tagName === "TABLE" && txt(el.querySelector("th, td")).toLowerCase().startsWith(start.slice(6));
+    return el.tagName !== "TABLE" && txt(el).startsWith(start);
+  }
+  function appBlogSections(m, d, plan) {
+    [...m.children].filter((el) => el.tagName === "HR" || isSectionMetadata(el)).forEach((el) => el.remove());
+    const top = [...m.children];
+    let from = 0;
+    const anchors = plan.map(([start]) => {
+      if (start === null) return null;
+      const i = top.findIndex((el, k) => k >= from && appBlogMatches(el, start));
+      if (i < 0) {
+        console.error(`APP blog: no section start "${start}"`);
+        return void 0;
+      }
+      from = i + 1;
+      return i;
+    });
+    const sections = [];
+    plan.forEach(([, value], n) => {
+      if (anchors[n] === void 0) return;
+      const begin = anchors[n];
+      let end = top.length;
+      if (begin !== null) {
+        const next = anchors.slice(n + 1).find((a) => a !== null && a !== void 0);
+        if (next !== void 0) end = next;
+      }
+      sections.push({ nodes: begin === null ? [] : top.slice(begin, end), value });
+    });
+    const lead = anchors.find((a) => a !== null && a !== void 0);
+    if (lead > 0 && sections.length) sections[0].nodes.unshift(...top.slice(0, lead));
+    m.replaceChildren();
+    sections.forEach(({ nodes, value }, n) => {
+      if (n) m.append(d.createElement("hr"));
+      m.append(...nodes);
+      if (value) m.append(WebImporter.Blocks.createBlock(d, { name: "Section Metadata", cells: { style: value } }));
+    });
+  }
+  function appBlog(m, d, plan) {
+    m.setAttribute("data-meta-theme", "full-width, app-blog");
+    const para = (...nodes) => {
+      const el = d.createElement("p");
+      el.append(...nodes);
+      return el;
+    };
+    const byline = [...m.querySelectorAll("h1")].find((h) => /^(Written by|Publish date):/.test(txt(h)));
+    const title = [...m.querySelectorAll("h1")].find((h) => h !== byline);
+    if (byline && title) {
+      const p = para();
+      txt(byline).split(/(Written by:|Publish date:)/).filter((x) => x.trim()).forEach((part, i, all) => {
+        if (/:$/.test(part)) {
+          if (p.childNodes.length) p.append(d.createElement("br"));
+          const b = d.createElement("strong");
+          b.textContent = part;
+          p.append(b);
+        } else p.append(`${all[i - 1] === "Publish date:" ? "\xA0" : " "}${part.trim()}`);
+      });
+      title.after(p);
+      byline.remove();
+    }
+    const key = find(m, "h3", "Key Resources");
+    const video = blockTable(m, "video");
+    const brochureCaption = find(m, "p", "mild\xAE patient brochure");
+    const videoCaption2 = find(m, "p", "mild\xAE patient education video");
+    if (key && video && brochureCaption && videoCaption2) {
+      const videoLink2 = video.querySelector("a");
+      const brochure = d.createElement("a");
+      brochure.href = APP_BROCHURE;
+      brochure.textContent = "mild\xAE patient brochure";
+      key.after(WebImporter.Blocks.createBlock(d, { name: "Columns (columns-50-50)", cells: [[[para(brochure), brochureCaption], [para(videoLink2), videoCaption2]]] }));
+      video.remove();
+    }
+    appBlogSections(m, d, plan);
+    [...m.querySelectorAll("table")].filter(isSectionMetadata).forEach((t) => {
+      const row = [...t.querySelectorAll("tr")].find((tr) => txt(tr.cells[0]).toLowerCase() === "style");
+      const v = row ? txt(row.cells[1]).split(",").map((x) => x.trim()).filter(Boolean) : [];
+      if (v.some((x) => /^p-1(-\d+)?$/.test(x)) && !v.includes("bold-body")) row.cells[1].textContent = [...v, "bold-body"].join(", ");
+    });
+  }
   var CORRECTIONS2 = __spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues({
     // text-only news pages (import-text-only.js): the edits authors made in DA after the
     // import, so a re-import gives the reviewed page; `tags` is the DA metadata row
@@ -4853,6 +4937,98 @@ var CustomImportScript = (() => {
           if (steps[i]) a.setAttribute("href", `#${slug(txt(steps[i]))}`);
         });
       }
+    ],
+    // downside-of-repeat-epidural-steroid-injection-treatments-for-lum (APP blog)
+    "https://www.stryker.com/us/en/interventional-spine/advanced-practice-providers/blogs/downside-of-repeat-epidural-steroid-injection-treatments-for-lum.html": [
+      (m, d) => {
+        const move = [...m.querySelectorAll("strong")].find((b) => txt(b).startsWith("Move past injections"));
+        if (move) {
+          while (move.firstChild && (move.firstChild.nodeName === "BR" || move.firstChild.nodeType === 3 && !move.firstChild.textContent.trim())) move.before(move.firstChild);
+          if (move.nextSibling && move.nextSibling.nodeName !== "BR") move.after(d.createElement("br"));
+        }
+      },
+      (m, d) => appBlog(m, d, [
+        [null, "spacer"],
+        ["APP Guidance", "h1-1-25, h2-1-25, p-1-5"],
+        ["Many providers are moving", "p-1-25"],
+        ["img:mild-patient-study_rev", "image-1-2"],
+        ["What is LSS?", "p-1-25"],
+        ["img:mild_healthy-aging-spine-rev", "image-1-2"],
+        ["In addition to epidural steroid", "p-1-25"],
+        ["Avoiding repeat ESIs", "p-1-25"],
+        ["img:mild_evidence", "image-1-2"],
+        ["Minimally invasive lumbar decompression", "p-1-25"],
+        ["Move to mild", "p-1-25"],
+        ["The mild\xAE difference", "p-1-25"],
+        ["img:mild_function-improvement-rev-1", "image-1-2"],
+        ["Possible risks of the mild", "p-1-25"],
+        ["Please refer to the IFU", "join"],
+        ["Pain relief", "p-1-25"],
+        ["Long-term durability", "p-1-25"],
+        ["About Dr. Anjum Bux", "p-1-25"],
+        ["If you would like a", "p-1-25"],
+        [null, "spacer, large"],
+        ["Key Resources", "h3-1-25, bold-body, curated-cta"],
+        ["All-payer claims analysis", "disclaimer"]
+      ])
+    ],
+    // identifying-and-educating-mild-patients (APP blog)
+    "https://www.stryker.com/us/en/interventional-spine/advanced-practice-providers/blogs/identifying-and-educating-mild-patients.html": [
+      (m, d) => {
+        const pair = blockTable(m, "columns");
+        if (pair && !/media-pair/.test(txt(pair.querySelector("th, td")))) pair.querySelector("th, td").textContent = "Columns (media-pair)";
+        appBlog(m, d, [
+          [null, "spacer"],
+          ["APP Guidance", "h1-1-25, h2-1-25, p-1-5"],
+          ["Does your practice offer the", "p-1-25, h3-1-25"],
+          ["img:mild_shopping-cart-syndrome-rev", "image-1-2"],
+          ["LSS with NC patients may present", "p-1-25, pull-up"],
+          ["2. Possible signs and symptoms", "p-1-25, h3-1-25"],
+          ["img:mild_HLF-rev", "image-1-2"],
+          ["Typical patient presentation", "p-1-25, pull-up"],
+          ["*mild device kit", "p-1, join"],
+          ["Need additional help establishing", "p-1-25, join"],
+          ["\u2020Please refer to the IFU", "p-1, join"],
+          ["Confirm coverage", "p-1-25, join"],
+          ["3. Educate patients", "p-1-25, h3-1-25"],
+          ["block:columns", ""],
+          ["Establish appropriate outcomes", "p-1-25, pull-up"],
+          ["img:mild_function-improvement-rev-2", "image-1-2"],
+          ["Postoperative patient management", "p-1-25, pull-up"],
+          ["img:mild_quick-recovery-time-rev", "image-1-2"],
+          ["At-home reconditioning walking", "p-1-25, pull-up"],
+          [null, "spacer, xlarge"],
+          ["Key Resources", "h3-1-25, bold-body, curated-cta"],
+          ["References", "disclaimer"]
+        ]);
+      }
+    ],
+    // understanding-lumbar-spinal-stenosis-with-neurogenic-claudicatio (APP blog)
+    "https://www.stryker.com/us/en/interventional-spine/advanced-practice-providers/blogs/understanding-lumbar-spinal-stenosis-with-neurogenic-claudicatio.html": [
+      (m, d) => appBlog(m, d, [
+        [null, "spacer"],
+        ["APP Guidance", "h1-1-25, h2-1-25, p-1-5"],
+        ["What is lumbar spinal stenosis?", "p-1-25"],
+        ["img:mild_neurogenic-claudication-rev", "image-1-2"],
+        ["mild\xAE is a treatment with a safety", "p-1-25"],
+        ["What is neurogenic claudication?", "p-1-25, bold-body, join"],
+        ["img:mild_icons-rev", "image-1-2"],
+        ["Neurogenic claudication (NC) is", "p-1-25"],
+        ["What are the symptoms of lumbar", "p-1-25"],
+        ["img:mild_symptom-descriptions-rev1", "image-1-2"],
+        ["How is lumbar spinal stenosis with", "p-1-25"],
+        ["What is the difference between an epidural", "p-1-25"],
+        ["The mild\xAE procedure \u2013 Minimally", "p-1-25"],
+        ["How does mild\xAE procedure treat", "p-1-25"],
+        ["img:mild_before-after-rev", "image-1-2"],
+        ["What should patients with LSS", "p-1-25"],
+        ["Is the mild\xAE procedure an effective", "p-1-25"],
+        ["img:mild_function-improvement-rev", "image-1-2"],
+        ["If you would like a", "p-1-25"],
+        [null, "spacer, large"],
+        ["Key Resources", "h3-1-25, bold-body, curated-cta"],
+        ["Wu L, Munakomi S", "disclaimer"]
+      ])
     ],
     // why-powered-fleet-is-key-ems-fire-departments
     "https://www.stryker.com/us/en/emergency-care/news/2025/why-powered-fleet-is-key-ems-fire-departments.html": [
