@@ -145,6 +145,8 @@ body {
 .rv-count { color: var(--rv-muted); }
 .rv-count { flex: none; white-space: nowrap; }
 .rv-opacity, .rv-check, .rv-name { display: flex; gap: 6px; align-items: center; color: var(--c-ink-2); font-weight: 600; }
+/* (a checkbox big enough to hit: 24 px, WCAG 2.2 target size) */
+.rv-check input { inline-size: 18px; block-size: 18px; margin: 3px; }
 .rv-reviewer { inline-size: 160px; min-block-size: 28px; }
 /* with a review link the name comes from it, and the top bar shows it */
 .rv-name:has(.rv-reviewer[readonly]) { display: none; }
@@ -268,7 +270,7 @@ body.rv-resizing iframe { pointer-events: none; }
 .rv-tag.rv-tag-away { opacity: 0; }
 
 /* the migrated page: its tag in Adobe red */
-.rv-std .rv-tag { background: rgb(235 16 0 / 90%); }
+.rv-std .rv-tag { background: var(--c-red-600); }
 
 /* flip: one page at a time */
 body.mode-flip .rv-frame.rv-hidden { visibility: hidden; }
@@ -612,7 +614,7 @@ body.mode-opacity :is(.rv-live, .rv-real) { pointer-events: none; }
 
 /* the source shot box: a dropdown from the chevron after Screenshot (a split button) */
 .rv-group[role="group"] > .rv-btn[data-cmp="src"] { padding-inline-end: 6px; border-inline-end-width: 0; }
-.rv-group[role="group"] > .rv-shot-more { display: inline-grid; place-items: center; margin-inline-start: 0; padding-inline: 2px 9px; border-inline-start-width: 0; }
+.rv-group[role="group"] > .rv-shot-more { display: inline-grid; place-items: center; min-inline-size: 24px; margin-inline-start: 0; padding-inline: 2px 9px; border-inline-start-width: 0; }
 .rv-shot-more .rv-caret { transition: transform 0.15s ease; }
 .rv-shot-more[aria-expanded="true"] .rv-caret { transform: rotate(180deg); }
 /* one button with Screenshot: its colours when chosen, both halves lit under the pointer */

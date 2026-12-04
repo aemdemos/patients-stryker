@@ -87,8 +87,8 @@ if (typeof document !== 'undefined' && REVIEW.backendEnv === 'stage') {
       ? 'Stage backend: test data (?backend=production to switch back)'
       : 'Stage backend: test data';
     el.style.cssText = 'position:fixed;left:50%;bottom:4px;transform:translateX(-50%);z-index:9999;'
-      + 'padding:2px 10px;border-radius:10px;font:12px/1.5 sans-serif;color:#fff;background:#b35c00;'
-      + 'pointer-events:none;opacity:0.9';
+      + 'padding:2px 10px;border-radius:10px;font:12px/1.5 sans-serif;color:#fff;background:#8f4a00;'
+      + 'pointer-events:none';
     document.body.append(el);
   };
   if (document.body) label();
