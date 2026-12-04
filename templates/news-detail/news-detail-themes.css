@@ -1272,6 +1272,29 @@ body.news-detail.news-xf-body main :is(h1, h2, h3, h4, h5, h6) :is(:is(em, i) > 
   body.news-detail.news-xf-body main .columns.block:not(.large-headline, .caption-tight) > div > div > p.columns-img-col:has(+ p) {
     margin-bottom: var(--space-section);
   }
+
+  /* news-xf-body: a columns-75-25 row with an image and text in its narrow cell (the
+     leadership succession release: the text beside its download thumbnails) is side by
+     side from 600px, as from 900px: phones keep their layout, and the template's 600–899px
+     stacked one (text across the row, the narrow cell under it as a 1 : 2 grid) does not
+     apply; the thumbnails are a sixth of the container, as from 900px */
+  body.news-detail.news-xf-body main .columns.columns-75-25 > div:has(> div:last-child > .columns-img-col + p) {
+    flex-wrap: nowrap;
+  }
+
+  body.news-detail.news-xf-body main .columns.columns-75-25 > div:has(> div:last-child > .columns-img-col + p) > div:first-child {
+    flex: 0 0 75%;
+  }
+
+  body.news-detail.news-xf-body main .columns.columns-75-25 > div:has(> div:last-child > .columns-img-col + p) > div:last-child {
+    display: block;
+    flex: 0 0 25%;
+    margin-top: 0;
+  }
+
+  body.news-detail.news-xf-body main .columns.thumbnails > div > div:last-child .columns-img-col {
+    max-width: calc(min(100vw, var(--container-max)) / 6 - 2 * var(--space-block));
+  }
 }
 
 /* basic: even spacing on both sides of the `separator` rule at every width (the rule's 50px
