@@ -1277,7 +1277,9 @@ body.news-detail.news-xf-body main :is(h1, h2, h3, h4, h5, h6) :is(:is(em, i) > 
      leadership succession release: the text beside its download thumbnails) is side by
      side from 600px, as from 900px: phones keep their layout, and the template's 600–899px
      stacked one (text across the row, the narrow cell under it as a 1 : 2 grid) does not
-     apply; the thumbnails are a sixth of the container, as from 900px */
+     apply. The thumbnails fill their 25% column (stryker.com col-sm-3 with 15px padding:
+     145px at 700px, 195px at 900px, 226px at 1024px), not the template's sixth of the
+     container, which starts at 1200px here (below) */
   body.news-detail.news-xf-body main .columns.columns-75-25 > div:has(> div:last-child > .columns-img-col + p) {
     flex-wrap: nowrap;
   }
@@ -1292,6 +1294,20 @@ body.news-detail.news-xf-body main :is(h1, h2, h3, h4, h5, h6) :is(:is(em, i) > 
     margin-top: 0;
   }
 
+  body.news-detail.news-xf-body main .columns.thumbnails > div > div:last-child .columns-img-col {
+    max-width: none;
+  }
+
+  /* …the 1px gold border inside the thumbnail's width, as on the source (145px with its
+     border at 700px) */
+  body.news-detail.news-xf-body main .columns.thumbnails > div > div:last-child img {
+    box-sizing: border-box;
+  }
+}
+
+@media (width >= 1200px) {
+  /* news-xf-body thumbnails (above): a sixth of the container from the source's desktop
+     width (col-md-2: 183px at 1280px), the template's rule */
   body.news-detail.news-xf-body main .columns.thumbnails > div > div:last-child .columns-img-col {
     max-width: calc(min(100vw, var(--container-max)) / 6 - 2 * var(--space-block));
   }
