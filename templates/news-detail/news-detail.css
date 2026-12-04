@@ -409,6 +409,13 @@ body.news-detail .accordion-item-body > .section.disclaimer :is(p, li) :is(stron
   font-family: var(--body-font-family);
 }
 
+/* small-print lists of a news article are indented 15px, not the corp 20px (styles-corp.css).
+   :where keeps the template at the corp rule's weight, so section styles that set their own
+   indent (references-spaced: flush left) still win */
+:where(body.news-detail) main > .section.disclaimer :is(ol, ul) {
+  padding-left: var(--space-block);
+}
+
 /* `separator` section (source .c-section-separator, e.g. above "About AVS"): the section
    opens with the 1px rule, which spans the article column (not the page) and follows the
    text above it by one paragraph gap (15px); the text starts 20px below it (50px from
