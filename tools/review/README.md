@@ -637,6 +637,29 @@ writes a pretend record (the notice's test).
 After an outage: move the records in `audit-fallback` into Files (`audit/…`, their `name`) and
 empty the collection.
 
+### The request log (4 Dec 2026)
+
+Every request to the backend leaves one line in the database, collection `requests`
+(`backend/lib/log.mjs`): `t`, `action`, `op`, `method`, `space`, `page` (a path), `role`,
+`testing`, `signIn` (session or invitation) or `refused` (the sign-in's error code), `status`
+(the HTTP status; private actions: 200 or their error code), `error`, `ms`, and `files: failed`
+when Files failed during the request. **Never** emails, names, tokens, message texts or other
+content. Preflights (OPTIONS) aren't logged.
+
+- **Read:** `admin.mjs requests` with `{"since":"<ISO>","until":"…","where":{"action":"save","role":"reviewer"},"errors":true,"limit":200}`
+  (newest first; since defaults to the last 24 hours; `where` takes action, op, page, status,
+  role, refused; `errors: true` for failures only; at most 1,000 lines).
+- **Kept 30 days:** the daily backup (`review-backup`, admin `backup`) removes older lines.
+- **How:** `deploy.mjs` bundles each action with its `main` wrapped (`logged`) and exported as
+  `reviewMain`, the action's entry (the runtime calls a function named `main` first, which would
+  be the unwrapped one). `checkInvite` notes the role or the refusal for the line. Writing the
+  line costs ~20 ms, waits at most 1.5 s and never fails a request.
+- **Why not App Builder's logs:** I/O Runtime keeps no log of an action that answers several
+  requests at once (ours answer up to 200 per container), and no record at all of a successful
+  web request. Its web console shows only failures (the last ones before this: the outage of
+  2 Dec, Adobe's own messages). The line is printed to the log too, for log forwarding if it is
+  ever set up.
+
 ## Tests
 
 **The browser tests (`*-tool.test.mjs`, `status-view`)** sign in the DA way (30 Nov 2026): each adds
@@ -667,6 +690,7 @@ node tools/review/backend/test/pages-of.test.mjs   # pasted pages: spreadsheet q
 node tools/review/backend/test/notes-area-tool.test.mjs <dev server> [page]   # QA notes as areas: drags, across both sides, a click; pictures, outlines (a test person)
 node tools/review/backend/test/view-switch-tool.test.mjs <dev server>   # the AOE team's name menu: view as a reviewer (test) on the same page and back; reviewers get no menu, the backend refuses them (test people)
 node tools/review/backend/test/outage-notice-tool.test.mjs <dev server>   # Files failing: recorded, the AOE team's card on the status, review and start pages, Hide, over, cleared; reviewers see nothing (Stage, a pretend record, removed after)
+node tools/review/backend/test/request-log-live.test.mjs   # the request log: refused, signed-in, page and admin lines, errors-only and where filters, no email, name or token (Stage, a test person)
 node tools/review/backend/test/source-check-tool.test.mjs <dev server>   # the source check in the background: silent, the card only while a note waits, pages flipped past (a test person)
 node tools/review/backend/test/sync-ends-tool.test.mjs <dev server> [page]   # Scroll Sync reaches both ends, whichever side is scrolled (default: cr-hub, the sides 1,300 px apart)
 node tools/review/backend/test/org-edit.test.mjs <dev server> [space] [prefix of 3 pages]   # changing batches, groups, representatives (pages nobody used; purged after)

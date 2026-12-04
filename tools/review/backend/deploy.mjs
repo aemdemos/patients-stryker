@@ -139,7 +139,14 @@ if (!dry) {
 for (const name of names) {
   const a = ACTIONS[name];
   const out = await esbuild.build({
-    entryPoints: [join(HERE, 'actions', `${a.file || name}.mjs`)],
+    // (the action's main wrapped in its log line: lib/log.mjs; exported as reviewMain, the action's
+    // entry below: the runtime looks for a function named main first, which is the unwrapped one)
+    stdin: {
+      contents: `import { main as inner } from './actions/${a.file || name}.mjs';\nimport { logged } from './lib/log.mjs';\nexport const reviewMain = logged('${name}', inner);\n`,
+      resolveDir: HERE,
+      sourcefile: `${name}-entry.mjs`,
+      loader: 'js',
+    },
     bundle: true,
     platform: 'node',
     target: 'node20',
@@ -166,7 +173,7 @@ for (const name of names) {
   if (a.web) annotations.push({ key: 'web-custom-options', value: true }, { key: 'final', value: true });
   const body = {
     exec: {
-      kind: 'nodejs:20', code, main: 'main', ...(binary ? { binary: true } : {}),
+      kind: 'nodejs:20', code, main: 'reviewMain', ...(binary ? { binary: true } : {}),
     },
     limits: { timeout: a.timeout || 60000, memory: a.memory || 256, ...(a.concurrency ? { concurrency: a.concurrency } : {}) },
     annotations,

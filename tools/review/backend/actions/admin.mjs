@@ -42,6 +42,10 @@
  *   groups-rename { apply? }                groups from before (numbers) → template ids
  *   test-writes { hours | off }             an AOE member's reviewer test may save on Production
  *                                           for a while (closes by itself); nothing: read
+ *   requests { since, until, where: { action, op, page, status, role, refused }, errors, limit }
+ *                                           the request lines (lib/log.mjs), newest first; since:
+ *                                           ISO time (default: the last 24 hours); errors: true for
+ *                                           failures only; limit: 100 (at most 1000)
  *   outage { clear | test }                 the record of Files failing (3 Dec 2026): { record, shown
  *                                           (what the AOE team's pages get) }; clear: true removes
  *                                           it; test: { ongoing, temporaryKey } writes a pretend one;
@@ -66,6 +70,7 @@ import {
   personKey, MAX_ORG_CHANGES, setTestWrites, testWritesUntil, outageOf, noteOutage,
 } from '../lib/core.mjs';
 import { createInvite, listInvites, revokeInvite } from '../lib/invites.mjs';
+import { readRequests, pruneRequests } from '../lib/log.mjs';
 import { readScopeCopy, writeScopeCopy, pageList } from '../lib/scope.mjs';
 import {
   templateSlug, groupTemplate, groupNumber, nextGroupId, PAGE_STATES, STATES_BY_ROLE,
@@ -184,7 +189,12 @@ async function run(params) {
     if (op === 'changes-page') return ok(await readPageState(files, space === 'std' ? 'main' : space, String(params.page || '')));
     if (op === 'changes-site') return ok(await readSite(files, space === 'std' ? 'main' : space));
     if (op === 'backup') {
-      return ok(await backup(stores));
+      // (the daily schedule: the request lines older than 30 days go too, 4 Dec 2026)
+      const requestsRemoved = await pruneRequests(stores.client).catch(() => null);
+      return ok({ ...(await backup(stores)), requestsRemoved });
+    }
+    if (op === 'requests') {
+      return ok({ lines: await readRequests(stores.client, params) });
     }
     if (op === 'migrate-from-state') return ok(await migrateFromState(state, { apply: params.apply === true }));
     if (op === 'empty-state') return ok(await emptyState(files, { apply: params.apply === true }));
