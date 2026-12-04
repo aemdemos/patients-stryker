@@ -149,8 +149,8 @@ All on `da-app-v3` and Stage; they reach Production with step 1 (backend) and st
    `backend/test/`, one after another): **31 of 32 passed.**
    - `spaces-live` passed after the admin action got 1 GB: with 256 MB it ran out of memory
      removing a test invitation's entries in Stage's main review (every page in a batch). The same
-     limit applies on Production, where the review will grow: deploy `admin` there too
-     (`deploy.mjs --production --only admin`).
+     limit applied on Production, where the review will grow: `admin` deployed there with 1 GB
+     too (4 Dec 2026, `deploy.mjs --production --only admin`; checked: 1024 MB, data unchanged).
    - `spaces` needs the backend's libraries installed locally (`npm install --prefix
      tools/review/backend`); it passed then.
    - `org-edit` didn't run: it needs three published Stage pages nobody has used, and every Stage
