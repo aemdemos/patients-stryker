@@ -1725,6 +1725,7 @@ var CustomImportScript = (() => {
       const img = doc.createElement("img");
       img.setAttribute("src", source.getAttribute("src"));
       img.setAttribute("alt", source.getAttribute("alt") || "");
+      if (source.classList.contains("bor-gray")) img.setAttribute("data-bor-gray", "");
       const p = doc.createElement("p");
       p.append(img);
       const sourceLink = source.closest("a[href]");
@@ -4653,7 +4654,7 @@ var CustomImportScript = (() => {
           const rest = sectionOf(m, key).filter((n) => !isSectionMetadata(n));
           sectionOf(m, key).filter(isSectionMetadata).forEach((t) => t.remove());
           const hr = rest[0].previousElementSibling;
-          const table = WebImporter.Blocks.createBlock(d, { name: "Columns (columns-50-50)", cells: [[[img], rest]] });
+          const table = WebImporter.Blocks.createBlock(d, { name: "Columns (columns-50-50, image-border-gray)", cells: [[[img], rest]] });
           hr.after(table);
         }
         style(m, d, body, "join");

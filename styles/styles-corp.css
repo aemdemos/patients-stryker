@@ -1190,9 +1190,9 @@ body.corp .back-to-top.visible {
 }
 
 /* section style `flex-corp` (layout from 600px below): its image is a block, so no text line
-   (the gap under an inline image's baseline) sits below it and its bottom edge is the
-   text's. A Panel (left) in its text is the source's dimensional box around one paragraph —
-   flush with the text column, 3% padding (2% below, plus the paragraph's 15px), 10px above
+   (the gap under an inline image's baseline) sits below it. A Panel (left) in its text is the
+   source's dimensional box around one paragraph — flush with the text column, 3% padding
+   (2% below, plus the paragraph's 15px), 10px above
    the next paragraph — and its copy takes the section's copy styles (e.g. 17.5px Egyptienne
    with `serif, p-1-25`, as the "AM, also known as 3D printing" box of the additive
    manufacturing feature) */
@@ -1288,8 +1288,8 @@ body.corp .back-to-top.visible {
   /* flex-corp: text (paragraphs, a Panel…) with an image beside it, as the source's 75/25
      text + image row (col-sm-9 + col-sm-3 from 768px, EDS 600px): the section is the row,
      the text a 75% column less a quarter of the 30px gutter, the image (corp.js
-     .flex-corp-media) the rest, spanning the text with its bottom level with the text's.
-     Below 600px the image follows the text */
+     .flex-corp-media) the rest, spanning the text rows, its top level with the text's top
+     (the section's align-items: start). Below 600px the image follows the text */
   :where(body.corp) main > .section.flex-corp {
     display: grid;
     grid-template-columns: calc(75% - var(--container-gutter) / 2) minmax(0, 1fr);
@@ -1312,7 +1312,6 @@ body.corp .back-to-top.visible {
   :where(body.corp) main > .section.flex-corp > .flex-corp-media {
     grid-row: 1 / span var(--flex-corp-rows, 1);
     grid-column: 2;
-    align-self: end;
   }
 
   :where(body.corp) main > .section.flex-corp > div:empty {

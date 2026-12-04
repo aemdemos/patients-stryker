@@ -1043,6 +1043,9 @@ function imageNodes(component, doc) {
     const img = doc.createElement('img');
     img.setAttribute('src', source.getAttribute('src'));
     img.setAttribute('alt', source.getAttribute('alt') || '');
+    // a grey frame on the source (img.bor-gray): marked for import-news-detail.js, which
+    // gives the Columns block around it the `image-border-gray` variant
+    if (source.classList.contains('bor-gray')) img.setAttribute('data-bor-gray', '');
     const p = doc.createElement('p');
     p.append(img);
     // a linked image (a[href] around the img): its link alone on the next line, in a section

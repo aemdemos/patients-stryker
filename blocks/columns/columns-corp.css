@@ -1253,6 +1253,14 @@ body.corp .columns.image-border > div > div > :where(:nth-child(1 of .columns-im
   border: 1px solid var(--corp-color-image-border);
 }
 
+/* `image-border-gray`: a 1px grey line around each image of the block, inside its width
+   (stryker.com img.bor-gray, 1px #b2b4ae, e.g. the vertebral body beside the key features of
+   the OptaBlate BVN release); news articles included */
+body.corp .columns.image-border-gray .columns-img-col img {
+  box-sizing: border-box;
+  border: 1px solid var(--color-surface-muted);
+}
+
 /* icon-text: a small icon beside its text (stryker.com 1/12 image column + 11/12 rich
    text, e.g. "83% of the help provided…" in "Following in her mother's footsteps"): the
    icon cell a quarter of the row on phones (the source's 3/9 phone columns, 67px icon at
