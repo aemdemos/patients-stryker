@@ -118,7 +118,7 @@ body.news-detail.full-width.basic main > .section:not(.disclaimer) > .default-co
    stryker.com) */
 body.news-detail.body-l main > .section:not(.disclaimer, .p-1) > .default-content-wrapper :is(p, li) {
   font-size: var(--body-font-size-l);
-  line-height: var(--paragraph-line-height);
+  line-height: var(--heading-line-height-ml);
 }
 
 /* body-l: a heading 2 authored in italic (the Egyptienne subheads, e.g. "iSPIES: Minimally
@@ -502,6 +502,12 @@ body.news-detail.app-blog main > .section.bg-white > .default-content-wrapper > 
    "Typically, patients leave…" under "mild® does not require stitches…") */
 body.news-detail.app-blog main li > :is(ul, ol) {
   margin-bottom: 0;
+}
+
+/* the videos have no frame (stryker.com c-standalone-video hide-border, e.g. the mild®
+   patient education video under Key Resources) */
+body.news-detail.app-blog main .dm-video {
+  border: none;
 }
 
 @media (width >= 600px) {

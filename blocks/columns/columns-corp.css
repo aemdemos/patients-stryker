@@ -1767,6 +1767,13 @@ body.corp main .columns.caption-serif.block > div:nth-child(n) > div:nth-child(n
   font-family: var(--display-font-family);
 }
 
+/* …and a Bold name closing the quote after its line break (stryker.com "– Morgan Goldsmith"
+   in span.futura-bold under the quote, "From behind-the-scenes to the front line"); found by
+   the paragraph's own content, so it also matches in the DA editor */
+body.corp main .columns.caption-serif.block div p:has(> br + strong:last-child) strong:last-child:nth-child(n):nth-child(n):nth-child(n):nth-child(n):nth-child(n) {
+  font-family: var(--display-font-family);
+}
+
 @media (width >= 600px) {
   body.corp main .columns.caption-serif.block > div:nth-child(n) > div:nth-child(n) > h4:nth-child(n):nth-child(n) {
     font-size: var(--body-font-size-l);
