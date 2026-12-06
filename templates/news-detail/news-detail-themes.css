@@ -190,6 +190,7 @@ body.news-detail.body-l main > .section.h2-1-5.h2-2-5.bg-gold > .default-content
   }
 
   body.news-detail.body-l main > .section.h2-1-5.h2-2-5.bg-gold > .default-content-wrapper h2 em {
+    font-size: var(--corp-heading-font-size-h1-1-25);
     line-height: var(--corp-banner-serif-line-height);
   }
 }
