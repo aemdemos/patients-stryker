@@ -1843,3 +1843,24 @@ body.news-detail main .columns.color-cards.block > div:nth-child(n) > div:nth-ch
   color: var(--color-accent);
   font-weight: var(--font-weight-regular);
 }
+
+/* Columns `border-bottom` in an article: the grey rule under the row, any layout (stryker.com
+   .c-section-separator in the 10/12 column under the last image + text row, above the
+   references: "How technology helps address GI suite challenges", "Addressing OR and L&D
+   challenges…", "The Journey to Zero Harm…"): 20px under the row and 25px above what follows
+   on phones; from 600px 50px under it, 55px above what follows, the rule across the column's
+   gutters (1066px from x 107 at 1280px). The margin below is the whole gap (it collapses with
+   the section's) */
+body.news-detail main .columns.border-bottom.block {
+  margin-bottom: calc(var(--space-block-l) + var(--space-block-s) / 2);
+  padding-bottom: var(--space-block-l);
+  border-bottom: 1px solid var(--color-surface-muted);
+}
+
+@media (width >= 600px) {
+  body.news-detail main .columns.border-bottom.block {
+    margin-inline: calc(-1 * var(--container-gutter));
+    margin-bottom: calc(var(--space-section-l) + var(--space-block-s) / 2);
+    padding: 0 var(--container-gutter) calc(var(--space-section-l) - var(--space-block));
+  }
+}

@@ -5175,6 +5175,22 @@ var CustomImportScript = (() => {
         }
       }
     ],
+    // technology-helps-improve-colonoscopy-safety-and-efficiency (article body: its shared XF
+    // fragment .../technology-helps-imp/body-copy/master)
+    "https://www.stryker.com/us/en/surgical-technologies/news/technology-helps-improve-colonoscopy-safety-and-efficiency.html": [
+      (m, d) => {
+        var _a;
+        m.setAttribute("data-meta-theme", "full-width");
+        const h1 = m.querySelector("h1");
+        if (h1 && !h1.querySelector("strong")) boldAll(m, d, h1);
+        if (h1 && !isSectionMetadata((_a = prevOf(topOf(m, h1))) == null ? void 0 : _a.previousElementSibling)) {
+          const first = sectionOf(m, h1)[0];
+          first.before(WebImporter.Blocks.createBlock(d, { name: "Section Metadata", cells: { style: "spacer" } }), d.createElement("hr"));
+        }
+        const hero = blocks(m, /^hero[ -]corp/)[0];
+        if (hero) addVariants(hero, "text-alone");
+      }
+    ],
     // why-powered-fleet-is-key-ems-fire-departments
     "https://www.stryker.com/us/en/emergency-care/news/2025/why-powered-fleet-is-key-ems-fire-departments.html": [
       (m, d) => {

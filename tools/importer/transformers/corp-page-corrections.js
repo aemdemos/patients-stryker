@@ -2028,6 +2028,25 @@ const CORRECTIONS = {
       }
     },
   ],
+  // technology-helps-improve-colonoscopy-safety-and-efficiency (article body: its shared XF
+  // fragment .../technology-helps-imp/body-copy/master)
+  'https://www.stryker.com/us/en/surgical-technologies/news/technology-helps-improve-colonoscopy-safety-and-efficiency.html': [
+    (m, d) => {
+      // the article sections in their 10/12 column (col-10): the `full-width` theme, as in DA
+      m.setAttribute('data-meta-theme', 'full-width');
+      // the title in Futura bold on phones too (stryker.com h1 > span.futura-bold), under a spacer
+      const h1 = m.querySelector('h1');
+      if (h1 && !h1.querySelector('strong')) boldAll(m, d, h1);
+      if (h1 && !isSectionMetadata(prevOf(topOf(m, h1))?.previousElementSibling)) {
+        const first = sectionOf(m, h1)[0];
+        first.before(WebImporter.Blocks.createBlock(d, { name: 'Section Metadata', cells: { style: 'spacer' } }), d.createElement('hr'));
+      }
+      // the hero image from 600px only (stryker.com: the slide has no phone image, so phones
+      // show none, from 841px the desktop image): `text-alone`
+      const hero = blocks(m, /^hero[ -]corp/)[0];
+      if (hero) addVariants(hero, 'text-alone');
+    },
+  ],
   // why-powered-fleet-is-key-ems-fire-departments
   'https://www.stryker.com/us/en/emergency-care/news/2025/why-powered-fleet-is-key-ems-fire-departments.html': [
     (m, d) => {
