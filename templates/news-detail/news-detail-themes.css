@@ -162,6 +162,21 @@ body.news-detail.body-l main > .section.h2-1-5.bg-gold > .default-content-wrappe
   }
 }
 
+/* section style `h2-2-5` (with h2-1-5 on the gold banner): the banner heading at 35px on
+   phones, where the source sets the banner as a paragraph in span.fontsize-2em >
+   span.fontsize-1-25em (28px x 1.25 at every width, the "Want to learn more? Download the
+   full eGuide." banner of "Why a powered fleet is key for EMS and fire departments"); from
+   600px it keeps the h2-1-5 size */
+body.news-detail.body-l main > .section.h2-1-5.h2-2-5.bg-gold > .default-content-wrapper h2 {
+  font-size: var(--corp-heading-font-size-h1-1-25);
+}
+
+@media (width >= 600px) {
+  body.news-detail.body-l main > .section.h2-1-5.h2-2-5.bg-gold > .default-content-wrapper h2 {
+    font-size: var(--heading-font-size-xxxl-s);
+  }
+}
+
 /* full-width: news pages whose source runs the title, the small print and the "Last
    Updated" line across the whole container (stryker.com StrykerTalks podcast pages, e.g.
    .../2024/stryker-s-pierce-shares-how-our-latest-digital-innovations-help-.html: h1, date
