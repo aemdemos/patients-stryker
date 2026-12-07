@@ -412,6 +412,12 @@ body.corp .columns.gray-titles.block > div > div :is(h2, h3, h4) {
   color: var(--color-secondary);
 }
 
+/* navy-titles: the cells' headings in navy (stryker.com #1c5687 Futura bold: iSuite ProCare
+   "Optimize efficiency", "Maximize value", "Consistent performance") */
+body.corp .columns.navy-titles.block > div > div :is(h2, h3, h4) {
+  color: var(--color-navy-bright);
+}
+
 body.corp .columns.large-headline p > em:only-child {
   font-family: var(--display-font-family);
   font-style: normal;

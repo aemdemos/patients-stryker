@@ -307,7 +307,7 @@
   text-align: left;
 }
 
-/* ---- medium / large / xlarge: the title (Heading 1) in the stryker.com Large Headline sizes, 3vw / 4vw / 5.5vw
+/* ---- medium / large / title-5vw / xlarge: the title (Heading 1) in the stryker.com Large Headline sizes, 3vw / 4vw / 5vw / 5.5vw
    (span.fontsize-4vw, -5-5-vw: N% of the content width, 56px / 77px at 1440, twice the % below
    600px: 30px / 41.25px at 375), lines 1.35 apart. Plain words are Egyptienne light, Bold
    words Futura bold (measured: ASC pre-operative, operating room, spine events) ---- */
@@ -321,6 +321,10 @@
 .hero-corp.medium { --hero-corp-title-size: 3; }
 .hero-corp.large { --hero-corp-title-size: 4; }
 .hero-corp.xlarge { --hero-corp-title-size: 5.5; }
+
+/* title-5vw: 5vw (64px at 1280, 70px at 1440: stryker.com h1 .fontsize-5vw, iSuite ProCare
+   "ProCare Service Advantage") */
+.hero-corp.title-5vw { --hero-corp-title-size: 5; }
 
 /* serif-gold-title: 3.5vw (49px at 1440, 27.3px at 390) with the gold words (Bold + Italic) in
    Egyptienne light, not Futura bold (stryker.com CR hub "Corporate responsibility" over
@@ -339,7 +343,7 @@
   --hero-corp-title-line-height: var(--heading-line-height);
 }
 
-.hero-corp:is(.medium, .large, .xlarge, .serif-gold-title, .fixed-xlarge-title) > div:last-child :is(h1, h2) {
+.hero-corp:is(.medium, .large, .xlarge, .title-5vw, .serif-gold-title, .fixed-xlarge-title) > div:last-child :is(h1, h2) {
   font-family: var(--heading-font-family);
   font-size: calc(var(--hero-corp-title-size) * var(--hero-corp-title-unit));
   font-weight: var(--font-weight-regular);
