@@ -28,7 +28,7 @@ import {
 import { movedMessage } from '../lib/move.mjs';
 import { updateSummary, readSummary } from '../lib/summary.mjs';
 import {
-  ORG_KINDS, ORG_BY_ROLE, orgProblem, isWithdrawn, withdrawalProblem, withdrawnOf,
+  ORG_KINDS, ORG_BY_ROLE, orgProblem, isWithdrawn, withdrawalProblem, withdrawnOf, tagColour,
 } from '../../threads.js';
 import { entryOf, entriesOf } from '../lib/dbstate.mjs';
 import { peopleByRef } from '../lib/people.mjs';
@@ -127,6 +127,7 @@ export async function main(params) {
       if (!s) return null;
       if (kind === 'owner-aoe') return s.owners?.aoe ?? null;
       if (kind === 'owner-reviewer') return s.owners?.reviewer ?? null;
+      if (tagColour(kind)) return (s.tags || []).includes(tagColour(kind));
       return kind === 'representative' ? !!s.representative : s[kind] ?? null;
     } : null;
     const result = await saveChanges(stores, {
