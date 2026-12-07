@@ -6192,6 +6192,39 @@ var CustomImportScript = (() => {
     else if (part && part !== ".") parts.push(part);
     return parts;
   }, []).join("/");
+  var NEWS_VIDEO_THEMES = {
+    "about/news/2023/features/carolyn-s-mako-total-hip-surgery-story": "full-width, news-video-quote",
+    "about/news/2023/features/restoring-form--function-and-hope---emily-s-jaw-replacement": "full-width, news-video-quote",
+    "about/news/2022/features/springing-into-action---andy-s-sudden-cardiac-arrest-story": "full-width, news-video-quote",
+    "about/news/2023/features/celebrating-four-years-jordans-sudden-cardiac-arrest-story": "full-width, news-video",
+    "about/news/features/committed-to-advancing-care-for-sarcoma": "full-width, news-video",
+    "about/news/2023/features/knowing-the-warning-signs-of-sudden-cardiac-arrest-helped-saved-": "full-width, news-video",
+    "about/news/2023/features/defying-the-odds": "full-width, news-video",
+    "about/news/2023/features/katherine-s-catastrophic-stroke-survivor-story": "full-width, news-video",
+    "about/news/2023/features/taking-action": "full-width, news-video"
+  };
+  Object.entries(NEWS_VIDEO_THEMES).forEach(([path, theme]) => {
+    const url = `${SRC}${path}.html`;
+    CORRECTIONS2[url] = [...CORRECTIONS2[url] || [], (m) => {
+      m.setAttribute("data-meta-theme", theme);
+      m.setAttribute("data-news-theme", theme);
+    }];
+  });
+  CORRECTIONS2[`${SRC}about/news/features/committed-to-advancing-care-for-sarcoma.html`].push((m) => {
+    const t = [...m.querySelectorAll("table")].filter(isSectionMetadata).find((x) => txt(x).includes("video-text"));
+    const row = t && [...t.querySelectorAll("tr")].find((tr) => txt(tr.cells[0]).toLowerCase() === "style");
+    if (row && !txt(row.cells[1]).includes("quote-blue")) row.cells[1].textContent = `${txt(row.cells[1])}, quote-blue`;
+  });
+  CORRECTIONS2[`${SRC}about/news/2023/features/carolyn-s-mako-total-hip-surgery-story.html`].push((m, d) => {
+    const t = [...m.querySelectorAll("table")].filter(isSectionMetadata).find((x) => /disclaimer/.test(txt(x)));
+    const row = t && [...t.querySelectorAll("tr")].find((tr) => txt(tr.cells[0]).toLowerCase() === "style");
+    if (row && !/bold-body/.test(txt(row.cells[1]))) row.cells[1].textContent = `${txt(row.cells[1])}, bold-body`;
+  });
+  CORRECTIONS2[`${SRC}about/news/2022/features/springing-into-action---andy-s-sudden-cardiac-arrest-story.html`].push((m) => {
+    const t = [...m.querySelectorAll("table")].filter(isSectionMetadata).find((x) => /spacer/.test(txt(x)));
+    const row = t && [...t.querySelectorAll("tr")].find((tr) => txt(tr.cells[0]).toLowerCase() === "style");
+    if (row && txt(row.cells[1]) === "spacer") t.before(WebImporter.Blocks.createBlock(m.ownerDocument, { name: "Section Metadata", cells: { style: "spacer, large" } }), m.ownerDocument.createElement("hr"));
+  });
   function applyCorrections(element, payload, pageCorrections, fragmentCorrections) {
     const { document, params } = payload || {};
     if (!document || !params) return;

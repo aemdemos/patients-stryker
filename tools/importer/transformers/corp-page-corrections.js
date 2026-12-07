@@ -3078,6 +3078,49 @@ const fragmentKey = (p) => String(p).replace(/\\/g, '/').replace(/\.plain\.html$
   }, [])
   .join('/');
 
+/* ---- patient-story video pages: the theme of their video row (in the page or its article
+   fragment). news-video-quote: the row in the Jesse structure (plain `video-text`, the intro
+   an italic Heading 3, the gold quote marks Bold + Italic); news-video: the rows with a title
+   or a plain intro in the grey box, or a blue quote box, which news-video-quote does not
+   style yet ---- */
+const NEWS_VIDEO_THEMES = {
+  'about/news/2023/features/carolyn-s-mako-total-hip-surgery-story': 'full-width, news-video-quote',
+  'about/news/2023/features/restoring-form--function-and-hope---emily-s-jaw-replacement': 'full-width, news-video-quote',
+  'about/news/2022/features/springing-into-action---andy-s-sudden-cardiac-arrest-story': 'full-width, news-video-quote',
+  'about/news/2023/features/celebrating-four-years-jordans-sudden-cardiac-arrest-story': 'full-width, news-video',
+  'about/news/features/committed-to-advancing-care-for-sarcoma': 'full-width, news-video',
+  'about/news/2023/features/knowing-the-warning-signs-of-sudden-cardiac-arrest-helped-saved-': 'full-width, news-video',
+  'about/news/2023/features/defying-the-odds': 'full-width, news-video',
+  'about/news/2023/features/katherine-s-catastrophic-stroke-survivor-story': 'full-width, news-video',
+  'about/news/2023/features/taking-action': 'full-width, news-video',
+};
+Object.entries(NEWS_VIDEO_THEMES).forEach(([path, theme]) => {
+  const url = `${SRC}${path}.html`;
+  CORRECTIONS[url] = [...(CORRECTIONS[url] || []), (m) => {
+    m.setAttribute('data-meta-theme', theme);
+    // a video row in the page itself sets its own theme (news-detail-sections.js): this one
+    m.setAttribute('data-news-theme', theme);
+  }];
+});
+// Sarcoma: its video row keeps the blue quote box (`quote-blue`, as in DA)
+CORRECTIONS[`${SRC}about/news/features/committed-to-advancing-care-for-sarcoma.html`].push((m) => {
+  const t = [...m.querySelectorAll('table')].filter(isSectionMetadata).find((x) => txt(x).includes('video-text'));
+  const row = t && [...t.querySelectorAll('tr')].find((tr) => txt(tr.cells[0]).toLowerCase() === 'style');
+  if (row && !txt(row.cells[1]).includes('quote-blue')) row.cells[1].textContent = `${txt(row.cells[1])}, quote-blue`;
+});
+// Carolyn: the small print in the body font's bold (as in DA)
+CORRECTIONS[`${SRC}about/news/2023/features/carolyn-s-mako-total-hip-surgery-story.html`].push((m, d) => {
+  const t = [...m.querySelectorAll('table')].filter(isSectionMetadata).find((x) => /disclaimer/.test(txt(x)));
+  const row = t && [...t.querySelectorAll('tr')].find((tr) => txt(tr.cells[0]).toLowerCase() === 'style');
+  if (row && !/bold-body/.test(txt(row.cells[1]))) row.cells[1].textContent = `${txt(row.cells[1])}, bold-body`;
+});
+// Andy: a large spacer above the spacer under the title (as in DA)
+CORRECTIONS[`${SRC}about/news/2022/features/springing-into-action---andy-s-sudden-cardiac-arrest-story.html`].push((m) => {
+  const t = [...m.querySelectorAll('table')].filter(isSectionMetadata).find((x) => /spacer/.test(txt(x)));
+  const row = t && [...t.querySelectorAll('tr')].find((tr) => txt(tr.cells[0]).toLowerCase() === 'style');
+  if (row && txt(row.cells[1]) === 'spacer') t.before(WebImporter.Blocks.createBlock(m.ownerDocument, { name: 'Section Metadata', cells: { style: 'spacer, large' } }), m.ownerDocument.createElement('hr'));
+});
+
 function applyCorrections(element, payload, pageCorrections, fragmentCorrections) {
   const { document, params } = payload || {};
   if (!document || !params) return;
