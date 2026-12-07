@@ -387,10 +387,13 @@ The backend takes the source shots itself (action `capture`, a browser inside Ap
 The AOE team splits the pages into numbered **review batches** (one batch per page) and works
 through them one by one; everyone filters by batch and by area.
 
-- **Marking** (AOE invitations, status page, "Mark pages for a batch"): paste the pages, one per
-  line (client URLs `https://www.stryker.com/us/en/….html`; this site's URLs and paths work too),
-  give the batch number, **Mark for this batch**; **Take them out of their batch** unmarks them;
-  **Use the pages shown** fills the list with what the filters show. Lines that are no page of the
+- **From a list** (status page, "Select pages from a list", both sides since 4 Dec 2026): paste
+  the pages, one per line (client URLs `https://www.stryker.com/us/en/….html`, spreadsheet cells
+  in quotes; this site's URLs and paths work too), **Select these pages**: they become the
+  selection, and the selection bar moves them to a batch (the AOE team), a group or a new group,
+  sets their status, owner or representative, with its usual questions and warnings. **Use the
+  pages shown** fills the box with what the filters show. (Before 4 Dec the box was the AOE
+  team's and marked batches and groups itself: Mark, Take them out, Make the representative.) Lines that are no page of the
   review are listed back, never guessed (the page name: the importer's cleaned segments, `.html`
   and `/index` dropped). Marking moves a page out of any other batch.
 - **Filters:** batch chips on the status page (several at once; none = all; "No batch"), the
@@ -409,11 +412,11 @@ through them one by one; everyone filters by batch and by area.
 means something else here), numbered, one group per page. Each group has one **representative
 page**: the only page the customer reviews, to approve the whole group. Set by hand, like batches:
 
-- **Marking** (AOE, status page, "Organise pages: batches and groups"): choose **Group**, give the
-  number, paste the pages, **Mark** (or **Take them out**). A page moved to another group (or
-  out) is no representative any more. **Make the representative of its group**: each pasted page
-  becomes its group's representative and the group's earlier one is one no more; pages in no
-  group, or two pages of one group in the list, are refused with the reason.
+- **From a list** (both sides): "Select pages from a list" on the status page (above), then the
+  selection bar's **Group** (an existing group or **New group**, with its description) or **Make
+  representatives**. A page moved to another group (or out) is no representative any more; each
+  page made a representative replaces its group's earlier one; pages in no group, or two pages of
+  one group, are refused with the reason.
 - **Filters:** Group (one group, or "In no group") and **Representative pages only** on the status
   page and in the tool's Filter popover (kept with the batch and area filters). The status page's
   Batch / group column and the tool's badge show "Batch 2 · Group 5 ★" (★ = the representative).
@@ -637,6 +640,29 @@ writes a pretend record (the notice's test).
 After an outage: move the records in `audit-fallback` into Files (`audit/…`, their `name`) and
 empty the collection.
 
+### The request log (4 Dec 2026)
+
+Every request to the backend leaves one line in the database, collection `requests`
+(`backend/lib/log.mjs`): `t`, `action`, `op`, `method`, `space`, `page` (a path), `role`,
+`testing`, `signIn` (session or invitation) or `refused` (the sign-in's error code), `status`
+(the HTTP status; private actions: 200 or their error code), `error`, `ms`, and `files: failed`
+when Files failed during the request. **Never** emails, names, tokens, message texts or other
+content. Preflights (OPTIONS) aren't logged.
+
+- **Read:** `admin.mjs requests` with `{"since":"<ISO>","until":"…","where":{"action":"save","role":"reviewer"},"errors":true,"limit":200}`
+  (newest first; since defaults to the last 24 hours; `where` takes action, op, page, status,
+  role, refused; `errors: true` for failures only; at most 1,000 lines).
+- **Kept 30 days:** the daily backup (`review-backup`, admin `backup`) removes older lines.
+- **How:** `deploy.mjs` bundles each action with its `main` wrapped (`logged`) and exported as
+  `reviewMain`, the action's entry (the runtime calls a function named `main` first, which would
+  be the unwrapped one). `checkInvite` notes the role or the refusal for the line. Writing the
+  line costs ~20 ms, waits at most 1.5 s and never fails a request.
+- **Why not App Builder's logs:** I/O Runtime keeps no log of an action that answers several
+  requests at once (ours answer up to 200 per container), and no record at all of a successful
+  web request. Its web console shows only failures (the last ones before this: the outage of
+  2 Dec, Adobe's own messages). The line is printed to the log too, for log forwarding if it is
+  ever set up.
+
 ## Tests
 
 **The browser tests (`*-tool.test.mjs`, `status-view`)** sign in the DA way (30 Nov 2026): each adds
@@ -664,9 +690,11 @@ node tools/review/backend/test/summary-dash-tool.test.mjs <dev server>   # the s
 node tools/review/backend/test/owners-tool.test.mjs <dev server>   # owners in the browser: selection bar, column, filter, saved views, review page, start page, summary (test people)
 node tools/review/backend/test/owners-live.test.mjs   # the owners' rules on the deployed backend: who assigns whom, pages, names not emails (test people)
 node tools/review/backend/test/pages-of.test.mjs   # pasted pages: spreadsheet quotes, line breaks, brackets; only real non-pages reported (no backend)
+node tools/review/backend/test/paste-select-tool.test.mjs <dev server>   # pages selected from a pasted list: both sides' box, the selection, a new group with its description from the bar (test people)
 node tools/review/backend/test/notes-area-tool.test.mjs <dev server> [page]   # QA notes as areas: drags, across both sides, a click; pictures, outlines (a test person)
 node tools/review/backend/test/view-switch-tool.test.mjs <dev server>   # the AOE team's name menu: view as a reviewer (test) on the same page and back; reviewers get no menu, the backend refuses them (test people)
 node tools/review/backend/test/outage-notice-tool.test.mjs <dev server>   # Files failing: recorded, the AOE team's card on the status, review and start pages, Hide, over, cleared; reviewers see nothing (Stage, a pretend record, removed after)
+node tools/review/backend/test/request-log-live.test.mjs   # the request log: refused, signed-in, page and admin lines, errors-only and where filters, no email, name or token (Stage, a test person)
 node tools/review/backend/test/source-check-tool.test.mjs <dev server>   # the source check in the background: silent, the card only while a note waits, pages flipped past (a test person)
 node tools/review/backend/test/sync-ends-tool.test.mjs <dev server> [page]   # Scroll Sync reaches both ends, whichever side is scrolled (default: cr-hub, the sides 1,300 px apart)
 node tools/review/backend/test/org-edit.test.mjs <dev server> [space] [prefix of 3 pages]   # changing batches, groups, representatives (pages nobody used; purged after)

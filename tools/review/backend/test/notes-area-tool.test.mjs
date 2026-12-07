@@ -106,7 +106,8 @@ try {
   // 2. across both sides
   if (await p.getAttribute('[data-action="note"]', 'aria-pressed') !== 'true') await p.click('[data-action="note"]');
   await p.waitForTimeout(600);
-  await drag(std.x + std.width - 200, std.y + 380, src.x + 200, std.y + 560);
+  // (from the middle of the migrated page: its right edge can be blank, e.g. cr-hub since 4 Dec)
+  await drag(std.x + std.width / 2, std.y + 380, src.x + 200, std.y + 560);
   const b = await addNote('both sides', 'tool test areas: across both sides');
   check('a drag across both sides: one picture with both (each half drawn)', b.img && b.left > 3 && b.right > 3, JSON.stringify(b));
   // 3. on the screenshot

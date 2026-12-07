@@ -22,7 +22,7 @@ import {
   onFiltersChange, matches, sortPages, groupName, groupsOf, describeGroup, saveStates,
 } from './batches.js';
 import {
-  STATES_BY_ROLE, GROUP_ID, nextGroupId, compareGroups, groupTemplate, templateSlug, OWNER_KINDS,
+  STATES_BY_ROLE, nextGroupId, compareGroups, groupTemplate, templateSlug, OWNER_KINDS,
 } from './threads.js';
 import {
   setPeople, ownerChoices, ownerPicker, nameOf, myRef, SIDES,
@@ -969,8 +969,9 @@ async function load({ quick = false, rebuild = false, quiet = false } = {}) {
   options($('.st-owner'), ownerChoices());
   $('.st-owner').value = getFilters().owner;
   drawViews();
-  // the AOE team marks pages for a batch
-  $('.st-mark').hidden = me.role !== 'aoe';
+  // pages selected from a pasted list (4 Dec 2026: both sides; before, the AOE team's batches only)
+  $('.st-mark').hidden = false;
+  $('.st-mark-aoe').hidden = me.role !== 'aoe';
   options($('.st-state'), ORDER[me.role === 'aoe' ? 'aoe' : 'reviewer'].map((s) => ({ value: s, label: label(s) })));
   if (!restoredSelects) restoredSelects = true;
   showFilters();
@@ -1041,48 +1042,22 @@ async function start() {
   };
   const report = (lines, missing) => result([...lines, missing.length ? `Not pages of this review (${missing.length}), left out:\n${missing.join('\n')}` : '']
     .filter(Boolean).join('\n\n'));
-  const mark = async (value) => {
-    const kind = $('.st-mark-kind').value;
+  // (the pasted pages become the selection, whatever was ticked before: the selection bar then
+  // groups them, sets their status, owner or representative, or moves them to a batch, with its
+  // questions and warnings, 4 Dec 2026)
+  $('.st-mark-select').addEventListener('click', () => {
     const { found, missing } = pasted();
     if (!found.length) return;
-    result(`Saving ${found.length} page${found.length > 1 ? 's' : ''}…`);
-    const { done, failed } = await markOrg(found, kind, value);
+    selected.clear();
+    found.forEach((path) => selected.add(path));
+    const inList = new Set(filtered().map((p) => p.path));
+    const hidden = found.filter((path) => !inList.has(path)).length;
+    const n = `${found.length} page${found.length === 1 ? '' : 's'}`;
     report([
-      `${done} page${done === 1 ? '' : 's'} ${value ? `marked for ${kind} ${value}` : `taken out of their ${kind}`}.`,
-      failed.length ? `Not saved (${failed.length}):\n${failed.join('\n')}` : '',
+      `${n} selected: choose what to do with ${found.length === 1 ? 'it' : 'them'} in the selection bar.`,
+      hidden ? `${hidden} of them ${hidden === 1 ? 'is' : 'are'} hidden by the filters now: Clear all filters to see ${hidden === 1 ? 'it' : 'them'} in the list (the selection keeps ${hidden === 1 ? 'it' : 'them'} either way).` : '',
     ], missing);
-    await load();
-  };
-  $('.st-mark-go').addEventListener('click', () => {
-    const v = $('.st-mark-batch').value.trim();
-    if ($('.st-mark-kind').value === 'group') {
-      if (!GROUP_ID.test(v)) {
-        result('Give the group\'s id, e.g. product-detail-g3 (the groups box lists them).');
-        return;
-      }
-      mark(v);
-      return;
-    }
-    const n = Number(v);
-    if (!Number.isInteger(n) || n < 1 || n > 999) {
-      result('Give the batch number (1 to 999).');
-      return;
-    }
-    mark(n);
-  });
-  $('.st-mark-clear').addEventListener('click', () => mark(null));
-  $('.st-mark-rep').addEventListener('click', async () => {
-    const { found, missing } = pasted();
-    if (!found.length) return;
-    result('Saving…');
-    const org = new Map(all.filter((p) => p.group).map((p) => [p.path, p]));
-    const { done, failed, refused } = await makeRepresentatives(found, org);
-    report([
-      `${done} page${done === 1 ? ' is now the representative of its group' : 's are now the representatives of their groups'}.`,
-      refused.length ? `Not made representatives (${refused.length}):\n${refused.join('\n')}` : '',
-      failed.length ? `Not saved (${failed.length}):\n${failed.join('\n')}` : '',
-    ], missing);
-    await load();
+    draw();
   });
   $('.st-mark-shown').addEventListener('click', () => {
     // (the source of the scope table: the EDS path doesn't give it back)

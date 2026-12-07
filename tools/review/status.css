@@ -89,7 +89,7 @@
 :is(.st-mark, .st-groups, .st-scope) > summary::-webkit-details-marker { display: none; }
 :is(.st-mark, .st-groups, .st-scope) > summary::before { content: "›"; display: inline-grid; place-items: center; inline-size: 20px; block-size: 20px; border-radius: 50%; background: var(--c-ink); color: #fff; font-size: var(--fs-s); transition: transform 0.2s var(--ease); }
 :is(.st-mark, .st-groups, .st-scope)[open] > summary::before { transform: rotate(90deg); }
-:is(.st-mark, .st-scope) > summary::after { content: "AOE team"; margin-inline-start: auto; padding: 1px 8px; border-radius: var(--r-pill); background: var(--c-aoe); color: #fff; font-size: var(--fs-2xs); font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
+.st-scope > summary::after { content: "AOE team"; margin-inline-start: auto; padding: 1px 8px; border-radius: var(--r-pill); background: var(--c-aoe); color: #fff; font-size: var(--fs-2xs); font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
 :is(.st-mark, .st-groups, .st-scope)[open] { box-shadow: var(--shadow-1); }
 :is(.st-mark, .st-groups, .st-scope) > :not(summary) { margin-inline: 14px; }
 :is(.st-mark, .st-groups, .st-scope)[open] > :last-child { margin-bottom: 14px; }

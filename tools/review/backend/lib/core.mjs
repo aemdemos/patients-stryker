@@ -17,6 +17,7 @@ import crypto from 'crypto';
 import { STATES_BY_ROLE, ANSWER_STATES, stateAllowed } from '../../threads.js';
 import filesLib from '@adobe/aio-lib-files';
 import { dbClient, hasCredential } from './db.mjs';
+import { noteRequest } from './log.mjs';
 import {
   kv, pageRows, allRows, saveEntry, saveMany,
 } from './dbstate.mjs';
@@ -209,7 +210,10 @@ const OUTAGE_GAP = 60 * 60 * 1000;
 let outageWritten = 0;
 // (force: admin outage simulate, the tests' way through this very code)
 export async function noteOutage(error, extra = {}, { force = false } = {}) {
-  if (!secretDb || !OUTAGE_ERROR.test(String(error?.message || error))) return;
+  if (!OUTAGE_ERROR.test(String(error?.message || error))) return;
+  // (the request's log line says Files failed)
+  noteRequest({ filesFailed: true });
+  if (!secretDb) return;
   if (!force && !extra.temporaryKey && Date.now() - outageWritten < 60000) return;
   outageWritten = Date.now();
   const now = new Date().toISOString();
@@ -406,7 +410,18 @@ async function sessionIdentity(state, payload, files) {
   };
 }
 
-export async function checkInvite({ state, files }, token) {
+/** the sign-in of a request, its role (or why it was refused) noted for its log line (log.mjs) */
+export async function checkInvite(stores, token) {
+  const got = await readInvite(stores, token);
+  if (got.invite) {
+    noteRequest({
+      role: got.invite.role, testing: !!got.invite.testing, signIn: got.invite.session ? 'session' : 'invitation',
+    });
+  } else noteRequest({ refused: got.error });
+  return got;
+}
+
+async function readInvite({ state, files }, token) {
   if (!token) return { error: 'no-invite' };
   const payload = verify(token, await secretOf(files));
   if (!payload) return { error: 'bad-invite' };

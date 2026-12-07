@@ -45,16 +45,12 @@
         <button type="button" class="rs-btn st-clear" title="Every filter off (the order stays); the review tool's filters are the same">Clear all filters</button>
       </div>
       <details class="st-mark" hidden>
-        <summary>Organise pages: batches and groups</summary>
-        <p class="rs-muted">Paste the pages (client URLs such as https://www.stryker.com/us/en/….html, one per line; paths work too). A page is in one batch and one group: marking moves it. Groups are pages of exactly the same structure, named by their template (e.g. product-detail-g3); each group's representative page is the one the reviewer reviews for the whole group. A new group: tick its pages in the list, then Group → New group.</p>
-        <textarea class="st-mark-list" rows="6" aria-label="Pages to mark"></textarea>
+        <summary>Select pages from a list</summary>
+        <p class="rs-muted">Paste the pages you already have in a list (stryker.com addresses such as https://www.stryker.com/us/en/….html, one per line, straight from a spreadsheet; this site's addresses and paths work too), then <b>Select these pages</b>. They are ticked in the list below, and the selection bar does the rest: put them in a group (or a new one), set their status, their owner or the representative<span class="st-mark-aoe">, or move them to a batch</span>.</p>
+        <textarea class="st-mark-list" rows="6" aria-label="Pages to select, one per line"></textarea>
         <div class="st-mark-row">
-          <label><select class="st-mark-kind" aria-label="Batch or group"><option value="batch">Batch</option><option value="group">Group</option></select>
-            <input type="text" class="st-mark-batch" aria-label="Batch number or group id" placeholder="3, or product-detail-g3"></label>
-          <button type="button" class="rs-btn st-mark-go">Mark</button>
-          <button type="button" class="rs-btn st-mark-clear">Take them out</button>
-          <button type="button" class="rs-btn st-mark-rep" title="Each pasted page becomes its group's representative (one per group)">Make the representative of its group</button>
-          <button type="button" class="rs-btn st-mark-shown" title="Fill the list with the pages the filters show">Use the pages shown</button>
+          <button type="button" class="rs-btn rs-primary st-mark-select">Select these pages</button>
+          <button type="button" class="rs-btn st-mark-shown" title="Fill the box with the pages the filters show (their stryker.com addresses), e.g. to copy them into a spreadsheet">Use the pages shown</button>
         </div>
         <p class="st-mark-result" aria-live="polite"></p>
       </details>
