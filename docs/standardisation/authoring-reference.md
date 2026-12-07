@@ -9,187 +9,113 @@ date: "December 7, 2026"
 # The stryker.com authoring reference
 
 This reference is for the authors who build and style stryker.com pages on Edge Delivery
-Services. It shows each panel step by step, the formatting rules that need no panel, and every
-block's choices. Why the model was chosen, what it changes and what needs deciding are in the
-overview, *The stryker.com authoring model*. Like the overview, this reference is a **draft for
-review**. The lists of choices are taken from the panels themselves, so they match what the panels
-offer today; the screenshots are from the review pages.
+Services: each panel step by step, the formatting rules that need no panel, and every block's
+choices. Why the model was chosen and what needs deciding are in the overview, *The stryker.com
+authoring model*, which also shows where each kind of change is made. Like the overview, this
+reference is a **draft for review**.
 
-## How the layers fit together
+The lists of choices come from the panels themselves (the Block Library sheet), so they match
+what the panels offer today; a new choice shows once its sheet row is updated. The screenshots are
+from the review pages. **Rule of thumb:** the structure comes from the block's variant, the whole
+block from Block options, a part of the page from Section style, a few words from Text style, and
+buttons and heading lines from formatting, always with the nearest standard value, never a measured
+pixel size.
 
-| Step | Where | What the author does | Example |
-|:----------------|:------------------------|:----------------------------------|:--------------------------|
-| 1. Pick the **variant** | Block Library (insert a block) | choose the block in the structure it needs: one library entry per variant | Columns *Two equal* |
-| 2. Add **properties** | Block options panel | click in the block; pick colours, boxes, spacing, borders, switches | Cell box *Gold* in the *First cell* |
-| 3. Style the **section** | Section style panel (or Block options → Section) | colour behind it, side by side, line above, spacer, tab / accordion / carousel … (copied into Section Metadata) | *Gold*, *Full width (a band)* |
-| 4. Style a **few words** | Text style panel | select the words; pick colour, font, size or a look | *Gold* name, *Serif* sentence |
-| 5. **Format** text | the editor's own Bold, Italic, Underline, heading level | buttons, links and heading rules come from plain formatting (see Formatting conventions) | Bold + Italic link alone on its line = gold button |
-| 6. Page **metadata** | Metadata table at the end of the page | page-wide parts such as the template and the ProCare tile | `procare: acute-care` |
+## Block options, step by step
 
-Rules of thumb for authors: **the structure comes from the variant**; **the whole block → Block options**;
-**the whole section → Section style**; **a few words → Text style**; **buttons and heading lines →
-formatting**; **only the nearest standard value**, never a measured pixel size.
+The panel opens beside the document in Experience Workspace. Click anywhere in a block:
 
-## The Block options panel, step by step
+1. **What it is and has.** The top stays pinned while scrolling: the block's name, its current
+   options (**On the block**), a live preview at *Desktop* (1200px) or *Phone* (375px) width, and the
+   button.
+2. **Current values are selected.** The block's layout and options show as selected choices; the
+   value used when nothing is set reads **— default**. Colours are exact stryker.com swatches in four
+   rows: **Light**, **Accent**, **Dark** and **Gradients**. Follow-up choices appear after their main
+   choice (*Which cell* and *Text spacing in a box* after a box colour).
+3. **Only what fits.** Choices that would do nothing for the block are not shown (a text block gets
+   no *Images*, *Image border* or *Links*); a choice the block already has always shows, so it can be
+   removed.
+4. **Preview before applying.** Each pick updates the preview, marked **Not applied yet**; *Apply
+   options* writes it into the block (*No changes* when there is nothing to apply).
+5. **Phone view.** A tall block scrolls inside the phone preview, so all of it can be checked.
+6. **A colour per card.** Cards blocks list **Card colours**, one per card: *Row colour* keeps the
+   block's Card box, or any of the 17 box colours.
+7. **The section.** Below the block's options, **Section** offers the same choices as the Section
+   style panel. Tab, accordion panel and carousel slide are folded away unless the section or a
+   neighbour already is one.
 
-The panel opens beside the document in Experience Workspace. Click anywhere in a block and the
-panel shows that block's options. The screenshots are from the review pages.
+```{=typst}
+#grid(columns: (1fr, 1fr), column-gutter: 18pt, row-gutter: 14pt, align: top,
+  figure(image("img/authoring/bo-top.png", width: 100%), caption: [Step 1: a Columns block with a gold first cell]),
+  figure(image("img/authoring/bo-not-applied.png", width: 100%), caption: [Step 4: Blue picked, previewed, not applied yet]),
+  figure(image("img/authoring/bo-layout.png", width: 100%), caption: [Step 2: its layout is selected (Wide + narrow)]),
+  figure(image("img/authoring/bo-groups.png", width: 100%), caption: [Step 3: only the groups that fit a two-column text block]),
+  figure(image("img/authoring/bo-colours.png", width: 100%), caption: [Step 2: Cell box gold, with Which cell and Text spacing after it]),
+  figure(image("img/authoring/bo-card-colours.png", width: 100%), caption: [Step 6: Card colours, one list per card]),
+  figure(image("img/authoring/bo-phone.png", width: 100%), caption: [Step 5: Statistics on a phone, scrolled]),
+  figure(image("img/authoring/bo-section-top.png", width: 100%), caption: [Step 7: Section, side by side]),
+  figure(image("img/authoring/bo-section-bottom.png", width: 100%), caption: [Step 7: Section, text and width, show on, copy]),
+)
+```
 
-### 1. Click in a block: what it is, what it has, how it looks
-
-The top of the panel stays pinned while the author scrolls. It shows the block's name, the options
-it has now (**On the block**), a live **preview** at *Desktop* or *Phone* width, and the button.
-
-![A Columns block with a gold first cell: its options and its preview](img/authoring/bo-top.png){width=48%}
-
-### 2. Pick choices: the current values are already selected
-
-The block's current layout and options show as the selected choices. Colours are swatches in four
-rows: **Light**, **Accent** (Stryker's strong colours), **Dark** and **Gradients**, each the exact
-stryker.com colour. The value used when nothing is set reads **— default**. Follow-up choices
-appear after their main choice (*Which cell* and *Text spacing in a box* after a box colour).
-
-![Layout: the block's layout is selected (Wide + narrow)](img/authoring/bo-layout.png){width=48%}
-
-![Cell box: gold is selected; Which cell and Text spacing follow it; defaults marked](img/authoring/bo-colours.png){width=48%}
-
-### 3. Only what fits the block is shown
-
-Choices that would do nothing for this block are not shown. This two-column text block gets
-*Text*, *First line of the text*, *Text look* and *Lines*. It has no images or links, so *Images*,
-*Image border* and *Links* don't appear.
-
-![Only the groups that fit a two-column text block](img/authoring/bo-groups.png){width=48%}
-
-### 4. See it before applying
-
-Every pick updates the preview straight away. Under the block name the panel says
-**Not applied yet** with the new options; *Apply options* writes them into the block
-(*No changes* when there is nothing to apply).
-
-![Blue chosen instead of gold: shown in the preview, not applied yet](img/authoring/bo-not-applied.png){width=48%}
-
-### 5. Check the phone view
-
-*Phone* shows the block at phone width. A tall block (here three statistics stacked on a phone)
-scrolls inside the preview, so the whole block can be checked.
-
-![Statistics on a phone, scrolled to the second and third numbers](img/authoring/bo-phone.png){width=48%}
-
-### 6. A colour per card
-
-Cards blocks also list **Card colours**: one list per card, named by the card's first words.
-*Row colour* keeps the block's Card box; any of the 17 box colours gives that card its own colour.
-
-![Card colours: one list per card](img/authoring/bo-card-colours.png){width=48%}
-
-### 7. The section
-
-Below the block's options, **Section** offers the same section choices as the Section style panel
-(next chapter), from the same list: side by side, background, centred text, narrow column, line
-above, and showing on desktop or phones only. *Tab*, *accordion panel* and *carousel slide* are
-folded away unless the section or a neighbour already is one. It copies a Section Metadata table to
-paste at the end of the section.
-
-![Section: side by side](img/authoring/bo-section-top.png){width=48%}
-
-![Section: text and width, show on, tab / accordion / carousel, copy](img/authoring/bo-section-bottom.png){width=48%}
-
-## The Section style panel, step by step
+## Section style, step by step
 
 Section style is for the whole part of the page between two section breaks (`---`), whatever it
-holds: blocks, text or both. It shows the choices by what the author wants to do, each with a
-stryker.com example.
+holds:
 
-### 1. Point at the section
+1. **Point at the section.** Click in one of its blocks, or select a few words of its text. The panel
+   names the section ("This section: 5 of 28, …"), says what it holds and previews it; a change shows
+   as **Not applied yet**.
+2. **What do you want to do?** The choices are grouped by task, each with a stryker.com example:
+   only the tasks that fit the section show (no *Button colour* without buttons), and a task the
+   section uses is open with its current value. The tasks are *Colour behind it*, *Put its parts side
+   by side*, *Line above / more space*, *Centre or narrow the text*, *Button colour*, *Show only on
+   desktop or on phones*, and *Make it a tab, accordion panel or carousel slide*; their choices are in
+   the Section table below.
+3. **Copy and paste.** *Copy section style*, then paste where the picture shows: over the Style row
+   of the section's Section Metadata, or as a new table at the end of the section. The panel can't
+   write the section itself: the editor lets an extension replace only the block or line at the
+   cursor.
 
-Click in one of its blocks, or select a few words of its text. The panel names the section
-("This section: 5 of 28, “20 anatomic plates …”"), says what it holds and previews it at *Desktop*
-or *Phone* width, pinned at the top. A change shows in the preview first: **Not applied yet**.
+More space between two sections is an **empty section of its own** with the style `spacer` (Small
+about 30px, Large 60px, X-large 90px, XX-large 120px), never an empty section without a style and
+never a fixed height.
 
-![Pangea's numbers band, previewed with Blue picked instead of Gold](img/authoring/ss-section.png){width=48%}
+```{=typst}
+#grid(columns: (1fr, 1fr), column-gutter: 18pt, row-gutter: 14pt, align: top,
+  figure(image("img/authoring/ss-section.png", width: 100%), caption: [Step 1: Pangea's numbers band, Blue picked instead of Gold]),
+  figure(image("img/authoring/ss-colour.png", width: 100%), caption: [Step 2: Colour behind it, the current colour selected]),
+  figure(image("img/authoring/ss-space.png", width: 100%), caption: [Step 2: Line above / more space, with the spacer sizes]),
+  figure(image("img/authoring/ss-copy.png", width: 100%), caption: [Step 3: where the copied style goes]),
+)
+```
 
-### 2. What do you want to do?
+## Text style, step by step
 
-Only the tasks that fit the section show; a task the section already uses is open with its current
-value selected.
+Text style is for a few words or one line: select them, pick a style, then *Style selected text*.
+The code it adds (e.g. `:start-gold:`) is hidden in Experience Workspace and on the page.
 
-| Task | Choices | stryker.com example |
-|:--------------------------|:--------------------------------------------|:------------------------------|
-| Colour behind it | the 17 box colours; full width (a band) or a box; soft shadow; gradient direction | Pangea's gold band with the numbers |
-| Put its parts side by side | equal parts · wide + narrow · narrow + wide; side by side on phones too | text beside a Panel box |
-| Line above / more space | Line above (divider); spacer sections to copy: Small (about 30px) · Large (about 60px) · X-large (about 90px) · XX-large (about 120px) | Connected OR's separators |
-| Centre or narrow the text | Centred text · Narrow column | — |
-| Button colour | As authored (gold, teal) · Purple · Blue | the section's buttons (a link alone on its line) in another colour |
-| Show only on desktop or on phones | Desktop and phones · Desktop only · Phones only | — |
-| Make it a tab, accordion panel or carousel slide | A tab · An accordion panel (starts open) · A carousel slide (autoplay, cross-fade, split slide) | Pangea's resources accordion |
+1. **An existing style is selected.** Selecting styled words selects their colour, font, size and
+   look, and previews them in their block; *Remove style* takes the style off.
+2. **Colours.** The 11 text colours, exact, in the same rows as Block options.
+3. **Looks for a whole line.** For a whole line or heading, **Special look** offers the gold rule
+   under a heading and a box around the line; the preview shows it on white and on a dark background.
+4. **Words inside a sentence.** Only colour, font and size apply; the line looks are not shown.
 
-![Colour behind it: the current colour is selected; Blue picked](img/authoring/ss-colour.png){width=48%}
+```{=typst}
+#grid(columns: (1fr, 1fr), column-gutter: 18pt, row-gutter: 14pt, align: top,
+  figure(image("img/authoring/ts-styled-top.png", width: 100%), caption: [Step 1: styled words previewed in their Columns block]),
+  figure(image("img/authoring/ts-styled-groups.png", width: 100%), caption: [Step 1: their font and size are selected (Serif, 2×)]),
+  figure(image("img/authoring/ts-colours.png", width: 100%), caption: [Step 2: the text colours]),
+  figure(image("img/authoring/ts-looks.png", width: 100%), caption: [Step 3: special looks for a whole line or heading]),
+  figure(image("img/authoring/ts-heading-top.png", width: 100%), caption: [Step 3: a gold heading with the gold rule]),
+  figure(image("img/authoring/ts-words-looks.png", width: 100%), caption: [Step 4: words inside a sentence, no special looks]),
+)
+```
 
-More space between two sections is an **empty section of its own** with the style `spacer`, never
-an empty section without a style and never a fixed height. Picking a size copies the spacer section
-to paste between the two sections.
-
-![Line above / more space: the divider and the spacer sizes](img/authoring/ss-space.png){width=48%}
-
-### 3. Copy and paste
-
-*Copy section style*, then paste where the picture shows: over the Style row of the section's
-Section Metadata table, or as a new table at the end of the section. The panel doesn't write the
-section itself: the editor lets an extension replace only the block or line at the cursor.
-
-![Copy and paste: where the style goes](img/authoring/ss-copy.png){width=48%}
-
-## The Text style panel, step by step
-
-Text style is for a few words, not a whole block: select the words in the document, pick a style,
-then *Style selected text*. The code it adds (shown at the top, e.g. `:start-gold:`) is hidden in
-Experience Workspace and on the page.
-
-### 1. Select words: an existing style is selected
-
-Selecting words that already have a style shows that style as the chosen values (here *Serif* and
-*2×*) and previews the words in their block. *Remove style* takes the style off.
-
-![Styled words in a Columns block, previewed in the block](img/authoring/ts-styled-top.png){width=48%}
-
-![Their font and size are selected (Serif, 2×)](img/authoring/ts-styled-groups.png){width=48%}
-
-### 2. Colours
-
-The 11 text colours, exact, in the same **Light · Accent · Dark** rows as Block options.
-
-![Text colours](img/authoring/ts-colours.png){width=48%}
-
-### 3. Looks for a whole line
-
-When the selection is a whole line or heading, **Special look** offers the gold rule under a
-heading and a box around the line in the box colours. The preview shows the line on white and on a
-dark background.
-
-![A whole heading in gold with the gold rule](img/authoring/ts-heading-top.png){width=48%}
-
-![Special looks for a whole line or heading](img/authoring/ts-looks.png){width=48%}
-
-### 4. A few words inside a sentence
-
-For a few words inside a sentence only colour, font and size apply; the line looks are not shown.
-
-![Words inside a sentence: sizes, then no special looks](img/authoring/ts-words-looks.png){width=48%}
-
-
-## How the panels behave (summary)
-
-| Behaviour | Block options | Section style | Text style |
-|:----------------|:----------------------------|:----------------------------|:----------------------------|
-| Only what fits is shown | choices that would do nothing for the selected block are not shown (e.g. *Image border* without images, *Which cell* without a box); a choice the block already has always shows, so it can be removed | only the tasks that fit the section (e.g. no *Button colour* without buttons, no *Put its parts side by side* for a section with only one part) | looks that don't fit the selected words are not shown (a line box only for a whole line, the gold rule only in a heading) |
-| Follow-up choices | appear once their main choice is made (*Text spacing in a box* after a box; *Gradient direction* after a gradient) | the same (*Starts open* after *An accordion panel*) | — |
-| Current values pre-selected | the block's applied options are selected | the section's styles are selected; their tasks are open | selecting styled words selects their colour, font, size and look |
-| Defaults marked | "… — default" (e.g. *Medium (5%) — default*) | the same | — |
-| Colours | four rows: **Light** (white, greys) · **Accent** (gold, blue, purple, teal, dark gold) · **Dark** (dark grey, black) · **Gradients**; every colour exact from stryker.com | the same 17 box colours | the same rows for the 11 text colours and line boxes |
-| Preview | pinned at the top; *Desktop* (1200px) or *Phone* (375px); a tall preview scrolls inside its frame | the whole section, the same widths | words inside a block are previewed in that block |
-| What is applied | "On the block: …" or "Not applied yet: …"; *Apply options* writes into the block | *Copy section style*, then paste into Section Metadata | *Style selected text*; *Remove style* |
-| Where the lists come from | the Block Library sheet rows; a new choice shows only once its sheet row is updated | the same list as Block options → Section | the Text style rows of the Block Library sheet |
+```{=typst}
+#pagebreak()
+```
 
 ## Formatting conventions (no panel needed)
 
