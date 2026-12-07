@@ -910,7 +910,8 @@ body.news-detail.news-video main > .section.video-text.headline-1-5vw.quote-1-5v
    below 900px, 1.35 from 900px); the name (the gold
    Bold + Italic) in Futura bold on a line of its own, an empty line below the quote: 21px,
    from 900px 1vw capped at 14px. Authored as one paragraph: the quote, a line break, the
-   name in Bold + Italic opening with a line break (the empty line, as on the source) */
+   name in Bold + Italic; the empty line above the name comes from here (a line break that
+   opens the Bold + Italic run is dropped when the page is published) */
 body.news-detail.news-video main > .section.video-text.headline-1-5vw.quote-blue {
   --news-quote-gap: var(--space-block-l);
   --news-quote-name-size: var(--body-font-size-xl);
@@ -927,6 +928,8 @@ body.news-detail.news-video main > .section.video-text.headline-1-5vw.quote-blue
 }
 
 body.news-detail.news-video main > .section.video-text.headline-1-5vw.quote-blue > .video-wrapper + .default-content-wrapper > p:has(> em > strong) > em {
+  display: block;
+  margin-top: 1lh;
   font-size: var(--news-quote-name-size);
   font-style: normal;
   line-height: var(--news-quote-name-line-height);
