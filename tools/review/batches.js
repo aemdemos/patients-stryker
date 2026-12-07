@@ -13,6 +13,7 @@ import { call } from './store.js';
 import { storageKey } from './config.js';
 import { groupOf, compareGroups } from './threads.js';
 import { setPeople, ownerMatches } from './owners.js';
+import { setTagNames, TAG_COLOURS } from './tags.js';
 
 const FILTER_KEY = storageKey('filters');
 // (an organising save takes at most this many changes: backend MAX_ORG_CHANGES)
@@ -48,13 +49,17 @@ export async function loadOrganisation(paths = null) {
   if (status !== 200) return { org: new Map(), body, status };
   // (the people by name and the viewer's code: owners, owners.js)
   setPeople(body.people, body.me, body.role);
+  // (the colours' names: tags.js, 7 Dec 2026)
+  setTagNames(body.tagNames);
   const shown = paths ? new Set(paths) : null;
   const owned = (p) => p.owners?.aoe || p.owners?.reviewer;
-  const items = (body.pages || []).filter((p) => p.batch || p.group || owned(p)).map((p) => ({
+  const kept = (p) => p.batch || p.group || owned(p) || p.tags?.length;
+  const items = (body.pages || []).filter(kept).map((p) => ({
     path: p.page,
     batch: p.batch || null,
     group: p.group || null,
     owners: p.owners || null,
+    tags: p.tags || [],
     representative: !!p.representative,
     groupApproved: p.groupApproved || null,
   }));
@@ -74,7 +79,8 @@ export const areaLabel = (area) => {
 };
 
 // the orders of the page list, and each side's "what waits for me first"
-export const ORDERS = { waiting: 'Assigned to me first', recent: 'Latest activity first', title: 'Title' };
+// (7 Dec 2026: by the page path, as the customer reads the pages; it was the title)
+export const ORDERS = { waiting: 'Assigned to me first', recent: 'Latest activity first', path: 'Page path (A–Z)' };
 export const STATE_ORDER = {
   reviewer: ['waiting-customer', 'waiting-aoe', 'in-review', 'resolved', 'approved', 'unreviewed', 'skipped', 'unpublished'],
   aoe: ['waiting-aoe', 'waiting-customer', 'in-review', 'resolved', 'approved', 'unreviewed', 'skipped', 'unpublished'],
@@ -101,11 +107,13 @@ export function getFilters() {
     reps: f.reps === true,
     // (2 Dec 2026: '' any, 'me', 'none' no owner on my side, or a person's code)
     owner: typeof f.owner === 'string' ? f.owner : '',
+    // (7 Dec 2026: '' any, 'none' no tag, or a colour)
+    tag: f.tag === 'none' || TAG_COLOURS.includes(f.tag) ? f.tag : '',
     area: typeof f.area === 'string' ? f.area : '',
     template: typeof f.template === 'string' ? f.template : '',
     states: Array.isArray(f.states) ? f.states.filter((x) => typeof x === 'string') : [],
     search: typeof f.search === 'string' ? f.search : '',
-    order: ORDERS[f.order] ? f.order : 'waiting',
+    order: (f.order === 'title' && 'path') || (ORDERS[f.order] ? f.order : 'waiting'),
   };
 }
 export function setFilters(filters) {
@@ -114,12 +122,12 @@ export function setFilters(filters) {
 /** every filter off (the order stays: it is no filter) */
 export function clearFilters() {
   setFilters({
-    batches: [], group: '', reps: false, area: '', template: '', states: [], search: '', owner: '',
+    batches: [], group: '', reps: false, area: '', template: '', states: [], search: '', owner: '', tag: '',
   });
 }
 /** how many filters are set */
 export function filtersSet(f = getFilters()) {
-  return [f.batches.length, f.group !== '', f.reps, f.area, f.template, f.states.length, f.search.trim(), f.owner]
+  return [f.batches.length, f.group !== '', f.reps, f.area, f.template, f.states.length, f.search.trim(), f.owner, f.tag]
     .filter(Boolean).length;
 }
 /** a change of the filters in another tab (the status page and the tool side by side) */
@@ -143,6 +151,8 @@ export function passes(path, info, filters = getFilters()) {
   if (filters.group !== '' && (o.group || 'none') !== filters.group) return false;
   if (filters.reps && !o.representative && !o.representativeAuto) return false;
   if (filters.owner && !ownerMatches(o.owners, filters.owner)) return false;
+  if (filters.tag === 'none' && o.tags?.length) return false;
+  if (filters.tag && filters.tag !== 'none' && !o.tags?.includes(filters.tag)) return false;
   return true;
 }
 
@@ -160,7 +170,7 @@ export function matches(page, info, f = getFilters()) {
 export function sortPages(list, order, role) {
   const rank = STATE_ORDER[role === 'aoe' ? 'aoe' : 'reviewer'];
   const recent = (a, b) => ((b.last?.at || '') < (a.last?.at || '') ? -1 : 1);
-  if (order === 'title') return [...list].sort((a, b) => (a.title || '').localeCompare(b.title || ''));
+  if (order === 'path') return [...list].sort((a, b) => (a.path || '').localeCompare(b.path || '', undefined, { numeric: true }));
   if (order === 'recent') return [...list].sort(recent);
   return [...list].sort((a, b) => rank.indexOf(a.state || 'unreviewed') - rank.indexOf(b.state || 'unreviewed')
     || Number(!!b.isNew) - Number(!!a.isNew)

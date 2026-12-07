@@ -14,6 +14,9 @@ import { keepFresh } from './live.js';
 import { mountBar } from './bar.js';
 import ask, { askMessage } from './ask.js';
 import { REVIEW, storageKey } from './config.js';
+import {
+  TAG_COLOURS, tagDots, tagDot, tagLabel, tagName, openTagMenu, setTagNames, saveTagName,
+} from './tags.js';
 import loadPages, {
   editUrl, scopeFacts, handOverScope, unpublishedPages,
 } from './pages.js';
@@ -145,6 +148,38 @@ async function organise(steps, done) {
 
 /** a page of the list by its path */
 const pageAt = (path) => all.find((p) => p.path === path);
+
+/**
+ * pages tagged with a colour, or the tag taken off (7 Dec 2026): saved at once; quiet (a row's
+ * menu): the list drawn again in place, else the selection bar's message as for organising
+ */
+async function tagPages(paths, colour, on, { quiet = false } = {}) {
+  const n = `${paths.length} page${paths.length === 1 ? '' : 's'}`;
+  if (!quiet) {
+    organise([() => markOrg(paths, `tag-${colour}`, on)], `${n} ${on ? 'tagged' : 'untagged'}: ${tagLabel(colour)}`);
+    return;
+  }
+  // (the pages change here first, then saved: a failure puts them back and says so)
+  const was = new Map(paths.map((path) => [path, [...(pageAt(path)?.tags || [])]]));
+  paths.forEach((path) => {
+    const p = pageAt(path);
+    if (!p) return;
+    const set = new Set(p.tags || []);
+    if (on) set.add(colour);
+    else set.delete(colour);
+    p.tags = TAG_COLOURS.filter((c) => set.has(c));
+  });
+  hooks.draw();
+  const { failed } = await markOrg(paths, `tag-${colour}`, on);
+  if (failed?.length) {
+    was.forEach((tags, path) => {
+      if (pageAt(path)) pageAt(path).tags = tags;
+    });
+    hooks.draw();
+    $('.st-org-msg').textContent = `The tag wasn't saved: ${failed.join('; ')}`;
+    inView($('.st-org-msg'));
+  }
+}
 
 /** the templates of some pages: the most common one, and each with its count */
 function templatesOf(paths) {
@@ -493,6 +528,30 @@ function drawBulk() {
     el('span', { class: 'st-bulk-group' }, 'Group ', group.el, btn('Move', moveGroup), btn('Take out of their group', sure(`Take ${n} out of their group`, () => organise([() => markOrg(pages, 'group', null)], `${n} taken out of their group`), {
       yes: `Take ${n} out`, kind: 'group', touched: withValue('group'), foot: 'A page taken out of its group no longer shares the group\'s approval or representative. Their reviews, comments and notes stay as they are.',
     }))),
+    // (colour tags, 7 Dec 2026: added at once; taken off asked first when pages have it)
+    (() => {
+      const pick = el('select', { class: 'st-tag-pick', 'aria-label': 'Tag colour' }, ...TAG_COLOURS.map((c) => el('option', { value: c }, tagLabel(c))));
+      const having = () => pages.filter((path) => pageAt(path)?.tags?.includes(pick.value));
+      return el(
+        'span',
+        { class: 'st-bulk-group' },
+        'Tag ',
+        pick,
+        btn('Add', () => tagPages(pages, pick.value, true), 'Tag every selected page with this colour'),
+        btn('Remove', () => {
+          const have = having();
+          if (!have.length) {
+            $('.st-org-msg').textContent = `None of the ${n} has the tag ${tagLabel(pick.value)}.`;
+            return;
+          }
+          sure(`Take the tag ${tagLabel(pick.value)} off ${have.length} page${have.length === 1 ? '' : 's'}`, () => tagPages(have, pick.value, false), {
+            yes: 'Take it off',
+            warn: [{ title: `${have.length} of them ${have.length === 1 ? 'has' : 'have'} it now`, items: have.slice(0, 30).map(titleOf) }],
+            foot: 'Only the tag changes: the pages\' statuses, groups, comments and notes stay as they are.',
+          })();
+        }, 'Take this colour off every selected page that has it (asked first)'),
+      );
+    })(),
     el(
       'span',
       { class: 'st-bulk-group' },
@@ -632,6 +691,7 @@ function showFilters({ fromElsewhere = false } = {}) {
   $('.st-unit').value = f.area;
   $('.st-group').value = String(f.group);
   $('.st-owner').value = f.owner;
+  $('.st-tag').value = f.tag;
   $('.st-reps').checked = f.reps;
   $('.st-state').value = f.states.length === 1 ? f.states[0] : '';
   $('.st-order').value = f.order;
@@ -669,6 +729,7 @@ function takeFilters() {
     area: $('.st-unit').value,
     group: v,
     owner: $('.st-owner').value,
+    tag: $('.st-tag').value,
     reps: $('.st-reps').checked,
     // (the select picks one status; the tiles may have picked several)
     states: pickedStates(state, before),
@@ -798,16 +859,243 @@ function batchChips() {
   ].filter(Boolean));
 }
 
+/** a page's Tags cell: its dots, a click opens the 8 colours to tick */
+function tagsCell(p) {
+  const btn = el('button', {
+    type: 'button', class: 'ui-tags-btn', 'aria-haspopup': 'menu', 'aria-expanded': 'false', title: 'Tags: click to tick colours on or off',
+  }, tagDots(p.tags));
+  btn.addEventListener('click', () => openTagMenu(btn, p.tags || [], (c, on) => tagPages([p.path], c, on, { quiet: true })));
+  return btn;
+}
+
+/** the Tags box: the 8 colours, each with its name (both sides write it) and its pages */
+function drawTags() {
+  const count = (c) => all.filter((p) => p.tags?.includes(c)).length;
+  const tagged = all.filter((p) => p.tags?.length).length;
+  $('.st-tags-sum').textContent = `Tags${tagged ? ` · ${tagged} page${tagged === 1 ? '' : 's'} tagged` : ''}`;
+  // (not while someone types a name in it)
+  if ($('.st-tags-body').contains(document.activeElement)) return;
+  $('.st-tags-body').replaceChildren(...TAG_COLOURS.map((c) => {
+    const input = el('input', {
+      type: 'text', class: 'st-tag-name', maxlength: '40', value: tagName(c), placeholder: `${tagLabel(c)}: no name yet`, 'aria-label': `Name of the ${c} tag`,
+    });
+    const said = el('span', { class: 'st-tag-said', 'aria-live': 'polite' });
+    const save = async () => {
+      if (input.value.trim() === tagName(c)) return;
+      said.textContent = 'Saving…';
+      const r = await saveTagName(c, input.value);
+      said.textContent = r.ok ? 'Saved' : `Not saved: ${r.error}`;
+      if (r.ok) hooks.draw();
+    };
+    input.addEventListener('change', save);
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') input.blur();
+    });
+    const n = count(c);
+    return el(
+      'div',
+      { class: 'st-tag-row' },
+      tagDot(c),
+      input,
+      el('button', {
+        type: 'button',
+        class: 'rs-btn st-tag-count',
+        title: 'Show only these pages (the Tag filter)',
+        ...(n ? {} : { disabled: '' }),
+        onclick: () => {
+          setFilters({ tag: c });
+          shown = PAGE_SIZE;
+          showFilters();
+          saveView();
+          hooks.draw();
+        },
+      }, `${n} page${n === 1 ? '' : 's'}`),
+      said,
+    );
+  }));
+}
+
+/*
+ * The list's columns (7 Dec 2026): each with its label, its width (dragged at the header's right
+ * edge, kept in this browser), its cell and its order (a click on the header: A–Z, again Z–A,
+ * kept in this browser; the Order filter takes over again when chosen). The table scrolls
+ * sideways in its box, its header row staying in view. Page: by path, as the customer reads
+ * the pages.
+ */
+const COLS_KEY = storageKey('status-columns');
+function colPrefs() {
+  try {
+    const v = JSON.parse(window.localStorage.getItem(COLS_KEY)) || {};
+    return { widths: v.widths && typeof v.widths === 'object' ? v.widths : {}, sort: v.sort?.key ? v.sort : null };
+  } catch (e) {
+    return { widths: {}, sort: null };
+  }
+}
+function saveColPrefs(change) {
+  window.localStorage.setItem(COLS_KEY, JSON.stringify({ ...colPrefs(), ...change }));
+}
+const byText = (f) => (a, b) => String(f(a) || '').localeCompare(String(f(b) || ''), undefined, { numeric: true });
+const byNumber = (f) => (a, b) => (f(a) ?? Infinity) - (f(b) ?? Infinity);
+const tagRank = (p) => (p.tags?.length ? TAG_COLOURS.indexOf(p.tags[0]) : null);
+
+function columnsFor(aoe, templates) {
+  const rank = ORDER[aoe ? 'aoe' : 'reviewer'];
+  return [
+    {
+      key: 'state', label: 'State', width: 200, sort: byNumber((p) => rank.indexOf(p.state)), cell: (p) => el('span', { class: `st-chip st-${p.state}` }, label(p.state)),
+    },
+    {
+      key: 'page',
+      label: 'Page',
+      width: 360,
+      sort: byText((p) => p.path),
+      cell: (p) => [
+        el('a', { href: `./index.html?page=${encodeURIComponent(p.path)}`, target: '_blank', rel: 'noopener' }, p.title),
+        el('br'),
+        el('small', { class: 'rs-muted' }, p.path),
+        // (the AOE team's: open the page's document to edit)
+        aoe && editUrl(p.path) ? [' ', el('a', {
+          class: 'st-edit', href: editUrl(p.path), target: '_blank', rel: 'noopener', title: 'Open the page in Document Authoring to edit it',
+        }, 'Edit in DA')] : null,
+      ],
+    },
+    {
+      key: 'tags', label: 'Tags', width: 110, sort: byNumber(tagRank), cell: (p) => tagsCell(p),
+    },
+    {
+      key: 'org',
+      label: 'Batch / group',
+      width: 230,
+      sort: (a, b) => byNumber((p) => p.batch)(a, b) || byText((p) => p.group)(a, b),
+      cell: (p) => (editing === p.path ? orgEditor(p) : [
+        orgLabel(p) ? el('span', { class: `st-batch-tag${p.representative || p.representativeAuto ? ' st-rep' : ''}`, title: repTitle(p) }, orgLabel(p)) : '',
+        el('button', {
+          type: 'button',
+          class: 'st-ed-open',
+          title: aoe ? 'Change the batch, the group or the representative of this page' : 'Change the group or the representative of this page',
+          onclick: () => {
+            editing = p.path;
+            hooks.draw();
+          },
+        }, 'Edit'),
+      ]),
+    },
+    {
+      key: 'owners',
+      label: 'Owners',
+      width: 210,
+      sort: byText((p) => nameOf(p.owners?.aoe) || nameOf(p.owners?.reviewer) || '~'),
+      cell: (p) => (editingOwners === p.path ? ownersEditor(p) : [
+        ...['aoe', 'reviewer'].filter((s) => p.owners?.[s]).map((s) => el('div', { class: `st-owner-line${p.owners[s] === myRef() ? ' st-owner-me' : ''}` }, `${SIDES[s]}: `, el('b', {}, nameOf(p.owners[s])))),
+        p.owners?.aoe || p.owners?.reviewer ? null : el('span', { class: 'rs-muted' }, 'None '),
+        el('button', {
+          type: 'button',
+          class: 'st-owners-open',
+          title: aoe ? 'Choose who owns this page for each team' : 'Choose who owns this page for the reviewers',
+          onclick: () => {
+            editingOwners = p.path;
+            hooks.draw();
+          },
+        }, 'Assign'),
+      ]),
+    },
+    {
+      key: 'area', label: 'Area', width: 130, sort: byText((p) => areaLabel(p.unit || '')), cell: (p) => areaLabel(p.unit || ''),
+    },
+    templates ? {
+      key: 'template', label: 'Template', width: 160, sort: byText((p) => p.template), cell: (p) => p.template,
+    } : null,
+    {
+      key: 'threads', label: 'Threads', width: 120, sort: byNumber((p) => -((p.threads?.open || 0) * 1000 + (p.threads?.done || 0))), cell: (p) => threadsText(p.threads),
+    },
+    REVIEW.design ? {
+      key: 'design', label: 'Design choices', width: 120, sort: byNumber((p) => -(p.choices || 0)), cell: (p) => (p.choices ? String(p.choices) : ''),
+    } : null,
+    {
+      key: 'approved', label: 'Approved', width: 200, sort: byText((p) => p.approved?.at || p.groupApproved?.at || '~'), cell: (p) => approvedText(p),
+    },
+    {
+      key: 'last',
+      label: 'Latest activity',
+      width: 220,
+      sort: byText((p) => p.last?.at || ''),
+      cell: (p) => (p.last ? [`${p.last.by}${p.last.role === 'aoe' ? ' (AOE)' : ''} · ${when(p.last.at)}`, p.isNew ? el('span', { class: 'st-new-badge' }, 'new') : null] : ''),
+    },
+  ].filter(Boolean);
+}
+
+/** the list in its order: a column's (clicked on its header), else the Order filter's */
+function inOrder(list, columns) {
+  const { sort } = colPrefs();
+  const col = sort && columns.find((c) => c.key === sort.key);
+  if (!col) return sorted(list);
+  const dir = sort.dir === 'desc' ? -1 : 1;
+  return [...list].sort((a, b) => dir * col.sort(a, b) || byText((p) => p.path)(a, b));
+}
+
+/** a header cell: its label (a button that orders by it) and the edge that resizes it */
+function headCell(col, sort, colEl) {
+  const active = sort?.key === col.key;
+  const down = active && sort.dir === 'desc';
+  let arrow = '';
+  let said = '';
+  let ariaSort = 'none';
+  if (active) {
+    arrow = down ? ' ▼' : ' ▲';
+    said = down ? ', now Z to A' : ', now A to Z';
+    ariaSort = down ? 'descending' : 'ascending';
+  }
+  const btn = el('button', {
+    type: 'button',
+    class: `st-sort${active ? ' st-sort-on' : ''}`,
+    title: col.key === 'page' ? 'Order by the page path (again: the other way)' : `Order by ${col.label.toLowerCase()} (again: the other way)`,
+    'aria-label': `Order by ${col.label}${said}`,
+    onclick: () => {
+      saveColPrefs({ sort: { key: col.key, dir: active && !down ? 'desc' : 'asc' } });
+      hooks.draw();
+    },
+  }, col.label, el('span', { class: 'st-sort-arrow', 'aria-hidden': 'true' }, arrow));
+  const grip = el('span', { class: 'st-resize', title: 'Drag to resize this column (double-click: its default width)', 'aria-hidden': 'true' });
+  grip.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    const x0 = e.clientX;
+    const w0 = colEl.getBoundingClientRect().width;
+    const table = colEl.closest('table');
+    const t0 = table.getBoundingClientRect().width;
+    grip.setPointerCapture(e.pointerId);
+    const move = (ev) => {
+      const w = Math.max(60, Math.round(w0 + ev.clientX - x0));
+      colEl.style.width = `${w}px`;
+      table.style.width = `${Math.round(t0 - w0 + w)}px`;
+    };
+    const up = () => {
+      grip.removeEventListener('pointermove', move);
+      grip.removeEventListener('pointerup', up);
+      const w = Math.round(colEl.getBoundingClientRect().width);
+      saveColPrefs({ widths: { ...colPrefs().widths, [col.key]: w } });
+    };
+    grip.addEventListener('pointermove', move);
+    grip.addEventListener('pointerup', up);
+  });
+  grip.addEventListener('dblclick', () => {
+    const { widths } = colPrefs();
+    delete widths[col.key];
+    saveColPrefs({ widths });
+    hooks.draw();
+  });
+  return el('th', { class: `st-col-${col.key}`, 'aria-sort': ariaSort }, btn, grip);
+}
+
 function draw() {
   batchChips();
   tiles();
   $('.st-clear').disabled = !filtersSet() && !$('.st-new').checked;
-  const list = sorted(filtered());
-  $('.st-count').textContent = `${list.length} of ${all.length} pages${all.some((p) => p.isNew) ? ` · ${all.filter((p) => p.isNew).length} with news since your last visit` : ''}`;
   // (template and design choices: only where the pages have them)
   const templates = all.some((p) => p.template);
   const aoe = me.role === 'aoe';
-  const head = ['State', 'Page', 'Batch / group', 'Owners', 'Area', templates && 'Template', 'Threads', REVIEW.design && 'Design choices', 'Approved', 'Latest activity'].filter(Boolean);
+  const columns = columnsFor(aoe, templates);
+  const list = inOrder(filtered(), columns);
+  $('.st-count').textContent = `${list.length} of ${all.length} pages${all.some((p) => p.isNew) ? ` · ${all.filter((p) => p.isNew).length} with news since your last visit` : ''}`;
   const visible = list.slice(0, shown);
   listed = list;
   // (a tick per page, and one for every page the filters show: both sides, 30 Nov 2026)
@@ -826,7 +1114,7 @@ function draw() {
   const rows = visible.map((p) => el(
     'tr',
     { class: `${p.isNew ? 'st-row-new' : ''}${selected.has(p.path) ? ' st-row-picked' : ''}` },
-    el('td', {}, el('input', {
+    el('td', { class: 'st-col-tick' }, el('input', {
       type: 'checkbox',
       'aria-label': `Select ${p.title}`,
       ...(selected.has(p.path) ? { checked: '' } : {}),
@@ -836,55 +1124,32 @@ function draw() {
         hooks.draw();
       },
     })),
-    el('td', {}, el('span', { class: `st-chip st-${p.state}` }, label(p.state))),
-    el(
-      'td',
-      { class: 'st-page-cell' },
-      el('a', { href: `./index.html?page=${encodeURIComponent(p.path)}`, target: '_blank', rel: 'noopener' }, p.title),
-      el('br'),
-      el('small', { class: 'rs-muted' }, p.path),
-      // (the AOE team's: open the page's document to edit)
-      me.role === 'aoe' && editUrl(p.path) ? [' ', el('a', {
-        class: 'st-edit', href: editUrl(p.path), target: '_blank', rel: 'noopener', title: 'Open the page in Document Authoring to edit it',
-      }, 'Edit in DA')] : null,
-    ),
-    el('td', {}, editing === p.path ? orgEditor(p) : [
-      orgLabel(p) ? el('span', { class: `st-batch-tag${p.representative || p.representativeAuto ? ' st-rep' : ''}`, title: repTitle(p) }, orgLabel(p)) : '',
-      el('button', {
-        type: 'button',
-        class: 'st-ed-open',
-        title: aoe ? 'Change the batch, the group or the representative of this page' : 'Change the group or the representative of this page',
-        onclick: () => {
-          editing = p.path;
-          hooks.draw();
-        },
-      }, 'Edit'),
-    ]),
-    el('td', { class: 'st-owners' }, editingOwners === p.path ? ownersEditor(p) : [
-      ...['aoe', 'reviewer'].filter((s) => p.owners?.[s]).map((s) => el('div', { class: `st-owner-line${p.owners[s] === myRef() ? ' st-owner-me' : ''}` }, `${SIDES[s]}: `, el('b', {}, nameOf(p.owners[s])))),
-      p.owners?.aoe || p.owners?.reviewer ? null : el('span', { class: 'rs-muted' }, 'None '),
-      el('button', {
-        type: 'button',
-        class: 'st-owners-open',
-        title: aoe ? 'Choose who owns this page for each team' : 'Choose who owns this page for the reviewers',
-        onclick: () => {
-          editingOwners = p.path;
-          hooks.draw();
-        },
-      }, 'Assign'),
-    ]),
-    el('td', {}, areaLabel(p.unit || '')),
-    templates ? el('td', {}, p.template) : null,
-    el('td', {}, threadsText(p.threads)),
-    REVIEW.design ? el('td', {}, p.choices ? String(p.choices) : '') : null,
-    el('td', {}, approvedText(p)),
-    el('td', {}, p.last ? [`${p.last.by}${p.last.role === 'aoe' ? ' (AOE)' : ''} · ${when(p.last.at)}`, p.isNew ? el('span', { class: 'st-new-badge' }, 'new') : null] : ''),
+    // (a cell's parts may be nested lists)
+    ...columns.map((c) => el('td', { class: `st-col-${c.key}` }, ...[c.cell(p)].flat(3))),
   ));
   drawBulk();
   drawGroups();
-  $('.st-table').replaceChildren(list.length
-    ? el('table', {}, el('thead', {}, el('tr', {}, el('th', {}, tickAll), ...head.map((h) => el('th', {}, h)))), el('tbody', {}, ...rows))
-    : el('p', { class: 'rs-none' }, 'No pages match.'));
+  drawTags();
+  if (!list.length) {
+    $('.st-table').replaceChildren(el('p', { class: 'rs-none' }, 'No pages match.'));
+  } else {
+    const { widths, sort } = colPrefs();
+    const cols = [el('col', { class: 'st-col-tick', style: 'width: 44px' }),
+      ...columns.map((c) => el('col', { style: `width: ${widths[c.key] || c.width}px` }))];
+    const total = 44 + columns.reduce((sum, c) => sum + (widths[c.key] || c.width), 0);
+    // (the scroll box keeps its place when the list is drawn again)
+    const box = $('.st-table');
+    const { scrollLeft, scrollTop } = box;
+    box.replaceChildren(el(
+      'table',
+      { class: 'st-list', style: `width: ${total}px` },
+      el('colgroup', {}, ...cols),
+      el('thead', {}, el('tr', {}, el('th', { class: 'st-col-tick' }, tickAll), ...columns.map((c, i) => headCell(c, sort, cols[i + 1])))),
+      el('tbody', {}, ...rows),
+    ));
+    Object.assign(box, { scrollLeft, scrollTop });
+  }
+  $('.st-order').classList.toggle('st-order-off', !!colPrefs().sort);
   $('.st-more').hidden = list.length <= shown;
   $('.st-more').textContent = `Show more (${Math.max(0, list.length - shown)} more)`;
 }
@@ -924,6 +1189,7 @@ async function load({ quick = false, rebuild = false, quiet = false } = {}) {
   // (the people by name and my own code: the owners, owners.js)
   setPeople(body.people, body.me, me.role);
   groupInfo = body.groups || {};
+  setTagNames(body.tagNames);
   groupIds = body.groupIds || [];
   bar?.setRole(me.role, me.name);
   if (me.role === 'aoe' && !scopeHanded) {
@@ -970,6 +1236,10 @@ async function load({ quick = false, rebuild = false, quiet = false } = {}) {
   $('.st-reps').checked = getFilters().reps;
   options($('.st-owner'), ownerChoices());
   $('.st-owner').value = getFilters().owner;
+  // (the colours by their names, with their pages; 7 Dec 2026)
+  const tagCount = (c) => all.filter((p) => p.tags?.includes(c)).length;
+  options($('.st-tag'), [...TAG_COLOURS.map((c) => ({ value: c, label: `${tagLabel(c)} (${tagCount(c)})` })), { value: 'none', label: 'No tag' }]);
+  $('.st-tag').value = getFilters().tag;
   drawViews();
   // pages selected from a pasted list (4 Dec 2026: both sides; before, the AOE team's batches only)
   $('.st-mark').hidden = false;
@@ -1075,8 +1345,9 @@ async function start() {
     // (the source of the scope table: the EDS path doesn't give it back)
     $('.st-mark-list').value = sorted(filtered()).map((p) => p.source || `https://www.stryker.com${p.path}.html`).join('\n');
   });
-  ['.st-search', '.st-template', '.st-unit', '.st-group', '.st-owner', '.st-reps', '.st-state', '.st-order', '.st-new'].forEach((sel) => {
+  ['.st-search', '.st-template', '.st-unit', '.st-group', '.st-owner', '.st-tag', '.st-reps', '.st-state', '.st-order', '.st-new'].forEach((sel) => {
     $(sel).addEventListener(sel === '.st-search' ? 'input' : 'change', () => {
+      if (sel === '.st-order') saveColPrefs({ sort: null });
       shown = PAGE_SIZE;
       if (sel !== '.st-new') takeFilters();
       saveView();
