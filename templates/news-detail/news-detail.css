@@ -1864,3 +1864,18 @@ body.news-detail main .columns.border-bottom.block {
     padding: 0 var(--container-gutter) calc(var(--space-section-l) - var(--space-block));
   }
 }
+
+/* section style `link-futura`: a Bold link in the section's text, or a Bold + Underline one,
+   is Futura bold in teal and normal case, instead of the news text's Humanist bold link or
+   the uppercase standalone link (stryker.com span.futura-bold around a link, e.g. "Begin your
+   Journey to Zero* harm today at Neptune S." on "Technology helps improve colonoscopy safety
+   and efficiency": 17.5px); buttons keep their own style */
+body.news-detail main > .section.link-futura > .default-content-wrapper :is(p:not(.button-wrapper), li) :is(strong > a:any-link, a:any-link > strong, a.link-strong:any-link) {
+  font-family: var(--display-font-family);
+  text-transform: none;
+}
+
+/* …without the standalone link's arrow (the source link has none) */
+body.news-detail main > .section.link-futura > .default-content-wrapper :is(p:not(.button-wrapper), li) a.link-strong:any-link::after {
+  content: none;
+}
