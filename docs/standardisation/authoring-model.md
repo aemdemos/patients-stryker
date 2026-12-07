@@ -1,21 +1,75 @@
 ---
-title: "stryker.com authoring model"
+title: |
+  The stryker.com\
+  authoring model
 subtitle: "Variants, Block options, section styles and Text style: what an author picks where in Experience Workspace"
-date: "November 27, 2026"
+date: "December 7, 2026"
 ---
 
-# Authoring model: variants, Block options, section styles, Text style
+# The stryker.com authoring model
 
-What an author picks where, for every standardised stryker.com block. The tables are generated from the
-panels' own configuration (tools/block-options/options.js, tools/section-style, the Text style rows of the
-Block Library sheet), so they match what the three Experience Workspace extensions, **Block options**,
-**Section style** and **Text style**, offer today. The screenshots are from the review pages in
-/us/en/drafts/.
+This document describes how authors build and style stryker.com pages on Edge Delivery Services:
+what an author picks, and where, for every standardised block. It is written for the people who
+author, review and approve the site's content. It is a **draft for review**: the model applies to the
+review pages today and becomes the way of working once it is approved.
+
+## Why this model
+
+### How pages are styled today
+
+On stryker.com today, most of a page's look is set by hand, component by component and page by
+page. An author enters the spacing inside and around a box for each side, a font size, a colour or a
+style name, each value chosen on its own. This has added up. Measured across all 2,340 live pages
+(desktop and phone, tabs and accordions opened):
+
+| Setting | Different values on stryker.com today | Choices in this model |
+|:------------------------|:--------------------------------|:--------------------------------------------|
+| Font sizes | 49 | 11 (normal, 6 text sizes, 4 headline sizes) |
+| Fonts | 9 ways of writing them | 3 (Futura, Egyptienne, Humanist) |
+| Text colours | 27 | 11, each an exact Stryker colour |
+| Spacing inside a box | 15 to 44 values per side | 4 steps (none, small, medium, large) |
+| Spacing around a box | 18 to 35 values per side | none: one standard gap |
+
+Most of these differences are not design decisions. They are near-identical values typed slightly
+differently on different pages (a 4% and a 5% padding, two ways of writing the same gold). Each one
+makes a page look a little different from its neighbours, and each has to be checked again whenever a
+page is reviewed or redesigned.
+
+### What changes
+
+In this model an author no longer types values. They pick from short, named lists in three panels
+beside the document in Experience Workspace: **Block options** for a whole block, **Section style**
+for a part of the page, and **Text style** for a few words. Each list holds only the looks
+stryker.com actually uses. Each value found on the site joined the nearest named choice, and each
+choice is the value used most in its group, so most pages do not move at all.
+
+### Why it is better
+
+| Benefit | What it means for Stryker |
+|:------------------------------|:----------------------------------------------------------------------|
+| **A consistent brand, by design** | every colour is the exact Stryker value and every size a named step, so the same choice looks the same on every page |
+| **Faster, simpler authoring** | short lists instead of free values; the panels show only the choices that fit what is selected, and a preview shows the result before it is applied |
+| **Fewer errors, lighter review** | a page cannot drift to a 50th font size or a near-miss colour; reviewers check choices, not pixel values |
+| **Change once, everywhere** | each look is defined once in the site's code: changing a step or a colour updates every page that uses it, with no page-by-page edits |
+| **The current look is kept** | the migration maps every stryker.com value to its nearest choice automatically; 95% to 100% of uses keep their look for spacing inside boxes, sizes, fonts and colours, checked on review pages before anything goes live |
+| **Easier to learn and hand over** | new authors learn one model of a few layers instead of each page's settings |
+
+The variety stryker.com needs is kept: every look in use has a choice. What goes is the accidental
+variety that free values produced. Where a look has no choice yet, authors ask for one, so the lists
+grow by decision, not by accident.
+
+### How to read this document
+
+The next chapters follow an author's work: how the layers fit together, then each panel step by step
+with screenshots from the review pages, the formatting rules that need no panel, every block's
+choices, and page metadata. The lists of choices are taken from the panels themselves, so they match
+what the panels offer today. The document ends with a summary, the next steps and the document's
+status.
 
 ## How the layers fit together
 
 | Step | Where | What the author does | Example |
-|---|---|---|---|
+|:----------------|:------------------------|:----------------------------------|:--------------------------|
 | 1. Pick the **variant** | Block Library (insert a block) | choose the block in the structure it needs: one library entry per variant | Columns *Two equal* |
 | 2. Add **properties** | Block options panel | click in the block; pick colours, boxes, spacing, borders, switches | Cell box *Gold* in the *First cell* |
 | 3. Style the **section** | Section style panel (or Block options → Section) | colour behind it, side by side, line above, spacer, tab / accordion / carousel … (copied into Section Metadata) | *Gold*, *Full width (a band)* |
@@ -112,7 +166,7 @@ Only the tasks that fit the section show; a task the section already uses is ope
 value selected.
 
 | Task | Choices | stryker.com example |
-|---|---|---|
+|:--------------------------|:--------------------------------------------|:------------------------------|
 | Colour behind it | the 17 box colours; full width (a band) or a box; soft shadow; gradient direction | Pangea's gold band with the numbers |
 | Put its parts side by side | equal parts · wide + narrow · narrow + wide; side by side on phones too | text beside a Panel box |
 | Line above / more space | Line above (divider); spacer sections to copy: Small (about 30px) · Large (about 60px) · X-large (about 90px) · XX-large (about 120px) | Connected OR's separators |
@@ -178,7 +232,7 @@ For a few words inside a sentence only colour, font and size apply; the line loo
 ## How the panels behave (summary)
 
 | Behaviour | Block options | Section style | Text style |
-|---|---|---|---|
+|:----------------|:----------------------------|:----------------------------|:----------------------------|
 | Only what fits is shown | choices that would do nothing for the selected block are not shown (e.g. *Image border* without images, *Which cell* without a box); a choice the block already has always shows, so it can be removed | only the tasks that fit the section (e.g. no *Button colour* without buttons, no *Put its parts side by side* for a section with only one part) | looks that don't fit the selected words are not shown (a line box only for a whole line, the gold rule only in a heading) |
 | Follow-up choices | appear once their main choice is made (*Text spacing in a box* after a box; *Gradient direction* after a gradient) | the same (*Starts open* after *An accordion panel*) | — |
 | Current values pre-selected | the block's applied options are selected | the section's styles are selected; their tasks are open | selecting styled words selects their colour, font, size and look |
@@ -194,7 +248,7 @@ Buttons, links and heading lines come from the editor's own formatting, as on th
 conventions page. On stryker.com pages they render as follows (checked on the review pages):
 
 | Author writes | Renders as |
-|---|---|
+|:------------------------------------|:----------------------------------------------------------------|
 | A link alone on its line, **Bold + Italic** | gold button |
 | A link alone on its line, **Bold** | teal button (Section style → *Button colour* turns a section's buttons purple or blue) |
 | A link, **Bold + Underline** | bold teal text link (Futura), e.g. *Learn more*, *LINKEDIN* |
@@ -214,25 +268,25 @@ look none of the layers carries, ask before adding a choice.
 **Variants (5, one Block Library entry each):** Image slide (`image-slide`) · Page intro (text + image) (`page-hero`) · Tagline band (`tagline-band`) · Large header (`large-header`) · Long text (`long-text`)
 
 | Block options group | Kind | Choices | Shown when |
-|---|---|---|---|
-| Headline box | one choice | None (text on the image) · White · Gold · Blue · Light grey · Dark grey · Gold gradient · Purple gradient · Dark slate gradient · Purple · Teal · Black · Pale grey · Mid grey · Dark gold · Grey gradient · Dark teal gradient · Dark orange gradient | layout image-slide |
-| Headline column | one choice | Not set · Left (about 45% wide) · Right (about 40% wide) · Wide (almost full width) | layout image-slide |
-| Headline height | one choice | Not set · Top (5%) · Upper (18%) · Middle (30%) · Lower (45%) | layout image-slide |
-| Title colour (bold words) | one choice | As set in the text · Gold · White · Light grey · Blue | layout image-slide |
-| Subline colour (plain words) | one choice | As set in the text · Gold · White · Light grey · Blue | layout image-slide |
-| Stripe under the slide | one choice | None · Gold · Gold gradient | layout image-slide |
-| Banner | switches | Framed, with shadow · Video background | layout image-slide; needs a video |
-| On phones | one choice | Text over the image · Text below the image · Text above the image | layout image-slide |
-| Phone text | switches | Black text | layout image-slide; needs text |
-| Band colour | one choice | Gold · Purple gradient · Gold gradient | layout tagline-band |
-| Page intro | switches | No image · No grey rule · Black title | layout page-hero; needs text |
+|:--------------------|:------------|:--------------------------------------------|:------------------------|
+| Headline box | one choice | None (text on the image) · White · Gold · Blue · Light grey · Dark grey · Gold gradient · Purple gradient · Dark slate gradient · Purple · Teal · Black · Pale grey · Mid grey · Dark gold · Grey gradient · Dark teal gradient · Dark orange gradient | Image slide layout |
+| Headline column | one choice | Not set · Left (about 45% wide) · Right (about 40% wide) · Wide (almost full width) | Image slide layout |
+| Headline height | one choice | Not set · Top (5%) · Upper (18%) · Middle (30%) · Lower (45%) | Image slide layout |
+| Title colour (bold words) | one choice | As set in the text · Gold · White · Light grey · Blue | Image slide layout |
+| Subline colour (plain words) | one choice | As set in the text · Gold · White · Light grey · Blue | Image slide layout |
+| Stripe under the slide | one choice | None · Gold · Gold gradient | Image slide layout |
+| Banner | switches | Framed, with shadow · Video background | Image slide layout; needs a video |
+| On phones | one choice | Text over the image · Text below the image · Text above the image | Image slide layout |
+| Phone text | switches | Black text | Image slide layout; needs text |
+| Band colour | one choice | Gold · Purple gradient · Gold gradient | Tagline band layout |
+| Page intro | switches | No image · No grey rule · Black title | Page intro layout; needs text |
 
 ### Video
 
 **Variants:** 1 (the block itself)
 
 | Block options group | Kind | Choices | Shown when |
-|---|---|---|---|
+|:--------------------|:------------|:--------------------------------------------|:------------------------|
 | Options | switches | Black border · Autoplay (muted) · Loop | needs a Dynamic Media video |
 
 ### Statistics
@@ -240,7 +294,7 @@ look none of the layers carries, ask before adding a choice.
 **Variants:** 1 (the block itself)
 
 | Block options group | Kind | Choices | Shown when |
-|---|---|---|---|
+|:--------------------|:------------|:--------------------------------------------|:------------------------|
 | Number colour | one choice | Gold · Blue · Purple · Teal · Dark gold · White · Light grey · Pale grey · Mid grey · Grey · Black | always |
 | Number size | one choice | Medium · Small · Large | always |
 | Numbers per row | one choice | Three · One · Two · Four · Six | needs 2 or more rows / 4 or more rows / 6 or more rows |
@@ -251,7 +305,7 @@ look none of the layers carries, ask before adding a choice.
 **Variants:** 1 (the block itself)
 
 | Block options group | Kind | Choices | Shown when |
-|---|---|---|---|
+|:--------------------|:------------|:--------------------------------------------|:------------------------|
 | Options | switches | Panels start open · Lists in a light grey box | needs a list |
 
 ### Chart
@@ -259,7 +313,7 @@ look none of the layers carries, ask before adding a choice.
 **Variants (3, one Block Library entry each):** Columns (`column`) · Bars (`bar`) · Pie (`pie`)
 
 | Block options group | Kind | Choices | Shown when |
-|---|---|---|---|
+|:--------------------|:------------|:--------------------------------------------|:------------------------|
 | Options | switches | Values on the bars | needs a column or bar chart |
 
 ### Media gallery
@@ -273,7 +327,7 @@ look none of the layers carries, ask before adding a choice.
 **Variants:** 1 (the block itself)
 
 | Block options group | Kind | Choices | Shown when |
-|---|---|---|---|
+|:--------------------|:------------|:--------------------------------------------|:------------------------|
 | Options | switches | Grey icons · Right aligned | always |
 
 ### News list
@@ -281,7 +335,7 @@ look none of the layers carries, ask before adding a choice.
 **Variants:** 1 (the block itself)
 
 | Block options group | Kind | Choices | Shown when |
-|---|---|---|---|
+|:--------------------|:------------|:--------------------------------------------|:------------------------|
 | Options | switches | Show dates | always |
 
 ### Local navigation
@@ -289,7 +343,7 @@ look none of the layers carries, ask before adding a choice.
 **Variants:** 1 (the block itself)
 
 | Block options group | Kind | Choices | Shown when |
-|---|---|---|---|
+|:--------------------|:------------|:--------------------------------------------|:------------------------|
 | Options | switches | No top line | always |
 
 ### Table
@@ -297,7 +351,7 @@ look none of the layers carries, ask before adding a choice.
 **Variants:** 1 (the block itself)
 
 | Block options group | Kind | Choices | Shown when |
-|---|---|---|---|
+|:--------------------|:------------|:--------------------------------------------|:------------------------|
 | Header row | one choice | Header · No header | always |
 | Options | switches | Rows as lines on phones · Data from a sheet | needs 2 or more cells / a sheet link |
 
@@ -306,9 +360,9 @@ look none of the layers carries, ask before adding a choice.
 **Variants (6, one Block Library entry each):** Two equal (`columns-50-50`) · Narrow + wide (`columns-33-67`) · Wide + narrow (`columns-67-33`) · Three equal (`columns-3-cols`) · Four equal (`columns-4-cols`) · Wide + narrow (3/4 + 1/4) (`columns-75-25`)
 
 | Block options group | Kind | Choices | Shown when |
-|---|---|---|---|
+|:--------------------|:------------|:--------------------------------------------|:------------------------|
 | Cell box | one choice | None · White with soft shadow · Light grey · Gold · Blue · Purple · Teal · Dark slate gradient · Dark grey · Dark purple gradient · Gold gradient · Black · Pale grey · Mid grey · Dark gold · Grey gradient · Dark teal gradient · Dark orange gradient | always |
-| Which cell | one choice | Last cell · First cell · Every cell | layout box |
+| Which cell | one choice | Last cell · First cell · Every cell | needs a cell box chosen first |
 | Text spacing in a box | one choice | Medium (5%) · None · Small (3%) · Large (10%) | needs a box chosen first |
 | Image border | one choice | None · Grey · Teal · Black | needs images in the block |
 | Text | switches | Centred · Text centred beside the image or video · First cell right-aligned (labels) · Page title beside a photo | needs text / exactly 2 cells / an image or video / an image in the first cell |
@@ -324,7 +378,7 @@ look none of the layers carries, ask before adding a choice.
 **Variants:** 1 (the block itself)
 
 | Block options group | Kind | Choices | Shown when |
-|---|---|---|---|
+|:--------------------|:------------|:--------------------------------------------|:------------------------|
 | Box colour | one choice | White · Gold · Light grey · Gold gradient · Blue · Dark slate gradient · Teal · Purple · Dark grey · Purple gradient · Black · Pale grey · Mid grey · Dark gold · Grey gradient · Dark teal gradient · Dark orange gradient | always |
 | Gradient direction | one choice | Left to right · Right to left · Bottom to top | needs a gradient box |
 | Inner spacing | one choice | Medium (5%) · None · Small (3%) · Large (10%) | always |
@@ -335,19 +389,19 @@ look none of the layers carries, ask before adding a choice.
 **Variants (8, one Block Library entry each):** Image · Video (`video`) · Teaser (`teaser`) · Resources (`resources`) · Product grid (`product-item`) · Category tiles (`category`) · Text only (`text`) · One wide card (`one-up`)
 
 | Block options group | Kind | Choices | Shown when |
-|---|---|---|---|
+|:--------------------|:------------|:--------------------------------------------|:------------------------|
 | Cards per row | one choice | Four · Two · Three · Five · Six | always |
 | Image border | one choice | None · Grey · Teal · Black | needs images in the block |
 | Card box | one choice | None · White · Gold · Light grey · Blue · Teal · Purple · Dark grey · Gold gradient · Dark slate gradient · Purple gradient · Black · Pale grey · Mid grey · Dark gold · Grey gradient · Dark teal gradient · Dark orange gradient | needs text |
 | Text spacing in a box | one choice | Medium (5%) · None · Small (3%) · Large (10%) | needs a box chosen first |
 | Options | switches | Soft shadow · Centred text · Title above the image · Image only · Images centred at their size · Card text in a box | needs a box chosen first / text / images in the block |
-| Teaser | switches | No description | layout teaser |
+| Teaser | switches | No description | Teaser layout |
 | Card colours | one list per card | Row colour (the Card box) or any of the 17 box colours, per card | needs text; written as the card's first cell |
 
 ### Section (Section style panel, and Block options → Section)
 
 | Group | Kind | Choices |
-|---|---|---|
+|:----------------------|:-------------|:-----------------------------------------------------------------|
 | Side by side | one choice | No (one under the other) · Equal parts · Wide + narrow (2/3 + 1/3) · Narrow + wide (1/3 + 2/3) |
 | On phones | switches | Side by side on phones too |
 | Background | one choice | None · White · Light grey · Gold · Blue · Purple · Teal · Dark grey · Gold gradient · Dark slate gradient · Purple gradient · Black · Pale grey · Mid grey · Dark gold · Grey gradient · Dark teal gradient · Dark orange gradient |
@@ -366,7 +420,7 @@ look none of the layers carries, ask before adding a choice.
 ### Blocks without Block options
 
 | Block | Variants | How it is set up |
-|---|---|---|
+|:--------------------------|:------------------------------|:--------------------------------------------|
 | Tabs | 1 | each tab is a section with the section style *A tab* (Block options → Section) |
 | Carousel | 2 (image slides, split slides) | each slide is a section with *A carousel slide*; image slides are Hero image slides with their own options; autoplay, fade, split band in Section |
 | Section layout | 4 | section styles (side by side equal / 67-33 / 33-67, side by side on phones) in Section |
@@ -377,7 +431,7 @@ look none of the layers carries, ask before adding a choice.
 ## Text style (a few words)
 
 | Group | Choices |
-|---|---|
+|:------------------|:----------------------------------------------------------------------------------|
 | Colour | blue, gold, purple, teal, grey, white, light grey, black, mid grey, dark gold, pale grey |
 | Font | serif (Egyptienne), sans (Futura), body (Humanist) |
 | Size | small 0.8×, large 1.25×, X-large 1.5×, XX-large 1.75×, 2×, 2.5×; headline S, M, L, XL |
@@ -390,7 +444,7 @@ line with Text style, not as a section style. The nearest size step is used, nev
 ## Page metadata and review pages
 
 | Metadata | What it does |
-|---|---|
+|:------------------------------------|:----------------------------------------------------------------|
 | `site: corp` | the page uses the stryker.com design |
 | `template: product-detail` (or the page's own stryker.com template) | the template's styles and parts |
 | `procare: <business unit>` (e.g. `acute-care`) | product pages: the business unit's shared ProCare tile, after the page content and before the small print; the tile opens its pop-up (fragment `stryker/<unit>/en/procare-tile`) |
@@ -398,3 +452,36 @@ line with Text style, not as a section style. The nearest size step is used, nev
 Review pages live under **/us/en/drafts/** (and /drafts/): there the standardised blocks, section
 styles and Text style apply, and each page uses the fragments in the **fragments** folder next to
 it. Every Experience Fragment stryker.com places on a page is a **Fragment** block on EDS.
+
+```{=typst}
+#pagebreak()
+```
+
+## Summary and next steps
+
+**In short:** authors pick named, exact-brand choices in three panels instead of typing values page
+by page. The structure comes from the block's variant, the whole block's look from Block options, a
+part of the page from Section style, and a few words from Text style. Buttons, links and heading lines
+come from plain formatting. The current look of stryker.com is kept, and the accidental variety is
+gone.
+
+**Next steps**
+
+| Step | What happens |
+|:--------------------------|:--------------------------------------------------------------------------|
+| 1. Review | reviewers read this draft and check the review pages in /us/en/drafts/ against stryker.com |
+| 2. Decide the open points | bold words inside sentences, heading sizes on phones, footnote numbers, the video border in Cards and Columns, and the gradient direction of line boxes are kept as they are on stryker.com until decided |
+| 3. Approve | once the model is approved, the DRAFT mark is removed and this document becomes the authors' reference |
+| 4. Roll out | the Block Library entries and the authors' guide follow the approved model, and new choices are added only on request |
+
+## Document information
+
+| | |
+|:--------------------------|:--------------------------------------------------------------------------|
+| Document | The stryker.com authoring model |
+| Status | **Draft for review**, not yet approved |
+| Date | December 7, 2026 |
+| Covers | the block variants, Block options, Section style, Text style, formatting conventions and page metadata offered on the standardisation branch |
+| Related document | *stryker.com standardisation: values before and after* (every measured value and the choice that replaces it) |
+
+*End of document.*
