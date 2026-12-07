@@ -3,7 +3,7 @@
 //   /us/en/fragments/stryker/<unit>/en/procare-tile (review build: under
 //   /drafts/astha/pages/fragments/, next to the review pages)
 // Product pages name the unit in their page metadata (`procare: <unit>`,
-// import-long-page-detail-corp.js); templates/product-detail shows the tile from it.
+// import-corp-pages.js); templates/product-detail shows the tile from it.
 // Usage: one product page URL per business unit (e.g. Isolibrium for acute-care).
 
 import cleanupTransformer from './transformers/patients-stryker-cleanup.js';

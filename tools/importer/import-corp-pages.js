@@ -1,4 +1,8 @@
 /* global WebImporter */
+// import-corp-pages: the import of www.stryker.com pages — long-page-detail pages (template
+// long-page-detail-corp, #469) and, in the review build (STD_DRAFT), product and procedure pages
+// (templates product-detail and procedure-detail-corp: transformers/corp-text-markers.js
+// stdProductPage). Their fragments: import-corp-fragments.js.
 // www.stryker.com long-page-detail pages → template long-page-detail-corp (#469).
 // Plan: .migration/plans/long-page-detail.md. All 5 groups: Virtual Learning Center
 // videos, video detail pages, text articles, medical-education pages, landing pages.

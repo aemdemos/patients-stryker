@@ -3,7 +3,7 @@
  * customer's AEM export (xf-mapping/<page>.json: each carouselslide's experienceFragmentPath
  * and experienceFragmentPathMobile, 2026-11), in page order: [desktop XF, mobile XF or null].
  * On stryker.com a slide's XF holds its image or video; the headline belongs to the page. Read
- * by the review build only (import-long-page-detail-corp.js → slideFragments): each Hero (corp)
+ * by the review build only (import-corp-pages.js → slideFragments): each Hero (corp)
  * block's media rows link to the slide's fragments (docs/standardisation/fragment.md).
  * Generated from the export; do not edit by hand.
  */

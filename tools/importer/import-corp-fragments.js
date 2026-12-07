@@ -1,4 +1,5 @@
 /* global WebImporter */
+// import-corp-fragments: the Experience Fragments of the pages import-corp-pages.js imports.
 // www.stryker.com shared Experience Fragments of the long-page-detail pages (#469) →
 // fragment documents at /us/en/fragments/<XF path> (xf-fragment-path.js). The shared XFs
 // are the ones on 2 or more pages in the export (long-page-detail-corp-xf.js): the
@@ -10,7 +11,7 @@
 //     (the same structure as the news-detail shared fragments, import-news-shared-fragments.js)
 //   - any other XF (the Virtual Learning Center video item): the long-page-detail-corp
 //     sections transformer and parsers, as on the pages
-// Usage: urls-long-page-detail-corp-fragments.txt (XF master .html URLs).
+// Usage: urls-corp-fragments.txt (XF master .html URLs).
 
 import videoParser from './parsers/video.js';
 import cardsCorpResourcesParser from './parsers/cards-corp-resources.js';
