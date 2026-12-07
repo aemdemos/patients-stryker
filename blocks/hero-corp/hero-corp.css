@@ -398,7 +398,7 @@
    `sub-N` size (N vw from 600px, 2N vw on phones, capped at N x 14px; e.g. sub-1-5 for the
    1.5vw line under the 2vw title of "Stryker's Journey to Zero harm continues with
    Neptune S"); gold-box keeps its own 2/3 */
-.hero-corp.image-slide > div:last-child > p.hero-corp-subtitle {
+.hero-corp.image-slide > div:last-child p.hero-corp-subtitle {
   font-family: var(--heading-font-family);
   font-size: calc(var(--hero-slide-subtitle) * 2vw);
   font-weight: var(--font-weight-regular);
@@ -460,12 +460,12 @@
   margin-bottom: var(--space-block);
 }
 
-.hero-corp.image-slide.gold-box > div:last-child > h1:has(> strong) {
+.hero-corp.image-slide.gold-box > div:last-child h1:has(> strong) {
   font-size: var(--heading-font-size-xxl);
   line-height: var(--heading-line-height);
 }
 
-.hero-corp.image-slide.gold-box > div:last-child > h1 > strong {
+.hero-corp.image-slide.gold-box > div:last-child h1 > strong {
   font-size: calc(var(--hero-slide-text-size) * 2vw);
   line-height: var(--heading-line-height-hero);
 }
@@ -502,7 +502,7 @@
     font-size: min(calc(var(--hero-slide-text-size) * 1vw), calc(var(--hero-slide-text-size) * var(--body-font-size-m)));
   }
 
-  .hero-corp.image-slide > div:last-child > p.hero-corp-subtitle {
+  .hero-corp.image-slide > div:last-child p.hero-corp-subtitle {
     font-size: min(calc(var(--hero-slide-subtitle) * 1vw), calc(var(--hero-slide-subtitle) * var(--body-font-size-m)));
   }
 
@@ -563,7 +563,7 @@
     font-size: min(calc(var(--hero-slide-text-size) * 1vw), calc(var(--hero-slide-text-size) * var(--body-font-size-m)));
   }
 
-  .hero-corp.image-slide.gold-box > div:last-child > h1 > strong {
+  .hero-corp.image-slide.gold-box > div:last-child h1 > strong {
     font-size: min(calc(var(--hero-slide-text-size) * 1vw), calc(var(--hero-slide-text-size) * var(--body-font-size-m)));
   }
 }
@@ -619,8 +619,10 @@
   display: none;
 }
 
+/* (the same specificity as the rule above, or it keeps the video hidden from 600px when the
+   slide has a phone image: CR overview, environmental programs) */
 @media (width >= 600px) {
-  .hero-corp.image-slide .hero-video {
+  .hero-corp.image-slide:not(.video-on-phones) .hero-video {
     display: block;
   }
 }
