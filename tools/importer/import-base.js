@@ -12,12 +12,25 @@ import footnotes from './base/footnotes.js';
 import events from './base/events.js';
 import forms from './base/forms.js';
 import landing from './base/landing.js';
+import normalizeBase from './base/normalize.js';
 
 const BUILDERS = {
   legal, patents, webinar, people, footnotes, events, forms, landing,
 };
 
+// the landing, form and event pages are titled by their hero; the others keep the source's H1 as is
+const PROMOTE = new Set(['landing', 'forms', 'events']);
+
 export default {
   preprocess: (payload) => BUILDERS[groupOf(payload.url)].preprocess?.(payload),
-  transform: (payload) => BUILDERS[groupOf(payload.url)].transform(payload),
+  transform: (payload) => {
+    const sourceH1 = [...payload.document.querySelectorAll('h1')]
+      .map((h) => h.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    const group = groupOf(payload.url);
+    const result = BUILDERS[group].transform(payload);
+    result.forEach((r) => {
+      r.report.h1 = normalizeBase(r.element, payload.document, sourceH1, PROMOTE.has(group));
+    });
+    return result;
+  },
 };

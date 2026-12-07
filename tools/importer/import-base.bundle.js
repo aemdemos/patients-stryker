@@ -10,9 +10,9 @@ var CustomImportScript = (() => {
   };
   var __copyProps = (to, from, except, desc) => {
     if (from && typeof from === "object" || typeof from === "function") {
-      for (let key of __getOwnPropNames(from))
-        if (!__hasOwnProp.call(to, key) && key !== except)
-          __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+      for (let key2 of __getOwnPropNames(from))
+        if (!__hasOwnProp.call(to, key2) && key2 !== except)
+          __defProp(to, key2, { get: () => from[key2], enumerable: !(desc = __getOwnPropDesc(from, key2)) || desc.enumerable });
     }
     return to;
   };
@@ -18129,9 +18129,9 @@ var CustomImportScript = (() => {
     return String(xf || "").replace(/^https?:\/\/[^/]+/i, "").replace(/[?#].*$/, "").replace(/\.html$/i, "");
   }
   function xfToFragmentPath(xf) {
-    const key = xfKey(xf);
-    if (!key.startsWith(XF_ROOT)) return null;
-    const segments = key.slice(XF_ROOT.length).split("/").map((s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "")).filter(Boolean);
+    const key2 = xfKey(xf);
+    if (!key2.startsWith(XF_ROOT)) return null;
+    const segments = key2.slice(XF_ROOT.length).split("/").map((s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "")).filter(Boolean);
     return segments.length ? `${FRAGMENTS_ROOT}${segments.join("/")}` : null;
   }
   function xfFragmentPath(xf) {
@@ -18384,7 +18384,7 @@ var CustomImportScript = (() => {
       let xf = xfs.length === 1 ? xfs[0] : null;
       if (!xf && slots) {
         const signature = slotSignature(slot);
-        xf = Object.keys(slots).find((key) => slots[key] === signature) || null;
+        xf = Object.keys(slots).find((key2) => slots[key2] === signature) || null;
       }
       if (!xf) {
         main.ownerDocument.body.setAttribute("data-xf-unresolved", String(xfs.length));
@@ -18829,7 +18829,7 @@ var CustomImportScript = (() => {
         wrapper.replaceWith(form, ...asides, ...others);
         return;
       }
-      const key = columns.map(columnWidth).join(",");
+      const key2 = columns.map(columnWidth).join(",");
       const linkedImages = filled.flatMap((col) => [...col.querySelectorAll(".c-standalone-image")].filter((c) => linkedImage(c)));
       const linked = linkedImages.length > 0;
       const captioned = linkedImages.some((c) => [...c.querySelectorAll(".c-standalone-image-content > p.u-white-space-pre")].some((caption) => text2(caption)));
@@ -18849,7 +18849,7 @@ var CustomImportScript = (() => {
       const parts = columns.length === 2 ? [...columns[0].querySelectorAll(`${CELL_COMPONENTS}, .sectionseparator`)].filter((c) => c.closest(".colctrl") === colctrl && (text2(c) || c.matches(".sectionseparator"))) : [];
       const firstRule = parts.length > 1 && parts[parts.length - 1].matches(".sectionseparator");
       const variant = [
-        COLUMN_VARIANTS[key],
+        COLUMN_VARIANTS[key2],
         linked ? "media-pair" : "",
         captioned ? "image-captions" : "",
         stackRow(columns) && linkDirectory(columns) ? "link-groups" : "",
@@ -19718,8 +19718,8 @@ var CustomImportScript = (() => {
     main.querySelectorAll("table").forEach((table) => {
       if (text4(table.querySelector("th, tr")) !== "Section Metadata") return;
       [...table.querySelectorAll("tr")].slice(1).forEach((tr) => {
-        const [key, value] = tr.children;
-        if (!key || !value || text4(key).toLowerCase() !== "style") return;
+        const [key2, value] = tr.children;
+        if (!key2 || !value || text4(key2).toLowerCase() !== "style") return;
         const styles = text4(value).split(",").map((v) => v.trim()).filter((v) => v && !DROPPED_STYLES.includes(v));
         if (styles.length) value.textContent = styles.join(", ");
         else tr.remove();
@@ -19785,16 +19785,16 @@ var CustomImportScript = (() => {
     "neurovascular/dfu"
   ];
   function sectionStyles(main, document, url, extra) {
-    const widths = WIDTH_STYLES.find(([key]) => url.includes(key))?.[1] || [];
+    const widths = WIDTH_STYLES.find(([key2]) => url.includes(key2))?.[1] || [];
     const hrs = [...main.children].filter((n) => n.tagName === "HR");
     const ends = [...hrs, null];
-    const drop = DROP_STYLES.find(([key]) => url.includes(key))?.[1] || [];
-    const copyWidth = COPY_WIDTH.find(([key]) => url.includes(key))?.[1];
+    const drop = DROP_STYLES.find(([key2]) => url.includes(key2))?.[1] || [];
+    const copyWidth = COPY_WIDTH.find(([key2]) => url.includes(key2))?.[1];
     const count = Math.max(widths.length, hrs.length + 1, ...[...extra.keys()].map((i) => i + 1));
     for (let i = 0; i < count; i += 1) {
       const add = [...extra.get(i) || []].filter((v) => !drop.includes(v));
       if (widths[i]) add.push(widths[i]);
-      if (BOLD_BODY.some((key) => url.includes(key)) && !add.includes("bold-body")) add.push("bold-body");
+      if (BOLD_BODY.some((key2) => url.includes(key2)) && !add.includes("bold-body")) add.push("bold-body");
       if (copyWidth && !widths[i] && !add.some((a) => a.startsWith("headline"))) {
         let titled = false;
         let n = i ? hrs[i - 1]?.nextElementSibling : main.firstElementChild;
@@ -19803,7 +19803,7 @@ var CustomImportScript = (() => {
         }
         if (!titled) add.push(copyWidth);
       }
-      if (WIDE_COPY.some((key) => url.includes(key)) && !add.some((a) => a.startsWith("headline")) && !add.includes("heading-space-l")) add.push("heading-space-l");
+      if (WIDE_COPY.some((key2) => url.includes(key2)) && !add.some((a) => a.startsWith("headline")) && !add.includes("heading-space-l")) add.push("heading-space-l");
       if (add.length || drop.length) {
         const end = ends[i];
         let table = null;
@@ -21813,6 +21813,86 @@ var CustomImportScript = (() => {
     }
   };
 
+  // tools/importer/base/normalize.js
+  var NBSP = "\xA0";
+  var MAX_NBSP_RUN = 30;
+  var HEADING = "h1, h2, h3, h4, h5, h6";
+  var key = (s) => (s || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+  var inTable = (el3) => !!el3.closest("table");
+  function retag(el3, tag, document) {
+    const next = document.createElement(tag);
+    [...el3.attributes].forEach((a) => next.setAttribute(a.name, a.value));
+    next.append(...el3.childNodes);
+    el3.replaceWith(next);
+    return next;
+  }
+  function unwrapNested(main) {
+    ["strong", "em", "u"].forEach((tag) => {
+      let inner = main.querySelector(`${tag} ${tag}`);
+      while (inner) {
+        inner.replaceWith(...inner.childNodes);
+        inner = main.querySelector(`${tag} ${tag}`);
+      }
+    });
+  }
+  function breakableText(main, document) {
+    const walker = document.createTreeWalker(main, 4);
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach((node) => {
+      if (!node.nodeValue.includes(NBSP)) return;
+      node.nodeValue = node.nodeValue.replace(/[^ \t\r\n]+/g, (run) => run.length > MAX_NBSP_RUN ? run.replaceAll(NBSP, " ") : run);
+    });
+  }
+  function underscoreRules(main, document) {
+    main.querySelectorAll(`${HEADING}, p`).forEach((el3) => {
+      if (inTable(el3) || !/^_{5,}$/.test(el3.textContent.replace(/\s/g, ""))) return;
+      const title = el3.previousElementSibling;
+      if (title?.matches(HEADING) && !title.querySelector("u")) {
+        const u = document.createElement("u");
+        u.append(...title.childNodes);
+        title.append(u);
+      }
+      el3.remove();
+    });
+  }
+  function heroHeadline(main) {
+    const hero2 = [...main.querySelectorAll("table")].find((t) => /^Hero Corp/i.test((t.querySelector("th") || t.querySelector("td"))?.textContent.trim()));
+    return hero2 && [...hero2.querySelectorAll("p, li")].find((p) => p.textContent.trim());
+  }
+  function asHeading(el3, document) {
+    const list = el3.parentElement;
+    if (el3.tagName === "LI" && list.children.length === 1 && /^[OU]L$/.test(list.tagName)) {
+      const h1 = document.createElement("h1");
+      h1.append(...el3.childNodes);
+      list.replaceWith(h1);
+      return h1;
+    }
+    return retag(el3, "h1", document);
+  }
+  function topHeading(main) {
+    const h2 = main.querySelector("h2");
+    const before = h2 && [...main.querySelectorAll("p, li, h1, h3, h4, h5, h6")].some((n) => h2.compareDocumentPosition(n) === Node.DOCUMENT_POSITION_PRECEDING);
+    return before ? null : h2;
+  }
+  function oneHeading(main, document, sourceH1, promote) {
+    let h1s = [...main.querySelectorAll("h1")];
+    if (!h1s.length && (sourceH1.length || promote)) {
+      const wanted = sourceH1.map(key).filter(Boolean);
+      const matches = (el3) => wanted.includes(key(el3.textContent));
+      const candidate = [...main.querySelectorAll("p, h2, h3, h4, h5, h6")].find(matches) || heroHeadline(main) || (sourceH1.length ? main.querySelector("h2") : topHeading(main));
+      if (candidate) h1s = [asHeading(candidate, document)];
+    }
+    h1s.slice(1).forEach((h) => retag(h, "h2", document));
+    return { chosen: h1s[0]?.textContent.replace(/\s+/g, " ").trim() || "", count: sourceH1.length };
+  }
+  function normalizeBase(main, document, sourceH1, promote) {
+    unwrapNested(main);
+    underscoreRules(main, document);
+    breakableText(main, document);
+    return oneHeading(main, document, sourceH1, promote);
+  }
+
   // tools/importer/import-base.js
   var BUILDERS = {
     legal: legal_default,
@@ -21824,9 +21904,18 @@ var CustomImportScript = (() => {
     forms: forms_default,
     landing: landing_default
   };
+  var PROMOTE = /* @__PURE__ */ new Set(["landing", "forms", "events"]);
   var import_base_default = {
     preprocess: (payload) => BUILDERS[groupOf(payload.url)].preprocess?.(payload),
-    transform: (payload) => BUILDERS[groupOf(payload.url)].transform(payload)
+    transform: (payload) => {
+      const sourceH1 = [...payload.document.querySelectorAll("h1")].map((h) => h.textContent.replace(/\s+/g, " ").trim()).filter(Boolean);
+      const group = groupOf(payload.url);
+      const result = BUILDERS[group].transform(payload);
+      result.forEach((r) => {
+        r.report.h1 = normalizeBase(r.element, payload.document, sourceH1, PROMOTE.has(group));
+      });
+      return result;
+    }
   };
   return __toCommonJS(import_base_exports);
 })();
