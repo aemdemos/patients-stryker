@@ -27,6 +27,7 @@
   --corp-back-arrow-half-height: 6px;
   --corp-focus-ring: 2px; /* keyboard focus outline width (drawn inside the control) */
   --corp-color-marketo-text: #333; /* Marketo forms2 theme text colour */
+  --corp-form-submit-gap: 55px; /* measured: stryker.com Connected OR contact form, last field → Submit button (inline button in a 95px row) */
   --corp-icon-font-family: strykericons;
   --corp-heading-line-height-compact-nested: 1.68; /* 0.8em Futura span in a source h3: 23.55px lines @14px, 28.25px @16.8px */
   --corp-shadow-card: 0 0 10px var(--color-surface-muted); /* source .c-high-level-cta-link (category tiles) */

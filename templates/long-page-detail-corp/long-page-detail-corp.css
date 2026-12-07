@@ -1704,3 +1704,42 @@ body.long-page-detail-corp main > .section:is(.serif, .p-1-25, .p-1-5, .p-1-75, 
   font-family: var(--display-font-family);
   font-size: var(--body-font-size-m);
 }
+
+/* ---- section style `form-right` (as on the news-detail pages): the section's text in the left
+   half, its form in the right half from 600px, the form's fields one per line (two 420px fields wrap in the half), each at most
+   420px (stryker.com Connected OR: "Thank you for your interest in Stryker." beside the contact
+   form, two 675px columns at 1440; Marketo's own rows / columns matched by their class names) ---- */
+@media (width >= 600px) {
+  body.long-page-detail-corp main > .section.form-right {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    max-width: var(--container-max);
+    margin-inline: auto;
+  }
+
+  body.long-page-detail-corp main > .section.form-right > div {
+    max-width: none;
+    margin-inline: 0;
+  }
+
+  body.long-page-detail-corp main > .section.form-right .marketo-form {
+    max-width: none;
+    margin-inline: 0;
+    padding-block: 0 var(--space-section-l);
+  }
+
+  body.long-page-detail-corp main > .section.form-right .marketo-form form [class~="mktoFormRow"] {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  body.long-page-detail-corp main > .section.form-right .marketo-form form [class~="mktoFormCol"] {
+    flex: 0 0 100%;
+    max-width: var(--form-field-max-width);
+  }
+
+  body.long-page-detail-corp main > .section.form-right .marketo-form form [class~="mktoButtonRow"] {
+    margin-top: var(--corp-form-submit-gap);
+  }
+}

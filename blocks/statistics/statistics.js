@@ -58,16 +58,20 @@ function formatStatNumber(value, {
  * Wires up the count-up animation for a statistics block: each stat's number
  * counts from 0 to its value over COUNTUP_DURATION whenever the block scrolls
  * into view, resetting to 0 when it leaves so it replays on return.
- * @param {Element} block the decorated statistics block
+ * Also used by other blocks (Columns `large-numbers`): `selector` finds the stats and
+ * `targetOf` the element whose text is the number.
+ * @param {Element} block the decorated block
+ * @param {string} [selector] the stats in the block
+ * @param {function(Element): Element} [targetOf] the element holding a stat's number text
  */
-function setupCountUp(block) {
+export function setupCountUp(block, selector = '.statistics-value', targetOf = (el) => el.querySelector('p') || el) {
   // honor reduced-motion: leave the authored values untouched, no animation
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
   // collect only the stats that actually contain a number
-  const stats = [...block.querySelectorAll('.statistics-value')]
+  const stats = [...block.querySelectorAll(selector)]
     .map((el) => {
-      const target = el.querySelector('p') || el;
+      const target = targetOf(el);
       const parsed = parseStatNumber(target.textContent.trim());
       return parsed ? { target, parsed } : null;
     })

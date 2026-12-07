@@ -282,4 +282,14 @@ export default function decorate(block) {
   });
 
   decorateBoxes(block);
+
+  // large-numbers (corp): the stat numbers count up from 0 when the row scrolls into view, as
+  // stryker.com's number counters do (Connected OR "10.8 / 8.3 / 5.9")
+  if (block.classList.contains('large-numbers')) {
+    import('../statistics/statistics.js').then(({ setupCountUp }) => {
+      // count in the innermost Bold/Italic element so the gold Bold + Italic formatting stays
+      setupCountUp(block, 'h1.columns-bold', (el) => el.querySelector(':is(em, strong) > :is(em, strong)')
+        || el.querySelector('em, strong') || el);
+    });
+  }
 }
