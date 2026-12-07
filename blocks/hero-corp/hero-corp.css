@@ -346,6 +346,11 @@
   line-height: var(--hero-corp-title-line-height);
 }
 
+.hero-corp:not(.image-slide, .medium, .large, .xlarge, .serif-gold-title, .fixed-title, .fixed-xlarge-title) > div:last-child h1 {
+  font-family: inherit;
+  font-weight: inherit;
+}
+
 .hero-corp.serif-gold-title > div:last-child :is(h1, h2) :is(em strong, strong em) {
   font-family: var(--heading-font-family);
   font-weight: var(--font-weight-regular);
