@@ -573,6 +573,18 @@ body.corp .columns > div > div h1.columns-bold {
   font-size: max(var(--body-font-size-xs), min(calc(6 * var(--body-font-size-m)), calc(6 * var(--columns-corp-vw))));
 }
 
+/* large-numbers: that stat number at 8vw, its label right under it (stryker.com Connected OR
+   counters "10.8 / 8.3 / 5.9": 112px at 1440, 62.4px at 390, "minutes" 7px under the line) */
+body.corp .columns.large-numbers > div > div h1.columns-bold {
+  margin-bottom: 0;
+  font-family: var(--display-font-family);
+  font-size: max(var(--body-font-size-xs), min(calc(8 * var(--body-font-size-m)), calc(8 * var(--columns-corp-vw))));
+}
+
+body.corp .columns.large-numbers > div > div h1.columns-bold :is(em, strong) {
+  line-height: inherit;
+}
+
 /* large-headline, title: a fully Bold Heading 1 is the 4vw Futura bold page title, not a stat
    number (stryker.com Large Headline titles in .fontsize-4vw futura-bold: endoscopy "Resources",
    "Webinars", the Mako Live thank-you title; Bold + Italic words gold) */
@@ -2167,4 +2179,19 @@ body.corp main .columns.large-box-copy.block > div > div > .columns-box > :is(p,
    above "On-demand learning" at 390px) */
 body.corp main .columns.large-box-copy.block > div > :where(div:has(> .columns-box)) {
   padding-block: 0;
+}
+
+/* accent-titles: each cell's heading in its stryker.com colour by its place in the row: purple,
+   teal, navy (Connected OR "Safe / Efficient / Scalable", "A Connected Ecosystem / Data
+   Analytics & reporting / Advanced imaging & visualization") */
+body.corp .columns.accent-titles > div > div:nth-child(3n + 1) :is(h2, h2 strong) {
+  color: var(--color-purple);
+}
+
+body.corp .columns.accent-titles > div > div:nth-child(3n + 2) :is(h2, h2 strong) {
+  color: var(--color-primary);
+}
+
+body.corp .columns.accent-titles > div > div:nth-child(3n + 3) :is(h2, h2 strong) {
+  color: var(--color-navy-bright);
 }
