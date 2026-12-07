@@ -53,7 +53,7 @@ try {
   // 1. the status page's search and status reach the tool (words from this review's own pages:
   // the first page's area and next folder)
   const words = await status.evaluate(() => {
-    const path = document.querySelector('.st-table .st-page-cell small')?.textContent || '/us/en/about/news/x';
+    const path = document.querySelector('.st-table .st-col-page small')?.textContent || '/us/en/about/news/x';
     const parts = path.split('/').filter(Boolean);
     return { search: parts.slice(2, 4).join(' '), mark: parts[3] || parts[2] };
   });
@@ -114,8 +114,8 @@ try {
   await tool.click('.rv-pick-path');
   // 3. the order, from the tool to the status page
   await tool.click('.rv-filter summary');
-  await tool.selectOption('.rv-filter-body select[aria-label="Order"]', 'title');
-  const order = await status.waitForFunction(() => document.querySelector('.st-order').value === 'title', null, { timeout: 10000 }).then(() => true).catch(() => false);
+  await tool.selectOption('.rv-filter-body select[aria-label="Order"]', 'path');
+  const order = await status.waitForFunction(() => document.querySelector('.st-order').value === 'path', null, { timeout: 10000 }).then(() => true).catch(() => false);
   check('the tool\'s order reaches the status page', order);
   // 4. Clear all in the tool clears them on the status page
   await tool.click('.rv-filter-clear');

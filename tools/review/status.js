@@ -1056,22 +1056,24 @@ function headCell(col, sort, colEl) {
     },
   }, col.label, el('span', { class: 'st-sort-arrow', 'aria-hidden': 'true' }, arrow));
   const grip = el('span', { class: 'st-resize', title: 'Drag to resize this column (double-click: its default width)', 'aria-hidden': 'true' });
+  // (measured on the header cell: a <col> reports no width of its own)
+  const th = el('th', { class: `st-col-${col.key}`, 'aria-sort': ariaSort });
   grip.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     const x0 = e.clientX;
-    const w0 = colEl.getBoundingClientRect().width;
-    const table = colEl.closest('table');
+    const w0 = th.getBoundingClientRect().width;
+    const table = th.closest('table');
     const t0 = table.getBoundingClientRect().width;
+    let w = Math.round(w0);
     grip.setPointerCapture(e.pointerId);
     const move = (ev) => {
-      const w = Math.max(60, Math.round(w0 + ev.clientX - x0));
+      w = Math.max(60, Math.round(w0 + ev.clientX - x0));
       colEl.style.width = `${w}px`;
       table.style.width = `${Math.round(t0 - w0 + w)}px`;
     };
     const up = () => {
       grip.removeEventListener('pointermove', move);
       grip.removeEventListener('pointerup', up);
-      const w = Math.round(colEl.getBoundingClientRect().width);
       saveColPrefs({ widths: { ...colPrefs().widths, [col.key]: w } });
     };
     grip.addEventListener('pointermove', move);
@@ -1083,7 +1085,8 @@ function headCell(col, sort, colEl) {
     saveColPrefs({ widths });
     hooks.draw();
   });
-  return el('th', { class: `st-col-${col.key}`, 'aria-sort': ariaSort }, btn, grip);
+  th.append(btn, grip);
+  return th;
 }
 
 function draw() {

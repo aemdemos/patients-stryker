@@ -229,7 +229,7 @@ try {
   await p.waitForFunction(() => /pages/.test(document.querySelector('.st-count')?.textContent || ''), null, { timeout: 60000 });
   const r = await p.evaluate(() => ({
     people: !document.querySelector('.ui-nav-people')?.hidden,
-    paths: [...document.querySelectorAll('.st-table .st-page-cell small')].map((x) => x.textContent),
+    paths: [...document.querySelectorAll('.st-table .st-col-page small')].map((x) => x.textContent),
   }));
   check('reviewer session: no People in the bar, only their pages (/us/en/about)', !r.people && r.paths.length > 0 && r.paths.every((x) => x.startsWith('/us/en/about')), JSON.stringify({ people: r.people, n: r.paths.length, first: r.paths[0] }));
   await admin({ op: 'person-remove', email: REV });
