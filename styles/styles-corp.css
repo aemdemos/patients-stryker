@@ -732,7 +732,9 @@ body.corp.std-draft main strong:has(> a.link-inline:any-link) {
 }
 
 :where(body.corp) main > .section.disclaimer p:last-child,
-:where(body.corp) main > .section.disclaimer :is(ol, ul):last-child {
+:where(body.corp) main > .section.disclaimer :is(ol, ul):last-child,
+:where(body.corp) main > .section.disclaimer .prosemirror-editor:where(:last-child) p,
+:where(body.corp) main > .section.disclaimer .prosemirror-editor:where(:last-child) :is(ol, ul) {
   margin-bottom: 0;
 }
 
@@ -815,6 +817,7 @@ body.corp main > .section.disclaimer:has(+ .last-modified-section, + .section:em
 }
 
 :where(body.corp) .accordion-item-body > .section.h2-0-8 > h2,
+:where(body.corp) .accordion-item-body > .section.h2-0-8 > :where(.prosemirror-editor) h2,
 :where(body.corp) main > .section.h2-0-8 > .default-content-wrapper h2 {
   font-size: var(--heading-font-size-compact);
   line-height: var(--corp-heading-line-height-s);
@@ -822,6 +825,7 @@ body.corp main > .section.disclaimer:has(+ .last-modified-section, + .section:em
 
 @media (width >= 600px) {
   :where(body.corp) .accordion-item-body > .section.h2-0-8 > h2,
+  :where(body.corp) .accordion-item-body > .section.h2-0-8 > :where(.prosemirror-editor) h2,
   :where(body.corp) main > .section.h2-0-8 > .default-content-wrapper h2 {
     font-size: var(--heading-font-size-compact-m);
   }
@@ -953,11 +957,13 @@ body.corp main > .section.disclaimer:has(+ .last-modified-section, + .section:em
    the Sustainability "Reprocessing in the EP Lab" release: 49px from the text above to the
    subhead and from the subhead to its text, at every width). A Heading 4 that opens the
    section keeps the normal space above it */
-:where(body.corp) main > .section.h4-spaced > .default-content-wrapper > h4 {
+:where(body.corp) main > .section.h4-spaced > .default-content-wrapper > h4,
+:where(body.corp) main > .section.h4-spaced > .default-content-wrapper > .prosemirror-editor h4 {
   margin-bottom: calc(var(--space-block) + var(--corp-blank-line));
 }
 
-:where(body.corp) main > .section.h4-spaced > .default-content-wrapper > h4:not(:first-child) {
+:where(body.corp) main > .section.h4-spaced > .default-content-wrapper > h4:not(:first-child),
+:where(body.corp) main > .section.h4-spaced > .default-content-wrapper > .prosemirror-editor:not(:first-child) h4 {
   margin-top: calc(var(--space-block) + var(--corp-blank-line));
 }
 
@@ -1266,7 +1272,8 @@ body.corp main > .section.disclaimer:has(+ .last-modified-section, + .section:em
    shape, so its position is measured against the viewport width on the shared pages:
    5vw across, 25.9vw down below 600px; 57vw across, 14.8vw down (44% of the 3:1 image)
    from 600px. `(100vw - 100%) / 2` is the gap between the viewport and the content column. */
-:where(body.corp) main .section.talent-banner > .default-content-wrapper > p.button-wrapper {
+:where(body.corp) main .section.talent-banner > .default-content-wrapper > p.button-wrapper,
+:where(body.corp) main .section.talent-banner > .default-content-wrapper > .prosemirror-editor:has(.button-wrapper) {
   z-index: 1;
   place-self: start;
   margin: 25.9vw 0 0 calc(5vw - (100vw - 100%) / 2);
@@ -1342,11 +1349,13 @@ body.corp main > .section.disclaimer:has(+ .last-modified-section, + .section:em
 }
 
 /* audience note under a full-bleed hero */
-:where(body.corp) main > .section.hero-container:has(.hero.fullbleed) > .default-content-wrapper p:first-child :is(strong, b) {
+:where(body.corp) main > .section.hero-container:has(.hero.fullbleed) > .default-content-wrapper p:first-child :is(strong, b),
+:where(body.corp) main > .section.hero-container:has(.hero.fullbleed) > .default-content-wrapper > .prosemirror-editor:first-child p :is(strong, b) {
   font-weight: 700;
 }
 
-:where(body.corp) main > .section.hero-container:has(.hero.fullbleed) ~ .section > .default-content-wrapper > p {
+:where(body.corp) main > .section.hero-container:has(.hero.fullbleed) ~ .section > .default-content-wrapper > p,
+:where(body.corp) main > .section.hero-container:has(.hero.fullbleed) ~ .section > .default-content-wrapper > .prosemirror-editor p {
   font-size: var(--body-font-size-xs);
   line-height: var(--paragraph-line-height);
 }
@@ -1418,7 +1427,8 @@ body.corp main > .section.disclaimer:has(+ .last-modified-section, + .section:em
     display: none;
   }
 
-  :where(body.corp) main .section.talent-banner > .default-content-wrapper > p.button-wrapper {
+  :where(body.corp) main .section.talent-banner > .default-content-wrapper > p.button-wrapper,
+  :where(body.corp) main .section.talent-banner > .default-content-wrapper > .prosemirror-editor:has(.button-wrapper) {
     margin: 14.8vw 0 0 calc(57vw - (100vw - 100%) / 2);
   }
 
@@ -1470,13 +1480,15 @@ body.corp main > .section.disclaimer:has(+ .last-modified-section, + .section:em
 
 /* headline-3vw (above): a Heading 2's rule below it, 30px under the headline (70px from
    600px), as the source's section-title rule */
-:where(body.corp) main > .section.headline-3vw > .default-content-wrapper:nth-child(n):nth-child(n) > h2:nth-child(n):nth-child(n) {
+:where(body.corp) main > .section.headline-3vw > .default-content-wrapper:nth-child(n):nth-child(n) > h2:nth-child(n):nth-child(n),
+:where(body.corp) main > .section.headline-3vw > .default-content-wrapper:nth-child(n):nth-child(n) > .prosemirror-editor:nth-child(n):nth-child(n) h2 {
   padding-bottom: var(--space-inset-l);
   border-bottom: 1px solid var(--color-surface-muted);
 }
 
 @media (width >= 600px) {
-  :where(body.corp) main > .section.headline-3vw > .default-content-wrapper:nth-child(n):nth-child(n) > h2:nth-child(n):nth-child(n) {
+  :where(body.corp) main > .section.headline-3vw > .default-content-wrapper:nth-child(n):nth-child(n) > h2:nth-child(n):nth-child(n),
+  :where(body.corp) main > .section.headline-3vw > .default-content-wrapper:nth-child(n):nth-child(n) > .prosemirror-editor:nth-child(n):nth-child(n) h2 {
     padding-bottom: calc(2 * var(--space-inset-l) + var(--space-block-s));
   }
 }
