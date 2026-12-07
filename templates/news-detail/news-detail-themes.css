@@ -908,16 +908,16 @@ body.news-detail.news-video main > .section.video-text.headline-1-5vw.quote-1-5v
    30px from 600px) below the text above; the quote in white light serif at the column's
    statement size (4vw, from 900px 2vw, capped at 28px) on the column's lines (at least 25px
    below 900px, 1.35 from 900px); the name (the gold
-   tag, Bold) in Futura bold on a line of its own, an empty line below the quote: 21px,
+   Bold + Italic) in Futura bold on a line of its own, an empty line below the quote: 21px,
    from 900px 1vw capped at 14px. Authored as one paragraph: the quote, a line break, the
-   name */
+   name in Bold + Italic opening with a line break (the empty line, as on the source) */
 body.news-detail.news-video main > .section.video-text.headline-1-5vw.quote-blue {
   --news-quote-gap: var(--space-block-l);
   --news-quote-name-size: var(--body-font-size-xl);
   --news-quote-name-line-height: normal; /* the source line span's 21px/normal strut */
 }
 
-body.news-detail.news-video main > .section.video-text.headline-1-5vw.quote-blue > .video-wrapper + .default-content-wrapper > p:has(> span.color-gold) {
+body.news-detail.news-video main > .section.video-text.headline-1-5vw.quote-blue > .video-wrapper + .default-content-wrapper > p:has(> em > strong):nth-child(n) {
   margin-top: var(--news-quote-gap);
   padding: var(--space-block-l);
   background-color: var(--color-navy-bright);
@@ -926,14 +926,13 @@ body.news-detail.news-video main > .section.video-text.headline-1-5vw.quote-blue
   line-height: var(--news-video-copy-line-height);
 }
 
-body.news-detail.news-video main > .section.video-text.headline-1-5vw.quote-blue > .video-wrapper + .default-content-wrapper > p:has(> span.color-gold) > span.color-gold {
-  display: block;
-  margin-top: 1lh;
+body.news-detail.news-video main > .section.video-text.headline-1-5vw.quote-blue > .video-wrapper + .default-content-wrapper > p:has(> em > strong) > em {
   font-size: var(--news-quote-name-size);
+  font-style: normal;
   line-height: var(--news-quote-name-line-height);
 }
 
-body.news-detail.news-video main > .section.video-text.headline-1-5vw.quote-blue > .video-wrapper + .default-content-wrapper > p:has(> span.color-gold) > span.color-gold strong {
+body.news-detail.news-video main > .section.video-text.headline-1-5vw.quote-blue > .video-wrapper + .default-content-wrapper > p:has(> em > strong) > em strong {
   font-family: var(--display-font-family);
   font-weight: var(--font-weight-bold);
 }
