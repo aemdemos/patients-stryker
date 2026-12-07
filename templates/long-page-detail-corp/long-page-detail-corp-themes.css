@@ -544,6 +544,19 @@ body.long-page-detail-corp.large-headlines main > .section.headline-box .default
   line-height: var(--heading-line-height-hero);
 }
 
+/* section style `fixed-size`: the box's lines at their stryker.com em size at every width, not
+   shrinking with the viewport (stryker.com .fontsize-2-5em / -2em rich text set as a Large
+   Headline line: iSuite room design "Design your OR with Stryker and see the difference.",
+   ProCare, Connected OR, 1788 Platform: Heading 4 35px, Heading 2 28px at 390 and 1440), lines
+   1.06 apart (37.1px at 35px) */
+body.long-page-detail-corp.large-headlines main > .section.headline-box.fixed-size {
+  --long-page-detail-corp-lh-unit: var(--body-font-size-m);
+}
+
+body.long-page-detail-corp.large-headlines main > .section.headline-box.fixed-size .default-content-wrapper :is(h1, h2, h3, h4, h5, h6) {
+  line-height: var(--heading-line-height);
+}
+
 /* a gold box title at 3.5vw, its Italic (Egyptienne) line at 3vw right under the first line
    (stryker.com nse "Elite" / "Attachments": 49 / 42px at 1440, 27.3 / 23.4px at 390, the second
    line's text 1px under the first line) */

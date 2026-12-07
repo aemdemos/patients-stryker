@@ -396,6 +396,44 @@
   line-height: var(--hero-corp-title-line-height);
 }
 
+/* …on phones headline-serif-copy keeps the Large Headline's 21px line box: its lines 28.35px
+   apart, the text 11.7px; from 600px 1.35x its size again (stryker.com iSuite room design / ProCare "The Meta Quest 3,
+   together with ByDesign AR…" .line2 .fontsize-1-5-vw) */
+.hero-corp.headline-serif-copy > div:last-child :is(p:not(.button-wrapper), li) {
+  line-height: calc(var(--body-font-size-xl) * var(--hero-corp-title-line-height));
+}
+
+/* …and on phones its banner is the stryker.com full-width image hero: the text 30px in from the
+   edges under a 20px top gap, the image 15px in, 28px under the text (room design, ProCare) */
+.hero-corp.banner.headline-serif-copy > div:last-child {
+  padding: var(--space-block-l) calc(2 * var(--space-block)) var(--space-inset-m);
+}
+
+.hero-corp.banner.headline-serif-copy > div:first-child {
+  margin-inline: var(--space-block);
+}
+
+/* from 600px the banner's own spacing again (text 15px in; over the image from 900px) */
+@media (width >= 600px) {
+  .hero-corp.headline-serif-copy > div:last-child :is(p:not(.button-wrapper), li) {
+    line-height: var(--hero-corp-title-line-height);
+  }
+
+  .hero-corp.banner.headline-serif-copy > div:last-child {
+    padding: 0 var(--space-block);
+  }
+
+  .hero-corp.banner.headline-serif-copy > div:first-child {
+    margin-inline: 0;
+  }
+}
+
+@media (width >= 900px) {
+  .hero-corp.banner.headline-serif-copy > div:last-child {
+    padding-block: var(--space-block-l);
+  }
+}
+
 /* subtitle (hero-corp.js .hero-corp-subtitle: one plain line under a fully Bold title): the
    light serif at 3/5 of the title size (stryker.com 3vw Egyptienne under the 5vw title,
    e.g. "Look inside Stryker's iSuite": 36px at 1200px, 23.5px at 390px), or at its own
