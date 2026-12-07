@@ -6200,7 +6200,7 @@ var CustomImportScript = (() => {
     "about/news/features/committed-to-advancing-care-for-sarcoma": "full-width, news-video",
     "about/news/2023/features/knowing-the-warning-signs-of-sudden-cardiac-arrest-helped-saved-": "full-width, news-video-quote",
     "about/news/2023/features/defying-the-odds": "full-width, news-video",
-    "about/news/2023/features/katherine-s-catastrophic-stroke-survivor-story": "full-width, news-video",
+    "about/news/2023/features/katherine-s-catastrophic-stroke-survivor-story": "full-width, news-video-quote",
     "about/news/2023/features/taking-action": "full-width, news-video"
   };
   Object.entries(NEWS_VIDEO_THEMES).forEach(([path, theme]) => {
