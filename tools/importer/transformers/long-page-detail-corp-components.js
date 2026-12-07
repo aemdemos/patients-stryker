@@ -77,6 +77,33 @@ function contentUnits(container) {
 }
 
 /**
+ * The copy of an Accordion panel keeps its source size and font as bracket tags (a panel has
+ * no section style; ispies: 17.5px lists `[[text-1-25]…]`).
+ */
+function tagPanelCopy(nodes, doc, h) {
+  // review build, product pages: a heading keeps its own size (its size tag, headingSpanSizes)
+  // and font, not the copy style it follows (Mako "Expect more with SmartRobotics™", a 24.5px
+  // Futura bold h2 over 21px copy); a serif heading (a plain h2: Egyptienne on stryker.com,
+  // Mako "Introducing the latest advancements…") is serif
+  const product = stdReviewPage(doc);
+  if (product) {
+    // …and a heading the source sets in a 1.5em span (h2-1-5: ProCuity's "Driving safety and
+    // efficiency" tab heading, 36.75px) keeps that size
+    nodes.filter((n) => n.nodeType === 1 && /^H[1-6]$/.test(n.tagName)
+      && (n.serifHeading || n.headingStyle === 'h2-1-5'))
+      .forEach((n) => h.tagCopy(n, [n.headingStyle === 'h2-1-5' ? 'text-1-5' : '',
+        n.serifHeading ? 'serif' : ''].filter(Boolean).join(','), doc));
+  }
+  nodes.filter((n) => n.nodeType === 1 && typeof n.copyStyle === 'string' && n.copyStyle
+    && !(product && /^H[1-6]$/.test(n.tagName))).forEach((n) => {
+    const own = n.copyStyle.split(',').map((s) => s.trim());
+    const size = own.find((s) => s.startsWith('p-') && /\d/.test(s[2]));
+    const tags = [size ? `text-${size.slice(2)}` : '', own.includes('serif') ? 'serif' : ''].filter(Boolean);
+    if (tags.length) h.tagCopy(n, tags.join(','), doc);
+  });
+}
+
+/**
  * A block built with a section style (a Columns row: `p-1-5`, `serif`) that moves into
  * another section (a tab, a band) loses the style: the copy it set keeps its size and font
  * as bracket tags (`[[text-1-5,serif]…]`; neurosurgical events card titles).
@@ -158,6 +185,9 @@ function tabs(main, doc, h) {
     // in review (staging build only, docs/standardisation/tabs.md): each tab is a `tab-panel`
     // section (its heading the tab label), as accordion panels are; scripts/corp.js builds the tabs
     if (STD_DRAFT_IMPORT) {
+      // product pages: a tab's text keeps its source size and font (Text style), as an
+      // accordion panel's does (ProCuity "Product highlights": 17.5px copy, a 36.75px heading)
+      if (stdProductPage(doc)) contents.forEach((content) => tagPanelCopy(content, doc, h));
       const style = ['tab-panel', component.hasAttribute('data-image-aside') ? 'image-aside' : '']
         .filter(Boolean).join(', ');
       (component.closest('.tabs') || component)
@@ -233,29 +263,6 @@ function accordionsInColumns(main, doc, h) {
 function blockCells(table) {
   return [...table.querySelectorAll(':scope > tbody > tr, :scope > tr')].slice(1)
     .flatMap((tr) => [...tr.children].flatMap((td) => [...td.childNodes]));
-}
-
-/**
- * The copy of an Accordion panel keeps its source size and font as bracket tags (a panel has
- * no section style; ispies: 17.5px lists `[[text-1-25]…]`).
- */
-function tagPanelCopy(nodes, doc, h) {
-  // review build, product pages: a heading keeps its own size (its size tag, headingSpanSizes)
-  // and font, not the copy style it follows (Mako "Expect more with SmartRobotics™", a 24.5px
-  // Futura bold h2 over 21px copy); a serif heading (a plain h2: Egyptienne on stryker.com,
-  // Mako "Introducing the latest advancements…") is serif
-  const product = stdReviewPage(doc);
-  if (product) {
-    nodes.filter((n) => n.nodeType === 1 && /^H[1-6]$/.test(n.tagName) && n.serifHeading)
-      .forEach((n) => h.tagCopy(n, 'serif', doc));
-  }
-  nodes.filter((n) => n.nodeType === 1 && typeof n.copyStyle === 'string' && n.copyStyle
-    && !(product && /^H[1-6]$/.test(n.tagName))).forEach((n) => {
-    const own = n.copyStyle.split(',').map((s) => s.trim());
-    const size = own.find((s) => s.startsWith('p-') && /\d/.test(s[2]));
-    const tags = [size ? `text-${size.slice(2)}` : '', own.includes('serif') ? 'serif' : ''].filter(Boolean);
-    if (tags.length) h.tagCopy(n, tags.join(','), doc);
-  });
 }
 
 /**
@@ -1145,7 +1152,10 @@ function statisticsRow(row, columns, doc) {
  * size and font (Text style).
  */
 function typedStatistics(main, doc) {
-  const NUMBER = /^[$€£]?\d[\d.,]*\s*[%+KMBx]*$/;
+  // a figure may open with a comparison or a sign (LUCAS 3 ">99%", "+60%")
+  const NUMBER = /^[<>+~]?[$€£]?\d[\d.,]*\s*[%+KMBx]*$/;
+  // a figure typed as a heading counts that heading's size (stryker.com h2 24.5px, h3 21px)
+  const LEVEL = { H2: 1.75, H3: 1.5, H4: 1.25 };
   const squash = (value) => value.replace(/[\s\u00a0]+/g, '');
   const factorOf = (el) => [...el.querySelectorAll('[class*="fontsize-"]')]
     .filter((span) => squash(span.textContent) === squash(el.textContent))
@@ -1167,15 +1177,21 @@ function typedStatistics(main, doc) {
     const stats = columns.map((col) => {
       const texts = [...col.querySelectorAll('.c-rich-text-editor')].filter((c) => c.textContent.trim());
       if (texts.length !== 1 || col.querySelector('img, video, iframe, .numbercounter')) return null;
-      const ps = [...texts[0].querySelectorAll('p')].filter((p) => p.textContent.trim());
+      // its paragraphs; a column that opens with its figure typed as a heading (LUCAS 3
+      // "50,000+": an h2 in a 2em span, 49px) counts that heading as the figure
+      const lines = [...texts[0].querySelectorAll('p, h2, h3, h4')]
+        .filter((p) => p.textContent.trim() && !p.parentElement.closest('p, h2, h3, h4'));
+      const headed = lines[0] && lines[0].tagName !== 'P'
+        && NUMBER.test(lines[0].textContent.replace(/\[\[[^\][]*\]|\]/g, '').trim());
+      const ps = headed ? lines : lines.filter((p) => p.tagName === 'P');
       const [first, ...rest] = ps;
       // (an earlier step tagged a white number `[[color-white]…]`: its colour)
       const raw = first ? first.textContent : '';
       const tagged = (raw.match(/\[\[color-([a-z-]+)\]/) || [])[1];
       const figure = raw.replace(/\[\[[^\][]*\]|\]/g, '').trim();
       if (!figure || !NUMBER.test(figure) || !rest.length || !first.querySelector('.futura-bold, b, strong')) return null;
-      const factor = factorOf(first);
-      if (factor < 2.5) return null;
+      const factor = factorOf(first) * (LEVEL[first.tagName] || 1);
+      if (factor < 2.5 || rest.some((p) => p.tagName !== 'P')) return null;
       const value = doc.createElement('p');
       value.textContent = figure;
       return {

@@ -290,7 +290,9 @@ function isMediaRow(row) {
  * @returns {string} '' when done or the page has no slide XFs; why not, otherwise (report)
  */
 export function slideFragments(main, document, page) {
-  const slides = SLIDE_XFS[page];
+  // (a slide that is only its fragments is placed by the slide parser already: hero-image-slide.js)
+  const done = (document.documentElement.getAttribute('data-std-media-slides') || '').split('|');
+  const slides = SLIDE_XFS[page] && SLIDE_XFS[page].filter(([desktop]) => !done.includes(desktop));
   if (!slides) return '';
   const heroes = [...main.querySelectorAll('table')]
     .filter((t) => /^hero corp\b/i.test((t.rows[0] && t.rows[0].textContent.trim()) || ''));
@@ -308,6 +310,15 @@ export function slideFragments(main, document, page) {
     const media = [...table.rows].slice(1).filter(isMediaRow);
     if (media[0]) media[0].cells[0].replaceChildren(link(desktop));
     if (mobile && media[1]) media[1].cells[0].replaceChildren(link(mobile));
+    // a slide whose desktop fragment is a video has no phone image row on import (MOLLI: the
+    // b-roll video, a still image on phones): the phone fragment gets a row of its own after it
+    if (mobile && media[0] && !media[1]) {
+      const row = media[0].cloneNode(false);
+      const cell = media[0].cells[0].cloneNode(false);
+      cell.append(link(mobile));
+      row.append(cell);
+      media[0].after(row);
+    }
   });
   return '';
 }
@@ -928,12 +939,16 @@ function rowCopyStyle(cells, doc) {
     copy.filter((n) => sizeTag(n.copyStyle) || serif(n.copyStyle))
       .forEach((n) => tagCopy(n, [sizeTag(n.copyStyle), serif(n.copyStyle) ? 'serif' : '']
         .filter(Boolean).join(','), doc));
-    // a heading in its source size span keeps that size (headingSpanSizes)
-    cells.flat().filter((n) => n.nodeType === 1 && /^H[1-3]$/.test(n.tagName) && n.stdHeadingSize)
-      .forEach((n) => tagCopy(n, n.stdHeadingSize, doc));
+    const product = stdProductPage(doc);
+    // a heading in its source size span keeps that size (headingSpanSizes); product pages: a
+    // heading that is not bold throughout is Egyptienne on stryker.com (serifHeadings), its bold
+    // words Futura (Sage CHG cloths "Surgery prep cloths: The clinically proven solution…")
+    cells.flat().filter((n) => n.nodeType === 1 && /^H[1-3]$/.test(n.tagName)
+      && (n.stdHeadingSize || (product && n.serifHeading)))
+      .forEach((n) => tagCopy(n, [n.stdHeadingSize || '', product && n.serifHeading ? 'serif' : '']
+        .filter(Boolean).join(','), doc));
     // product pages: a small-print line in a row (0.8em, LIFEPAK 35's document code below its
     // form) is that line's small size (Text style), not a disclaimer section around the row
-    const product = stdProductPage(doc);
     if (product) {
       copy.filter((n) => (n.copyStyle || '').split(',').map((x) => x.trim()).includes('disclaimer'))
         .forEach((n) => tagCopy(n, 'text-0-8', doc));
@@ -1170,10 +1185,16 @@ function xfGridRows(main, doc, selector = '.experiencefragment .aem-Grid') {
     const n = num(grid, /\baem-Grid--(\d+)\b/) || 12;
     const rows = [];
     let row = null;
-    [...grid.children].filter((el) => el.classList.contains('aem-GridColumn')).forEach((item) => {
+    // an item hidden on desktop (aem-GridColumn--default--hide: Sage CHG cloths' separators
+    // between the Efficacy columns) takes no room in the row
+    [...grid.children].filter((el) => el.classList.contains('aem-GridColumn')
+      && !el.classList.contains('aem-GridColumn--default--hide')).forEach((item) => {
       const span = num(item, /\baem-GridColumn--default--(\d+)\b/) || n;
       const offset = num(item, /\baem-GridColumn--offset--default--(\d+)\b/);
-      if (row && row.used + offset + span <= n) {
+      // an item the grid starts on a new line (aem-GridColumn--default--newline: Sage CHG
+      // cloths' "Formulation" label above its diagram and text) starts a row of its own
+      const newline = /\baem-GridColumn--default--newline\b/.test(item.className);
+      if (row && !newline && row.used + offset + span <= n) {
         row.items.push([span, item]);
         row.used += offset + span;
       } else {
@@ -1182,7 +1203,18 @@ function xfGridRows(main, doc, selector = '.experiencefragment .aem-Grid') {
       }
     });
     rows.forEach((r) => {
-      const cells = r.items.filter(([, item]) => filled(item));
+      // product pages: a coloured text box alone in part of a row (Sage CHG cloths' gold
+      // "Formulation" label, 4 of 12 columns) keeps its width: an empty column fills the row
+      // (columnRows: Columns with that cell's box)
+      const lone = stdProductPage(doc) && r.items.length === 1 && r.items[0][0] < n
+        && !!r.items[0][1].querySelector('.c-rich-text-editor .has-background[class*="bg-"]');
+      if (lone) {
+        const rest = doc.createElement('div');
+        rest.className = `aem-GridColumn aem-GridColumn--default--${n - r.items[0][0]}`;
+        r.items[0][1].after(rest);
+        r.items.push([n - r.items[0][0], rest]);
+      }
+      const cells = lone ? r.items : r.items.filter(([, item]) => filled(item));
       if (cells.length < 2 || cells.some(([, item]) => item.querySelector('.colctrl'))) return;
       // a row of linked images without text (the contact aside's social icons) is a row of
       // icons, not columns: it stays default content (product pages: an icon row)
@@ -1224,9 +1256,14 @@ function columnRows(main, doc) {
     // Columns two equal with that cell's box, the other cell empty (as the source row). A white
     // box (bg-white, no shadow) on the white page is no box, as everywhere else: its text is
     // plain text at the content edge, in line with the text under it (Mako "Mako 4")
+    // (also a text box alone in a third or two thirds of the row: Sage CHG cloths' gold
+    // "Formulation" label over a third, Columns narrow + wide with the first cell's box)
+    const widths = all.map(columnWidth).join(',');
+    const halves = { '6,6': 'columns-50-50', '4,8': 'columns-33-67', '8,4': 'columns-67-33' }[widths];
     if (stdProductPage(doc) && all.length === 2 && filled.length === 1
-      && all.every((col) => columnWidth(col) === 6)) {
-      const box = filled[0].querySelector('.c-largeheadline .has-background[class*="bg-"]');
+      && (widths === '6,6' || (halves && filled[0].querySelector('.c-rich-text-editor .has-background[class*="bg-"]')))) {
+      const box = filled[0].querySelector('.c-largeheadline .has-background[class*="bg-"]')
+        || (widths !== '6,6' && filled[0].querySelector('.c-rich-text-editor .has-background[class*="bg-"]'));
       const colour = box && { 'bg-gold': 'box-gold', 'bg-light-gray': 'box-gray' }[
         [...box.classList].find((c) => /^bg-/.test(c))];
       if (colour) {
@@ -1235,7 +1272,7 @@ function columnRows(main, doc) {
         const cells = all.map((col) => (col === filled[0] ? nodes : ''));
         const first = all[0] === filled[0];
         const block = WebImporter.Blocks.createBlock(doc, {
-          name: `Columns (columns-50-50, ${colour}${first ? ', box-first' : ''})`,
+          name: `Columns (${halves}, ${colour}${first ? ', box-first' : ''})`,
           cells: [cells],
         });
         block.setAttribute('data-keep', 'section');
@@ -1451,10 +1488,20 @@ function columnRows(main, doc) {
       .filter((c) => c.closest('.colctrl') === colctrl && (text(c) || c.matches('.sectionseparator'))) : [];
     const firstRule = parts.length > 1 && parts[parts.length - 1].matches('.sectionseparator');
     const centred = filled.every(centredColumn);
-    const layout = COLUMN_VARIANTS[key] || COLUMN_VARIANTS[columns.map(desktopWidth).join(',')];
+    let layout = COLUMN_VARIANTS[key] || COLUMN_VARIANTS[columns.map(desktopWidth).join(',')];
+    // review build, product pages: two columns in widths no layout has, with room left in the
+    // row (Sage CHG cloths: a 4-column diagram beside a 5-column text): the layout whose first
+    // column is nearest the first column's own width (a third, a half or two thirds)
+    if (!layout && stdProductPage(doc) && columns.length === 2) {
+      const first = desktopWidth(columns[0]);
+      layout = { 4: 'columns-33-67', 6: 'columns-50-50', 8: 'columns-67-33' }[
+        [4, 6, 8].reduce((x, y) => (Math.abs(y - first) < Math.abs(x - first) ? y : x))];
+    }
     const variant = [layout, linked ? 'media-pair' : '', stackRow(columns) ? 'stack' : '', boxes,
       imageBorder(columns), centred ? 'text-center' : '', firstRule ? 'left-border-bottom' : '',
-      stdProductPage(doc) && smallImages(filled) ? 'image-centre' : '',
+      // (product pages: the row's image columns; an icon beside its text, Sage CHG cloths' 25+)
+      stdProductPage(doc) && smallImages(filled.filter((col) => col.querySelector('.c-standalone-image img')))
+        ? 'image-centre' : '',
       stdProductPage(doc) && colctrl.getAttribute('data-std-valign') === 'middle' ? 'valign-middle' : '']
       .filter(Boolean).join(', ');
     const cells = columns.map((col) => cellNodes(col, doc));
@@ -1746,8 +1793,19 @@ function iconSources(main) {
   main.querySelectorAll('.standaloneimage[class*="aem-GridColumn--default--"]').forEach((col) => {
     const grid = col.parentElement && col.parentElement.className.match(/\baem-Grid--default--(\d+)\b/);
     const width = col.className.match(/\baem-GridColumn--default--(\d+)\b/);
-    const beside = col.nextElementSibling && col.nextElementSibling.matches('.text') && text(col.nextElementSibling);
-    if (!grid || !width || !beside || Number(width[1]) * 4 > Number(grid[1])) return;
+    let beside = col.nextElementSibling && col.nextElementSibling.matches('.text') && text(col.nextElementSibling);
+    let share = grid && width ? Number(width[1]) / Number(grid[1]) : 1;
+    // the image alone in a building block, its text in the next block (MOLLI marker: a
+    // 2-column image in a 3-column block beside a 9-column text block): the block's share of
+    // its grid counts too
+    const block = col.parentElement && col.parentElement.parentElement;
+    if (!beside && grid && width && block && block.matches('.buildingblock')) {
+      const outer = block.parentElement && block.parentElement.className.match(/\baem-Grid--default--(\d+)\b/);
+      const blockWidth = block.className.match(/\baem-GridColumn--default--(\d+)\b/);
+      if (outer && blockWidth) share *= Number(blockWidth[1]) / Number(outer[1]);
+      beside = block.nextElementSibling && text(block.nextElementSibling);
+    }
+    if (!grid || !width || !beside || share * 4 > 1) return;
     col.querySelectorAll('img').forEach((img) => names.add(assetName(img.getAttribute('src'))));
   });
   names.delete('');
@@ -1779,6 +1837,18 @@ function iconBlocks(root, icons, doc) {
       const cells = [...tr.children];
       if (m[1] === 'Cards Corp' && cells.length === 2) {
         units.push({ row: units.length, nodes: [...cells[0].childNodes, ...cells[1].childNodes] });
+        return;
+      }
+      // a Columns row of an icon cell and a text cell (MOLLI marker: the icon beside its
+      // sentence): one unit, the icon then the text
+      if (m[1] === 'Columns' && cells.length === 2 && [...cells[0].childNodes].some(media)
+        && ![...cells[1].childNodes].some(media)) {
+        const nodes = [...cells[0].childNodes];
+        const at = nodes.findIndex(media);
+        const row = units.length ? units[units.length - 1].row + 1 : 0;
+        units.push({
+          row, nodes: [nodes[at], ...nodes.filter((n, k) => k !== at), ...cells[1].childNodes],
+        });
         return;
       }
       const row = units.length ? units[units.length - 1].row + 1 : 0;
@@ -1913,8 +1983,13 @@ export default function transform(hookName, element, payload) {
     .find((el) => text(el) && !el.closest('.h1-title'));
   const firstHeadline = firstTitle && firstTitle.matches('.c-largeheadline') ? firstTitle : null;
   if (firstTitle && !firstHeadline) firstTitle = titleFromHeading(firstTitle, doc);
+  // review build, product pages: the H1 in the first slide's text is the page title (stryker.com
+  // MOLLI, LUCAS 3: the banner's headline), so it stays the page's H1
+  const slideTitle = stdProductPage(doc)
+    ? [...main.querySelectorAll('.c-autocarousel .c-rich-text-editor h1')]
+      .find((x) => text(x) && !x.closest('.slick-cloned')) : null;
   main.querySelectorAll('.c-rich-text-editor h1').forEach((h) => {
-    if (h === firstTitle) return;
+    if (h === firstTitle || h === slideTitle) return;
     // a second H1 keeps the source's 28px (the H1 size) as an H2, and its Egyptienne light
     // unless it is all Futura bold (the OR staff form titles); one all in a 1.75em span
     // (49px, Mako refreshers "Together with our customers…") is a statement paragraph, as
@@ -1945,8 +2020,46 @@ export default function transform(hookName, element, payload) {
   const helpers = {
     cellNodes, richText, text, tagCopy,
   };
+  // review build, product pages: a carousel slide on its own (not in a carousel) that is only
+  // its image fragments, without text (Sage CHG cloths' "Shop Stryker home care" banner) is those
+  // fragments: the desktop one shown on desktop, the phone one on phones, each in a section of its
+  // own; the export lists each slide's pair in page order (slideFragments skips the pairs done)
+  if (stdProductPage(doc) && SLIDE_XFS[path]) {
+    const slides = [...main.querySelectorAll('.carouselslide')].filter((s) => !s.closest('.slick-cloned')
+      && !s.classList.contains('slick-cloned'));
+    slides.forEach((slide, i) => {
+      const pair = SLIDE_XFS[path][i];
+      const overlay = slide.querySelector('.overlayparsys');
+      if (!pair || !pair[1] || slide.closest('.c-autocarousel') || (overlay && text(overlay))) return;
+      const kept = (xf, style) => {
+        const a = doc.createElement('a');
+        a.setAttribute('href', reviewFragmentPath(xf));
+        a.textContent = reviewFragmentPath(xf);
+        const box = doc.createElement('div');
+        box.setAttribute('data-keep', 'nodes');
+        box.setAttribute('data-section-style', style);
+        box.append(WebImporter.Blocks.createBlock(doc, { name: 'Fragment', cells: [[a]] }));
+        return box;
+      };
+      slide.replaceWith(kept(pair[0], 'desktop-only'), kept(pair[1], 'mobile-only'));
+      const done = doc.documentElement.getAttribute('data-std-media-slides');
+      doc.documentElement.setAttribute('data-std-media-slides', [done, pair[0]].filter(Boolean).join('|'));
+    });
+  }
   convertBeforeRows(main, doc, helpers);
   markRowEnds(main);
+  // review build, product pages: a thin vertical line set as an image between columns (Sage CHG
+  // cloths' "vertical-separator" beside each Efficacy column) is decoration, not content
+  if (stdProductPage(doc)) {
+    main.querySelectorAll('.standaloneimage').forEach((col) => {
+      const img = col.querySelector('img');
+      const name = img && (assetName(img.getAttribute('src')) || assetName(img.getAttribute('data-src')));
+      if (name && /(^|\/)vertical-separator$/i.test(name)) col.remove();
+    });
+    // …and a separator stryker.com hides on desktop (aem-GridColumn--default--hide: a line
+    // between columns only once they stack on phones) is no line on the page
+    main.querySelectorAll('.sectionseparator.aem-GridColumn--default--hide').forEach((el) => el.remove());
+  }
   if (STD_DRAFT_IMPORT) xfGridRows(main, doc, productXf ? '.aem-Grid' : undefined);
   columnRows(main, doc);
   gridRows(main);

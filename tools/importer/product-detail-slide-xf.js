@@ -439,6 +439,11 @@ export default {
   '/us/en/smart-care/products/virtual-nursing.html': [
     ['/content/experience-fragments/stryker/smart_care/en/products/us/virtual_nursing/hero/master', null],
   ],
+  '/us/en/sports-medicine/procedures/complex-instability.html': [
+    ['/content/experience-fragments/stryker/sports-medicine/en/procedures/complex_instability_/hero-1/master', '/content/experience-fragments/stryker/sports-medicine/en/procedures/complex_instability_/hero-1/hero-1-mobile'],
+    ['/content/experience-fragments/stryker/sports-medicine/en/procedures/complex_instability_/hero-1/hero-2', '/content/experience-fragments/stryker/sports-medicine/en/procedures/complex_instability_/hero-1/hero-2-mobile'],
+    ['/content/experience-fragments/stryker/sports-medicine/en/procedures/complex_instability_/hero-1/hero-3', '/content/experience-fragments/stryker/sports-medicine/en/procedures/complex_instability_/hero-1/hero-3-mobile'],
+  ],
   '/us/en/sports-medicine/products/ProCinch-adjustable-suspensory-fixation-system.html': [
     ['/content/experience-fragments/stryker/sports-medicine/en/products/procinch/procinch-family-overview/master', null],
     ['/content/experience-fragments/stryker/sports-medicine/en/products/procinch/procinch-st-rt/master', null],

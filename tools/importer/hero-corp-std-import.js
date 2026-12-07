@@ -246,8 +246,20 @@ export function productSlide(slide, overlay) {
   const ef = slide.querySelector('.experienceFragment-ef');
   const col = ef && ef.querySelector('.standaloneimage');
   if (!overlay || !col) return false;
-  const offset = Number((col.className.match(/aem-GridColumn--offset--default--(\d+)/) || [])[1] || 0);
-  const width = Number((col.className.match(/aem-GridColumn--default--(\d+)/) || [])[1] || 0);
+  let offset = Number((col.className.match(/aem-GridColumn--offset--default--(\d+)/) || [])[1] || 0);
+  let width = Number((col.className.match(/aem-GridColumn--default--(\d+)/) || [])[1] || 0);
+  // the image in a building block of its own (ProCuity: a 6-column image in a block at offset
+  // 6 of 12): the block's place in the 12-column grid
+  const block = col.parentElement && col.parentElement.parentElement;
+  const inner = Number(((col.parentElement && col.parentElement.className) || '').match(/aem-Grid--default--(\d+)/)?.[1] || 0);
+  if (block && block.matches('.buildingblock') && inner) {
+    const blockOffset = Number((block.className.match(/aem-GridColumn--offset--default--(\d+)/) || [])[1] || 0);
+    const blockWidth = Number((block.className.match(/aem-GridColumn--default--(\d+)/) || [])[1] || 0);
+    if (blockWidth) {
+      offset = blockOffset + (offset * blockWidth) / inner;
+      width = (width * blockWidth) / inner;
+    }
+  }
   const dark = /\bbg-(?!white)[a-z-]+/.test(ef.className);
   return offset >= 5 && width > 0 && offset + width <= 12 && !dark;
 }

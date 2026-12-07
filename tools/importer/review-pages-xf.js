@@ -10,6 +10,10 @@ export default {
     '/content/experience-fragments/stryker/joint-replacement/en/training_and_educati/stryker_training_aca/sta-callout-and-signup-invite/master',
   ],
   '/us/en/communications/systems/-isuite-experience/connected-or-operating-system.html': [],
+  '/us/en/sports-medicine/procedures/complex-instability.html': [
+    '/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master',
+    '/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master',
+  ],
   '/us/en/portfolios/medical-surgical-equipment/integration-and-connectivity/or-integration/rise.html': [
     '/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master',
     '/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master',

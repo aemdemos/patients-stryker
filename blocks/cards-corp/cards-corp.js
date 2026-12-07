@@ -179,8 +179,22 @@ export default async function decorate(block) {
     const picture = cell?.querySelector('picture');
     if (!picture) return;
     let link = picture.closest('a');
-    const cta = [...li.querySelectorAll('.cards-corp-card-body a[href]')].pop();
-    if (!link && cta && imageOnly) {
+    // in review (draft pages): a card whose text opens with a link alone on its line, named as
+    // its image (the alt text), links the image there, as Columns' "Linked images" do (stryker.com
+    // Complex Instability's anchor products: linked images over an unlinked title)
+    let imageLink = null;
+    if (!link && document.body.classList.contains('std-draft')) {
+      const first = li.querySelector('.cards-corp-card-body > p:first-child');
+      const a = first && first.querySelector(':scope > a[href]:only-child');
+      const alt = (picture.querySelector('img')?.alt || '').trim().toLowerCase();
+      if (a && alt && a.textContent.trim().toLowerCase() === alt
+        && first.textContent.trim() === a.textContent.trim()) {
+        imageLink = a;
+        first.remove();
+      }
+    }
+    const cta = imageLink || [...li.querySelectorAll('.cards-corp-card-body a[href]')].pop();
+    if (!link && cta && (imageOnly || imageLink)) {
       link = document.createElement('a');
       link.href = cta.getAttribute('href');
       if (cta.target) link.target = cta.target;

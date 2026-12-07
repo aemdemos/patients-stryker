@@ -716,6 +716,18 @@ const HEADING_SIZES = [
  * @param {Element} root The rich text
  * @returns {Map<Element, string>} The headings and their size tags
  */
+/**
+ * In review (staging build only): an element's words without its footnote numbers, so a size
+ * span around a heading's words counts as the whole heading when a <sup> follows it (LUCAS 3
+ * "Shown to improve CPR quality, on the move and over long durations⁵⁻⁸"); other builds: its text.
+ */
+function footnoteFree(el) {
+  if (!STD_DRAFT_IMPORT) return el.textContent;
+  const copy = el.cloneNode(true);
+  copy.querySelectorAll('sup').forEach((sup) => sup.remove());
+  return copy.textContent;
+}
+
 function headingSpanSizes(root) {
   const squash = (value) => value.replace(/[\s\u00a0]+/g, '');
   const sizes = new Map();
@@ -724,7 +736,7 @@ function headingSpanSizes(root) {
       .filter((span) => /\bfontsize-\d+(?:-\d+)?em\b/.test(span.className)
         && !span.parentElement.closest('[class*="fontsize-"]'));
     const classes = new Set(spans.map((span) => span.className.match(/\bfontsize-(\d+(?:-\d+)?)em\b/)[1]));
-    if (classes.size !== 1 || squash(spans.map((span) => span.textContent).join('')) !== squash(h.textContent)) return;
+    if (classes.size !== 1 || squash(spans.map(footnoteFree).join('')) !== squash(footnoteFree(h))) return;
     let [n] = [...classes];
     // review build, product pages: size spans nested around the whole text multiply, as on
     // stryker.com (Mako "More applications in a single system": 1.5em in 1em, 31.5px)
@@ -737,7 +749,7 @@ function headingSpanSizes(root) {
         const outer = span;
         span = [...outer.querySelectorAll('[class*="fontsize-"]')]
           .find((inner) => /\bfontsize-\d+(?:-\d+)?em\b/.test(inner.className)
-            && squash(inner.textContent) === squash(h.textContent)
+            && squash(footnoteFree(inner)) === squash(footnoteFree(h))
             && inner.parentElement.closest('[class*="fontsize-"]') === outer);
       }
       const STEPS = ['0-8', '1', '1-25', '1-5', '1-75', '2', '2-5'];
@@ -758,7 +770,7 @@ function smallHeadings(root) {
     const match = HEADING_SIZES.find(([tag, cls]) => {
       if (h.tagName !== tag) return false;
       const spans = [...h.querySelectorAll(`.${cls}`)].filter((span) => !span.parentElement.closest(`.${cls}`));
-      return squash(spans.map((span) => span.textContent).join('')) === squash(h.textContent);
+      return squash(spans.map(footnoteFree).join('')) === squash(footnoteFree(h));
     });
     if (match) styles.set(h, match[2]);
   });

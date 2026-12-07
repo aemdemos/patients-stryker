@@ -85,6 +85,39 @@ function headline(overlay, document) {
     // in review (product pages): each run's own colour as a Text style colour (a banner's bold
     // words can be black and white in one headline)
     if (product) tagStdColours(box, { gold: true });
+    // in review (product pages): an H1's size counts from the H1's own size on stryker.com
+    // (28px, 2x the 14px the banner's H1 starts from): MOLLI's 1.75em H1 is 49px, the 2.5x step;
+    // an H1 without a size span is 2x
+    if (product && el.tagName === 'H1') {
+      const STEPS = ['1-25', '1-5', '1-75', '2', '2-5'];
+      const off = (step, f) => Math.abs(Math.log(Number(step.replace('-', '.')) / f));
+      const step = (f) => STEPS.reduce((x, y) => (off(y, f) < off(x, f) ? y : x));
+      let sized = /\[\[size-/.test(box.textContent);
+      const walker = document.createTreeWalker(box, 4);
+      for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+        t.nodeValue = t.nodeValue.replace(/\[\[text-(\d+(?:-\d+)?)\]/g, (all, n) => {
+          sized = true;
+          return `[[text-${step(2 * Number(n.replace('-', '.')))}]`;
+        });
+      }
+      if (!sized) {
+        box.prepend(document.createTextNode('[[text-2]'));
+        box.append(document.createTextNode(']'));
+      }
+    }
+    // in review (product pages): a plain line (not a heading) without the serif span is in the
+    // body font on stryker.com (Humanist: Complex Instability "From routine soft tissue
+    // repairs…"), not the banner's serif subline; a line bold throughout stays Futura
+    if (product && el.tagName === 'P' && !box.querySelector('.urw-egyptienne')) {
+      // (the size tags an earlier step wrote are not words)
+      const squash = (v) => v.replace(/\[\[[^\][]*\]|\]/g, '').replace(/[\s\u00a0]+/g, '');
+      const bold = [...box.querySelectorAll('span.futura-bold, b')]
+        .filter((b) => !b.parentElement.closest('span.futura-bold, b'));
+      if (squash(bold.map((b) => b.textContent).join('')) !== squash(box.textContent)) {
+        box.prepend(document.createTextNode('[[body-font]'));
+        box.append(document.createTextNode(']'));
+      }
+    }
     box.querySelectorAll('span.futura-bold, b').forEach((span) => {
       const strong = document.createElement('strong');
       while (span.firstChild) strong.append(span.firstChild);

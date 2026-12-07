@@ -1030,13 +1030,19 @@ var CustomImportScript = (() => {
     // long-page-detail-corp-sections.js → titleFromHeading)
     ["H1", "fontsize-h4-2-5", "h4-2-5"]
   ];
+  function footnoteFree(el) {
+    if (!STD_DRAFT_IMPORT) return el.textContent;
+    const copy = el.cloneNode(true);
+    copy.querySelectorAll("sup").forEach((sup) => sup.remove());
+    return copy.textContent;
+  }
   function headingSpanSizes(root) {
     const squash = (value) => value.replace(/[\s\u00a0]+/g, "");
     const sizes = /* @__PURE__ */ new Map();
     root.querySelectorAll("h1, h2, h3, h4, h5, h6").forEach((h) => {
       const spans = [...h.querySelectorAll('[class*="fontsize-"]')].filter((span) => /\bfontsize-\d+(?:-\d+)?em\b/.test(span.className) && !span.parentElement.closest('[class*="fontsize-"]'));
       const classes = new Set(spans.map((span) => span.className.match(/\bfontsize-(\d+(?:-\d+)?)em\b/)[1]));
-      if (classes.size !== 1 || squash(spans.map((span) => span.textContent).join("")) !== squash(h.textContent)) return;
+      if (classes.size !== 1 || squash(spans.map(footnoteFree).join("")) !== squash(footnoteFree(h))) return;
       let [n] = [...classes];
       if (spans.length === 1 && stdReviewPage(root.ownerDocument)) {
         let factor = 1;
@@ -1045,7 +1051,7 @@ var CustomImportScript = (() => {
           const m = span.className.match(/\bfontsize-(\d+)(?:-(\d+))?em\b/);
           if (m) factor *= m[1] === "8" && !m[2] ? 0.8 : Number(`${m[1]}.${m[2] || 0}`);
           const outer = span;
-          span = [...outer.querySelectorAll('[class*="fontsize-"]')].find((inner) => /\bfontsize-\d+(?:-\d+)?em\b/.test(inner.className) && squash(inner.textContent) === squash(h.textContent) && inner.parentElement.closest('[class*="fontsize-"]') === outer);
+          span = [...outer.querySelectorAll('[class*="fontsize-"]')].find((inner) => /\bfontsize-\d+(?:-\d+)?em\b/.test(inner.className) && squash(footnoteFree(inner)) === squash(footnoteFree(h)) && inner.parentElement.closest('[class*="fontsize-"]') === outer);
         }
         const STEPS = ["0-8", "1", "1-25", "1-5", "1-75", "2", "2-5"];
         const off = (step) => Math.abs(Math.log(Number(step.replace("-", ".")) / factor));
@@ -1064,7 +1070,7 @@ var CustomImportScript = (() => {
       const match = HEADING_SIZES.find(([tag, cls]) => {
         if (h.tagName !== tag) return false;
         const spans = [...h.querySelectorAll(`.${cls}`)].filter((span) => !span.parentElement.closest(`.${cls}`));
-        return squash(spans.map((span) => span.textContent).join("")) === squash(h.textContent);
+        return squash(spans.map(footnoteFree).join("")) === squash(footnoteFree(h));
       });
       if (match) styles.set(h, match[2]);
     });
@@ -2143,6 +2149,21 @@ var CustomImportScript = (() => {
     if (!units.length && container.matches(COMPONENT)) return [container];
     return units;
   }
+  function tagPanelCopy(nodes, doc, h) {
+    const product = stdReviewPage(doc);
+    if (product) {
+      nodes.filter((n) => n.nodeType === 1 && /^H[1-6]$/.test(n.tagName) && (n.serifHeading || n.headingStyle === "h2-1-5")).forEach((n) => h.tagCopy(n, [
+        n.headingStyle === "h2-1-5" ? "text-1-5" : "",
+        n.serifHeading ? "serif" : ""
+      ].filter(Boolean).join(","), doc));
+    }
+    nodes.filter((n) => n.nodeType === 1 && typeof n.copyStyle === "string" && n.copyStyle && !(product && /^H[1-6]$/.test(n.tagName))).forEach((n) => {
+      const own = n.copyStyle.split(",").map((s) => s.trim());
+      const size = own.find((s) => s.startsWith("p-") && /\d/.test(s[2]));
+      const tags = [size ? `text-${size.slice(2)}` : "", own.includes("serif") ? "serif" : ""].filter(Boolean);
+      if (tags.length) h.tagCopy(n, tags.join(","), doc);
+    });
+  }
   function inlineSectionStyle(unit, doc, h) {
     const parts = (unit.getAttribute("data-section-style") || "").split(",").map((s) => s.trim());
     const size = parts.find((s) => /^p-\d/.test(s));
@@ -2204,6 +2225,7 @@ var CustomImportScript = (() => {
       });
       if (!nodes.length) return;
       if (STD_DRAFT_IMPORT) {
+        if (stdProductPage(doc)) contents.forEach((content) => tagPanelCopy(content, doc, h));
         const style2 = ["tab-panel", component.hasAttribute("data-image-aside") ? "image-aside" : ""].filter(Boolean).join(", ");
         (component.closest(".tabs") || component).replaceWith(...panelSections.map((panel) => keepNodes(doc, panel, style2)));
         return;
@@ -2253,18 +2275,6 @@ var CustomImportScript = (() => {
   }
   function blockCells(table) {
     return [...table.querySelectorAll(":scope > tbody > tr, :scope > tr")].slice(1).flatMap((tr) => [...tr.children].flatMap((td) => [...td.childNodes]));
-  }
-  function tagPanelCopy(nodes, doc, h) {
-    const product = stdReviewPage(doc);
-    if (product) {
-      nodes.filter((n) => n.nodeType === 1 && /^H[1-6]$/.test(n.tagName) && n.serifHeading).forEach((n) => h.tagCopy(n, "serif", doc));
-    }
-    nodes.filter((n) => n.nodeType === 1 && typeof n.copyStyle === "string" && n.copyStyle && !(product && /^H[1-6]$/.test(n.tagName))).forEach((n) => {
-      const own = n.copyStyle.split(",").map((s) => s.trim());
-      const size = own.find((s) => s.startsWith("p-") && /\d/.test(s[2]));
-      const tags = [size ? `text-${size.slice(2)}` : "", own.includes("serif") ? "serif" : ""].filter(Boolean);
-      if (tags.length) h.tagCopy(n, tags.join(","), doc);
-    });
   }
   function accordionOptions(panels) {
     const open = panels.every((p) => p.querySelector(".panel-collapse.in, .panel-collapse.show"));
@@ -2969,7 +2979,8 @@ var CustomImportScript = (() => {
     from.replaceWith(keepBlock(WebImporter.Blocks.createBlock(doc, { name, cells }), from));
   }
   function typedStatistics(main, doc) {
-    const NUMBER = /^[$€£]?\d[\d.,]*\s*[%+KMBx]*$/;
+    const NUMBER = /^[<>+~]?[$€£]?\d[\d.,]*\s*[%+KMBx]*$/;
+    const LEVEL = { H2: 1.75, H3: 1.5, H4: 1.25 };
     const squash = (value) => value.replace(/[\s\u00a0]+/g, "");
     const factorOf = (el) => [...el.querySelectorAll('[class*="fontsize-"]')].filter((span) => squash(span.textContent) === squash(el.textContent)).map((span) => span.className.match(/\bfontsize-(\d+)(?:-(\d+))?em\b/) || []).filter((m) => m[1]).reduce((f, m) => f * Number(`${m[1]}.${m[2] || 0}`), 1);
     const colourOf = (el) => {
@@ -2986,14 +2997,16 @@ var CustomImportScript = (() => {
       const stats = columns.map((col) => {
         const texts = [...col.querySelectorAll(".c-rich-text-editor")].filter((c) => c.textContent.trim());
         if (texts.length !== 1 || col.querySelector("img, video, iframe, .numbercounter")) return null;
-        const ps = [...texts[0].querySelectorAll("p")].filter((p) => p.textContent.trim());
+        const lines = [...texts[0].querySelectorAll("p, h2, h3, h4")].filter((p) => p.textContent.trim() && !p.parentElement.closest("p, h2, h3, h4"));
+        const headed = lines[0] && lines[0].tagName !== "P" && NUMBER.test(lines[0].textContent.replace(/\[\[[^\][]*\]|\]/g, "").trim());
+        const ps = headed ? lines : lines.filter((p) => p.tagName === "P");
         const [first, ...rest] = ps;
         const raw = first ? first.textContent : "";
         const tagged = (raw.match(/\[\[color-([a-z-]+)\]/) || [])[1];
         const figure = raw.replace(/\[\[[^\][]*\]|\]/g, "").trim();
         if (!figure || !NUMBER.test(figure) || !rest.length || !first.querySelector(".futura-bold, b, strong")) return null;
-        const factor = factorOf(first);
-        if (factor < 2.5) return null;
+        const factor = factorOf(first) * (LEVEL[first.tagName] || 1);
+        if (factor < 2.5 || rest.some((p) => p.tagName !== "P")) return null;
         const value = doc.createElement("p");
         value.textContent = figure;
         return {
@@ -4952,6 +4965,10 @@ var CustomImportScript = (() => {
       "/content/experience-fragments/stryker/joint-replacement/en/training_and_educati/stryker_training_aca/sta-callout-and-signup-invite/master"
     ],
     "/us/en/communications/systems/-isuite-experience/connected-or-operating-system.html": [],
+    "/us/en/sports-medicine/procedures/complex-instability.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
     "/us/en/portfolios/medical-surgical-equipment/integration-and-connectivity/or-integration/rise.html": [
       "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
       "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
@@ -5390,6 +5407,11 @@ var CustomImportScript = (() => {
     ],
     "/us/en/smart-care/products/virtual-nursing.html": [
       ["/content/experience-fragments/stryker/smart_care/en/products/us/virtual_nursing/hero/master", null]
+    ],
+    "/us/en/sports-medicine/procedures/complex-instability.html": [
+      ["/content/experience-fragments/stryker/sports-medicine/en/procedures/complex_instability_/hero-1/master", "/content/experience-fragments/stryker/sports-medicine/en/procedures/complex_instability_/hero-1/hero-1-mobile"],
+      ["/content/experience-fragments/stryker/sports-medicine/en/procedures/complex_instability_/hero-1/hero-2", "/content/experience-fragments/stryker/sports-medicine/en/procedures/complex_instability_/hero-1/hero-2-mobile"],
+      ["/content/experience-fragments/stryker/sports-medicine/en/procedures/complex_instability_/hero-1/hero-3", "/content/experience-fragments/stryker/sports-medicine/en/procedures/complex_instability_/hero-1/hero-3-mobile"]
     ],
     "/us/en/sports-medicine/products/ProCinch-adjustable-suspensory-fixation-system.html": [
       ["/content/experience-fragments/stryker/sports-medicine/en/products/procinch/procinch-family-overview/master", null],
@@ -5949,8 +5971,8 @@ var CustomImportScript = (() => {
     const serif = (style) => (style || "").split(",").map((x) => x.trim()).includes("serif");
     if (STD_DRAFT_IMPORT) {
       copy.filter((n) => sizeTag(n.copyStyle) || serif(n.copyStyle)).forEach((n) => tagCopy(n, [sizeTag(n.copyStyle), serif(n.copyStyle) ? "serif" : ""].filter(Boolean).join(","), doc));
-      cells.flat().filter((n) => n.nodeType === 1 && /^H[1-3]$/.test(n.tagName) && n.stdHeadingSize).forEach((n) => tagCopy(n, n.stdHeadingSize, doc));
       const product = stdProductPage(doc);
+      cells.flat().filter((n) => n.nodeType === 1 && /^H[1-3]$/.test(n.tagName) && (n.stdHeadingSize || product && n.serifHeading)).forEach((n) => tagCopy(n, [n.stdHeadingSize || "", product && n.serifHeading ? "serif" : ""].filter(Boolean).join(","), doc));
       if (product) {
         copy.filter((n) => (n.copyStyle || "").split(",").map((x) => x.trim()).includes("disclaimer")).forEach((n) => tagCopy(n, "text-0-8", doc));
       }
@@ -6110,10 +6132,11 @@ var CustomImportScript = (() => {
       const n = num(grid, /\baem-Grid--(\d+)\b/) || 12;
       const rows = [];
       let row = null;
-      [...grid.children].filter((el) => el.classList.contains("aem-GridColumn")).forEach((item) => {
+      [...grid.children].filter((el) => el.classList.contains("aem-GridColumn") && !el.classList.contains("aem-GridColumn--default--hide")).forEach((item) => {
         const span = num(item, /\baem-GridColumn--default--(\d+)\b/) || n;
         const offset = num(item, /\baem-GridColumn--offset--default--(\d+)\b/);
-        if (row && row.used + offset + span <= n) {
+        const newline = /\baem-GridColumn--default--newline\b/.test(item.className);
+        if (row && !newline && row.used + offset + span <= n) {
           row.items.push([span, item]);
           row.used += offset + span;
         } else {
@@ -6122,7 +6145,14 @@ var CustomImportScript = (() => {
         }
       });
       rows.forEach((r) => {
-        const cells = r.items.filter(([, item]) => filled(item));
+        const lone = stdProductPage(doc) && r.items.length === 1 && r.items[0][0] < n && !!r.items[0][1].querySelector('.c-rich-text-editor .has-background[class*="bg-"]');
+        if (lone) {
+          const rest = doc.createElement("div");
+          rest.className = `aem-GridColumn aem-GridColumn--default--${n - r.items[0][0]}`;
+          r.items[0][1].after(rest);
+          r.items.push([n - r.items[0][0], rest]);
+        }
+        const cells = lone ? r.items : r.items.filter(([, item]) => filled(item));
         if (cells.length < 2 || cells.some(([, item]) => item.querySelector(".colctrl"))) return;
         if (stdProductPage(doc) && cells.every(([, item]) => !text3(item) && item.querySelector("a[href] img"))) return;
         const colctrl = doc.createElement("div");
@@ -6148,8 +6178,10 @@ var CustomImportScript = (() => {
       const filled = all.filter((col) => text3(col) || col.querySelector("img, [data-asset-path], iframe, form, table"));
       const columns = filled.length && filled.length < all.length && all.length >= 3 ? all : filled;
       const wrapper = colctrl.parentElement && /\bcols/.test(colctrl.parentElement.className) ? colctrl.parentElement : colctrl;
-      if (stdProductPage(doc) && all.length === 2 && filled.length === 1 && all.every((col) => columnWidth(col) === 6)) {
-        const box = filled[0].querySelector('.c-largeheadline .has-background[class*="bg-"]');
+      const widths = all.map(columnWidth).join(",");
+      const halves = { "6,6": "columns-50-50", "4,8": "columns-33-67", "8,4": "columns-67-33" }[widths];
+      if (stdProductPage(doc) && all.length === 2 && filled.length === 1 && (widths === "6,6" || halves && filled[0].querySelector('.c-rich-text-editor .has-background[class*="bg-"]'))) {
+        const box = filled[0].querySelector('.c-largeheadline .has-background[class*="bg-"]') || widths !== "6,6" && filled[0].querySelector('.c-rich-text-editor .has-background[class*="bg-"]');
         const colour = box && { "bg-gold": "box-gold", "bg-light-gray": "box-gray" }[[...box.classList].find((c) => /^bg-/.test(c))];
         if (colour) {
           const nodes = cellNodes(filled[0], doc);
@@ -6157,7 +6189,7 @@ var CustomImportScript = (() => {
           const cells2 = all.map((col) => col === filled[0] ? nodes : "");
           const first = all[0] === filled[0];
           const block2 = WebImporter.Blocks.createBlock(doc, {
-            name: `Columns (columns-50-50, ${colour}${first ? ", box-first" : ""})`,
+            name: `Columns (${halves}, ${colour}${first ? ", box-first" : ""})`,
             cells: [cells2]
           });
           block2.setAttribute("data-keep", "section");
@@ -6322,7 +6354,11 @@ var CustomImportScript = (() => {
       const parts = columns.length === 2 ? [...columns[0].querySelectorAll(`${CELL_COMPONENTS}, .sectionseparator`)].filter((c) => c.closest(".colctrl") === colctrl && (text3(c) || c.matches(".sectionseparator"))) : [];
       const firstRule = parts.length > 1 && parts[parts.length - 1].matches(".sectionseparator");
       const centred = filled.every(centredColumn);
-      const layout = COLUMN_VARIANTS[key] || COLUMN_VARIANTS[columns.map(desktopWidth).join(",")];
+      let layout = COLUMN_VARIANTS[key] || COLUMN_VARIANTS[columns.map(desktopWidth).join(",")];
+      if (!layout && stdProductPage(doc) && columns.length === 2) {
+        const first = desktopWidth(columns[0]);
+        layout = { 4: "columns-33-67", 6: "columns-50-50", 8: "columns-67-33" }[[4, 6, 8].reduce((x, y) => Math.abs(y - first) < Math.abs(x - first) ? y : x)];
+      }
       const variant = [
         layout,
         linked ? "media-pair" : "",
@@ -6331,7 +6367,8 @@ var CustomImportScript = (() => {
         imageBorder(columns),
         centred ? "text-center" : "",
         firstRule ? "left-border-bottom" : "",
-        stdProductPage(doc) && smallImages(filled) ? "image-centre" : "",
+        // (product pages: the row's image columns; an icon beside its text, Sage CHG cloths' 25+)
+        stdProductPage(doc) && smallImages(filled.filter((col) => col.querySelector(".c-standalone-image img"))) ? "image-centre" : "",
         stdProductPage(doc) && colctrl.getAttribute("data-std-valign") === "middle" ? "valign-middle" : ""
       ].filter(Boolean).join(", ");
       const cells = columns.map((col) => cellNodes(col, doc));
@@ -6542,8 +6579,16 @@ var CustomImportScript = (() => {
     main.querySelectorAll('.standaloneimage[class*="aem-GridColumn--default--"]').forEach((col) => {
       const grid = col.parentElement && col.parentElement.className.match(/\baem-Grid--default--(\d+)\b/);
       const width = col.className.match(/\baem-GridColumn--default--(\d+)\b/);
-      const beside = col.nextElementSibling && col.nextElementSibling.matches(".text") && text3(col.nextElementSibling);
-      if (!grid || !width || !beside || Number(width[1]) * 4 > Number(grid[1])) return;
+      let beside = col.nextElementSibling && col.nextElementSibling.matches(".text") && text3(col.nextElementSibling);
+      let share = grid && width ? Number(width[1]) / Number(grid[1]) : 1;
+      const block = col.parentElement && col.parentElement.parentElement;
+      if (!beside && grid && width && block && block.matches(".buildingblock")) {
+        const outer = block.parentElement && block.parentElement.className.match(/\baem-Grid--default--(\d+)\b/);
+        const blockWidth = block.className.match(/\baem-GridColumn--default--(\d+)\b/);
+        if (outer && blockWidth) share *= Number(blockWidth[1]) / Number(outer[1]);
+        beside = block.nextElementSibling && text3(block.nextElementSibling);
+      }
+      if (!grid || !width || !beside || share * 4 > 1) return;
       col.querySelectorAll("img").forEach((img) => names.add(assetName(img.getAttribute("src"))));
     });
     names.delete("");
@@ -6566,6 +6611,16 @@ var CustomImportScript = (() => {
         const cells2 = [...tr.children];
         if (m[1] === "Cards Corp" && cells2.length === 2) {
           units.push({ row: units.length, nodes: [...cells2[0].childNodes, ...cells2[1].childNodes] });
+          return;
+        }
+        if (m[1] === "Columns" && cells2.length === 2 && [...cells2[0].childNodes].some(media) && ![...cells2[1].childNodes].some(media)) {
+          const nodes = [...cells2[0].childNodes];
+          const at = nodes.findIndex(media);
+          const row2 = units.length ? units[units.length - 1].row + 1 : 0;
+          units.push({
+            row: row2,
+            nodes: [nodes[at], ...nodes.filter((n, k) => k !== at), ...cells2[1].childNodes]
+          });
           return;
         }
         const row = units.length ? units[units.length - 1].row + 1 : 0;
@@ -6668,8 +6723,9 @@ var CustomImportScript = (() => {
     let firstTitle = !hasTitle && [...main.querySelectorAll(".c-largeheadline, .c-rich-text-editor :is(h1, h2, h3, h4, h5, h6)")].find((el) => text3(el) && !el.closest(".h1-title"));
     const firstHeadline = firstTitle && firstTitle.matches(".c-largeheadline") ? firstTitle : null;
     if (firstTitle && !firstHeadline) firstTitle = titleFromHeading(firstTitle, doc);
+    const slideTitle = stdProductPage(doc) ? [...main.querySelectorAll(".c-autocarousel .c-rich-text-editor h1")].find((x) => text3(x) && !x.closest(".slick-cloned")) : null;
     main.querySelectorAll(".c-rich-text-editor h1").forEach((h) => {
-      if (h === firstTitle) return;
+      if (h === firstTitle || h === slideTitle) return;
       const squash = (value) => value.replace(/[\s\u00a0]+/g, "");
       const bold = [...h.querySelectorAll(".futura-bold, b, strong")].filter((b) => !b.parentElement.closest(".futura-bold, b, strong"));
       const serif = squash(bold.map((b) => b.textContent).join("")) !== squash(h.textContent);
@@ -6692,8 +6748,37 @@ var CustomImportScript = (() => {
       text: text3,
       tagCopy
     };
+    if (stdProductPage(doc) && product_detail_slide_xf_default[path]) {
+      const slides = [...main.querySelectorAll(".carouselslide")].filter((s) => !s.closest(".slick-cloned") && !s.classList.contains("slick-cloned"));
+      slides.forEach((slide, i) => {
+        const pair = product_detail_slide_xf_default[path][i];
+        const overlay = slide.querySelector(".overlayparsys");
+        if (!pair || !pair[1] || slide.closest(".c-autocarousel") || overlay && text3(overlay)) return;
+        const kept = (xf, style) => {
+          const a = doc.createElement("a");
+          a.setAttribute("href", reviewFragmentPath(xf));
+          a.textContent = reviewFragmentPath(xf);
+          const box = doc.createElement("div");
+          box.setAttribute("data-keep", "nodes");
+          box.setAttribute("data-section-style", style);
+          box.append(WebImporter.Blocks.createBlock(doc, { name: "Fragment", cells: [[a]] }));
+          return box;
+        };
+        slide.replaceWith(kept(pair[0], "desktop-only"), kept(pair[1], "mobile-only"));
+        const done = doc.documentElement.getAttribute("data-std-media-slides");
+        doc.documentElement.setAttribute("data-std-media-slides", [done, pair[0]].filter(Boolean).join("|"));
+      });
+    }
     convertBeforeRows(main, doc, helpers);
     markRowEnds(main);
+    if (stdProductPage(doc)) {
+      main.querySelectorAll(".standaloneimage").forEach((col) => {
+        const img = col.querySelector("img");
+        const name = img && (assetName(img.getAttribute("src")) || assetName(img.getAttribute("data-src")));
+        if (name && /(^|\/)vertical-separator$/i.test(name)) col.remove();
+      });
+      main.querySelectorAll(".sectionseparator.aem-GridColumn--default--hide").forEach((el) => el.remove());
+    }
     if (STD_DRAFT_IMPORT) xfGridRows(main, doc, productXf ? ".aem-Grid" : void 0);
     columnRows(main, doc);
     gridRows(main);

@@ -344,6 +344,13 @@ body:where(.corp):has(main .hero-carousel) header {
   line-height: var(--heading-line-height-hero);
 }
 
+/* in review (draft pages): a Text style size on a heading's words is their size, also for the
+   Bold + Italic gold words in it (styles.css gives `h2 em strong` the compact label size; LUCAS 3
+   "Product highlights", 36.75px on stryker.com) */
+body.corp.std-draft main :is(h1, h2, h3, h4, h5, h6) span.text-marker:is(.ts-s, .ts-l, .ts-xl, .ts-xxl, .ts-xxxl, .ts-xxxxl, .ts-hl15, .ts-hl2, .ts-hl3, .ts-hl45) :is(em, strong) {
+  font-size: inherit;
+}
+
 /* box looks: a line in a box of one of the stryker.com box colours (a .has-background rich
    text around one paragraph of a cell, e.g. "Trauma & Extremities" on TEACH): 10px inside, the
    source default, and the paragraph's own 15px gap inside the box below its text, no gap after
