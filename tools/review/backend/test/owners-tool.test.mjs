@@ -68,7 +68,7 @@ const search = async (p, text) => {
   await p.fill('.st-search', text);
   await p.waitForTimeout(900);
 };
-const ownersCell = (p) => p.evaluate(() => document.querySelector('.st-table tbody tr .st-owners')?.textContent || '');
+const ownersCell = (p) => p.evaluate(() => document.querySelector('.st-table tbody tr .st-col-owners')?.textContent || '');
 try {
   // 1. the AOE team: the selection bar, the column, the filter, a saved view
   const a = await page(aoe);
@@ -88,7 +88,7 @@ try {
   await search(a.p, '');
   await a.p.selectOption('.st-owner', 'me');
   await a.p.waitForTimeout(800);
-  const rowsMine = await a.p.evaluate(() => [...document.querySelectorAll('.st-table tbody tr .st-page-cell small')].map((x) => x.textContent));
+  const rowsMine = await a.p.evaluate(() => [...document.querySelectorAll('.st-table tbody tr .st-col-page small')].map((x) => x.textContent));
   check('Owner filter "Assigned to me": just the page', rowsMine.length === 1 && rowsMine[0] === PAGE, JSON.stringify(rowsMine));
   // (a saved view: the filters kept under a name, applied again after Clear all)
   await a.p.click('.st-views button:has-text("Save these filters")');
@@ -107,11 +107,11 @@ try {
   const afterDelete = await a.p.locator('.st-views select.ui-views option').allTextContents();
   check('… and deleted', !afterDelete.includes('zz test my pages'), JSON.stringify(afterDelete));
   // (the row's Assign: the reviewers' owner)
-  await a.p.click('.st-table tbody tr .st-owners button:has-text("Assign")');
-  const rowPick = a.p.locator('.st-table tbody tr .st-owners label', { hasText: 'Reviewers' }).locator('select');
+  await a.p.click('.st-table tbody tr .st-col-owners button:has-text("Assign")');
+  const rowPick = a.p.locator('.st-table tbody tr .st-col-owners label', { hasText: 'Reviewers' }).locator('select');
   const revChoices = await rowPick.locator('option').allTextContents();
   await rowPick.selectOption({ label: REV_NAME });
-  await a.p.click('.st-table tbody tr .st-owners button:has-text("Save")');
+  await a.p.click('.st-table tbody tr .st-col-owners button:has-text("Save")');
   await a.p.waitForFunction(() => /owners saved/.test(document.querySelector('.st-org-msg')?.textContent || ''), null, { timeout: 30000 });
   const cell2 = await ownersCell(a.p);
   check('the row\'s Assign: the reviewers\' owner (only reviewers whose pages include it offered)', revChoices.includes(REV_NAME) && !revChoices.some((c) => c.includes(AOE_NAME)) && cell2.includes(`Reviewers: ${REV_NAME}`), JSON.stringify({ revChoices: revChoices.slice(0, 6), cell2 }));
@@ -126,7 +126,7 @@ try {
   await statusFor(r.p);
   await r.p.selectOption('.st-owner', 'me');
   await r.p.waitForTimeout(800);
-  const revRows = await r.p.evaluate(() => [...document.querySelectorAll('.st-table tbody tr')].map((tr) => ({ path: tr.querySelector('.st-page-cell small')?.textContent, owners: tr.querySelector('.st-owners')?.textContent })));
+  const revRows = await r.p.evaluate(() => [...document.querySelectorAll('.st-table tbody tr')].map((tr) => ({ path: tr.querySelector('.st-col-page small')?.textContent, owners: tr.querySelector('.st-col-owners')?.textContent })));
   check('reviewer: "Assigned to me" lists it, with the AOE owner\'s name', revRows.length === 1 && revRows[0].path === PAGE && revRows[0].owners.includes(`AOE Team: ${AOE_NAME}`), JSON.stringify(revRows));
   await r.p.click('.st-table tbody tr input[type=checkbox]');
   const revBar = await r.p.evaluate(() => [...document.querySelectorAll('.st-bulk .st-bulk-group')].map((g) => g.textContent.split(' ').slice(0, 3).join(' ')).filter((t) => /^Owner/.test(t)));

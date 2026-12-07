@@ -67,7 +67,7 @@ try {
   const barBack = await p.evaluate(() => document.querySelector('.st-bulk b')?.textContent || '');
   check('… Cancel: the bar as it was, nothing saved', barBack === `${total} pages selected:` && after === before, JSON.stringify({ barBack, before, after }));
   // 3. a filter change: the selected pages the list doesn't show; keep only the listed ones
-  const word = await p.evaluate(() => (document.querySelector('.st-table .st-page-cell small')?.textContent || '/us/en/about').split('/').filter(Boolean)[2]);
+  const word = await p.evaluate(() => (document.querySelector('.st-table .st-col-page small')?.textContent || '/us/en/about').split('/').filter(Boolean)[2]);
   await p.fill('.st-search', word);
   await p.waitForTimeout(800);
   const narrowed = Number((await p.textContent('.st-count')).split(' of ')[0]);
@@ -95,11 +95,16 @@ try {
   // 5. "Yes, change them": a page with no batch or group, selected, then out of the list
   const rowsNow = (await admin({ op: 'export' })).rows;
   const organised = new Set(rowsNow.filter((r) => ['batch', 'group', 'representative'].includes(r.kind)).map((r) => r.page));
-  const free = await p.evaluate((busy) => [...document.querySelectorAll('.st-table .st-page-cell small')].map((x) => x.textContent).find((path) => !busy.includes(path)), [...organised]);
+  // (a page whose path no other page's path contains: its search lists it alone)
+  const free = await p.evaluate((busy) => {
+    const paths = [...document.querySelectorAll('.st-table .st-col-page small')].map((x) => x.textContent);
+    return paths.find((path) => !busy.includes(path) && !paths.some((o) => o !== path && o.includes(path)));
+  }, [...organised]);
   if (free) {
     await p.fill('.st-search', free);
     await p.waitForTimeout(800);
-    await p.click('.st-table tbody tr input[type=checkbox]');
+    // (exactly that page's row: a search for /us/en/ lists every page, 7 Dec 2026)
+    await p.click(`.st-table tbody tr:has(.st-col-page small:text-is("${free}")) input[type=checkbox]`);
     await p.fill('.st-search', 'zz-nothing-matches-this');
     await p.waitForTimeout(800);
     await p.fill('.st-bulk input[aria-label="Batch number"]', '998');

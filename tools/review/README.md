@@ -482,6 +482,36 @@ page**: the only page the customer reviews, to approve the whole group. Set by h
 - Every change is saved at once and kept in the audit; the message under the selection bar
   says what was done once the page shows it.
 
+## Colour tags (7 Dec 2026)
+
+Eight fixed colours (`threads.js` `TAG_COLOURS`: light gray first, then red, orange, yellow,
+green, blue, purple, pink), several per page, shared by both sides for whatever they want them to
+mean (the customer's own internal logic, without a feature built for it). Each colour may have a
+name; without one it is just its colour.
+
+- **Stored:** each colour a page entry of its own, `tag-<colour>` on item `page`, `true` or
+  `false`: organisation like batches and groups (`ORG_KINDS`), so tags never change a status, an
+  approval or the latest activity, many pages are tagged in one save, and two people tagging one
+  page never overwrite each other. Both sides may set them (`ORG_BY_ROLE`).
+- **Names:** `<space>/tags.json` (`backend/lib/tags.mjs`), written by either side with
+  overview `POST { op: 'tag-name', colour, name }` (up to 40 characters; empty: the colour
+  without a name); the overview gives `tagNames` and each page's `tags` (palette order).
+- **Status page:** a Tags column (a click on a row's dots opens the 8 colours to tick, saved at
+  once), **Tag** in the selection bar (Add; Remove asked first), the **Tags** box (each colour's
+  name and its pages, a click filters), the **Tag** filter (shared with the review tool's Filter
+  popover: a colour or No tag).
+- **Review page:** the page's tags under its owners in the status panel, to tick the same way.
+
+## The status page's table (7 Dec 2026)
+
+Every page of the tool is as wide as the window. The status page's table has its own scroll box
+(sideways when its columns are wider than the window, down within the window, so its header row
+stays in view), fixed column widths dragged at a header's right edge (double-click: the default
+width), and a click on a header orders the list by that column (again: the other way; Page
+orders by the page path). Widths and order are kept in this browser (`status-columns`); choosing
+an Order in the filters takes over again. The shared Order's "Title" is now **Page path (A–Z)**
+(the review tool's list too).
+
 ## Edit in Document Authoring (AOE team)
 
 The AOE team gets a link to the page's document in the DA editor: **DA ↗** in the tool's
@@ -691,6 +721,8 @@ node tools/review/backend/test/owners-tool.test.mjs <dev server>   # owners in t
 node tools/review/backend/test/owners-live.test.mjs   # the owners' rules on the deployed backend: who assigns whom, pages, names not emails (test people)
 node tools/review/backend/test/pages-of.test.mjs   # pasted pages: spreadsheet quotes, line breaks, brackets; only real non-pages reported (no backend)
 node tools/review/backend/test/paste-select-tool.test.mjs <dev server>   # pages selected from a pasted list: both sides' box, the selection, a new group with its description from the bar (test people)
+node tools/review/backend/test/tags-live.test.mjs   # colour tags on the deployed backend: both sides, several per page, many pages per save, no status change, names, bad values (test people)
+node tools/review/backend/test/tags-tool.test.mjs <dev server>   # tags in the browser (row menu, Tags box names, filter, selection bar) and the table (order by Page path both ways, a dragged width kept, sideways scroll); the review page's tags
 node tools/review/backend/test/notes-area-tool.test.mjs <dev server> [page]   # QA notes as areas: drags, across both sides, a click; pictures, outlines (a test person)
 node tools/review/backend/test/view-switch-tool.test.mjs <dev server>   # the AOE team's name menu: view as a reviewer (test) on the same page and back; reviewers get no menu, the backend refuses them (test people)
 node tools/review/backend/test/outage-notice-tool.test.mjs <dev server>   # Files failing: recorded, the AOE team's card on the status, review and start pages, Hide, over, cleared; reviewers see nothing (Stage, a pretend record, removed after)

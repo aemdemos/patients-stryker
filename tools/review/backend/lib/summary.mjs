@@ -14,7 +14,9 @@
 import { readAll } from './core.mjs';
 import { pageRows } from './dbstate.mjs';
 import { pageState, pageStates } from './states.mjs';
-import { ORG_KINDS, groupOf, refOf } from '../../threads.js';
+import {
+  ORG_KINDS, TAG_COLOURS, groupOf, refOf, tagColour,
+} from '../../threads.js';
 
 const pre = (space) => (!space || space === 'std' ? '' : `${space}/`);
 export const summaryFile = (space) => `${pre(space)}summary/overview.json`;
@@ -103,6 +105,14 @@ export async function updateSummary({ state, files }, space, changes) {
     // (each side's owner, 2 Dec 2026)
     if (c.kind === 'owner-aoe' || c.kind === 'owner-reviewer') {
       s.owners = { aoe: null, reviewer: null, ...(s.owners || {}), [c.kind === 'owner-aoe' ? 'aoe' : 'reviewer']: refOf(v) };
+    }
+    // (a colour tag on or off, 7 Dec 2026)
+    const colour = tagColour(c.kind);
+    if (colour) {
+      const on = new Set(s.tags || []);
+      if (v === true) on.add(colour);
+      else on.delete(colour);
+      s.tags = TAG_COLOURS.filter((t) => on.has(t));
     }
     s._at = at;
     pages[c.page] = s;
