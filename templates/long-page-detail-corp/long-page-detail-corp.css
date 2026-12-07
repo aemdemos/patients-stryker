@@ -1085,6 +1085,15 @@ body.long-page-detail-corp main > .section.headline-box.column-8-12 > :is(.defau
   }
 }
 
+/* …on page text and blocks (no headline box): the source's centred 8/12 column from 900px (AEM
+   grid default--8 offset 2, full width on tablets and phones: the CR overview commitments
+   intro lines and objective box, 909px wide at 1440) */
+@media (width >= 900px) {
+  body.long-page-detail-corp main > .section.column-8-12:not(.headline-box) > div {
+    max-width: calc(min(100vw, var(--container-max)) * 8 / 12);
+  }
+}
+
 /* `serif, p-1` copy in Columns (the source's Egyptienne span in a 14px Humanist paragraph,
    nse intros, jr45 faculty): its lines 22.4px apart and its list item lines 23px, as the
    mixed fonts set them on stryker.com (19.25px with the Egyptienne alone) */
