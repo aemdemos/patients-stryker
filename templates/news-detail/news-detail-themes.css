@@ -916,6 +916,8 @@ body.news-detail.news-video main > .section.video-text.headline-1-5vw.quote-blue
   --news-quote-gap: var(--space-block-l);
   --news-quote-name-size: var(--body-font-size-xl);
   --news-quote-name-line-height: normal; /* the source line span's 21px/normal strut */
+  --news-quote-name-gap: 34px; /* measured: the source's empty line above the 21px Futura name (quote to name 79px at 390px) */
+  --news-quote-name-below: 2px; /* measured: the source name line ends 22px above the box's bottom edge, 2px into the 20px padding */
 }
 
 body.news-detail.news-video main > .section.video-text.headline-1-5vw.quote-blue > .video-wrapper + .default-content-wrapper > p:has(> em > strong):nth-child(n) {
@@ -929,7 +931,8 @@ body.news-detail.news-video main > .section.video-text.headline-1-5vw.quote-blue
 
 body.news-detail.news-video main > .section.video-text.headline-1-5vw.quote-blue > .video-wrapper + .default-content-wrapper > p:has(> em > strong) > em {
   display: block;
-  margin-top: 1lh;
+  margin-top: var(--news-quote-name-gap);
+  padding-bottom: var(--news-quote-name-below);
   font-size: var(--news-quote-name-size);
   font-style: normal;
   line-height: var(--news-quote-name-line-height);
@@ -950,6 +953,8 @@ body.news-detail.news-video main > .section.video-text.headline-1-5vw.quote-blue
   body.news-detail.news-video main > .section.video-text.headline-1-5vw.quote-blue {
     --news-quote-name-size: min(var(--body-font-size-m), 1vw);
     --news-quote-name-line-height: var(--heading-line-height-hero);
+    --news-quote-name-gap: 1lh;
+    --news-quote-name-below: 0px;
   }
 }
 
