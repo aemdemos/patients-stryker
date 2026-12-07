@@ -1677,8 +1677,9 @@ const CORRECTIONS = {
       // a spacer section under the title (as in DA)
       const titleSection = sectionOf(m, m.querySelector('h1')); const afterTitle = titleSection[titleSection.length - 1].nextElementSibling;
       spacerBefore(m, d, afterTitle && afterTitle.nextElementSibling, 'spacer');
-      // the gold banner above the form: a Heading 2 in a section of its own, `h2-1-5` with the `bg-gold` background (as the 12-lead ECG form page)
-      let banner = find(m, 'p', 'Want to learn more? Download the full eGuide'); if (banner) { breakBefore(m, d, banner, null); banner = retag(m, d, banner, 'h2'); const sec = sectionOf(m, banner); sec.filter(isSectionMetadata).forEach((t) => t.remove()); const rest = sectionOf(m, banner); rest[rest.length - 1].after(WebImporter.Blocks.createBlock(d, { name: 'Section Metadata', cells: { style: 'h2-1-5', background: 'bg-gold' } })); }
+      // the gold banner above the form: a Heading 2 in a section of its own, `h2-1-5` with the `bg-gold` background (as the 12-lead ECG form page),
+      // plus `h2-2-5`: 35px on phones (stryker.com p > span.fontsize-2em > span.fontsize-1-25em, not the h2 > 1.5em of the other banners)
+      let banner = find(m, 'p', 'Want to learn more? Download the full eGuide'); if (banner) { breakBefore(m, d, banner, null); banner = retag(m, d, banner, 'h2'); const sec = sectionOf(m, banner); sec.filter(isSectionMetadata).forEach((t) => t.remove()); const rest = sectionOf(m, banner); rest[rest.length - 1].after(WebImporter.Blocks.createBlock(d, { name: 'Section Metadata', cells: { style: 'h2-1-5, h2-2-5', background: 'bg-gold' } })); }
       // the form section: `form-with-aside` (as in DA)
       style(m, d, blockTable(m, 'marketo form'), 'form-with-aside');
       // the banner's opening words in Italic (Egyptienne on stryker.com), the call to action Bold
