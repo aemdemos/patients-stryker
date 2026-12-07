@@ -123,10 +123,25 @@ body.corp .columns:is(.plain-bold, .faculty, .chapter-labels, .gray-cards, .prod
   font-family: inherit;
 }
 
+/* DA editor (Experience Workspace) twins of the two rules below: the editor wraps each paragraph
+   in its own .prosemirror-editor box, so the paragraph under an image is in the box after the
+   image's (inert on the published page) */
+body.corp .columns:where(:not(.large-serif-copy)) :where(.prosemirror-editor:has(.columns-img-col) + .prosemirror-editor) p:not(.columns-bold) strong:not(:where(em > strong, :has(> em))) {
+  font-family: var(--body-font-family);
+}
+
+body.corp .columns.pillars :where(.prosemirror-editor:has(.columns-img-col) + .prosemirror-editor) p strong {
+  display: inline-block;
+  margin-bottom: var(--corp-pillar-title-gap);
+  color: var(--color-white);
+  font-family: var(--display-font-family);
+}
+
 /* …except a Bold lead-in of the text right under an image (a paragraph not Bold as a
    whole, columns.js .columns-bold), which keeps the body font (stryker.com <b> in the
-   iSuite product tiles: "Surgical tables at Stryker are designed…") */
-body.corp .columns .columns-img-col + p:not(.columns-bold) strong:not(:where(em > strong, :has(> em))) {
+   iSuite product tiles: "Surgical tables at Stryker are designed…"); not in `large-serif-copy`
+   cells, whose Bold words are Futura bold under their icon (stryker.com CR key commitments) */
+body.corp .columns:where(:not(.large-serif-copy)) .columns-img-col + p:not(.columns-bold) strong:not(:where(em > strong, :has(> em))) {
   font-family: var(--body-font-family);
 }
 
@@ -231,6 +246,16 @@ body.corp .columns.product-names .columns-img-col + p.columns-bold {
   font-size: var(--columns-corp-copy-size, var(--body-font-size-m));
   line-height: var(--paragraph-line-height);
   text-align: start;
+}
+
+/* centre-names: the product names centred under their images (stryker.com iSuite room design
+   "Step 1: Review of drawings", urology "Level 0 (Off)") */
+body.corp .columns.product-names.centre-names :where(.prosemirror-editor:has(.columns-img-col) + .prosemirror-editor) p.columns-bold {
+  text-align: center;
+}
+
+body.corp .columns.product-names.centre-names .columns-img-col + p.columns-bold {
+  text-align: center;
 }
 
 /* labels and questions: a fully Bold paragraph (columns.js .columns-bold) that follows
@@ -635,7 +660,8 @@ body.corp .columns.pillars .columns-img-col {
     flex-direction: column;
   }
 
-  body.corp .columns.pillars > div > div > :is(h2, h3, h4):first-child + ul {
+  body.corp .columns.pillars > div > div > :is(h2, h3, h4):first-child + ul,
+  body.corp .columns.pillars > div > div > :where(.prosemirror-editor:first-child + .prosemirror-editor:has(ul)) {
     flex-grow: 1;
   }
 }
@@ -644,6 +670,12 @@ body.corp .columns.pillars .columns-img-col {
    on mobile, two per row from 600px, 20px apart on mobile and 30px from 600px */
 body.corp .columns.media-pair .columns-img-col {
   margin-bottom: var(--space-block-l);
+}
+
+/* icon-labels: the text right under its icon, no gap (stryker.com CR key commitments: each
+   commitment 3px under its 151px icon at 1440) */
+body.corp .columns.icon-labels .columns-img-col {
+  margin-bottom: 0;
 }
 
 /* image-captions: a line right under an image is its caption, with no gap between them
@@ -1283,7 +1315,7 @@ body.corp .columns > div > :where(div:empty) {
   }
 
   /* the name 58px below the row's tallest image (stryker.com: the image row's margins) */
-  body.corp .columns.stack:not(.media-pair) .columns-img-col {
+  body.corp .columns.stack:not(.media-pair, .icon-labels) .columns-img-col {
     margin-bottom: calc(2 * var(--space-block) + var(--space-section));
   }
 
