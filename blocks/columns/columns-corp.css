@@ -12,6 +12,26 @@
  * Rules are ordered rows, then cells, then single cells, so specificity only rises.
  */
 
+/* gray-labels: a label that opens with plain words before its Bold words: the plain words light
+   grey, the whole label Futura bold at the row's copy size (stryker.com iSuite room design
+   "Step 1:" #b2b4ae before "Review of drawings"); centred with centre-names */
+:where(body.corp .columns.gray-labels.block > div > div p:has(> strong:last-child):not(.columns-bold)) {
+  color: var(--color-surface-muted);
+  font-family: var(--display-font-family);
+  font-size: var(--columns-corp-copy-size, var(--body-font-size-m));
+  font-weight: var(--font-weight-bold);
+  line-height: var(--paragraph-line-height);
+}
+
+:where(body.corp .columns.gray-labels.centre-names.block > div > div p:has(> strong:last-child):not(.columns-bold)) {
+  text-align: center;
+}
+
+:where(body.corp .columns.gray-labels.block > div > div p:has(> strong:last-child):not(.columns-bold) strong) {
+  color: var(--text-color);
+}
+
+
 /* media-text in a stack: a Bold "• " product link line under "View more information" is the
    source's small print link, the bullet and link 11.2px on 13.66px lines (stryker.com TEACH
    talks "• STAR", "• RSA", "• ReUnion RFX": 0.8em) */
