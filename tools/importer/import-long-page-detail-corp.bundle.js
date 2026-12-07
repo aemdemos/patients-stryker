@@ -8065,6 +8065,9 @@ var CustomImportScript = (() => {
     // before the importer's own cleanup, which drops empty paragraphs
     preprocess: ({ document, params }) => {
       if (STD_REVIEW_IMPORT && review_pages_xf_default[new URL(params.originalURL).pathname]) {
+        if (document.body.getAttribute("data-template") === "procedure-detail") {
+          document.documentElement.setAttribute("data-std-template", "procedure-detail-corp");
+        }
         document.body.setAttribute("data-template", "product-detail");
       }
       if (stdProductPage(document)) markCentredRows(document);
@@ -8102,7 +8105,7 @@ var CustomImportScript = (() => {
       const keywords = (_b = (_a = document.querySelector('meta[name="keywords" i]')) == null ? void 0 : _a.getAttribute("content")) == null ? void 0 : _b.trim();
       if (keywords) meta.Keywords = keywords;
       meta.site = "corp";
-      meta.template = stdProductPage(document) ? "product-detail" : PAGE_TEMPLATE.name;
+      meta.template = stdProductPage(document) ? document.documentElement.getAttribute("data-std-template") || "product-detail" : PAGE_TEMPLATE.name;
       if (hcp) meta["hcp-banner"] = "true";
       if (procare) meta.procare = procare;
       if (published) {

@@ -101,6 +101,11 @@ export default {
     // review run (STD_REVIEW_PAGES): the chosen pages (review-pages-xf.js) are product pages,
     // whatever stryker.com's template for them, so they import as the product pages do
     if (STD_REVIEW_IMPORT && REVIEW_XFS[new URL(params.originalURL).pathname]) {
+      // …a stryker.com procedure page gets the corp procedure template (Complex Instability:
+      // procedure-detail on stryker.com → procedure-detail-corp, laid out as the product pages)
+      if (document.body.getAttribute('data-template') === 'procedure-detail') {
+        document.documentElement.setAttribute('data-std-template', 'procedure-detail-corp');
+      }
       document.body.setAttribute('data-template', 'product-detail');
     }
     // in review, product pages: rows with their text centred to the image (Columns valign-middle)
@@ -159,7 +164,9 @@ export default {
     if (keywords) meta.Keywords = keywords;
     meta.site = 'corp';
     // review build: a stryker.com product page is a product-detail page
-    meta.template = stdProductPage(document) ? 'product-detail' : PAGE_TEMPLATE.name;
+    meta.template = stdProductPage(document)
+      ? document.documentElement.getAttribute('data-std-template') || 'product-detail'
+      : PAGE_TEMPLATE.name;
     if (hcp) meta['hcp-banner'] = 'true';
     if (procare) meta.procare = procare;
     // the Last Updated line is not shown for now (`show` turns it on, scripts/corp.js)
