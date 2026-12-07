@@ -1391,6 +1391,12 @@ body.long-page-detail-corp main > .section.local-nav-corp-container .local-nav-c
   margin-top: calc(var(--space-block-l) + var(--space-block-xs));
 }
 
+/* …a bar with its rule above (Local Nav Corp `rule-above`) keeps the block's 15px under the rule
+   (same specificity as the rule above, so the 600px reset below still applies) */
+body.long-page-detail-corp main > .section.local-nav-corp-container :where(.local-nav-corp.rule-above) .local-nav-corp-nav {
+  margin-top: var(--space-block);
+}
+
 /* …above a slide hero (corporate responsibility, ASC, instruments, spine medical education):
    the card 30px from the edges and 15px under the header (40px above the hero, as the others) */
 body.long-page-detail-corp main > .section.local-nav-corp-container:has(+ .section.hero-corp-container .hero-corp:not(.banner)) .local-nav-corp-nav {
