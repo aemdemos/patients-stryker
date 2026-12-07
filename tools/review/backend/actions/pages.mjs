@@ -49,7 +49,14 @@ export async function main(params) {
     const list = await pageList(space, { fresh: !!params.fresh && invite.role === 'aoe', files: stores.files });
     if (list.none) return reply(params, 200, { none: true, pages: [] });
     const mine = list.pages.filter((p) => inScope(invite.scope, p.path));
-    if (invite.role !== 'aoe') return reply(params, 200, { pages: mine.filter((p) => p.published) });
+    // (reviewers: the published pages; and, by path and source only, their scope's pages not
+    // published yet, so a pasted list can say why those can't be selected, 4 Dec 2026)
+    if (invite.role !== 'aoe') {
+      return reply(params, 200, {
+        pages: mine.filter((p) => p.published),
+        notPublished: mine.filter((p) => !p.published).map((p) => ({ path: p.path, source: p.source })),
+      });
+    }
     // (Files unreachable, 2 Dec 2026: the pages still answered, without the capture's facts)
     const [cs, shots, site, kept] = await Promise.all([
       readCaptureState(stores.files, space).catch(() => ({ firstSeen: {}, problems: {} })),
