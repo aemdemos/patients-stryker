@@ -97,7 +97,7 @@ All on `da-app-v3` and Stage; they reach Production with step 1 (backend) and st
 3. [x] **First screenshots into Production's storage:** (30 Nov: 568 versions copied, 0 failed; a
    tile checked from the tile action)
    `node tools/review/backend/tiles-to-files.mjs production - <scope table JSON> --from-da
-   strykerenterprise/stryker-com/review-snapshots-main`. The tiles come from Document Authoring,
+   strykerenterprise/stryker-com/review-snapshots-main` (moved to `review/snapshots-main` on 8 Dec 2026). The tiles come from Document Authoring,
    each SHA-256 checked against the history; checked in full on 29 Nov 2026 with `--verify-only`.
    The live review then shows them from the backend too, the same pictures.
 3b. [x] **Publish times into Production** (30 Nov: 739 published pages) (the migrated side's label, "Migrated (published …)"):

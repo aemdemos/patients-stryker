@@ -104,7 +104,7 @@ try {
     const { ctx, p } = await open(aoe.token, TEST);
     let b = await box(p);
     check('test page: newest first, both marked', b.options.length === 2 && /newest/.test(b.options[0]) && /first shot/.test(b.options[1]), JSON.stringify(b.options));
-    check('test page: newest shown, from its folder', b.tiles[0]?.src.endsWith(`/review-snapshots-main${TEST}/s-20261124-090000/1440/0.jpg`) && !/earlier/.test(b.tag), `${b.tiles[0]?.src} ${b.tag}`);
+    check('test page: newest shown, from its folder', b.tiles[0]?.src.endsWith(`/review/snapshots-main${TEST}/s-20261124-090000/1440/0.jpg`) && !/earlier/.test(b.tag), `${b.tiles[0]?.src} ${b.tag}`);
     await p.selectOption('.rv-shot-pick', 's-20261123-080000');
     await p.waitForTimeout(2500);
     b = await box(p);
