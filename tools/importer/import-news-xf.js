@@ -43,7 +43,8 @@ const PAGE_TEMPLATE = {
 const parsers = {
   'hero-image-slide': heroImageSlideParser,
   video: videoParser,
-  'cards-corp-teaser': cardsCorpTeaserParser,
+  // related cards as page links, filled from the query index (cards-corp-teaser.js)
+  'cards-corp-teaser': (element, options) => cardsCorpTeaserParser(element, { ...options, linkOnly: true }),
 };
 
 // TRANSFORMER REGISTRY — the sections transformer rebuilds the body first (template

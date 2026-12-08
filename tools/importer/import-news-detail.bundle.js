@@ -148,6 +148,20 @@ var CustomImportScript = (() => {
   }
 
   // tools/importer/parsers/cards-corp-teaser.js
+  var SOURCE_HOST = "www.stryker.com";
+  function pagePath(item) {
+    const a = item.querySelector("h3 a[href]") || item.querySelector("a.action-link[href]");
+    if (!a) return null;
+    let url;
+    try {
+      url = new URL(a.getAttribute("href"), `https://${SOURCE_HOST}/`);
+    } catch (e) {
+      return null;
+    }
+    if (url.hostname !== SOURCE_HOST || !url.pathname.startsWith("/us/")) return null;
+    if (/^\/content\/dam\//.test(url.pathname) || /\.(pdf|jpe?g|png|gif|zip|docx?|xlsx?|pptx?|mp4)$/i.test(url.pathname)) return null;
+    return url.pathname.replace(/\/index\.html$/, "/").replace(/\.html$/, "");
+  }
   function clean2(text4) {
     return (text4 || "").replace(/ /g, " ").replace(/\s+/g, " ").trim();
   }
@@ -195,10 +209,19 @@ var CustomImportScript = (() => {
     }
     return body;
   }
-  function parse2(element, { document }) {
+  function parse2(element, { document, linkOnly = false }) {
     const items = [...element.querySelectorAll(".item")].filter((item) => item.querySelector("img, h3"));
     if (!items.length) return;
-    const cells = items.map((item) => [imageCell(item, document), textCell(item, document)]);
+    const cells = items.map((item) => {
+      const path = linkOnly && pagePath(item);
+      if (path) {
+        const a = document.createElement("a");
+        a.setAttribute("href", path);
+        a.textContent = path;
+        return [a];
+      }
+      return [imageCell(item, document), textCell(item, document)];
+    });
     const cols = items[0].className;
     let variant = "";
     if (/\bcol-sm-4\b/.test(cols)) variant = ", three-up";
@@ -5861,7 +5884,8 @@ var CustomImportScript = (() => {
   var parsers = {
     "hero-image-slide": parse,
     video: parse4,
-    "cards-corp-teaser": parse2,
+    // related cards as page links, filled from the query index (cards-corp-teaser.js)
+    "cards-corp-teaser": (element, options) => parse2(element, __spreadProps(__spreadValues({}, options), { linkOnly: true })),
     "cards-corp-resources": parse3,
     "marketo-form": parse5
   };

@@ -17,7 +17,31 @@
  * The image is left unlinked (cards-corp links it to the card's CTA); the DM transformer
  * turns it into a Dynamic Media link with the alt text as link text. The CTA is a
  * bold + underline link (authoring convention → uppercase teal link with an arrow).
+ *
+ * With `linkOnly` (the news importers): a card that links to a stryker.com page is one row
+ * holding only that page's link (its path as the link text); cards-corp builds the card from
+ * the page's query-index entry (title, description, image), as the newsroom lists, and drops
+ * it while the page is not published. A card without a page link, or linking to another site
+ * or a file, keeps its image and text.
  */
+
+const SOURCE_HOST = 'www.stryker.com';
+
+/** The card's page: its title link, else its CTA — a stryker.com page path, or null. */
+function pagePath(item) {
+  const a = item.querySelector('h3 a[href]') || item.querySelector('a.action-link[href]');
+  if (!a) return null;
+  let url;
+  try {
+    url = new URL(a.getAttribute('href'), `https://${SOURCE_HOST}/`);
+  } catch (e) {
+    return null;
+  }
+  if (url.hostname !== SOURCE_HOST || !url.pathname.startsWith('/us/')) return null;
+  if (/^\/content\/dam\//.test(url.pathname) || /\.(pdf|jpe?g|png|gif|zip|docx?|xlsx?|pptx?|mp4)$/i.test(url.pathname)) return null;
+  // EDS page paths: no .html, an index page as its folder
+  return url.pathname.replace(/\/index\.html$/, '/').replace(/\.html$/, '');
+}
 
 function clean(text) {
   return (text || '').replace(/ /g, ' ').replace(/\s+/g, ' ').trim();
@@ -74,10 +98,19 @@ function textCell(item, document) {
   return body;
 }
 
-export default function parse(element, { document }) {
+export default function parse(element, { document, linkOnly = false }) {
   const items = [...element.querySelectorAll('.item')].filter((item) => item.querySelector('img, h3'));
   if (!items.length) return;
-  const cells = items.map((item) => [imageCell(item, document), textCell(item, document)]);
+  const cells = items.map((item) => {
+    const path = linkOnly && pagePath(item);
+    if (path) {
+      const a = document.createElement('a');
+      a.setAttribute('href', path);
+      a.textContent = path;
+      return [a];
+    }
+    return [imageCell(item, document), textCell(item, document)];
+  });
   // the source grid's column width: 3 per row (col-sm-4, e.g. the pediatric virtual nursing
   // pilot's "Related") → three-up, 2 per row (col-sm-6) → two-up; otherwise 4 per row
   const cols = items[0].className;
