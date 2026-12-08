@@ -23,6 +23,10 @@ import corpTextMarkersTransformer, { STD_DRAFT_IMPORT, STD_REVIEW_IMPORT, stdPro
 import REVIEW_XFS from './review-pages-xf.js';
 import { procareUnit } from './procare-tile.js';
 import dmImagesTransformer from './transformers/patients-stryker-dm-images.js';
+import { writeGoldPageHeroesBoldItalic } from './transformers/long-page-detail-corp-components.js';
+
+// gold page-hero titles as Bold + Italic, as this import has written them since #550
+writeGoldPageHeroesBoldItalic();
 
 // PAGE TEMPLATE CONFIGURATION - Embedded from page-templates.json
 const PAGE_TEMPLATE = {

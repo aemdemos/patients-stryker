@@ -3470,6 +3470,10 @@ var CustomImportScript = (() => {
       (component.closest(".fastfacts") || component).replaceWith(h.richText(doc, nodes));
     });
   }
+  var goldBoldItalic2 = false;
+  function writeGoldPageHeroesBoldItalic() {
+    goldBoldItalic2 = true;
+  }
   function pageHeroes(main, doc, h) {
     main.querySelectorAll(STD_DRAFT_IMPORT ? ".c-page-hero, .c-hero" : ".c-page-hero").forEach((component) => {
       const columnNodes = (col) => [...col.querySelectorAll("h1, h2, p, img")].flatMap((el) => {
@@ -3493,7 +3497,11 @@ var CustomImportScript = (() => {
           strong.append(em);
           return strong;
         };
-        if (el.matches("h1")) {
+        if (el.matches("h1") && gold && !goldBoldItalic2) {
+          const strong = doc.createElement("strong");
+          strong.textContent = h.text(el);
+          copy.append(doc.createTextNode("[[text-2][[color-gold]"), strong, doc.createTextNode("]]"));
+        } else if (el.matches("h1")) {
           let strong = goldText();
           if (!gold) {
             strong = doc.createElement("strong");
@@ -3502,8 +3510,8 @@ var CustomImportScript = (() => {
           copy.append(doc.createTextNode("[[text-2]"), strong, doc.createTextNode("]"));
         } else if (el.matches("h2")) {
           copy.textContent = `[[text-1-75,serif]${h.text(el)}]`;
-        } else if (gold) copy.append(goldText());
-        else copy.textContent = h.text(el);
+        } else if (gold && goldBoldItalic2) copy.append(goldText());
+        else copy.textContent = gold ? `[[color-gold]${h.text(el)}]` : h.text(el);
         return [copy];
       });
       const cols = [...component.querySelectorAll('.row > [class*="col-"]')].filter((col) => h.text(col) || col.querySelector("img"));
@@ -8026,6 +8034,7 @@ var CustomImportScript = (() => {
   }
 
   // tools/importer/import-corp-pages.js
+  writeGoldPageHeroesBoldItalic();
   var PAGE_TEMPLATE = {
     name: "long-page-detail-corp",
     description: "www.stryker.com long-page-detail pages (#469): H1 title; Virtual Learning Center video section (underlined H2 title, Video block, H3 description, Cards Corp (resources) downloads) or a shared Experience Fragment as a Fragment block; video detail pages (Video + caption); text articles; medical-education and landing pages (source column rows as Columns, local navigation as Local Nav, full-width image hero / carousel as Hero Corp (image-slide), Marketo Form with the contact-aside Fragment); small print and document code as a `disclaimer` section; `published` with `last-updated: false` (the corp Last Updated line is not shown for now).",

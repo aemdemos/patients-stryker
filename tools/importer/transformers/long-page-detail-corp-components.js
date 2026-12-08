@@ -769,6 +769,16 @@ function fastFacts(main, doc, h) {
  * image is the desktop one (the picture source from 480px). Its bottom rule
  * (.border-bottom-gold, a 1px grey line on stryker.com) is a separator before what follows.
  */
+// How a gold page-hero title or line is written outside review. The import scripts that bundle
+// this file were committed writing it two ways: the stryker.com pages import as Bold + Italic
+// (since #550), the stryker.com fragments and Interventional Spine footnotes imports as the
+// older [[color-gold]] tag. Each keeps its own: the older tag unless the import script calls
+// writeGoldPageHeroesBoldItalic (import-corp-pages.js does).
+let goldBoldItalic = false;
+export function writeGoldPageHeroesBoldItalic() {
+  goldBoldItalic = true;
+}
+
 export function pageHeroes(main, doc, h) {
   // in review (staging build): also the hero component (.c-hero, 13 page intros)
   main.querySelectorAll(STD_DRAFT_IMPORT ? '.c-page-hero, .c-hero' : '.c-page-hero').forEach((component) => {
@@ -786,7 +796,7 @@ export function pageHeroes(main, doc, h) {
       const copy = doc.createElement(el.tagName.toLowerCase());
       const gold = /^(?:#ffb500|rgb\(\s*255\s*,\s*181\s*,\s*0\s*\))$/i
         .test(((el.getAttribute('style') || '').match(/color\s*:\s*([^;]+)/i) || [])[1]?.trim() || '');
-      // gold text: bold + italic (the conventions' gold), as the committed bundle (#550) does
+      // gold text: bold + italic (the conventions' gold), or the older [[color-gold]] tag
       const goldText = () => {
         const strong = doc.createElement('strong');
         const em = doc.createElement('em');
@@ -795,7 +805,11 @@ export function pageHeroes(main, doc, h) {
         return strong;
       };
       // the hero's title is Futura bold 28px, its subhead Egyptienne light 24.5px (stryker.com)
-      if (el.matches('h1')) {
+      if (el.matches('h1') && gold && !goldBoldItalic) {
+        const strong = doc.createElement('strong');
+        strong.textContent = h.text(el);
+        copy.append(doc.createTextNode('[[text-2][[color-gold]'), strong, doc.createTextNode(']]'));
+      } else if (el.matches('h1')) {
         let strong = goldText();
         if (!gold) {
           strong = doc.createElement('strong');
@@ -804,8 +818,8 @@ export function pageHeroes(main, doc, h) {
         copy.append(doc.createTextNode('[[text-2]'), strong, doc.createTextNode(']'));
       } else if (el.matches('h2')) {
         copy.textContent = `[[text-1-75,serif]${h.text(el)}]`;
-      } else if (gold) copy.append(goldText());
-      else copy.textContent = h.text(el);
+      } else if (gold && goldBoldItalic) copy.append(goldText());
+      else copy.textContent = gold ? `[[color-gold]${h.text(el)}]` : h.text(el);
       return [copy];
     });
     const cols = [...component.querySelectorAll('.row > [class*="col-"]')].filter((col) => h.text(col) || col.querySelector('img'));

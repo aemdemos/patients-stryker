@@ -2692,6 +2692,7 @@ var CustomImportScript = (() => {
       (component.closest(".fastfacts") || component).replaceWith(h.richText(doc, nodes));
     });
   }
+  var goldBoldItalic2 = false;
   function pageHeroes(main, doc, h) {
     main.querySelectorAll(STD_DRAFT_IMPORT ? ".c-page-hero, .c-hero" : ".c-page-hero").forEach((component) => {
       const columnNodes = (col) => [...col.querySelectorAll("h1, h2, p, img")].flatMap((el) => {
@@ -2715,7 +2716,11 @@ var CustomImportScript = (() => {
           strong.append(em);
           return strong;
         };
-        if (el.matches("h1")) {
+        if (el.matches("h1") && gold && !goldBoldItalic2) {
+          const strong = doc.createElement("strong");
+          strong.textContent = h.text(el);
+          copy.append(doc.createTextNode("[[text-2][[color-gold]"), strong, doc.createTextNode("]]"));
+        } else if (el.matches("h1")) {
           let strong = goldText();
           if (!gold) {
             strong = doc.createElement("strong");
@@ -2724,8 +2729,8 @@ var CustomImportScript = (() => {
           copy.append(doc.createTextNode("[[text-2]"), strong, doc.createTextNode("]"));
         } else if (el.matches("h2")) {
           copy.textContent = `[[text-1-75,serif]${h.text(el)}]`;
-        } else if (gold) copy.append(goldText());
-        else copy.textContent = h.text(el);
+        } else if (gold && goldBoldItalic2) copy.append(goldText());
+        else copy.textContent = gold ? `[[color-gold]${h.text(el)}]` : h.text(el);
         return [copy];
       });
       const cols = [...component.querySelectorAll('.row > [class*="col-"]')].filter((col) => h.text(col) || col.querySelector("img"));
