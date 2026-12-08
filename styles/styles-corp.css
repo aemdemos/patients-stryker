@@ -1383,9 +1383,11 @@ body.corp .back-to-top.visible {
 /* section style `bu-resources`: a business unit's "Resources" heading over its link columns
    (stryker.com Sage XF footer, e.g. "Sage Heel Protector II" and the SHEA CAUTI article):
    20px more below the heading (30px from 600px; padding, so it adds to the heading
-   margin), links on 23px lines (38px rows), two columns on phones (165px at 390px) and
-   three from 600px (203px at 700px, 440px at 1440px) — the template keeps the three from
-   600px too (news-detail-themes.css). The small print below follows the last link's
+   margin), links on 23px lines (38px rows), one column on phones, two from 600px and all
+   side by side from 900px (e.g. the four of Emergency Care, the three of Sage) — the
+   template keeps them side by side too (news-detail-themes.css); `.block` outranks the
+   corp four-cell rows (columns-corp.css columns-4-cols). The small print below
+   follows the last link's
    paragraph margin, not a section gap (stryker.com 16px at every width, e.g. "Reference:"
    under "Product safety information") */
 :where(body.corp) main > .section.bu-resources {
@@ -1400,12 +1402,12 @@ body.corp .back-to-top.visible {
   --paragraph-line-height-l-nested: var(--related-links-line-height);
 }
 
-:where(body.corp) main > .section.bu-resources .columns > div {
+:where(body.corp) main > .section.bu-resources .columns.block > div {
   flex-flow: row wrap;
 }
 
-:where(body.corp) main > .section.bu-resources .columns > div > div {
-  flex: 0 0 50%;
+:where(body.corp) main > .section.bu-resources .columns.block > div > div {
+  flex: 0 0 100%;
 }
 
 @media (width >= 600px) {
@@ -1413,11 +1415,17 @@ body.corp .back-to-top.visible {
     padding-bottom: var(--space-section);
   }
 
-  :where(body.corp) main > .section.bu-resources .columns > div {
+  :where(body.corp) main > .section.bu-resources .columns.block > div > div {
+    flex: 0 0 50%;
+  }
+}
+
+@media (width >= 900px) {
+  :where(body.corp) main > .section.bu-resources .columns.block > div {
     flex-wrap: nowrap;
   }
 
-  :where(body.corp) main > .section.bu-resources .columns > div > div {
+  :where(body.corp) main > .section.bu-resources .columns.block > div > div {
     flex: 1 1 0;
   }
 }
