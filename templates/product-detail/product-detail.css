@@ -8,8 +8,9 @@
 
 /* headings: a section title draws the grey rule only when it is underlined (authoring
    conventions; stryker.com section-title "Resources", "Overview"); a plain Heading 2 has none
-   ("Proven pressure injury prevention") */
-body.product-detail.std-draft main > .section > .default-content-wrapper h2:not(.underline) {
+   ("Proven pressure injury prevention"); the gold "Connect with us" band (connect-band) keeps its
+   own padding, the band below the heading */
+body.product-detail.std-draft main > .section:where(:not(.connect-band)) > .default-content-wrapper h2:not(.underline) {
   padding-bottom: 0;
   border-bottom: 0;
 }
