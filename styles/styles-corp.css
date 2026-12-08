@@ -8,6 +8,19 @@
  */
 
 :where(body.corp) {
+  /* text colours authors set on stryker.com beyond the Stryker palette, kept at their exact values
+     (brand rule: never the nearest; Stryker's content export, 2026-12) */
+  --corp-text-charcoal: #323232; /* 93 uses, 59 pages */
+  --corp-text-jet: #212121;
+  --corp-text-black54: rgb(0 0 0 / 54%);
+  --corp-text-dimgrey: #545454;
+  --corp-text-steelgrey: #8b8b8b;
+  --corp-text-smoke: #f0f0f0; /* 20 uses, 14 pages */
+  --corp-text-mist: #ebebeb;
+  --corp-text-plum: #954f72;
+  --corp-text-petrol: #005274;
+  --corp-text-ocean: #005293;
+
   /* header-corp: 90px chrome below 900px; 87px white row + 60px gold nav bar from 900px */
   --corp-chrome-height: 90px;
   --corp-headline-unit: 2vw; /* 1 of a large headline size word (hl15, hl2, hl3, hl45) below 600px */
@@ -265,8 +278,10 @@ body:where(.corp):has(main .hero-carousel) header {
    stryker.com spans (span[style="color: …"], .urw-egyptienne / .futura-bold, .fontsize-*em
    relative to the text around them, .fontsize-*vw in large headlines); words added in the
    Block Library sheet panel-options get ts-<word> ---- */
-:where(body.corp) span.text-marker:is(.color-gold, .color-blue, .color-purple, .color-teal, .color-navy, .color-grey, .color-white, .color-light-gray, .ts-black, .ts-midgrey, .ts-darkgold, .ts-palegrey),
-:where(body.corp) span.text-marker:is(.color-gold, .color-blue, .color-purple, .color-teal, .color-navy, .color-grey, .color-white, .color-light-gray, .ts-black, .ts-midgrey, .ts-darkgold, .ts-palegrey) :is(strong, b, em, i, a:any-link) {
+:where(body.corp) span.text-marker:is(.color-gold, .color-blue, .color-purple, .color-teal, .color-navy, .color-grey, .color-white, .color-light-gray, .ts-black, .ts-midgrey, .ts-darkgold, .ts-palegrey,
+  .ts-charcoal, .ts-jet, .ts-black54, .ts-dimgrey, .ts-steelgrey, .ts-smoke, .ts-mist, .ts-plum, .ts-petrol, .ts-ocean),
+:where(body.corp) span.text-marker:is(.color-gold, .color-blue, .color-purple, .color-teal, .color-navy, .color-grey, .color-white, .color-light-gray, .ts-black, .ts-midgrey, .ts-darkgold, .ts-palegrey,
+  .ts-charcoal, .ts-jet, .ts-black54, .ts-dimgrey, .ts-steelgrey, .ts-smoke, .ts-mist, .ts-plum, .ts-petrol, .ts-ocean) :is(strong, b, em, i, a:any-link) {
   --link-color: var(--span-color);
 
   color: var(--span-color);
@@ -288,6 +303,18 @@ body:where(.corp):has(main .hero-carousel) header {
 :where(body.corp) span.text-marker.ts-midgrey { --span-color: var(--color-surface-muted); }
 :where(body.corp) span.text-marker.ts-darkgold { --span-color: var(--color-accent-link-hover); }
 :where(body.corp) span.text-marker.ts-palegrey { --span-color: var(--color-surface-dim); }
+
+/* the rarer text colours authors set on stryker.com, at their exact values (tokens above) */
+:where(body.corp) span.text-marker.ts-charcoal { --span-color: var(--corp-text-charcoal); }
+:where(body.corp) span.text-marker.ts-jet { --span-color: var(--corp-text-jet); }
+:where(body.corp) span.text-marker.ts-black54 { --span-color: var(--corp-text-black54); }
+:where(body.corp) span.text-marker.ts-dimgrey { --span-color: var(--corp-text-dimgrey); }
+:where(body.corp) span.text-marker.ts-steelgrey { --span-color: var(--corp-text-steelgrey); }
+:where(body.corp) span.text-marker.ts-smoke { --span-color: var(--corp-text-smoke); }
+:where(body.corp) span.text-marker.ts-mist { --span-color: var(--corp-text-mist); }
+:where(body.corp) span.text-marker.ts-plum { --span-color: var(--corp-text-plum); }
+:where(body.corp) span.text-marker.ts-petrol { --span-color: var(--corp-text-petrol); }
+:where(body.corp) span.text-marker.ts-ocean { --span-color: var(--corp-text-ocean); }
 
 :where(body.corp) span.text-marker.ts-serif {
   font-family: var(--heading-font-family);

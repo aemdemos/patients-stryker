@@ -55,7 +55,21 @@ const SIZE_WORDS = {
 const COLOURS = ['gold', 'white', 'blue', 'purple', 'teal', 'grey', 'light-gray'];
 // the Stryker colours the Text style panel adds (library sheet words, class ts-<word>)
 const EXTRA_COLOURS = {
-  black: 'black', 'dark-gold': 'darkgold', 'mid-grey': 'midgrey', 'pale-grey': 'palegrey',
+  black: 'black',
+  'dark-gold': 'darkgold',
+  'mid-grey': 'midgrey',
+  'pale-grey': 'palegrey',
+  // the rarer text colours authors set on stryker.com, at their exact values
+  charcoal: 'charcoal',
+  jet: 'jet',
+  black54: 'black54',
+  dimgrey: 'dimgrey',
+  steelgrey: 'steelgrey',
+  smoke: 'smoke',
+  mist: 'mist',
+  plum: 'plum',
+  petrol: 'petrol',
+  ocean: 'ocean',
 };
 const LOOKS = ['rule-gold', 'box-gold', 'box-blue', 'box-purple', 'box-teal', 'box-dark',
   'box-dark-purple-gradient', 'box-dark-blue-gradient', 'box-dark-gold', 'box-gold-gradient', 'box-gray-gradient',

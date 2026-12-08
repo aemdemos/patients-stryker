@@ -425,6 +425,18 @@ const STD_COLOURS = {
   af6d04: 'dark-gold',
   b2b4ae: 'mid-grey',
   dfe1de: 'pale-grey',
+  // the rarer text colours authors set on stryker.com, kept at their exact values (Stryker's
+  // content export: charcoal on 59 pages, the others on one to 14 pages each)
+  323232: 'charcoal',
+  212121: 'jet',
+  '000000@54': 'black54',
+  545454: 'dimgrey',
+  '8b8b8b': 'steelgrey',
+  f0f0f0: 'smoke',
+  ebebeb: 'mist',
+  '954f72': 'plum',
+  '005274': 'petrol',
+  '005293': 'ocean',
 };
 
 function hexOf(value) {
@@ -433,8 +445,12 @@ function hexOf(value) {
   if (m) return m[1].split('').map((c) => c + c).join('');
   m = v.match(/^#([0-9a-f]{6})$/);
   if (m) return m[1];
-  m = v.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/);
-  return m ? m.slice(1, 4).map((n) => Number(n).toString(16).padStart(2, '0')).join('') : '';
+  m = v.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([\d.]+))?/);
+  if (!m) return '';
+  const hex = m.slice(1, 4).map((n) => Number(n).toString(16).padStart(2, '0')).join('');
+  // a see-through colour keeps its opacity (rgba(0, 0, 0, 0.54) is not black)
+  const alpha = m[4] === undefined ? 1 : Number(m[4]);
+  return alpha < 1 ? `${hex}@${Math.round(alpha * 100)}` : hex;
 }
 
 /**
@@ -470,7 +486,7 @@ export function tagStdColours(root, { gold = false } = {}) {
     const goldRun = GOLD.test(ownColour(el)) && (gold || el.hasAttribute('data-gold-regular'));
     el.removeAttribute('data-gold-regular');
     const name = (goldRun ? 'gold' : STD_COLOURS[hex])
-      || (/^(000000|323232)$/.test(hex) && tagged.some((t) => t.contains(el)) ? 'black' : '');
+      || (hex === '000000' && tagged.some((t) => t.contains(el)) ? 'black' : '');
     if (!name || (!goldRun && GOLD.test(ownColour(el)))) return;
     bracketTag([el], `color-${name}`, root);
     tagged.push(el);

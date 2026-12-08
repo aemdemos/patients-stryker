@@ -11,14 +11,18 @@ export const COLOUR_GROUPS = [
   {
     id: 'light',
     label: 'Light',
-    names: ['white', 'gray', 'light-gray', 'pale-gray', 'palegrey', 'mid-gray', 'midgrey'],
+    names: ['white', 'gray', 'light-gray', 'pale-gray', 'palegrey', 'mid-gray', 'midgrey', 'smoke', 'mist',
+      'steelgrey'],
   },
   {
     id: 'brand',
     label: 'Accent',
-    names: ['gold', 'dark-gold', 'darkgold', 'blue', 'navy', 'purple', 'teal'],
+    names: ['gold', 'dark-gold', 'darkgold', 'blue', 'navy', 'purple', 'teal', 'plum', 'petrol',
+      'ocean'],
   },
-  { id: 'dark', label: 'Dark', names: ['dark', 'grey', 'black'] },
+  {
+    id: 'dark', label: 'Dark', names: ['dark', 'grey', 'black', 'charcoal', 'jet', 'black54', 'dimgrey'],
+  },
   // every …-gradient
   { id: 'gradients', label: 'Gradients', names: [] },
 ];
