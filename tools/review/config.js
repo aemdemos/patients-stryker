@@ -34,8 +34,10 @@ export const REVIEW = {
   // else the site's query index, else a pages.json
   pages: { scope: true, index: '/us/en/query-index.json', scopeTable: '/review/migration-scope.json' },
   // the snapshot tiles of the source pages: in Document Authoring through the branch preview
-  // (a folder of this review's own), locally the capture folder (a git-ignored link)
-  snapshots: { preview: '/review-snapshots-main', local: './snapshots' },
+  // (a folder of this review's own: /review/snapshots-main since 8 Dec 2026, it was
+  // /review-snapshots-main), locally the capture folder (a git-ignored link). Every Production
+  // version is in the backend's own storage since 30 Nov 2026: this is for older ones only.
+  snapshots: { preview: '/review/snapshots-main', local: './snapshots' },
   // the pages' documents in Document Authoring, opened by the AOE team to edit (the DA editor
   // of the site's content source; the page path is added, index pages as …/index)
   edit: 'https://da.live/edit#/strykerenterprise/stryker-com',
