@@ -557,6 +557,13 @@ body.long-page-detail-corp.large-headlines main > .section.headline-box.fixed-si
   line-height: var(--heading-line-height);
 }
 
+/* …a Heading 2 text line right after a Heading 4 title: the source's empty paragraph between them
+   (49px at every width: 1788 Platform general surgery "Equipped with the ability…" under
+   "Experience a new wave of surgical visualization") */
+body.long-page-detail-corp.large-headlines main > .section.headline-box.fixed-size .default-content-wrapper h4 + h2 {
+  margin-top: var(--space-section-l);
+}
+
 /* a gold box title at 3.5vw, its Italic (Egyptienne) line at 3vw right under the first line
    (stryker.com nse "Elite" / "Attachments": 49 / 42px at 1440, 27.3 / 23.4px at 390, the second
    line's text 1px under the first line) */
@@ -763,4 +770,10 @@ body.long-page-detail-corp.spine-meded main .columns.stack:is(.serif, .large-ser
   body.long-page-detail-corp.spine-meded main .columns.stack:is(.serif, .large-serif-copy, .xlarge-serif-copy, .headline-serif-copy, .product-intro) > div:has(> div > p.columns-bold:first-child) > div:not(:has(> p.columns-bold:first-child)) {
     display: block;
   }
+}
+
+/* the editor (Experience Workspace) twin of the `fixed-size` Heading 4 → Heading 2 gap above: each
+   line in its own editor box */
+body.long-page-detail-corp.large-headlines main > .section.headline-box.fixed-size .default-content-wrapper .prosemirror-editor:has(h4) + .prosemirror-editor h2 {
+  margin-top: var(--space-section-l);
 }

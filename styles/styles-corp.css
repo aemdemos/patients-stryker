@@ -552,7 +552,8 @@ body.corp main > .section.disclaimer:has(+ .last-modified-section, + .section:em
 
 :where(body.corp) main > .section.p-1-25 > div :is(p, li),
 :where(body.corp) .tabs-panel > .section.p-1-25 > div :is(p, li),
-:where(body.corp) .accordion-item-body > .section.p-1-25 > div :is(p, li) {
+:where(body.corp) .accordion-item-body > .section.p-1-25 > div :is(p, li),
+:where(body.corp) main .section.contact-aside.p-1-25 > div :is(p, li) {
   font-size: var(--body-font-size-l);
   line-height: var(--paragraph-line-height-l-nested);
 }

@@ -243,6 +243,13 @@ body.corp .columns:is(.serif, .large-serif-copy, .xlarge-serif-copy, .headline-s
   line-height: var(--body-line-height-l);
 }
 
+/* …xlarge-serif-copy keeps the 21px copy's 1.06 lines (stryker.com .fontsize-1-5em Egyptienne:
+   22–23px apart on 1788 general surgery "Experience a more consistent…" and iSuite room design
+   "Today's healthcare environment…"), not the 14px serif copy's */
+body.corp .columns.xlarge-serif-copy p {
+  line-height: var(--heading-line-height);
+}
+
 /* a standalone link (bold + underline) in those cells stays the 14px Futura bold action link
    (stryker.com: bunion "PATIENTS.STRYKER.COM ▸" under 17.5px Egyptienne copy) */
 body.corp .columns:is(.large-copy, .large-serif-copy, .course-cards, .gold-lead-copy, .xlarge-copy, .xlarge-serif-copy, .serif, .headline-serif-copy, .product-intro) a.link-strong:any-link {
@@ -411,6 +418,13 @@ body.corp .columns.event-cards.block > div > div h3 + p {
    (`gold-lead`) the text after the bar does. The cells keep the source's full column width,
    no 50-50 inset between text and image */
 body.corp .columns:where(.lowered-text, .lowered-text-m, .lowered-text-s) {
+  --col-5050-inset: var(--space-block);
+}
+
+/* no-text-inset: a 50-50 row's text keeps its full column width beside the image, no 49px inset
+   (stryker.com 1788 Platform general surgery "Clear, consistent fluorescence imaging": the text
+   675px wide at 1440) */
+body.corp .columns:where(.no-text-inset) {
   --col-5050-inset: var(--space-block);
 }
 
