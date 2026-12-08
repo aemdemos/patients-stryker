@@ -304,6 +304,34 @@ function productIconRows(main) {
 }
 
 /**
+ * Section style `flex-corp`: the section's text (paragraphs and blocks such as a Panel) with
+ * an image beside it, as the stryker.com 75/25 text + image row (e.g. the Naomi Murray photo
+ * of "How Stryker is accelerating innovation in additive manufacturing"). The section's last
+ * image paragraph moves into a wrapper of its own (.flex-corp-media) at the end of the
+ * section; styles-corp.css sets it beside the text from 600px, after the text below. The
+ * paragraph is moved, not rebuilt; --flex-corp-rows is the number of text wrappers the
+ * image spans.
+ * @param {Element} main The container element
+ */
+function decorateFlexSections(main) {
+  main.querySelectorAll(':scope > .section.flex-corp').forEach((section) => {
+    const media = [...section.querySelectorAll(':scope > .default-content-wrapper > p')]
+      .filter((p) => p.querySelector(':scope > picture') && p.children.length === 1 && !p.textContent.trim())
+      .pop();
+    if (!media) return;
+    const from = media.parentElement;
+    const holder = document.createElement('div');
+    holder.className = 'default-content-wrapper flex-corp-media';
+    holder.append(media);
+    section.append(holder);
+    if (!from.children.length) from.remove();
+    const rows = [...section.children]
+      .filter((child) => child !== holder && child.childNodes.length);
+    section.style.setProperty('--flex-corp-rows', rows.length);
+  });
+}
+
+/**
  * Columns (product-tiles, challenge-cards, any Columns in an `image-link` section): a link
  * alone on the line right after an image makes the image clickable, as with the
  * `image-link` section style; each image paragraph is a .columns-img-col (columns.js tags
@@ -490,6 +518,31 @@ function buildCarousels(main) {
 }
 
 /**
+ * An Italic + Underline link alone on its line (not Bold) is the purple button (authoring
+ * conventions; stryker.com a.btn.btn-purple, e.g. "Learn more about Zip Skin Closure" of
+ * "Life after leukemia - Jesse's Zip skin closure story"). Built here, before scripts.js
+ * decorateButtons, which would make an Italic link the secondary button. Either nesting
+ * works: the formatting around the link or inside it.
+ * @param {Element} main The container element
+ */
+function decoratePurpleButtons(main) {
+  main.querySelectorAll('p a[href]').forEach((a) => {
+    const p = a.closest('p');
+    const text = a.textContent.trim();
+    if (!text || a.querySelector('img') || p.textContent.trim() !== text) return;
+    const has = (tag) => !!(a.closest(tag) && p.contains(a.closest(tag))) || !!a.querySelector(tag);
+    if (!has('em') || !has('u') || has('strong')) return;
+    a.querySelectorAll('em, u').forEach((el) => el.replaceWith(...el.childNodes));
+    let outer = a;
+    while (outer.parentElement !== p) outer = outer.parentElement;
+    if (outer !== a) outer.replaceWith(a);
+    a.title = a.title || text;
+    p.className = 'button-wrapper';
+    a.className = 'button primary purple';
+  });
+}
+
+/**
  * Corp layout of the decorated sections. Runs on <main> and on fragments, after the blocks
  * are decorated (their wrappers exist, so moving them keeps every block found).
  * @param {Element} main The container element
@@ -515,9 +568,11 @@ export function decorateSections(main) {
   if (document.body.classList.contains('std-draft')) buildTabPanelSections(main);
   buildAccordionSections(main);
   decorateImageLinks(main);
+  decorateFlexSections(main);
   productIconRows(main);
   joinSplitHeadingUnderlines(main);
   decorateExclaimButtons(main);
+  decoratePurpleButtons(main);
 }
 
 /**

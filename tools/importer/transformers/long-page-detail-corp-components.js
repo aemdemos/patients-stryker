@@ -24,7 +24,9 @@
  *   - page heroes (.c-page-hero): their content (H1, subhead, text, image) as text
  *   - engagement CTAs (.c-engagementcta): their description, and each button as a button
  *     link (label: its text or its icon's alt text; the icon is not imported)
- *   - interactive images (.interactivemedia): the image (its hotspots are not imported)
+ *   - interactive images (.interactivemedia): `Image Hotspots Corp`, the image and one row
+ *     per hotspot of its Dynamic Media image map (label | left, top % | link); without a map,
+ *     the image alone
  *   - number counters (.numbercounter): the figure in bold and its label, as text
  *   - event calendars (.c-event): dropped (the events load in the browser on stryker.com)
  */
@@ -375,56 +377,117 @@ function navigationBars(main, doc, h) {
   });
 }
 
+/**
+ * Review build (as before the merge with main): a band's content in band sections.
+ * @returns {Element[]} the sections
+ */
+function reviewBandSections(component, colour, doc, h) {
+  // review build, product pages: a band whose text is all centred (SafeAir testimonial) is
+  // centred (`text-center`, a standard section style)
+  const product = stdProductPage(doc);
+  const lines = product ? [...component.querySelectorAll('p, h1, h2, h3, h4, h5, h6, li')]
+    .filter((el) => el.textContent.trim()) : [];
+  const centred = lines.length > 0 && lines.every((el) => el.closest('[style*="text-align: center"], [style*="text-align:center"], .text-center'));
+  const style = [colour, 'full-bleed', centred ? 'text-center' : ''].filter(Boolean).join(', ');
+  // the panel's content in band sections; a section it holds (tabs, accordion panels:
+  // `data-keep="nodes"` with a style) keeps its style and gets the band's (Mako surgeon
+  // campaign: `blue, full-bleed, tabbed`)
+  const out = [];
+  let run = [];
+  // the style of the band section being collected (the band's, or a side-by-side part's)
+  let runStyle = style;
+  const flush = () => {
+    // review build, product pages: the band's copy keeps its own size and font as Text style
+    // (a band has no copy style of its own; SafeAir testimonial 1.75x Futura bold quote over a
+    // 1.5x Egyptienne attribution), as an Accordion panel's copy does
+    if (product) tagPanelCopy(run, doc, h);
+    if (run.length) out.push(keepNodes(doc, run, runStyle));
+    run = [];
+    runStyle = style;
+  };
+  contentUnits(component).forEach((unit) => {
+    const keep = unit.getAttribute('data-keep');
+    const flex = product && keep === 'section'
+      && /\bflex\b/.test(unit.getAttribute('data-section-style') || '');
+    if (keep === 'nodes' && unit.hasAttribute('data-section-style')) {
+      flush();
+      unit.setAttribute('data-section-style', `${style}, ${unit.getAttribute('data-section-style')}`);
+      out.push(unit);
+    } else if (flex) {
+      // review build, product pages: a side-by-side part (its first part, the parts joined to
+      // it after) is a band section of its own, with the band's style (Mako "Q Guidance
+      // System display monitors" Panels beside the photo, under the band's heading)
+      flush();
+      runStyle = `${style}, ${unit.getAttribute('data-section-style')}`;
+      unit.removeAttribute('data-section-style');
+      run.push(...unitNodes(unit, doc, h));
+    } else if (runStyle !== style && keep === 'join') {
+      run.push(...unitNodes(unit, doc, h));
+    } else {
+      if (runStyle !== style) flush();
+      run.push(...unitNodes(unit, doc, h));
+    }
+  });
+  flush();
+  return out;
+}
+
+/**
+ * A band's content in band sections (other builds, main).
+ * @returns {Element[]} the sections
+ */
+function bandSections(component, colour, doc, h) {
+  const style = [colour, 'full-bleed'].filter(Boolean).join(', ');
+  // the panel's content in band sections; a section it holds (tabs, accordion panels:
+  // `data-keep="nodes"` with a style) keeps its style and gets the band's (Mako surgeon
+  // campaign: `blue, full-bleed, tabbed`)
+  const out = [];
+  let run = [];
+  // the band keeps its headings' styles (CLOUT "Established safety outcomes": a centred
+  // 1.5em Egyptienne h2 → `center, h2-1-5, h-serif`), `center` when all its content is
+  // centred (rich text centred inline, rows with `center`)
+  let extras = [];
+  let centred = true;
+  const CENTRED = '[style*="text-align: center"], [style*="text-align:center"], .text-center';
+  const flush = () => {
+    // (only a band centred as a whole: its heading styles; a left-aligned band keeps the
+    // section's own heading look)
+    const styles = [style, ...(centred && run.length ? ['center', ...new Set(extras)] : [])];
+    if (run.length) out.push(keepNodes(doc, run, styles.filter(Boolean).join(', ')));
+    run = [];
+    extras = [];
+    centred = true;
+  };
+  contentUnits(component).forEach((unit) => {
+    if (unit.getAttribute('data-keep') === 'nodes' && unit.hasAttribute('data-section-style')) {
+      flush();
+      unit.setAttribute('data-section-style', `${style}, ${unit.getAttribute('data-section-style')}`);
+      out.push(unit);
+      return;
+    }
+    const rowStyle = (unit.getAttribute('data-section-style') || '').split(',').map((s) => s.trim());
+    const blocks = unit.matches('.c-rich-text-editor')
+      ? [...unit.querySelectorAll('p, h1, h2, h3, h4, h5, h6, li')].filter((el) => h.text(el)) : [];
+    if (unit.matches('.c-rich-text-editor')) {
+      // (an empty rich text, CLOUT's "&nbsp;" after the figures, does not count)
+      if (!blocks.every((el) => el.closest(CENTRED))) centred = false;
+    } else if (!rowStyle.includes('center') && unit.getAttribute('data-centred') !== 'true') centred = false;
+    const nodes = unitNodes(unit, doc, h);
+    nodes.forEach((n) => {
+      if (n.headingStyle) extras.push(n.headingStyle);
+      if (n.nodeType === 1 && /^H[2-3]$/.test(n.tagName) && n.serifHeading) extras.push('h-serif');
+    });
+    run.push(...nodes);
+  });
+  flush();
+  return out;
+}
+
 function fullBleedPanels(main, doc, h) {
   main.querySelectorAll('.c-full-bleed-panel').forEach((component) => {
     const colour = colourStyle(component);
-    // review build, product pages: a band whose text is all centred (SafeAir testimonial) is
-    // centred (`text-center`, a standard section style)
-    const product = stdProductPage(doc);
-    const lines = product ? [...component.querySelectorAll('p, h1, h2, h3, h4, h5, h6, li')]
-      .filter((el) => el.textContent.trim()) : [];
-    const centred = lines.length > 0 && lines.every((el) => el.closest('[style*="text-align: center"], [style*="text-align:center"], .text-center'));
-    const style = [colour, 'full-bleed', centred ? 'text-center' : ''].filter(Boolean).join(', ');
-    // the panel's content in band sections; a section it holds (tabs, accordion panels:
-    // `data-keep="nodes"` with a style) keeps its style and gets the band's (Mako surgeon
-    // campaign: `blue, full-bleed, tabbed`)
-    const out = [];
-    let run = [];
-    // the style of the band section being collected (the band's, or a side-by-side part's)
-    let runStyle = style;
-    const flush = () => {
-      // review build, product pages: the band's copy keeps its own size and font as Text style
-      // (a band has no copy style of its own; SafeAir testimonial 1.75x Futura bold quote over a
-      // 1.5x Egyptienne attribution), as an Accordion panel's copy does
-      if (product) tagPanelCopy(run, doc, h);
-      if (run.length) out.push(keepNodes(doc, run, runStyle));
-      run = [];
-      runStyle = style;
-    };
-    contentUnits(component).forEach((unit) => {
-      const keep = unit.getAttribute('data-keep');
-      const flex = product && keep === 'section'
-        && /\bflex\b/.test(unit.getAttribute('data-section-style') || '');
-      if (keep === 'nodes' && unit.hasAttribute('data-section-style')) {
-        flush();
-        unit.setAttribute('data-section-style', `${style}, ${unit.getAttribute('data-section-style')}`);
-        out.push(unit);
-      } else if (flex) {
-        // review build, product pages: a side-by-side part (its first part, the parts joined to
-        // it after) is a band section of its own, with the band's style (Mako "Q Guidance
-        // System display monitors" Panels beside the photo, under the band's heading)
-        flush();
-        runStyle = `${style}, ${unit.getAttribute('data-section-style')}`;
-        unit.removeAttribute('data-section-style');
-        run.push(...unitNodes(unit, doc, h));
-      } else if (runStyle !== style && keep === 'join') {
-        run.push(...unitNodes(unit, doc, h));
-      } else {
-        if (runStyle !== style) flush();
-        run.push(...unitNodes(unit, doc, h));
-      }
-    });
-    flush();
+    const out = STD_DRAFT_IMPORT
+      ? reviewBandSections(component, colour, doc, h) : bandSections(component, colour, doc, h);
     // an empty gold panel (OR staff: the 34px gold band under the page title): `gold-bar`
     if (!out.length && /^(bg-)?gold$/.test(colour) && !h.text(component)) {
       const bar = keepNodes(doc, [], 'gold-bar');
@@ -436,7 +499,7 @@ function fullBleedPanels(main, doc, h) {
     if (!out.length) return;
     // review build, product pages: the space stryker.com shows below the band (markBandGaps) is
     // a spacer section after it
-    const space = product && component.getAttribute('data-std-space-after');
+    const space = stdProductPage(doc) && component.getAttribute('data-std-space-after');
     if (space) {
       const spacer = keepNodes(doc, [], 'spacer');
       spacer.setAttribute('data-std-spacer', space);
@@ -655,9 +718,12 @@ function textBoxes(main, doc, h) {
     if (row && [...row.children].filter((c) => c !== col && h.text(c)).length) return;
     let variant = '';
     if (STD_DRAFT_IMPORT) {
+      // review build: the Panel's options (docs/standardisation/panel.md)
       variant = panelOptions(box, component);
       if (!variant) return;
     } else if (box.classList.contains('dimensional-box')) variant = 'left';
+    // the gold gradient box (TEACH talks "Course overview": dark gold to gold)
+    else if (box.classList.contains('bg-golden-gradient')) variant = 'gold-gradient';
     else {
       const colour = colourStyle(box);
       variant = {
@@ -680,6 +746,9 @@ function textBoxes(main, doc, h) {
       (col.closest('.colctrl') || component).replaceWith(keepBlock(block));
       return;
     }
+    // the box's copy sizes and font as tags (the Panel has no section style of its own; the
+    // review build: panelCopy)
+    if (!STD_DRAFT_IMPORT) tagPanelCopy(nodes, doc, h);
     const name = variant ? `Panel (${variant})` : 'Panel';
     (component.closest('.text') || component).replaceWith(keepBlock(WebImporter.Blocks.createBlock(doc, { name, cells: [[nodes]] })));
   });
@@ -769,16 +838,6 @@ function fastFacts(main, doc, h) {
  * image is the desktop one (the picture source from 480px). Its bottom rule
  * (.border-bottom-gold, a 1px grey line on stryker.com) is a separator before what follows.
  */
-// How a gold page-hero title or line is written outside review. The import scripts that bundle
-// this file were committed writing it two ways: the stryker.com pages import as Bold + Italic
-// (since #550), the stryker.com fragments and Interventional Spine footnotes imports as the
-// older [[color-gold]] tag. Each keeps its own: the older tag unless the import script calls
-// writeGoldPageHeroesBoldItalic (import-corp-pages.js does).
-let goldBoldItalic = false;
-export function writeGoldPageHeroesBoldItalic() {
-  goldBoldItalic = true;
-}
-
 export function pageHeroes(main, doc, h) {
   // in review (staging build): also the hero component (.c-hero, 13 page intros)
   main.querySelectorAll(STD_DRAFT_IMPORT ? '.c-page-hero, .c-hero' : '.c-page-hero').forEach((component) => {
@@ -796,30 +855,14 @@ export function pageHeroes(main, doc, h) {
       const copy = doc.createElement(el.tagName.toLowerCase());
       const gold = /^(?:#ffb500|rgb\(\s*255\s*,\s*181\s*,\s*0\s*\))$/i
         .test(((el.getAttribute('style') || '').match(/color\s*:\s*([^;]+)/i) || [])[1]?.trim() || '');
-      // gold text: bold + italic (the conventions' gold), or the older [[color-gold]] tag
-      const goldText = () => {
-        const strong = doc.createElement('strong');
-        const em = doc.createElement('em');
-        em.textContent = h.text(el);
-        strong.append(em);
-        return strong;
-      };
       // the hero's title is Futura bold 28px, its subhead Egyptienne light 24.5px (stryker.com)
-      if (el.matches('h1') && gold && !goldBoldItalic) {
+      if (el.matches('h1')) {
         const strong = doc.createElement('strong');
         strong.textContent = h.text(el);
-        copy.append(doc.createTextNode('[[text-2][[color-gold]'), strong, doc.createTextNode(']]'));
-      } else if (el.matches('h1')) {
-        let strong = goldText();
-        if (!gold) {
-          strong = doc.createElement('strong');
-          strong.textContent = h.text(el);
-        }
-        copy.append(doc.createTextNode('[[text-2]'), strong, doc.createTextNode(']'));
+        copy.append(doc.createTextNode(gold ? '[[text-2][[color-gold]' : '[[text-2]'), strong, doc.createTextNode(gold ? ']]' : ']'));
       } else if (el.matches('h2')) {
         copy.textContent = `[[text-1-75,serif]${h.text(el)}]`;
-      } else if (gold && goldBoldItalic) copy.append(goldText());
-      else copy.textContent = gold ? `[[color-gold]${h.text(el)}]` : h.text(el);
+      } else copy.textContent = gold ? `[[color-gold]${h.text(el)}]` : h.text(el);
       return [copy];
     });
     const cols = [...component.querySelectorAll('.row > [class*="col-"]')].filter((col) => h.text(col) || col.querySelector('img'));
@@ -943,6 +986,81 @@ function hotspotsOf(path) {
   }
 }
 
+/**
+ * The image map of a Dynamic Media interactive image, as the stryker.com viewer reads it
+ * (`<asset>?req=set,json`: the image size and one area per hotspot: alt, coords, href), or
+ * null when it can't be read. A synchronous request: the import runs in the browser and
+ * Dynamic Media allows any origin.
+ */
+function imageMap(path) {
+  try {
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', `https://media-assets.stryker.com/is/image/${path}?req=set,json`, false);
+    xhr.send();
+    if (xhr.status !== 200) return null;
+    // a JSONP answer: /*jsonp*/s7jsonResponse({…},"");
+    const body = xhr.responseText;
+    const json = body.slice(body.indexOf('(') + 1, body.lastIndexOf(')')).replace(/,\s*"[^"]*"\s*$/, '');
+    const { item } = JSON.parse(json).set;
+    const areas = item.map && item.map.area;
+    const list = areas && (Array.isArray(areas) ? areas : [areas]);
+    if (!list || !list.length || !Number(item.dx) || !Number(item.dy)) return null;
+    return { width: Number(item.dx), height: Number(item.dy), areas: list };
+  } catch (e) {
+    return null;
+  }
+}
+
+/**
+ * A hotspot's label: its letter (stryker.com names the areas "A", "B" … or "Hotspot D"); a
+ * number ("Hotspot 1", ASC post-operative) as the letter of the lettered product list under
+ * the graphic (1 → A), decided 2026-11-27.
+ */
+function hotspotLabel(alt) {
+  const text = (alt || '').trim();
+  const letter = text.match(/\b([A-Z])$/);
+  if (letter) return letter[1];
+  const number = text.match(/(\d+)$/);
+  return number ? String.fromCharCode(64 + Number(number[1])) : text;
+}
+
+/**
+ * The names of the lettered products after the graphic ("A. Mako", "B. 1688 AIM* 4K
+ * Platform" … paragraphs), by letter: each hotspot link's text (where it goes).
+ */
+function productNames(component, main) {
+  const names = {};
+  // the paragraphs after the graphic only (document order: the graphic, then its list)
+  const nodes = [...main.querySelectorAll('p, .interactivemedia')];
+  nodes.slice(nodes.indexOf(component) + 1).filter((el) => el.matches('p')).forEach((p) => {
+    const m = p.textContent.replace(/\s+/g, ' ').trim().match(/^([A-Z])\.\s+(.+)$/);
+    if (m && !names[m[1]]) [, , names[m[1]]] = m;
+  });
+  return names;
+}
+
+/** One hotspot row: label | position (the centre of its area, in % of the image) | link. */
+function hotspotRow(area, map, names, doc) {
+  const coords = String(area.coords || '').split(',').map(Number);
+  const xs = coords.filter((_, i) => i % 2 === 0);
+  const ys = coords.filter((_, i) => i % 2 === 1);
+  if (!area.href || !xs.length || xs.some(Number.isNaN) || ys.some(Number.isNaN)) return null;
+  // the centre of the area in % of the image, 2 decimals
+  const percent = (v, size) => `${Math.round(((Math.min(...v) + Math.max(...v)) / 2 / size) * 10000) / 100}%`;
+  const label = hotspotLabel(area.alt);
+  const a = doc.createElement('a');
+  // the AEM page path as the published stryker.com path; the cleanup transformer and
+  // edsLinkPaths then rewrite it to the EDS page, as the product list's links
+  a.href = area.href.replace(/^\/content\/stryker(?=\/)/, '');
+  a.textContent = names[label] || label;
+  return [label, `${percent(xs, map.width)}, ${percent(ys, map.height)}`, a];
+}
+
+// the Image Hotspots Corp block of an interactive image's box, put in place after the column rows
+// are built (hotspotBlocks): the box stays until then, so the row spacing pass (markRowEnds,
+// which marks stryker.com components) gives the block the source row spacing after the graphic
+const hotspotBlocksOf = new WeakMap();
+
 function interactiveImages(main, doc) {
   main.querySelectorAll('.interactivemedia').forEach((component) => {
     const asset = component.querySelector('[data-asset-path]');
@@ -969,19 +1087,42 @@ function interactiveImages(main, doc) {
       return;
     }
     const img = doc.createElement('img');
-    img.setAttribute('src', `https://media-assets.stryker.com/is/image/${path}`);
+    // the Dynamic Media size preset the other stryker.com images use (without it Dynamic Media
+    // serves its small default rendition: ASC operating room's hotspot graphic 400px wide; the
+    // review build: as before the merge, without it)
+    img.setAttribute('src', `https://media-assets.stryker.com/is/image/${path}${STD_DRAFT_IMPORT ? '' : '?$max_width_1440$'}`);
     img.setAttribute('alt', '');
     const box = doc.createElement('div');
     box.className = 'c-standalone-image';
     box.append(img);
+    const map = imageMap(path);
+    // the product names are read now, while the lettered list is still the source's
+    const names = map ? productNames(component, main) : {};
+    const rows = map
+      ? map.areas.map((area) => hotspotRow(area, map, names, doc)).filter(Boolean)
+      : [];
+    if (rows.length) {
+      hotspotBlocksOf.set(box, WebImporter.Blocks.createBlock(doc, {
+        name: 'Image Hotspots Corp', cells: [[img.cloneNode()], ...rows],
+      }));
+    }
     component.replaceWith(box);
   });
 }
 
+/** The interactive images' boxes replaced by their Image Hotspots Corp block (row end kept). */
+function hotspotBlocks(main) {
+  main.querySelectorAll('.c-standalone-image').forEach((box) => {
+    const block = hotspotBlocksOf.get(box);
+    if (block) box.replaceWith(keepBlock(block, box));
+  });
+}
+
 /**
- * Number counters (.numbercounter, CLOUT: an animated figure and its label): the figure (as
- * stryker.com shows it once counted: type 3 = percent, 2 = currency) in bold, the label
- * below, as text.
+ * Number counters (.numbercounter, CLOUT: an animated figure and its label): one centred
+ * paragraph, as stryker.com shows it once counted (type 3 = percent, 2 = currency): the
+ * figure in its vw size, bold and in its colour (`[[headline-6-5][[color-purple]0.2%]]`), then
+ * the label in its own vw size (`[[headline-1-5]…]`, bold label, plain "(n=499)").
  */
 // in review (staging build only, STD_DRAFT_IMPORT): number counters → `Statistics`
 // (docs/standardisation/statistics.md). A row of only counters is one block with a cell per
@@ -1009,6 +1150,25 @@ function statFigure(widget) {
   const end = widget.getAttribute('data-numbercounter-end-number') || '';
   const type = widget.getAttribute('data-numbercounter-number-type');
   const currency = widget.getAttribute('data-numbercounter-currency-type') || '';
+  if (type === '3') return `${end}%`;
+  if (type === '2') return `${currency}${end}`;
+  return end;
+}
+
+// the Statistics colour keywords of a counter's figure colour
+const COUNTER_COLOURS = [
+  [/^(?:#85458a|rgb\(\s*133\s*,\s*69\s*,\s*138\s*\))$/i, 'purple'],
+  [/^(?:#ffb500|rgb\(\s*255\s*,\s*181\s*,\s*0\s*\))$/i, 'gold'],
+  [/^(?:#4c7d7a|rgb\(\s*76\s*,\s*125\s*,\s*122\s*\))$/i, 'teal'],
+  [/^(?:#1c5687|rgb\(\s*28\s*,\s*86\s*,\s*135\s*\))$/i, 'navy'],
+];
+
+/** The figure of a number counter as stryker.com shows it once counted ('' without one). */
+function counterFigure(widget) {
+  const end = widget.getAttribute('data-numbercounter-end-number') || '';
+  const type = widget.getAttribute('data-numbercounter-number-type');
+  const currency = widget.getAttribute('data-numbercounter-currency-type') || '';
+  if (!end) return '';
   if (type === '3') return `${end}%`;
   if (type === '2') return `${currency}${end}`;
   return end;
@@ -1482,6 +1642,51 @@ function newsLists(main, doc) {
   });
 }
 
+/**
+ * A row of number counters only (CLOUT "Established safety outcomes" 0.2% / 0% / 5.0%, the
+ * 94% under it): the `Statistics (count-up, cols-N)` block, which counts the figures up from 0
+ * as stryker.com does. Each row: the colour keyword, the figure, the label (bold) with its
+ * plain text ("(n=499)") on the next line. Template CSS gives it the source sizes.
+ */
+function counterRows(main, doc, h) {
+  main.querySelectorAll('.colctrl').forEach((colctrl) => {
+    const row = colctrl.querySelector(':scope > .row');
+    const cols = row ? [...row.children].filter((el) => /\bcol-(xs|sm|md)-\d+/.test(el.className)) : [];
+    const filled = cols.filter((col) => h.text(col) || col.querySelector('img, iframe, [data-widget]'));
+    const counters = filled.map((col) => col.querySelectorAll('.numbercounter'));
+    if (!filled.length || counters.some((list) => list.length !== 1)) return;
+    if (filled.some((col, i) => h.text(col) !== h.text(counters[i][0]))) return;
+    const rows = filled.map((col) => {
+      const widget = col.querySelector('[data-widget="numbercounter"]');
+      const number = widget && widget.querySelector('.numbercounter-number');
+      const colour = number && /(?:^|;)\s*color\s*:\s*([^;]+)/i.exec(number.getAttribute('style') || '');
+      const keyword = colour ? (COUNTER_COLOURS.find(([re]) => re.test(colour[1].trim())) || [])[1] : '';
+      const label = widget && [...widget.children].find((el) => !el.querySelector('.numbercounter-number') && h.text(el));
+      const desc = doc.createElement('p');
+      if (label) {
+        const source = label.querySelector('[class*="fontsize-"]') || label.querySelector('[style*="text-align"]') || label;
+        [...source.cloneNode(true).childNodes].forEach((n) => {
+          if (n.nodeType === 1 && n.matches('.futura-bold')) {
+            const strong = doc.createElement('strong');
+            strong.textContent = h.text(n);
+            desc.append(strong);
+          } else if (n.nodeType === 1 && n.matches('br')) desc.append(doc.createElement('br'));
+          else if (n.textContent.trim()) desc.append(doc.createTextNode(n.textContent.trim()));
+        });
+      }
+      return [keyword || 'purple', widget ? counterFigure(widget) : '', desc];
+    });
+    const block = WebImporter.Blocks.createBlock(doc, {
+      name: `Statistics (count-up, cols-${rows.length})`,
+      cells: rows,
+    });
+    // centred as a whole (a band around it keeps `center`, fullBleedPanels)
+    block.setAttribute('data-centred', 'true');
+    const wrapper = colctrl.parentElement && /\bcols/.test(colctrl.parentElement.className) ? colctrl.parentElement : colctrl;
+    wrapper.replaceWith(keepBlock(block, wrapper));
+  });
+}
+
 function numberCounters(main, doc, h) {
   if (STD_DRAFT_IMPORT) newsLists(main, doc);
   if (STD_DRAFT_IMPORT) mediaGalleries(main, doc);
@@ -1489,6 +1694,9 @@ function numberCounters(main, doc, h) {
   if (STD_DRAFT_IMPORT) statisticsBlocks(main, doc);
   if (stdProductPage(doc)) typedStatistics(main, doc);
   if (STD_DRAFT_IMPORT) charts(main, doc);
+  // other builds: a row of counters only is a Statistics block (the review build:
+  // statisticsBlocks)
+  if (!STD_DRAFT_IMPORT) counterRows(main, doc, h);
   main.querySelectorAll('.numbercounter').forEach((component) => {
     const widget = component.querySelector('[data-widget="numbercounter"]');
     if (!widget) return;
@@ -1498,22 +1706,36 @@ function numberCounters(main, doc, h) {
     let figure = end;
     if (type === '3') figure = `${end}%`;
     else if (type === '2') figure = `${currency}${end}`;
-    const nodes = [];
+    const VW = /\bfontsize-(\d+(?:-\d+)?)-?vw\b/;
+    const p = doc.createElement('p');
+    p.setAttribute('style', 'text-align: center;');
+    const number = widget.querySelector('.numbercounter-number');
     if (end) {
-      const strong = doc.createElement('strong');
-      strong.textContent = figure;
-      const p = doc.createElement('p');
-      p.append(strong);
-      nodes.push(p);
+      const bold = doc.createElement('span');
+      bold.className = 'futura-bold';
+      const coloured = doc.createElement('span');
+      const colour = number && /(?:^|;)\s*color\s*:\s*([^;]+)/i.exec(number.getAttribute('style') || '');
+      if (colour) coloured.setAttribute('style', `color: ${colour[1].trim()};`);
+      coloured.textContent = figure;
+      bold.append(coloured);
+      const size = number && (VW.exec(number.className) || [])[1];
+      p.append(...(size ? [doc.createTextNode(`[[headline-${size}]`), bold, doc.createTextNode(']')] : [bold]));
     }
     const label = [...widget.children].find((el) => !el.querySelector('.numbercounter-number') && h.text(el));
     if (label) {
-      const p = doc.createElement('p');
-      label.querySelectorAll('br').forEach((br) => br.replaceWith(doc.createTextNode(' ')));
-      p.textContent = h.text(label);
-      nodes.push(p);
+      if (p.childNodes.length) p.append(doc.createElement('br'));
+      const sized = label.querySelector('[class*="fontsize-"]');
+      const size = sized && (VW.exec(sized.className) || [])[1];
+      const source = sized && size ? sized : (label.querySelector('[style*="text-align"]') || label);
+      const nodes = [...source.cloneNode(true).childNodes];
+      // the plain text of the label ("(n=499)") is in the body font (a headline tag is Futura)
+      nodes.forEach((n, i) => {
+        if (n.nodeType !== 3 || !n.textContent.trim()) return;
+        nodes[i] = doc.createTextNode(`[[body-font]${n.textContent.trim()}]`);
+      });
+      p.append(...(size ? [doc.createTextNode(`[[headline-${size}]`), ...nodes, doc.createTextNode(']')] : nodes));
     }
-    if (nodes.length) component.replaceWith(h.richText(doc, nodes));
+    if (p.childNodes.length) component.replaceWith(h.richText(doc, [p]));
   });
 }
 
@@ -1524,9 +1746,10 @@ function numberCounters(main, doc, h) {
  * default (black) text.
  */
 const WHITE = /^(?:#fff|#ffffff|white|rgb\(\s*255\s*,\s*255\s*,\s*255\s*\))$/i;
+const BLACK = /^(?:#000|#000000|black|rgb\(\s*0\s*,\s*0\s*,\s*0\s*\))$/i;
 const COLOURED_BOX = '.has-background:not(.bg-white), .c-full-bleed-panel[class*="bg-"]';
 
-function whiteText(main, doc, h) {
+function reviewWhiteText(main, doc, h) {
   main.querySelectorAll('[style*="color"]').forEach((el) => {
     const m = (el.getAttribute('style') || '').match(/(?:^|;)\s*color\s*:\s*([^;]+)/i);
     if (!m || !WHITE.test(m[1].trim()) || !el.closest(COLOURED_BOX) || !h.text(el)) return;
@@ -1535,6 +1758,38 @@ function whiteText(main, doc, h) {
     el.append(doc.createTextNode(']'));
     // a box in a column row without a Columns box variant drops it again (columnRows)
     el.setAttribute('data-white-tag', '');
+  });
+}
+
+function whiteText(main, doc, h) {
+  if (STD_DRAFT_IMPORT) {
+    reviewWhiteText(main, doc, h);
+    return;
+  }
+  main.querySelectorAll('[style*="color"]').forEach((el) => {
+    const m = (el.getAttribute('style') || '').match(/(?:^|;)\s*color\s*:\s*([^;]+)/i);
+    if (!m || !WHITE.test(m[1].trim()) || !el.closest(COLOURED_BOX) || !h.text(el)) return;
+    // text a nested black overrides is not white (NeuroElite: a black span in the white one)
+    const own = el.cloneNode(true);
+    own.querySelectorAll('[style*="color"]').forEach((c) => {
+      const colour = ((c.getAttribute('style') || '').match(/(?:^|;)\s*color\s*:\s*([^;]+)/i) || [])[1];
+      if (colour && BLACK.test(colour.trim())) c.remove();
+    });
+    if (!h.text(own)) return;
+    if (el.parentElement.closest('[style*="color"]') && WHITE.test((el.parentElement.closest('[style*="color"]').getAttribute('style') || '').replace(/.*color\s*:\s*([^;]+).*/i, '$1').trim())) return;
+    el.prepend(doc.createTextNode('[[color-white]'));
+    el.append(doc.createTextNode(']'));
+    // a box in a column row without a Columns box variant drops it again (columnRows)
+    el.setAttribute('data-white-tag', '');
+    // the black words inside the white run (SKILL gold boxes: "…outstanding <black>educational
+    // opportunities</black>"): `[[color-black]…]`, so the semantic step keeps them black
+    el.querySelectorAll('[style*="color"]').forEach((c) => {
+      const colour = ((c.getAttribute('style') || '').match(/(?:^|;)\s*color\s*:\s*([^;]+)/i) || [])[1];
+      if (!colour || !BLACK.test(colour.trim()) || !h.text(c)) return;
+      if (c.parentElement.closest('[style*="color"]') !== el) return;
+      c.prepend(doc.createTextNode('[[color-black]'));
+      c.append(doc.createTextNode(']'));
+    });
   });
 }
 
@@ -1579,6 +1834,7 @@ export function convertBeforeRows(main, doc, h) {
  *   long-page-detail-corp-sections.js
  */
 export function convertAfterRows(main, doc, h) {
+  hotspotBlocks(main);
   navigationBars(main, doc, h);
   accordions(main, doc, h);
   textBoxes(main, doc, h);

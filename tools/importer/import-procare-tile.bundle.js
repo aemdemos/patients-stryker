@@ -60,6 +60,7 @@ var CustomImportScript = (() => {
     if (value.startsWith("/") && !value.startsWith("//")) rest = value;
     else if (hostRe.test(value)) rest = value.replace(hostRe, "") || "/";
     else return null;
+    rest = rest.replace(/^\/{2,}/, "/");
     const [, path, suffix = ""] = rest.match(/^([^?#]*)([?#].*)?$/);
     if (!/\.html?$/i.test(path) || path.startsWith("/content/dam/")) return null;
     let edsPath = path.replace(/\.html?$/i, "");
@@ -76,6 +77,7 @@ var CustomImportScript = (() => {
     const isNewsDetail = !!(payload && payload.template && [
       "news-detail",
       "news-detail-xf",
+      "text-only",
       "long-page-detail-corp",
       "long-page-detail-corp-fragments",
       "event-detail",
@@ -83,7 +85,8 @@ var CustomImportScript = (() => {
       "people",
       "people-fragments",
       "ivs-footnotes",
-      "ivs-footnotes-fragments"
+      "ivs-footnotes-fragments",
+      "news-landing"
     ].includes(payload.template.name));
     const isSkinnedContent = isSaResources || isIvsTreatment || isNewsDetail;
     if (hookName === TransformHook.beforeTransform) {
@@ -460,6 +463,15 @@ var CustomImportScript = (() => {
     ".c-section-separator",
     ".sectionseparator"
   ].join(", ");
+  var KEEP_ATTRS = __spreadValues({
+    // data-btn-style: the section style a link asks for (buildArticle adds it to its section);
+    // data-blank-before: a blank line above its button on the source (the semantic transformer's
+    // Columns `button-gap`)
+    A: ["href", "data-btn-style", "data-blank-before"],
+    IMG: ["src", "alt"],
+    TD: ["colspan", "rowspan"],
+    TH: ["colspan", "rowspan"]
+  }, STD_DRAFT_IMPORT ? { P: ["data-section-style"], LI: ["data-section-style"] } : {});
   var STD_TEMPLATE_LOOKS = [
     "disclaimer",
     "references-spaced",

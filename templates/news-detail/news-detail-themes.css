@@ -1,10 +1,198 @@
 /* news-detail themes — loaded with the template only when the page sets `theme`
    metadata; scope every rule to body.news-detail.<theme> */
 
-/* basic: news pages whose `separator` sections (the grey rule opening the section) end with
-   20px of padding below their content */
+/* multiple-video: a feature with several patient-story video rows (theme `full-width,
+   news-video-quote, multiple-video`; the rows are news-video-quote), its title, intro, story
+   headings and copy measured on "When Stryker employees and their family members become
+   patients" (.../2023/features/when-stryker-employees-and-their-family-members-become-
+   patients.html). Authored without size section styles: the title a Heading 1, the intro
+   paragraphs, a Bold + Italic (gold) lead-in line, each story a Heading 2 and its copy:
+   - title 35px Futura bold, on the template's heading lines
+   - story headings 31.5px, 36.75px from 600px, on 1.35 lines (42px, 50px on the source)
+   - copy 21px Egyptienne Light on 1.06 lines (22.26px), its bold Egyptienne bold
+   - the gold lead-in line 24.5px Futura bold on 1.35 lines (32px on the source)
+   - spacing: below */
+body.news-detail.multiple-video main > .section:where(:not(.video-text, .disclaimer)) > .default-content-wrapper > :where(h1) {
+  font-size: var(--corp-heading-font-size-h1-1-25);
+}
+
+body.news-detail.multiple-video main > .section:where(:not(.video-text, .disclaimer)) > .default-content-wrapper > :where(h2) {
+  margin-bottom: var(--space-block-l);
+  font-size: var(--corp-heading-font-size-h2-1-5-s);
+  line-height: var(--heading-line-height-hero);
+}
+
+body.news-detail.multiple-video main > .section:where(:not(.video-text, .disclaimer)) > .default-content-wrapper :where(p, li) {
+  font-family: var(--heading-font-family);
+  font-size: var(--body-font-size-xl);
+  line-height: var(--heading-line-height);
+}
+
+body.news-detail.multiple-video main > .section:where(:not(.video-text, .disclaimer)) > .default-content-wrapper :where(p, li) strong:not(.standalone, .body-bold, em strong, :has(em)) {
+  font-family: var(--heading-font-family);
+}
+
+body.news-detail.multiple-video main > .section:where(:not(.video-text, .disclaimer)) > .default-content-wrapper > :where(p:has(> em:only-child > strong:only-child), p:has(> strong:only-child > em:only-child)) {
+  font-size: var(--heading-font-size-xl);
+  line-height: var(--heading-line-height-hero);
+}
+
+/* spacing, as the source's components:
+   - each text block is padded as its rich text component, 5% of the column (17.25px at
+     375px, 62.5px at 1280px): the title below the date, a story block (its heading and copy)
+     above and below; after a separator on top of the rule's own gap (20px, 50px from 600px)
+   - the story copy sits one paragraph gap and that padding above its video row (no section
+     gap); the heading 20px above its copy (the source's taller heading lines)
+   - the intro a section gap above the gold lead-in line (the source's empty line after it)
+   - a video row above a separator: at the end of the file */
+body.news-detail.multiple-video main {
+  --multiple-video-pad: calc(5% - var(--container-gutter) / 10);
+}
+
+body.news-detail.multiple-video main > .section:where(:not(.video-text, .disclaimer)) > .default-content-wrapper {
+  padding-top: var(--multiple-video-pad);
+}
+
+body.news-detail.multiple-video main > .section:where(:not(.video-text, .disclaimer)) > .default-content-wrapper:where(:has(> h2)) {
+  padding-bottom: var(--multiple-video-pad);
+}
+
+body.news-detail.multiple-video main > .section.date-above > .default-content-wrapper {
+  padding-top: 0;
+}
+
+body.news-detail.multiple-video main > .section.date-above > .default-content-wrapper > :where(h1) {
+  padding-top: var(--multiple-video-pad);
+}
+
+body.news-detail.multiple-video main > .section:where(.separator:not(.video-text, .disclaimer)) > div:first-child {
+  padding-top: calc(var(--space-block-l) + var(--multiple-video-pad));
+}
+
+body.news-detail.multiple-video main > .section:where(:not(.video-text, .disclaimer):has(> .default-content-wrapper > h2):has(+ .section.video-text)) {
+  margin-bottom: 0;
+}
+
+body.news-detail.multiple-video main > .section:where(:not(.video-text, .disclaimer)) > .default-content-wrapper > :where(p:has(+ p > em:only-child > strong:only-child), p:has(+ p > strong:only-child > em:only-child)) {
+  margin-bottom: var(--space-section);
+}
+
+
+@media (width >= 600px) {
+  body.news-detail.multiple-video main > .section:where(:not(.video-text, .disclaimer)) > .default-content-wrapper > :where(h2) {
+    font-size: var(--heading-font-size-xxxl-s);
+  }
+
+  body.news-detail.multiple-video main > .section:where(.separator:not(.video-text, .disclaimer)) > div:first-child {
+    padding-top: calc(var(--space-section-l) + var(--multiple-video-pad));
+  }
+}
+
+
+/* basic: the grey rule of a `separator` section sits 51–52px below the text above it at
+   every width, as on stryker.com (.c-section-separator, e.g. the Mako RPS release "Stryker
+   expands Mako robotics portfolio": 52px at 375px, 51px at 700 / 1280px): the text's 15px
+   gap, then 35px of padding above the rule (and the line's own leading) */
 body.news-detail.basic main > .section.separator {
-  padding-bottom: var(--space-block-l);
+  padding-top: calc(var(--space-block) + var(--space-block-l));
+}
+
+/* full-width + basic (both themes on one page, e.g. the emergency care articles "EMS powered
+   products" and "AED buying guide", and the Sage "Multi-Position MATS 2.0" article): the
+   sizes come with the theme pair, not with text tags. Measured on stryker.com: the copy is
+   17.5px Humanist on 20.125px lines at every width (small print stays 11.2px); the title
+   42px Futura bold; an Egyptienne h2 (authored in italic) 26.25px, 30.625px from 600px.
+   Bold: Futura on a line of its own, the copy font in a sentence (the template rule), also
+   for a bold label opening a list item (the template keeps that one in the copy font,
+   below), e.g. "Air-assisted lateral transfer" */
+body.news-detail.full-width.basic main > .section:not(.disclaimer) > .default-content-wrapper :is(p, li) {
+  font-size: var(--body-font-size-l);
+  line-height: var(--body-line-height-l);
+}
+
+/* body-l: the article copy at 17.5px on 20.125px lines at every width, the small print
+   unchanged; headings keep the template sizes. Measured on stryker.com, "Advancing Surgical
+   Education: Highlights from iSPIES at IRCAD North America" (copy in fontsize-1-25em spans:
+   Humanist 17.5px / 20.125px at 390 and 1440px). A section styled `p-1` keeps the 14px
+   copy, e.g. the lead photo's caption of "From the desert to the heart of hope" (14px on
+   stryker.com) */
+body.news-detail.body-l main > .section:not(.disclaimer, .p-1) > .default-content-wrapper :is(p, li) {
+  font-size: var(--body-font-size-l);
+  line-height: var(--paragraph-line-height);
+}
+
+/* body-l: a heading 2 authored in italic (the Egyptienne subheads, e.g. "iSPIES: Minimally
+   Invasive Surgery") at 21px, 24.5px from 600px, whatever size style its section has */
+body.news-detail.body-l main > .section > .default-content-wrapper > h2:has(em) {
+  font-size: var(--heading-font-size-l);
+}
+
+@media (width >= 600px) {
+  body.news-detail.body-l main > .section > .default-content-wrapper > h2:has(em) {
+    font-size: var(--heading-font-size-xl);
+  }
+}
+
+body.news-detail.full-width.basic main > .section > .default-content-wrapper > h1 {
+  font-size: var(--corp-heading-font-size-h1-1-5);
+  line-height: var(--heading-line-height);
+}
+
+body.news-detail.full-width.basic main > .section > .default-content-wrapper > h2:has(em):not(:has(strong)) {
+  font-size: calc(var(--news-h2-size) * var(--news-scale-1-25));
+}
+
+body.news-detail.full-width.basic main > .section > .default-content-wrapper li > strong.standalone {
+  display: inline-block;
+  margin-bottom: var(--space-block);
+  font-family: var(--display-font-family);
+}
+
+/* body-l: the gold banner above a form (section style `h2-1-5` with `background: bg-gold`,
+   e.g. "Interested in learning more?" of "What you're not seeing on a 12-lead ECG") keeps
+   the h2-1-5 heading size, also when the heading is authored in italic: 31.5px, 36.75px
+   from 600px (stryker.com h2 > span.fontsize-1-5em) */
+body.news-detail.body-l main > .section.h2-1-5.bg-gold > .default-content-wrapper > h2 {
+  font-size: var(--corp-heading-font-size-h2-1-5-s);
+}
+
+@media (width >= 600px) {
+  body.news-detail.body-l main > .section.h2-1-5.bg-gold > .default-content-wrapper > h2 {
+    font-size: var(--heading-font-size-xxxl-s);
+  }
+}
+
+/* section style `h2-2-5` (with h2-1-5 on the gold banner): the banner heading at 35px on
+   phones, where the source sets the banner as a paragraph in span.fontsize-2em >
+   span.fontsize-1-25em (28px x 1.25 at every width, the "Want to learn more? Download the
+   full eGuide." banner of "Why a powered fleet is key for EMS and fire departments"); from
+   600px it keeps the h2-1-5 size. Its lines and box as on that source: the nested spans'
+   lines (1.3: 45.5px on phones; from 600px, where both fonts share a line, 1.2 with the
+   Egyptienne words at 1, so the box is the source's 139px for 2 lines, 128.8px for 1 line
+   at 1280px), and the box padded 3% top, 10px right, 2% bottom
+   and left of the content width (the source rich text's own padding, not the 4% / 3% of the
+   other gold boxes: 10.8px / 7.2px at 390px, 37.5px / 25px at 1280px) */
+body.news-detail.body-l main > .section.bg-gold:where(.h2-1-5.h2-2-5) > .default-content-wrapper {
+  --news-banner-pad-s: min((100% - 2 * var(--container-gutter)) * 0.02, (var(--container-max) - 2 * var(--container-gutter)) * 0.02);
+
+  padding: min((100% - 2 * var(--container-gutter)) * 0.03, (var(--container-max) - 2 * var(--container-gutter)) * 0.03) var(--space-block-s) var(--news-banner-pad-s) var(--news-banner-pad-s);
+}
+
+body.news-detail.body-l main > .section.h2-1-5.h2-2-5.bg-gold > .default-content-wrapper h2 {
+  font-size: var(--corp-heading-font-size-h1-1-25);
+  line-height: var(--corp-banner-line-height);
+}
+
+@media (width >= 600px) {
+  body.news-detail.body-l main > .section.h2-1-5.h2-2-5.bg-gold > .default-content-wrapper h2 {
+    font-size: var(--heading-font-size-xxxl-s);
+    line-height: var(--corp-banner-line-height-l);
+  }
+
+  body.news-detail.body-l main > .section.h2-1-5.h2-2-5.bg-gold > .default-content-wrapper h2 em {
+    font-size: var(--corp-heading-font-size-h1-1-25);
+    line-height: var(--corp-banner-serif-line-height);
+  }
 }
 
 /* full-width: news pages whose source runs the title, the small print and the "Last
@@ -355,6 +543,175 @@ body.news-detail.app-blog main li > :is(ul, ol) {
   }
 }
 
+/* news-video-quote: a patient-story video row (plain `video-text`, `background: light-gray`)
+   whose column holds the grey intro box, then a quote and its sign-off, measured on
+   "Life after leukemia - Jesse's Zip skin closure story"
+   (.../2022/features/life-after-leukemia---jesse-s-zip-skin-closure-story.html). Authored:
+   the intro a Heading 3 in italic (the Egyptienne heading), the quote one paragraph (its
+   gold marks Bold + Italic, its Futura opening Bold), the rule line, the name (Bold), the
+   caption:
+   - the intro box, the name and the caption at the Large Headline size: 3vw, from 900px
+     (source 840px) 1.5vw capped at 21px (11.25px at 375px, 19.2px at 1280px), Egyptienne
+     Light on 1.35 lines, at least the column's 25px line below 900px; the box padded 20px
+   - the quote at 21px on 1.375 lines at every width, its bold in Futura; a section gap and
+     one empty Large Headline line below the box
+   - the rule line at 21px, from 900px 1vw capped at 14px; the name one empty rule line
+     below it, the caption right under the name */
+body.news-detail.news-video-quote main > .section.video-text {
+  --corp-headline-vw: 1.5vw;
+  --news-video-title-size: max(var(--body-font-size-xs), min(calc(2 * var(--body-font-size-m)), calc(8 * var(--corp-headline-vw) / 3)));
+  --news-video-intro-gap: 30px;
+  --news-video-copy-size: calc(2 * var(--corp-headline-vw));
+  --news-video-gap: var(--space-block-l);
+  --news-video-line: 25px; /* measured: a source Large Headline line below 840px */
+  --news-video-copy-line-height: max(var(--news-video-line), calc(var(--heading-line-height-hero) * 1em));
+  --news-video-rule-size: var(--body-font-size-xl);
+  --news-video-rule-line: calc(var(--news-video-rule-size) * var(--paragraph-line-height));
+  --news-video-name-line-height: max(var(--news-video-rule-line), calc(var(--heading-line-height-hero) * 1em));
+  --news-video-name-strut: var(--body-font-size-xl);
+  --news-video-caption-gap: var(--space-block-xxs);
+}
+
+@media (width >= 600px) {
+  body.news-detail.news-video-quote main > .section.video-text {
+    --news-video-gap: var(--space-section);
+  }
+}
+
+@media (width >= 900px) {
+  body.news-detail.news-video-quote main > .section.video-text {
+    --corp-headline-vw: 0.75vw;
+    --news-video-copy-size: min(var(--heading-font-size-l), calc(2 * var(--corp-headline-vw)));
+    --news-video-line: calc(min(var(--body-font-size-m), 1vw) * var(--heading-line-height-hero));
+    --news-video-copy-line-height: var(--heading-line-height-hero);
+    --news-video-rule-size: min(var(--body-font-size-m), 1vw);
+    --news-video-name-line-height: var(--heading-line-height-hero);
+    --news-video-name-strut: var(--news-video-copy-size);
+    --news-video-caption-gap: 0px;
+    --news-video-intro-gap: calc(var(--news-video-rule-size) * var(--heading-line-height-hero));
+  }
+}
+
+body.news-detail.news-video-quote main > .section.video-text > .video-wrapper + .default-content-wrapper > :where(h3, p:not(.button-wrapper)) {
+  margin-block: 0;
+  font-family: var(--heading-font-family);
+  font-weight: var(--font-weight-regular);
+}
+
+/* the grey intro box (its italic is the heading's Egyptienne, set upright and light here) */
+body.news-detail.news-video-quote main > .section.video-text > .video-wrapper + .default-content-wrapper > :is(h3:first-child, p.button-wrapper:first-child + h3) {
+  margin-bottom: calc(var(--news-video-gap) + var(--news-video-line));
+  padding: var(--space-block-l);
+  background-color: var(--color-surface);
+  font-size: var(--news-video-copy-size);
+  line-height: var(--news-video-copy-line-height);
+}
+
+/* a grey box opening with a two-part title (e.g. "Getting her life back" / "Christina's
+   bunionectomy story", stryker.com line1 span.fontsize-2vw): the title a Heading 2 (Futura
+   bold), the rest an italic Heading 2 (Egyptienne Light), both at the Large Headline title
+   size (4vw, 2vw from 900px, capped at 28px: 15px at 375px, 25.6px at 1280px) on 1.35 lines
+   and 10px apart; one empty column line below them (30px, the rule line from 900px), the
+   intro (an italic Heading 3) at the grey-box H3 size of the other quote pages (3vw, 1.5vw
+   from 900px capped at 21px: 11.25px at 375px, 19.2px at 1280px); one box padded 20px */
+body.news-detail.news-video-quote main > .section.video-text.light-gray > .video-wrapper + .default-content-wrapper > :is(h2:first-child, p.button-wrapper:first-child + h2) {
+  margin: 0;
+  padding: var(--space-block-l) var(--space-block-l) 0;
+  background-color: var(--color-surface);
+  font-size: var(--news-video-title-size);
+  line-height: var(--heading-line-height-hero);
+}
+
+body.news-detail.news-video-quote main > .section.video-text.light-gray > .video-wrapper + .default-content-wrapper > :where(h2:first-child + h2, p.button-wrapper:first-child + h2 + h2) {
+  margin: 0;
+  padding: var(--space-block-s) var(--space-block-l) 0;
+  background-color: var(--color-surface);
+  font-family: var(--heading-font-family);
+  font-size: var(--news-video-title-size);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--heading-line-height-hero);
+}
+
+body.news-detail.news-video-quote main > .section.video-text.light-gray > .video-wrapper + .default-content-wrapper > h2 + h3 {
+  margin-bottom: calc(var(--news-video-gap) + var(--news-video-line));
+  padding: var(--news-video-intro-gap) var(--space-block-l) var(--space-block-l);
+  background-color: var(--color-surface);
+  font-size: var(--news-video-copy-size);
+  line-height: var(--news-video-copy-line-height);
+}
+
+body.news-detail.news-video-quote main > .section.video-text > .video-wrapper + .default-content-wrapper > h3 em {
+  font-weight: inherit;
+}
+
+body.news-detail.news-video-quote main > .section.video-text.light-gray > .video-wrapper + .default-content-wrapper > h2 + h2 em {
+  font-weight: inherit;
+}
+
+body.news-detail.news-video-quote main > .section.video-text > .video-wrapper + .default-content-wrapper > :where(h3 + p + p + p, p:first-child:not(.button-wrapper) + p + p, p.button-wrapper:first-child + p + p + p, h3 + p + p + p + p, p:first-child:not(.button-wrapper) + p + p + p, p.button-wrapper:first-child + p + p + p + p) {
+  font-size: var(--news-video-copy-size);
+  line-height: var(--news-video-copy-line-height);
+}
+
+/* the quote, its bold in Futura; a quote opening the column (no grey intro, e.g. Carolyn's
+   row of "When Stryker employees and their family members become patients") one empty
+   Large Headline line below its top, as on the source */
+body.news-detail.news-video-quote main > .section.video-text > .video-wrapper + .default-content-wrapper > :where(h3 + p, p:first-child:not(.button-wrapper), p.button-wrapper:first-child + p) {
+  font-size: var(--body-font-size-xl);
+  line-height: var(--paragraph-line-height);
+}
+
+body.news-detail.news-video-quote main > .section.video-text > .video-wrapper + .default-content-wrapper > :where(p:first-child:not(.button-wrapper), p.button-wrapper:first-child + p) {
+  padding-top: var(--news-video-line);
+}
+
+body.news-detail.news-video-quote main > .section.video-text > .video-wrapper + .default-content-wrapper > :where(h3 + p, p:first-child:not(.button-wrapper), p.button-wrapper:first-child + p) strong {
+  font-family: var(--display-font-family);
+}
+
+/* the rule line, the name (Futura bold) and the caption */
+body.news-detail.news-video-quote main > .section.video-text > .video-wrapper + .default-content-wrapper > :where(h3 + p + p, p:first-child:not(.button-wrapper) + p, p.button-wrapper:first-child + p + p) {
+  font-size: var(--news-video-rule-size);
+  line-height: var(--paragraph-line-height);
+}
+
+body.news-detail.news-video-quote main > .section.video-text > .video-wrapper + .default-content-wrapper > :where(h3 + p + p + p, p:first-child:not(.button-wrapper) + p + p, p.button-wrapper:first-child + p + p + p) {
+  margin-top: var(--news-video-rule-line);
+  font-family: var(--body-font-family);
+  font-size: var(--news-video-name-strut);
+  line-height: var(--news-video-name-line-height);
+}
+
+body.news-detail.news-video-quote main > .section.video-text > .video-wrapper + .default-content-wrapper > :where(h3 + p + p + p, p:first-child:not(.button-wrapper) + p + p, p.button-wrapper:first-child + p + p + p) > strong {
+  font-family: var(--display-font-family);
+  font-size: var(--news-video-copy-size);
+  line-height: var(--news-video-name-line-height);
+}
+
+body.news-detail.news-video-quote main > .section.video-text > .video-wrapper + .default-content-wrapper > :where(h3 + p + p + p + p, p:first-child:not(.button-wrapper) + p + p + p, p.button-wrapper:first-child + p + p + p + p) {
+  margin-top: var(--news-video-caption-gap);
+  line-height: var(--news-video-name-line-height);
+}
+
+/* a button after the sign-off (e.g. Esley's "Watch more survivor stories") is the source's
+   separate button component: a section gap below the name or caption (20px, 30px from 600px,
+   plus the caption's 3px below 900px) */
+body.news-detail.news-video-quote main > .section.video-text > .video-wrapper + .default-content-wrapper > :where(h3 + p ~ p.button-wrapper, p:first-child:not(.button-wrapper) ~ p.button-wrapper, p.button-wrapper:first-child + p ~ p.button-wrapper) {
+  margin-top: calc(var(--news-video-gap) + var(--news-video-caption-gap));
+}
+
+/* news-xf-body: in a Columns block, authored Bold is Futura bold — also a lead-in on a line
+   of its own or under an image, which the template otherwise sets in Humanist bold — and
+   Bold + Underline (not a link; news-detail.js strong.body-bold) is Humanist bold
+   (:nth-child(n) outranks the template's lead-in rules) */
+body.news-detail.news-xf-body main .columns.block > div:nth-child(n) > div:nth-child(n) :is(p, li) strong:not(.body-bold) {
+  font-family: var(--display-font-family);
+}
+
+body.news-detail.news-xf-body main .columns.block > div:nth-child(n) > div:nth-child(n) :is(p, li) strong.body-bold {
+  font-family: var(--body-font-family);
+}
+
 /* news-video: patient-story news pages whose text beside the video (the `video-text`
    section) is set as on the source — the serif text of e.g. Ellys' story, the Large
    Headline text of e.g. Matt's story (below) */
@@ -518,6 +875,29 @@ body.news-detail.news-video main > .section.video-text.light-gray.headline-1-5vw
   margin-bottom: calc(var(--news-video-gap) + var(--news-video-line));
 }
 
+/* a Heading 3 opening the grey box beside the video (`video-text` with `background:
+   light-gray`, the statement a Heading 3 in italic — the Egyptienne heading) is the source's
+   2vw Large Headline statement, measured on the StrykerTalks "Stryker's Pierce shares how
+   our latest digital innovations help…" page (stryker.com .largeheadline.bg-light-gray >
+   h3 > span.fontsize-2vw): Egyptienne Light at 4vw, from 600px (source 840px) 2vw capped
+   at 28px (15px at 375px, 25.6px at 1280px), on 1.35 lines; the box padded 20px, 35px
+   below the text (the source's padding and the heading's 15px gap), its top level with
+   the video */
+body.news-detail.news-video main > .section.video-text.light-gray > .video-wrapper + .default-content-wrapper > h3:first-child {
+  --corp-headline-vw: 2vw;
+
+  margin: 0;
+  padding: var(--space-block-l) var(--space-block-l) calc(var(--space-block-l) + var(--space-block));
+  background-color: var(--color-surface);
+  font-size: max(var(--body-font-size-xs), min(calc(2 * var(--body-font-size-m)), calc(2 * var(--corp-headline-vw))));
+}
+
+@media (width >= 900px) {
+  body.news-detail.news-video main > .section.video-text.light-gray > .video-wrapper + .default-content-wrapper > h3:first-child {
+    --corp-headline-vw: 1vw;
+  }
+}
+
 /* section style `lead-plain`: a grey intro without a size of its own (stryker.com Large
    Headline text without a fontsize span, e.g. Rose's spine surgery story) at the column's
    own size, as the rule line: 21px on 25px lines below 900px, from 900px 1vw capped at
@@ -661,18 +1041,18 @@ body.news-detail.news-video main > .section.video-text.light-gray.headline-1-5vw
 /* both: stacked below 900px (source col-sm-8 / col-sm-4 below 840px): the text starts a section
    gap below the video (the source video component's page-section margin: 20px, 30px from
    600px; the margin takes in the 15px below the video's paragraph); side by side from 900px */
-body.news-detail.news-video main > .section.video-text > .video-wrapper + .default-content-wrapper {
+body.news-detail:is(.news-video, .news-video-quote) main > .section.video-text > .video-wrapper + .default-content-wrapper {
   margin-top: var(--space-block-l);
 }
 
 @media (width >= 600px) {
-  body.news-detail.news-video main > .section.video-text > .video-wrapper + .default-content-wrapper {
+  body.news-detail:is(.news-video, .news-video-quote) main > .section.video-text > .video-wrapper + .default-content-wrapper {
     margin-top: var(--space-section);
   }
 }
 
 @media (width >= 900px) {
-  body.news-detail.news-video main > .section.video-text > .video-wrapper + .default-content-wrapper {
+  body.news-detail:is(.news-video, .news-video-quote) main > .section.video-text > .video-wrapper + .default-content-wrapper {
     margin-top: 0;
   }
 }
@@ -681,16 +1061,16 @@ body.news-detail.news-video main > .section.video-text > .video-wrapper + .defau
    right, half and half from 900px (source col-sm-6 + col-sm-6 from 840px, e.g. Carolyn's
    bunionectomy story: 675px + 675px at 1440px); stacked, the text above the video, a
    component gap (20px, 30px from 600px) apart */
-body.news-detail.news-video main > .section.video-text.video-right {
+body.news-detail:is(.news-video, .news-video-quote) main > .section.video-text.video-right {
   display: flex;
   flex-direction: column;
 }
 
-body.news-detail.news-video main > .section.video-text.video-right > .video-wrapper {
+body.news-detail:is(.news-video, .news-video-quote) main > .section.video-text.video-right > .video-wrapper {
   margin-top: var(--space-block-l);
 }
 
-body.news-detail.news-video main > .section.video-text.video-right > .video-wrapper + .default-content-wrapper {
+body.news-detail:is(.news-video, .news-video-quote) main > .section.video-text.video-right > .video-wrapper + .default-content-wrapper {
   order: -1;
   margin-top: 0;
 }
@@ -698,31 +1078,31 @@ body.news-detail.news-video main > .section.video-text.video-right > .video-wrap
 /* …a button closing the text sits under the video (news-detail.js moves it), 20px below the
    player, 30px from 600px (stryker.com: "Learn more about surgical visualization" of
    "Defying the odds") */
-body.news-detail.news-video main > .section.video-text.video-right > .video-wrapper > p.button-wrapper:nth-child(n):nth-child(n):nth-child(n) {
+body.news-detail:is(.news-video, .news-video-quote) main > .section.video-text.video-right > .video-wrapper > p.button-wrapper:nth-child(n):nth-child(n):nth-child(n) {
   margin: var(--space-block-l) 0 0;
 }
 
 @media (width >= 600px) {
-  body.news-detail.news-video main > .section.video-text.video-right > .video-wrapper {
+  body.news-detail:is(.news-video, .news-video-quote) main > .section.video-text.video-right > .video-wrapper {
     margin-top: var(--space-section);
   }
 
-  body.news-detail.news-video main > .section.video-text.video-right > .video-wrapper > p.button-wrapper:nth-child(n):nth-child(n):nth-child(n) {
+  body.news-detail:is(.news-video, .news-video-quote) main > .section.video-text.video-right > .video-wrapper > p.button-wrapper:nth-child(n):nth-child(n):nth-child(n) {
     margin-top: var(--space-section);
   }
 }
 
 @media (width >= 900px) {
-  body.news-detail.news-video main > .section.video-text.video-right {
+  body.news-detail:is(.news-video, .news-video-quote) main > .section.video-text.video-right {
     flex-direction: row;
   }
 
-  body.news-detail.news-video main > .section.video-text.video-right > .video-wrapper {
+  body.news-detail:is(.news-video, .news-video-quote) main > .section.video-text.video-right > .video-wrapper {
     flex: 0 0 calc(50% - var(--container-gutter));
     margin-top: 0;
   }
 
-  body.news-detail.news-video main > .section.video-text.video-right > .video-wrapper + .default-content-wrapper {
+  body.news-detail:is(.news-video, .news-video-quote) main > .section.video-text.video-right > .video-wrapper + .default-content-wrapper {
     flex: 0 0 calc(50% - var(--container-gutter));
   }
 }
@@ -731,7 +1111,7 @@ body.news-detail.news-video main > .section.video-text.video-right > .video-wrap
    narrower than the label (source inline-block .btn, e.g. Matt's "Learn more about the
    LUCAS chest compression system": two lines, 56px tall at 390px), instead of the corp
    button's single cut-off line */
-body.news-detail.news-video main > .section.video-text a.button {
+body.news-detail:is(.news-video, .news-video-quote) main > .section.video-text a.button {
   white-space: normal;
   text-align: center;
 }
@@ -742,7 +1122,7 @@ body.news-detail.news-video main > .section.video-text a.button {
    rather than the poster's own shape the template lets news videos take (e.g. 912 x 427px
    for the wide 130 beats per minute video). news-detail.js sets the video's shape
    (--news-video-aspect); 16:9 until then. The frame's border is inside the column */
-body.news-detail.news-video main > .section.video-text .dm-video {
+body.news-detail:is(.news-video, .news-video-quote) main > .section.video-text .dm-video {
   box-sizing: border-box;
   aspect-ratio: var(--news-video-aspect, 16 / 9);
   object-fit: cover;
@@ -818,8 +1198,160 @@ body.news-detail.sustainability main > .section > .default-content-wrapper > ol:
   margin-bottom: var(--space-block);
 }
 
+/* - the separator before the shared "Connect with us" band (an empty `separator` section:
+     the rule is its top edge, mix-width) sits as the press releases' rule does (stryker.com,
+     e.g. the Vocera acquisition release: 52px below the text at every width; the band
+     starts 21px below the rule, 51px from 600px on the supply chain week article): a 50px
+     top margin, which takes in the 15px gap of the section above (the margins collapse),
+     then no padding and no empty content box, and 20px (50px from 600px) to the band; the
+     section is empty on aem.page / aem.live, or holds one empty box in a local preview */
+body.news-detail.sustainability main > .section.separator:is(:empty, :has(> div:only-child:empty)) {
+  margin-top: calc(2 * var(--space-block) + var(--space-block-l));
+  margin-bottom: var(--space-block-l);
+  padding-top: 0;
+}
+
+body.news-detail.sustainability main > .section.separator > div:only-child:empty {
+  display: none;
+}
+
 @media (width >= 600px) {
   body.news-detail.sustainability main > .section > .default-content-wrapper > ol:only-child {
     padding-top: calc(var(--corp-blank-line) - var(--space-section));
   }
+
+  body.news-detail.sustainability main > .section.separator:is(:empty, :has(> div:only-child:empty)) {
+    margin-bottom: var(--space-section-l);
+  }
+}
+
+/* multiple-video (above): the source leaves 5% and 10px (20px from 900px) under each video
+   (its video column's empty component): stacked, the text column starts that much lower; a
+   video row ends a paragraph gap and that space above the next separator. Last in the file:
+   these outrank the news-video layout and the template's gap above a separator */
+body.news-detail.multiple-video main > .section.video-text {
+  --multiple-video-after: calc(var(--multiple-video-pad) + var(--space-block-s));
+}
+
+body.news-detail.multiple-video main > .section.video-text:not(.video-right) > .video-wrapper + .default-content-wrapper {
+  margin-top: calc(var(--space-block-l) + var(--multiple-video-after));
+}
+
+body.news-detail.multiple-video main > .section.video-text:has(+ .section.separator) {
+  margin-bottom: calc(var(--space-block) + var(--multiple-video-after));
+}
+
+@media (width >= 600px) {
+  body.news-detail.multiple-video main > .section.video-text:not(.video-right) > .video-wrapper + .default-content-wrapper {
+    margin-top: calc(var(--space-section) + var(--multiple-video-after));
+  }
+}
+
+@media (width >= 900px) {
+  body.news-detail.multiple-video main > .section.video-text {
+    --multiple-video-after: calc(var(--multiple-video-pad) + var(--space-block-l));
+  }
+
+  body.news-detail.multiple-video main > .section.video-text:not(.video-right) > .video-wrapper + .default-content-wrapper {
+    margin-top: 0;
+  }
+}
+
+/* news-xf-body (theme `news-XF-body`): an article whose body comes from an Experience
+   Fragment (e.g. "How Stryker is accelerating innovation in additive manufacturing"). Its
+   images in default content sit on the left of the text column, as on stryker.com (the
+   template centres them), e.g. the "Stryker's additive manufacturing" image at the column's
+   left edge */
+body.news-detail.news-xf-body main > .section > .default-content-wrapper picture {
+  margin-inline: 0;
+  text-align: start;
+}
+
+/* news-xf-body: a Heading 2 keeps its 600px size (24.5px) on phones too, instead of the
+   corp 21px — plain or underlined (e.g. "A valued partner" of "Restoring spines and hope").
+   Section styles that size a heading (h2-1-5…) still win: the theme is in :where() */
+:where(body.news-detail.news-xf-body) main :is(h2, h2.underline, h2:has(> u)) {
+  font-size: var(--heading-font-size-xl);
+}
+
+/* news-xf-body: the rule an underlined heading draws below itself is gold (--color-accent)
+   instead of grey — a heading underlined as a whole (scripts.js .underline, e.g. "A valued
+   partner" of "Restoring spines and hope") or in part (e.g. the Italic + Underline "Spreading
+   truth about surgical smoke" under "Improving safety"). Italic + Underline words show no
+   underline of their own and stay Egyptienne (italic in a news heading) */
+body.news-detail.news-xf-body main :is(h1, h2, h3, h4, h5, h6):is(.underline, :has(> u, > :is(strong, b, em, i) > u, > u > :is(em, i))) {
+  border-bottom-color: var(--color-accent);
+  padding-bottom: 16px;
+}
+
+body.news-detail.news-xf-body main :is(h1, h2, h3, h4, h5, h6) :is(:is(em, i) > u, u:has(> :is(em, i))) {
+  text-decoration: none;
+}
+
+@media (width >= 600px) {
+  /* news-xf-body: a columns-67-33 row splits 62% / 38% (instead of two thirds / one third).
+     A cell that is a box of its own (boxed-last / gold-last / dark-last last cell, gold-first
+     first cell) keeps its variant's width, so it still fits beside the other cell */
+  body.news-detail.news-xf-body .columns.columns-67-33:not(.gold-first) > div > div:first-child {
+    flex: 0 0 62%;
+  }
+
+  body.news-detail.news-xf-body .columns.columns-67-33:not(.boxed-last, .gold-last, .dark-last) > div > div:last-child {
+    flex: 0 0 38%;
+  }
+
+  /* news-xf-body: the caption under a photo in a Columns cell starts one section gap (30px)
+     below it, not the template's 30px + 3% */
+  body.news-detail.news-xf-body main .columns.block:not(.large-headline, .caption-tight) > div > div > p.columns-img-col:has(+ p) {
+    margin-bottom: var(--space-section);
+  }
+
+  /* news-xf-body: a columns-75-25 row with an image and text in its narrow cell (the
+     leadership succession release: the text beside its download thumbnails) is side by
+     side from 600px, as from 900px: phones keep their layout, and the template's 600–899px
+     stacked one (text across the row, the narrow cell under it as a 1 : 2 grid) does not
+     apply. The thumbnails fill their 25% column (stryker.com col-sm-3 with 15px padding:
+     145px at 700px, 195px at 900px, 226px at 1024px), not the template's sixth of the
+     container, which starts at 1200px here (below) */
+  body.news-detail.news-xf-body main .columns.columns-75-25 > div:has(> div:last-child > .columns-img-col + p) {
+    flex-wrap: nowrap;
+  }
+
+  body.news-detail.news-xf-body main .columns.columns-75-25 > div:has(> div:last-child > .columns-img-col + p) > div:first-child {
+    flex: 0 0 75%;
+  }
+
+  body.news-detail.news-xf-body main .columns.columns-75-25 > div:has(> div:last-child > .columns-img-col + p) > div:last-child {
+    display: block;
+    flex: 0 0 25%;
+    margin-top: 0;
+  }
+
+  body.news-detail.news-xf-body main .columns.thumbnails > div > div:last-child .columns-img-col {
+    max-width: none;
+  }
+
+  /* …the 1px gold border inside the thumbnail's width, as on the source (145px with its
+     border at 700px) */
+  body.news-detail.news-xf-body main .columns.thumbnails > div > div:last-child img {
+    box-sizing: border-box;
+  }
+}
+
+@media (width >= 1200px) {
+  /* news-xf-body thumbnails (above): a sixth of the container from the source's desktop
+     width (col-md-2: 183px at 1280px), the template's rule */
+  body.news-detail.news-xf-body main .columns.thumbnails > div > div:last-child .columns-img-col {
+    max-width: calc(min(100vw, var(--container-max)) / 6 - 2 * var(--space-block));
+  }
+}
+
+/* basic: even spacing on both sides of the `separator` rule at every width (the rule's 50px
+   above is set with the theme near the top of the file): the text below it starts 50px
+   under the line on phones too, where the template's gap is 20px (50px only from 600px).
+   Pages that pair basic with full-width / mix-width draw the rule on the section instead
+   and keep their own spacing. At the end of the file: it outranks the template themes'
+   section-content rules above */
+body.news-detail.basic:not(.full-width, .mix-width) main > .section.separator > div:first-child {
+  padding-top: var(--space-section-l);
 }

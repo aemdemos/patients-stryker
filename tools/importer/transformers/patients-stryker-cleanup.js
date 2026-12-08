@@ -61,6 +61,9 @@ function rewriteSourceLink(href, hostRe = PATIENTS_HOST_RE) {
   if (value.startsWith('/') && !value.startsWith('//')) rest = value;
   else if (hostRe.test(value)) rest = value.replace(hostRe, '') || '/';
   else return null;
+  // a path typed with a doubled slash after the host (https://www.stryker.com//us/en/…, e.g.
+  // the CD NXT release) is the same page: one slash, not a protocol-relative //us/en/… link
+  rest = rest.replace(/^\/{2,}/, '/');
 
   const [, path, suffix = ''] = rest.match(/^([^?#]*)([?#].*)?$/);
   if (!/\.html?$/i.test(path) || path.startsWith('/content/dam/')) return null;
@@ -113,12 +116,14 @@ export default function transform(hookName, element, payload) {
   // same way (long-page-detail-corp-sections.js), so they get the same treatment, as do
   // the corp division contact pages (contact-division-sections.js), the corp People
   // pages with their Back link fragments (import-people.js) and the corp Interventional
-  // Spine footnotes with their Back link fragment (import-ivs-footnotes.js).
+  // Spine footnotes with their Back link fragment (import-ivs-footnotes.js), and the corp
+  // news landing pages (import-news-landing.js: page title + Tabs Corp list).
   const isNewsDetail = !!(payload && payload.template && [
-    'news-detail', 'news-detail-xf', 'long-page-detail-corp', 'long-page-detail-corp-fragments',
+    'news-detail', 'news-detail-xf', 'text-only', 'long-page-detail-corp', 'long-page-detail-corp-fragments',
     'event-detail', 'contact-division',
     'people', 'people-fragments',
     'ivs-footnotes', 'ivs-footnotes-fragments',
+    'news-landing',
   ].includes(payload.template.name));
   const isSkinnedContent = isSaResources || isIvsTreatment || isNewsDetail;
 

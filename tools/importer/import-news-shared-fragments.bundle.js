@@ -60,6 +60,7 @@ var CustomImportScript = (() => {
     if (value.startsWith("/") && !value.startsWith("//")) rest = value;
     else if (hostRe.test(value)) rest = value.replace(hostRe, "") || "/";
     else return null;
+    rest = rest.replace(/^\/{2,}/, "/");
     const [, path, suffix = ""] = rest.match(/^([^?#]*)([?#].*)?$/);
     if (!/\.html?$/i.test(path) || path.startsWith("/content/dam/")) return null;
     let edsPath = path.replace(/\.html?$/i, "");
@@ -76,6 +77,7 @@ var CustomImportScript = (() => {
     const isNewsDetail = !!(payload && payload.template && [
       "news-detail",
       "news-detail-xf",
+      "text-only",
       "long-page-detail-corp",
       "long-page-detail-corp-fragments",
       "event-detail",
@@ -83,7 +85,8 @@ var CustomImportScript = (() => {
       "people",
       "people-fragments",
       "ivs-footnotes",
-      "ivs-footnotes-fragments"
+      "ivs-footnotes-fragments",
+      "news-landing"
     ].includes(payload.template.name));
     const isSkinnedContent = isSaResources || isIvsTreatment || isNewsDetail;
     if (hookName === TransformHook.beforeTransform) {
@@ -239,6 +242,14 @@ var CustomImportScript = (() => {
 
   // tools/importer/transformers/corp-text-markers.js
   var STD_DRAFT_IMPORT = typeof STD_DRAFT !== "undefined" && STD_DRAFT === true;
+  var STD_REVIEW_IMPORT = STD_DRAFT_IMPORT && typeof STD_REVIEW_PAGES !== "undefined" && STD_REVIEW_PAGES === true;
+  function stdProductPage(doc) {
+    var _a;
+    return STD_DRAFT_IMPORT && ((_a = doc == null ? void 0 : doc.body) == null ? void 0 : _a.getAttribute("data-template")) === "product-detail";
+  }
+  function stdReviewPage(doc) {
+    return STD_REVIEW_IMPORT && stdProductPage(doc);
+  }
   var SIZE_WORDS = {
     "0-8": "s",
     "1-25": "l",
@@ -247,20 +258,59 @@ var CustomImportScript = (() => {
     2: "xxxl",
     "2-5": "xxxxl"
   };
-  var COLOURS = ["gold", "white", "blue", "purple", "teal", "navy", "grey", "light-gray"];
+  var COLOURS = ["gold", "white", "blue", "purple", "teal", "grey", "light-gray"];
+  var EXTRA_COLOURS = {
+    black: "black",
+    "dark-gold": "darkgold",
+    "mid-grey": "midgrey",
+    "pale-grey": "palegrey",
+    // the rarer text colours authors set on stryker.com, at their exact values
+    charcoal: "charcoal",
+    jet: "jet",
+    black54: "black54",
+    dimgrey: "dimgrey",
+    steelgrey: "steelgrey",
+    smoke: "smoke",
+    mist: "mist",
+    plum: "plum",
+    petrol: "petrol",
+    ocean: "ocean"
+  };
   var LOOKS = [
     "rule-gold",
-    "box-white",
-    "box-gray",
     "box-gold",
     "box-blue",
     "box-purple",
     "box-teal",
     "box-dark",
+    "box-dark-purple-gradient",
     "box-dark-blue-gradient",
-    "box-dark-purple-gradient"
+    "box-dark-gold",
+    "box-gold-gradient",
+    "box-gray-gradient",
+    "box-teal-gradient",
+    "box-orange-gradient",
+    "box-mid-gray",
+    "box-pale-gray",
+    "box-black"
   ];
   var HEADLINE_STEPS = [1.5, 2, 3, 4.5];
+  var STEP_OF = {
+    s: 0.8,
+    l: 1.25,
+    xl: 1.5,
+    xxl: 1.75,
+    xxxl: 2,
+    xxxxl: 2.5
+  };
+  var stepOff = (w, n) => Math.abs(Math.log(STEP_OF[w] / n));
+  var nearestStep = (n) => Object.keys(STEP_OF).reduce((a, b) => stepOff(b, n) < stepOff(a, n) ? b : a);
+  var oneSize = (words) => {
+    const sizes = words.filter((w) => STEP_OF[w]);
+    if (sizes.length < 2) return words;
+    const step = nearestStep(sizes.reduce((p, w) => p * STEP_OF[w], 1));
+    return [...words.filter((w) => !STEP_OF[w]), step];
+  };
   var headlineWord = (n) => {
     const off = (step2) => Math.abs(Math.log(step2 / n));
     const step = HEADLINE_STEPS.reduce((a, b) => off(b) < off(a) ? b : a);
@@ -281,9 +331,11 @@ var CustomImportScript = (() => {
       if (m) return [headlineWord(Number((m[1] || m[2]).replace("-", ".")))];
       m = c.match(/^color-([a-z-]+)$/);
       if (m && COLOURS.includes(m[1])) return [m[1]];
+      if (m && EXTRA_COLOURS[m[1]]) return [EXTRA_COLOURS[m[1]]];
       if (c === "serif") return ["serif"];
       if (c === "body-font") return ["body"];
       if (c === "futura-bold") return ["sans"];
+      if (c === "std-sans") return ["std-sans"];
       if (LOOKS.includes(c)) return [c];
       dropped.add(c);
       return [];
@@ -296,7 +348,15 @@ var CustomImportScript = (() => {
     while (el && INLINE.has(el.tagName) && el.parentElement) el = el.parentElement;
     return el;
   };
-  function convertContainer(nodes, dropped) {
+  var SIZE_SET = /* @__PURE__ */ new Set([...Object.values(SIZE_WORDS), "hl15", "hl2", "hl3", "hl45"]);
+  var COLOUR_SET = /* @__PURE__ */ new Set([...COLOURS, ...Object.values(EXTRA_COLOURS)]);
+  function kindOf(word) {
+    if (SIZE_SET.has(word)) return "size";
+    if (COLOUR_SET.has(word)) return "colour";
+    if (["serif", "body", "sans"].includes(word)) return "font";
+    return "";
+  }
+  function convertContainer(nodes, dropped, chains = false) {
     const tokens = [];
     let offset = 0;
     let all = "";
@@ -336,22 +396,44 @@ var CustomImportScript = (() => {
     stack.forEach((t) => {
       t.literal = true;
     });
-    const gap = (a, b) => all.slice(a.to, b.at).trim() === "";
+    const between = (a, b) => all.slice(a.to, b.at);
+    const gap = (a, b) => (chains ? between(a, b).replace(/\[\[[^\][]+\]|\]/g, "") : between(a, b)).trim() === "";
     pairs.sort((a, b) => a.at - b.at).forEach((p) => {
       p.words = markerWords(p.raw, dropped);
     });
     pairs.forEach((inner) => {
-      const outer = pairs.find((o) => o !== inner && !o.merged && o.at < inner.at && o.close.at > inner.close.at && gap(o, inner) && gap(inner.close, o.close));
+      const outer = pairs.find((o) => o !== inner && o.at < inner.at && o.close.at > inner.close.at && gap(o, inner) && gap(inner.close, o.close));
       if (!outer) return;
       let target = outer;
       while (target.into) target = target.into;
+      if (chains) {
+        const kinds = inner.words.map(kindOf);
+        const innerText = inner.words.some((x) => STEP_OF[x]);
+        target.words = target.words.filter((w) => !kindOf(w) || !kinds.includes(kindOf(w)) || innerText && STEP_OF[w]);
+      }
       target.words.push(...inner.words);
       inner.merged = true;
       inner.into = target;
     });
+    pairs.forEach((p) => {
+      p.hadFont = p.words.some((w) => w === "serif" || w === "body");
+    });
+    pairs.forEach((p) => {
+      if (!p.words.includes("std-sans")) return;
+      const target = p.merged ? p.into : p;
+      if (p.merged) {
+        const font = target.words.some((w) => w === "serif" || w === "body") || target.hadFont;
+        target.words = target.words.filter((w) => w !== "serif" && w !== "body" && w !== "std-sans");
+        if (font) target.words.push("sans");
+        return;
+      }
+      const around = pairs.some((o) => o !== p && o.at < p.at && o.close.at > p.close.at && (o.merged ? o.into : o).words.some((w) => w === "serif" || w === "body"));
+      p.words = p.words.filter((w) => w !== "std-sans");
+      if (around) p.words.push("sans");
+    });
     tokens.filter((t) => !t.literal).sort((a, b) => b.at - a.at).forEach((t) => {
       const open = t.raw !== void 0 ? t : t.pair;
-      const unique = [...new Set(open.words)];
+      const unique = [...new Set(oneSize(open.words))];
       const words = [...unique.filter((w) => !/\d/.test(w)), ...unique.filter((w) => /\d/.test(w))];
       let out = "";
       if (!open.merged && words.length) out = t.raw !== void 0 ? `:start-${words.join("-")}:` : ":end:";
@@ -385,13 +467,69 @@ var CustomImportScript = (() => {
         if (containerOf(t) === container) texts.push(t);
         t = tw.nextNode();
       }
-      if (texts.some((x) => x.nodeValue.includes("[["))) convertContainer(texts, dropped);
+      if (texts.some((x) => x.nodeValue.includes("[["))) convertContainer(texts, dropped, stdProductPage(doc));
+      if (!texts.some((x) => x.nodeValue.includes(":start-sans:") || x.nodeValue.includes("-sans:"))) return;
+      container.normalize();
+      const joined = [];
+      const jw = doc.createTreeWalker(container, 4);
+      for (let j = jw.nextNode(); j; j = jw.nextNode()) joined.push(j);
+      joined.forEach((x) => {
+        x.nodeValue = x.nodeValue.replace(
+          /:start-sans::start-([a-z0-9-]+):([^:]*?):end::end:/g,
+          (all, inner, words) => {
+            const list = [.../* @__PURE__ */ new Set([...inner.split("-"), "sans"])];
+            const ordered = [...list.filter((w) => !/\d/.test(w)), ...list.filter((w) => /\d/.test(w))];
+            return `:start-${ordered.join("-")}:${words}:end:`;
+          }
+        ).replace(
+          /:start-([a-z0-9-]*?)-?sans::start-([a-z0-9-]+):([^:]*?):end::end:/g,
+          (all, outer, inner, words) => {
+            const list = [.../* @__PURE__ */ new Set([...outer.split("-").filter(Boolean), ...inner.split("-"), "sans"])];
+            const ordered = [...list.filter((w) => !/\d/.test(w)), ...list.filter((w) => /\d/.test(w))];
+            return `:start-${ordered.join("-")}:${words}:end:`;
+          }
+        );
+      });
     });
     return [...dropped];
+  }
+  var ADDRESS_GUARD = /((?:https?|urn)\S*?)(:(?:start-[a-z0-9-]+|end):)/gi;
+  function keepMarkersReadable(main) {
+    if (stdReviewPage(main.ownerDocument)) main.normalize();
+    const walker = main.ownerDocument.createTreeWalker(
+      main,
+      4
+      /* NodeFilter.SHOW_TEXT */
+    );
+    let node = walker.nextNode();
+    while (node) {
+      ADDRESS_GUARD.lastIndex = 0;
+      if (ADDRESS_GUARD.test(node.nodeValue)) node.nodeValue = node.nodeValue.replace(ADDRESS_GUARD, "$1 $2");
+      node = walker.nextNode();
+    }
+  }
+  function spacesOutsideFormatting(root) {
+    const doc = root.ownerDocument;
+    [...root.querySelectorAll("strong, b, em, i, u, a")].reverse().forEach((el) => {
+      const first = el.firstChild;
+      if (first && first.nodeType === 3 && /^[\s\u00a0]+\S/.test(first.nodeValue)) {
+        first.nodeValue = first.nodeValue.replace(/^[\s\u00a0]+/, "");
+        const prev = el.previousSibling;
+        if (!(prev && prev.nodeType === 3 && /[\s\u00a0]$/.test(prev.nodeValue))) el.before(doc.createTextNode(" "));
+      }
+      const last = el.lastChild;
+      if (last && last.nodeType === 3 && /\S[\s\u00a0]+$/.test(last.nodeValue)) {
+        last.nodeValue = last.nodeValue.replace(/[\s\u00a0]+$/, "");
+        const next = el.nextSibling;
+        if (!(next && next.nodeType === 3 && /^[\s\u00a0]/.test(next.nodeValue))) el.after(doc.createTextNode(" "));
+      }
+    });
   }
   function transform2(hookName, element, payload) {
     if (hookName !== "afterTransform" || !STD_DRAFT_IMPORT) return;
     const dropped = bracketsToMarkers(element);
+    keepMarkersReadable(element);
+    if (stdProductPage(element.ownerDocument)) spacesOutsideFormatting(element);
     if (payload && dropped.length) payload.textMarkersDropped = dropped;
   }
 

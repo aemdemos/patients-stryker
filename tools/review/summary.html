@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Review summary</title>
+  <link rel="stylesheet" href="./ui.css">
+  <link rel="stylesheet" href="./summary-page.css">
+  <script type="module" src="./summary-page.js"></script>
+</head>
+<body class="rs-summary">
+  <header class="rs-bar"></header>
+  <div class="ui-pagehead">
+    <div>
+      <h1>Review summary</h1>
+      <span class="rs-updated" aria-live="polite">Loading the reviews…</span>
+    </div>
+    <div class="ui-actions">
+      <label class="rs-check" hidden><input type="checkbox" class="rs-hide-tests" checked> Hide test entries</label>
+      <button type="button" class="rs-btn rs-refresh">Refresh</button>
+    </div>
+  </div>
+  <!-- (the sections, to jump to: kept in view while the page scrolls; 2 Dec 2026) -->
+  <nav class="rs-jump" aria-label="Sections of the summary">
+    <a href="#since">Since your last visit</a>
+    <a href="#progress">Where the work is</a>
+    <a href="#waiting">Waiting longest</a>
+    <a href="#batches">By batch and template</a>
+    <a href="#designs" hidden>Design decisions</a>
+    <a href="#comments">General page comments</a>
+    <a href="#notes">QA notes</a>
+  </nav>
+  <main class="rs-main">
+    <section class="rs-section" id="since"><h2>Since your last visit</h2><div class="rs-body"></div></section>
+    <section class="rs-section" id="progress"><h2>Where the work is</h2><div class="rs-body"></div></section>
+    <section class="rs-section" id="waiting"><h2>Waiting longest</h2><div class="rs-body"></div></section>
+    <section class="rs-section" id="batches"><h2>Progress by batch and template</h2><div class="rs-body"></div></section>
+    <!-- (hidden from the start: shown only by a review with the design panel, config.js) -->
+    <section class="rs-section" id="designs" hidden><h2>Design decisions</h2><div class="rs-body"></div></section>
+    <section class="rs-section" id="comments"><h2>General page comments</h2><div class="rs-body"></div></section>
+    <section class="rs-section" id="notes"><h2>QA notes</h2><div class="rs-body"></div></section>
+  </main>
+  <div class="rs-blocked" hidden>The review summary opens on the review preview only.</div>
+</body>
+</html>

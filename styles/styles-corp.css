@@ -113,6 +113,8 @@
   --carousel-corp-split-title: 24px; /* split slide title, Egyptienne Light: 24px on phones, 56px from 840px */
   --carousel-corp-split-title-l: 56px;
   --carousel-corp-split-line-height: 1.06;
+  --corp-back-arrow-width: 8px; /* source mobile-menu BACK arrow image is 8x12 */
+  --corp-back-arrow-half-height: 6px;
   --corp-focus-ring: 2px; /* keyboard focus outline width (drawn inside the control) */
   --corp-color-marketo-text: #333; /* Marketo forms2 theme text colour */
   --corp-icon-font-family: strykericons;
@@ -120,18 +122,56 @@
   --corp-shadow-card: 0 0 10px var(--color-surface-muted); /* source .c-high-level-cta-link (category tiles) */
   --corp-product-item-image-height: 185px; /* source product card image area (img max-height 185px, above its 1px rule) */
   --corp-paragraph-line-height-serif-l-nested: 1.326; /* measured: a 17.5px Egyptienne span in a 14px/19.25px source paragraph renders 23.2px lines */
+  --corp-banner-line-height: 1.3; /* measured: 35px spans nested in a 14px / 19.25px source paragraph (the powered-fleet gold banner): 2 lines 95.5px, 3 lines 135.7px */
+  --corp-banner-line-height-l: 1.2; /* the same banner at 36.75px from 600px, with its serif words at --corp-banner-serif-line-height (2 lines 95.5px, 1 line 51.3px) */
+  --corp-banner-serif-line-height: 1; /* the banner's Egyptienne words on one Futura line: they do not stretch the line */
   --corp-heading-line-height-s: 1.2; /* measured: a 0.8em span in a source h2 renders 23.52px lines at 19.6px */
   --corp-heading-font-size-h1-1-25: 35px; /* measured: a 1.25em span in a 28px source h1 */
   --corp-heading-font-size-h1-1-5: 42px; /* measured: a 1.5em span in a 28px source h1 (AED buying guide) */
   --corp-heading-font-size-h1-0-8: 22.4px; /* measured: a 0.8em span in a 28px source h1 (subtitle line) */
   --corp-heading-line-height-h1-0-8: 37.7px; /* measured: that h1's lines, 37.7px apart at every width */
   --corp-font-scale-0-8: 0.8em; /* source span.fontsize-8em: 0.8x the text around it */
+  --corp-page-title-line-height-s: 22.26px; /* measured: source page hero h1.title lines below 841px (TEACH thank-you) */
+  --corp-page-title-margin-top: 28px; /* measured: source page hero h1.title top margin (TEACH thank-you) */
+  --corp-headline-copy-line-height-s: 25px; /* measured: jr45 grey box lines below 600px (3vw text in a 21px Large Headline line: April, October) */
   --corp-font-scale-1-25: 1.25em; /* source span.fontsize-1-25em: 1.25x the text around it (17.5px in 14px copy, 14px in 11.2px small print) */
   --corp-font-scale-1-5: 1.5em; /* source span.fontsize-1-5em */
   --corp-font-scale-1-75: 1.75em; /* source span.fontsize-1-75em */
   --corp-font-scale-2: 2em; /* source span.fontsize-2em */
   --corp-font-scale-2-5: 2.5em; /* source span.fontsize-2-5em */
   --corp-heading-font-size-h2-1-5-s: 31.5px; /* measured: a 1.5em span in a 21px source h2 (mobile) */
+  --corp-paragraph-indent: 40px; /* measured: source rich-text paragraph style margin-left: 40px (BACS banner item lines) */
+  --corp-banner-title-indent: 24px; /* measured: the leading spaces before a BACS banner title / subtitle (79px text at a 55px box edge) */
+  --corp-serif-copy-line-height: 1.6; /* measured: a 14px Egyptienne span in a 14px / 19.25px source paragraph renders 22.4px lines */
+  --corp-serif-item-line-height: 1.643; /* the same in a 20px source list item: 23px */
+
+  /* local-nav-corp: the local page navigation (measured: giving-back, TEACH talks) */
+  --corp-local-nav-height: 40px;
+  --corp-engagement-cta-width: 200px; /* measured: stryker.com engagement CTA buttons (spine medical education "Follow us"), 200px wide */
+  --corp-engagement-cta-height: 43px; /* measured: those buttons, 43px tall */
+  --corp-local-nav-overlay-height: 55px; /* measured: stryker.com .localpagenavigation.localpage_nav_Overlay bar (spine medical education) */
+  --corp-local-nav-overlay-bg: rgb(223 225 222 / 75%); /* measured: that bar's see-through light grey over the hero image */
+  --corp-meded-title-indent: 0.87em; /* measured: the white backslash spacer before the spine MedEd banner title (62px at 70px, 34px at 39px) */
+  --corp-local-nav-menu-width: 300px;
+  --corp-color-local-nav-link: #9f9d9d; /* the section links in the bar */
+  --corp-color-local-nav-item: #404040; /* the links in the more menu and the phone list */
+  --corp-color-local-nav-menu: #d8d8d8; /* the more menu */
+  --corp-color-local-nav-separator: #c2c2c2; /* the "|" between the bar links */
+  --corp-local-nav-link-gap: 4px; /* bar links: the space before and after each "|" (stryker.com: a word space) */
+  --corp-local-nav-more-padding: 6px; /* the more button's sides and the space after its "|" */
+  --corp-local-nav-more-icon: 19px; /* the "•••" icon: 3 dots 5px wide, 6.5px apart */
+  --corp-local-nav-more-dot: 5px;
+  --corp-local-nav-more-dot-top: 7px; /* the dots' top below the button's top */
+  --corp-color-image-border: #bbbcbc; /* stryker.com image border (bor-dark_gray_40T) */
+  --corp-local-nav-arrow-half: 4px; /* the phone card's up / down arrow: half its 8px width */
+  --corp-local-nav-arrow-height: 4.5px;
+  --corp-local-nav-arrow-gap: 2px;
+  --corp-local-nav-arrow-top: 16px; /* the up arrow's top below the card's top */
+  --corp-gold-gradient: linear-gradient(90deg, var(--color-accent-link-hover), var(--color-accent) 20%); /* source .bg-golden-gradient */
+  --corp-dark-purple-gradient: linear-gradient(90deg, var(--color-secondary), #594b61); /* source .bg-dark-purple-gradient */
+  --corp-hotspot-size: 56px; /* measured: stryker.com interactive image hotspot icon (ImageMapEffect_icon1_light_up_touch), 56 x 56px at every width */
+  --corp-hotspot-opacity: 0.51; /* measured: that icon (white at 85%) at its 60% opacity, drawn with the full-white /icons/hotspot.svg: 0.85 x 0.6 */
+  --corp-hotspot-opacity-hover: 0.6; /* measured: the hover icon (full white, ImageMapEffect_icon1_light_over_touch) at the same 60% opacity */
 
   /* social-share-corp: brand squares, size and spacing, copy tooltip (www.stryker.com) */
   --corp-color-facebook: #1677f2;
@@ -160,6 +200,7 @@
   --corp-row-icon-size: 35px; /* source social icons in a contact aside on phones (48px from 600px) */
   --corp-contact-button-width: 98px; /* source contact-aside .btn-teal (LinkedIn / X / YouTube) */
   --corp-chevron-glyph: "\e250"; /* strykericons right chevron (source .standalone-link a::after) */
+  --corp-chevron-offset: 2px; /* measured: stryker.com moves that chevron down (transform: translateY(2px)) to sit level with the text */
 
   /* stacked Marketo form fields (blocks/marketo-form, variant `stacked`): source Bootstrap
      .form-control field text: 18px/1.5 on phones, 14px/1.2 from 600px (Marketo's field line) */
@@ -193,7 +234,6 @@
   --corp-gallery-spin-button: 28px; /* the spin viewer's left / right arrows */
 
   /* interactive image hotspots (blocks/interactive-image): Dynamic Media's touch hotspot icon */
-  --corp-hotspot-size: 56px;
   --corp-hotspot-ring: rgb(255 255 255 / 85%); /* the icon's white ring (alpha 217); 100% on hover */
   --corp-hotspot-halo: rgb(57 57 57 / 4%); /* the faint dark edge round the ring */
 
@@ -202,7 +242,6 @@
   --corp-news-tab-padding: 12px 0 7px;
   --corp-news-gap: 30px; /* between two articles, and the image beside its text (20px on phones) */
   --corp-news-button-padding: 9px 12px; /* LOAD MORE (source .btn) */
-  --corp-font-weight-light: 300; /* Futura light: the source buttons' label */
 
   /* event calendar (blocks/event-calendar), measured on stryker.com's calendars (FullCalendar) */
   --corp-cal-day-bg: #fafafa; /* the day cells and the DAY / WEEK rows */
@@ -214,6 +253,13 @@
   --corp-cal-head-height: 40px; /* the Sun … Sat row */
   --corp-cal-date-width: 100px; /* the gold date and dark year of the list view */
   --corp-cal-icon-size: 28px; /* the calendar / list view switches */
+
+  /* tabs-corp (filtered): the stryker.com news landing list (.c-newsandannouncements) */
+  --corp-filter-tab-padding: 12px 0 7px; /* measured: tab label span 12px above, 7px above its 1px rule */
+  --corp-load-more-padding: 9px 12px; /* measured: Load More button (Sage newsroom) */
+  --corp-color-load-more-hover-border: #355755; /* measured: Load More border on hover */
+  --corp-font-weight-light: 300; /* source Load More weight (renders the Futura book face, as on stryker.com) */
+  --corp-news-tile-image-ratio: 666 / 392; /* source tile image: the DM $preset_666_392$ rendition */
 }
 
 /* the HCP notice band text fits on one line from 600px (stryker.com 95px band from 599px,
@@ -633,6 +679,21 @@ body.corp.std-draft main strong:has(> a.link-inline:any-link) {
   margin-bottom: 0;
 }
 
+/* section style `spacer, small`: a 20px gap at every width and the whole gap between the
+   two sections it separates — no margins of its own, and the section above it runs
+   straight into it (its bottom margin is cancelled) */
+:where(body.corp) main > .section.spacer.small {
+  height: var(--space-block-l);
+  margin: 0;
+  padding: 0;
+}
+
+/* (body.corp, not :where(): it also outranks the templates' own section gaps, e.g. the
+   news-detail title section's 15px) */
+body.corp main > .section:has(+ .section.spacer.small) {
+  margin-bottom: 0;
+}
+
 /* section styles: backgrounds */
 :where(body.corp) main > .section.bg-white {
   background-color: var(--color-white);
@@ -1046,6 +1107,20 @@ body.corp main > .section.disclaimer:has(+ .last-modified-section, + .section:em
   }
 }
 
+/* h2-1-25: an h2 the source enlarges with h2 > span.fontsize-1-25em (26.25px on phones,
+   30.625px from 600px: 1.25 x the h2 step, lines 1.06; SKILL NeuroElite "Outstanding
+   educational opportunities") */
+:where(body.corp) main > .section.h2-1-25 > .default-content-wrapper h2 {
+  font-size: calc(1.25 * var(--heading-font-size-l));
+  line-height: var(--heading-line-height);
+}
+
+@media (width >= 600px) {
+  :where(body.corp) main > .section.h2-1-25 > .default-content-wrapper h2 {
+    font-size: calc(1.25 * var(--heading-font-size-xl));
+  }
+}
+
 /* h3-1-25: an h3 the source enlarges with h3 > span.fontsize-1-25em (21.9px on mobile,
    26.25px from 600px with the h3 step, lines 1.15, e.g. the "Contact a Stryker Smart Care
    representative" form title). Like h1-1-25 it flows into the text below it: one heading
@@ -1109,6 +1184,32 @@ body.corp main > .section.disclaimer:has(+ .last-modified-section, + .section:em
 :where(body.corp) .tabs-panel > .section.serif > .default-content-wrapper :is(p, li),
 :where(body.corp) .accordion-item-body > .section.serif > .default-content-wrapper :is(p, li) {
   font-family: var(--heading-font-family);
+}
+
+/* section style `serif-futura-bold`: the section's copy in Egyptienne at 17.5px on the
+   nested serif lines (stryker.com span.urw-egyptienne > span.fontsize-1-25em), its bold in
+   Futura bold (span.futura-bold) — also on news articles, where bold in running text is
+   otherwise the body font (news-detail.css; :nth-child(n) outranks that rule) */
+:where(body.corp) main > .section.serif-futura-bold > div :is(p, li),
+:where(body.corp) .tabs-panel > .section.serif-futura-bold > div :is(p, li),
+:where(body.corp) .accordion-item-body > .section.serif-futura-bold > div :is(p, li) {
+  font-family: var(--heading-font-family);
+  font-size: var(--body-font-size-l);
+  line-height: var(--corp-paragraph-line-height-serif-l-nested);
+}
+
+/* …and its Heading 1 at 35px (stryker.com h1 > span.fontsize-1-25em) */
+:where(body.corp) main > .section.serif-futura-bold > .default-content-wrapper h1,
+:where(body.corp) .tabs-panel > .section.serif-futura-bold > .default-content-wrapper h1,
+:where(body.corp) .accordion-item-body > .section.serif-futura-bold > .default-content-wrapper h1 {
+  font-size: var(--corp-heading-font-size-h1-1-25);
+}
+
+:where(body.corp) main > .section.serif-futura-bold > div:nth-child(n) :is(p, li):nth-child(n) :is(strong, b):nth-child(n),
+:where(body.corp) .tabs-panel > .section.serif-futura-bold > div:nth-child(n) :is(p, li):nth-child(n) :is(strong, b):nth-child(n),
+:where(body.corp) .accordion-item-body > .section.serif-futura-bold > div:nth-child(n) :is(p, li):nth-child(n) :is(strong, b):nth-child(n) {
+  font-family: var(--display-font-family);
+  font-weight: var(--font-weight-bold);
 }
 
 /* section style `bold-body`: bold text keeps the body font (stryker.com plain <b>, e.g. a
@@ -1307,8 +1408,9 @@ body.corp main > .section.disclaimer:has(+ .last-modified-section, + .section:em
 }
 
 /* section styles btn-purple / btn-blue: the section's bold-link buttons in purple or blue;
-   the talent banner's button is the blue one */
-:where(body.corp) main .section.btn-purple a.button.primary:any-link {
+   the talent banner's button is the blue one. An Italic + Underline link alone on its line
+   is the purple button anywhere (corp.js, authoring conventions) */
+:where(body.corp) main :is(.section.btn-purple a.button.primary, a.button.primary.purple):any-link {
   border-color: var(--corp-color-purple-dark);
   background-color: var(--color-purple);
 }
@@ -1318,7 +1420,7 @@ body.corp main > .section.disclaimer:has(+ .last-modified-section, + .section:em
   background-color: var(--color-navy-bright);
 }
 
-:where(body.corp) main .section.btn-purple a.button.primary:any-link:is(:hover, :focus-visible) {
+:where(body.corp) main :is(.section.btn-purple a.button.primary, a.button.primary.purple):any-link:is(:hover, :focus-visible) {
   border-color: var(--corp-color-purple-pressed);
   background-color: var(--corp-color-purple-pressed);
 }
@@ -1329,15 +1431,29 @@ body.corp main > .section.disclaimer:has(+ .last-modified-section, + .section:em
 }
 
 /* ---- back-to-top control (corp.js) ---- */
-:where(body.corp) .back-to-top {
+
+/* the wrapper of the round link (lazy-styles.css styles .back-to-top as the patients'
+   circle button — on corp that drew a second black circle with its own arrow, anchored 18px
+   from the bottom instead of 2%, so the button looked misshapen): it draws nothing itself */
+body.corp .back-to-top {
+  position: static;
+  display: block;
   visibility: hidden;
   opacity: 0;
   z-index: 100;
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  background: none;
   text-align: right;
   transition: visibility 0s 0.2s, opacity 0.2s linear;
 }
 
-:where(body.corp) .back-to-top.visible {
+body.corp .back-to-top::before {
+  content: none;
+}
+
+body.corp .back-to-top.visible {
   visibility: visible;
   opacity: 1;
   transition: opacity 0.2s linear;
@@ -1365,14 +1481,16 @@ body.corp main > .section.disclaimer:has(+ .last-modified-section, + .section:em
   color: var(--color-white);
 }
 
+/* the up arrow sits on the link's text line, as the source's inline <i class="icon-upmenu">
+   (its glyph 13–22px down the 40px circle; centred inline-block it sat 3px lower) */
 :where(body.corp) .back-to-top-cta::before {
   content: "\e260";
-  display: inline-block;
+  display: inline;
   font-family: var(--corp-icon-font-family);
   font-style: normal;
   font-weight: 400;
   line-height: 1;
-  vertical-align: middle;
+  vertical-align: baseline;
 }
 
 /* audience note under a full-bleed hero */
@@ -1382,7 +1500,7 @@ body.corp main > .section.disclaimer:has(+ .last-modified-section, + .section:em
 }
 
 :where(body.corp) main > .section.hero-container:has(.hero.fullbleed) ~ .section > .default-content-wrapper > p,
-:where(body.corp) main > .section.hero-container:has(.hero.fullbleed) ~ .section > .default-content-wrapper > .prosemirror-editor p {
+:where(body.corp) main > .section.hero-container:has(.hero.fullbleed) ~ .section > .default-content-wrapper > :where(.prosemirror-editor) p {
   font-size: var(--body-font-size-xs);
   line-height: var(--paragraph-line-height);
 }
@@ -1393,6 +1511,39 @@ body.corp main > .section.disclaimer:has(+ .last-modified-section, + .section:em
    (source col-xs-12 stack: the form component's 20px page-section gap). */
 :where(body.corp) main > .section.flex:is(.flex-67-33, .flex-33-67) > div:where(:not(:first-child, :empty)) {
   margin-top: var(--space-block-l);
+}
+
+/* section style `flex-corp` (layout from 600px below): its image is a block, so no text line
+   (the gap under an inline image's baseline) sits below it. A Panel (left) in its text is the
+   source's dimensional box around one paragraph — flush with the text column, 3% padding
+   (2% below, plus the paragraph's 15px), 10px above
+   the next paragraph — and its copy takes the section's copy styles (e.g. 17.5px Egyptienne
+   with `serif, p-1-25`, as the "AM, also known as 3D printing" box of the additive
+   manufacturing feature) */
+:where(body.corp) main > .section.flex-corp > .flex-corp-media > p > picture > img {
+  display: block;
+}
+
+:where(body.corp) main > .section.flex-corp .panel.left.block .panel-body {
+  margin: 0 0 var(--space-block-s);
+  padding: 3% 3% 2%;
+}
+
+:where(body.corp) main > .section.flex-corp .panel.left.block .panel-body p {
+  margin-bottom: var(--space-block);
+}
+
+:where(body.corp) main > .section.flex-corp:is(.p-1-25, .serif-futura-bold) .panel.left.block .panel-body p {
+  font-size: var(--body-font-size-l);
+  line-height: var(--paragraph-line-height-l-nested);
+}
+
+:where(body.corp) main > .section.flex-corp:is(.serif, .serif-futura-bold) .panel.left.block .panel-body p {
+  font-family: var(--heading-font-family);
+}
+
+:where(body.corp) main > .section.flex-corp:is(.serif.p-1-25, .serif-futura-bold) .panel.left.block .panel-body p {
+  line-height: var(--corp-paragraph-line-height-serif-l-nested);
 }
 
 @media (width >= 600px) {
@@ -1459,6 +1610,39 @@ body.corp main > .section.disclaimer:has(+ .last-modified-section, + .section:em
     margin: 14.8vw 0 0 calc(57vw - (100vw - 100%) / 2);
   }
 
+  /* flex-corp: text (paragraphs, a Panel…) with an image beside it, as the source's 75/25
+     text + image row (col-sm-9 + col-sm-3 from 768px, EDS 600px): the section is the row,
+     the text a 75% column less a quarter of the 30px gutter, the image (corp.js
+     .flex-corp-media) the rest, spanning the text rows, its top level with the text's top
+     (the section's align-items: start). Below 600px the image follows the text */
+  :where(body.corp) main > .section.flex-corp {
+    display: grid;
+    grid-template-columns: calc(75% - var(--container-gutter) / 2) minmax(0, 1fr);
+    align-items: start;
+    column-gap: calc(2 * var(--container-gutter));
+    box-sizing: border-box;
+    max-width: var(--container-max);
+    margin-inline: auto;
+    padding-inline: var(--container-gutter);
+  }
+
+  :where(body.corp) main > .section.flex-corp > div {
+    grid-column: 1;
+    min-width: 0;
+    max-width: none;
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+
+  :where(body.corp) main > .section.flex-corp > .flex-corp-media {
+    grid-row: 1 / span var(--flex-corp-rows, 1);
+    grid-column: 2;
+  }
+
+  :where(body.corp) main > .section.flex-corp > div:empty {
+    display: none;
+  }
+
   /* flex-67-33 / flex-33-67: source col-sm-8 + col-sm-4 from 841px (EDS 600px), top-aligned,
      one 30px gutter, 15px outer edge; widths are thirds of the row (content + one gutter) */
   :where(body.corp) main > .section.flex:is(.flex-67-33, .flex-33-67) {
@@ -1523,9 +1707,11 @@ body.corp main > .section.disclaimer:has(+ .last-modified-section, + .section:em
 /* section style `bu-resources`: a business unit's "Resources" heading over its link columns
    (stryker.com Sage XF footer, e.g. "Sage Heel Protector II" and the SHEA CAUTI article):
    20px more below the heading (30px from 600px; padding, so it adds to the heading
-   margin), links on 23px lines (38px rows), two columns on phones (165px at 390px) and
-   three from 600px (203px at 700px, 440px at 1440px) — the template keeps the three from
-   600px too (news-detail-themes.css). The small print below follows the last link's
+   margin), links on 23px lines (38px rows), one column on phones, two from 600px and all
+   side by side from 900px (e.g. the four of Emergency Care, the three of Sage) — the
+   template keeps them side by side too (news-detail-themes.css); `.block` outranks the
+   corp four-cell rows (columns-corp.css columns-4-cols). The small print below
+   follows the last link's
    paragraph margin, not a section gap (stryker.com 16px at every width, e.g. "Reference:"
    under "Product safety information") */
 :where(body.corp) main > .section.bu-resources {
@@ -1540,12 +1726,12 @@ body.corp main > .section.disclaimer:has(+ .last-modified-section, + .section:em
   --paragraph-line-height-l-nested: var(--related-links-line-height);
 }
 
-:where(body.corp) main > .section.bu-resources .columns > div {
+:where(body.corp) main > .section.bu-resources .columns.block > div {
   flex-flow: row wrap;
 }
 
-:where(body.corp) main > .section.bu-resources .columns > div > div {
-  flex: 0 0 50%;
+:where(body.corp) main > .section.bu-resources .columns.block > div > div {
+  flex: 0 0 100%;
 }
 
 @media (width >= 600px) {
@@ -1553,11 +1739,17 @@ body.corp main > .section.disclaimer:has(+ .last-modified-section, + .section:em
     padding-bottom: var(--space-section);
   }
 
-  :where(body.corp) main > .section.bu-resources .columns > div {
+  :where(body.corp) main > .section.bu-resources .columns.block > div > div {
+    flex: 0 0 50%;
+  }
+}
+
+@media (width >= 900px) {
+  :where(body.corp) main > .section.bu-resources .columns.block > div {
     flex-wrap: nowrap;
   }
 
-  :where(body.corp) main > .section.bu-resources .columns > div > div {
+  :where(body.corp) main > .section.bu-resources .columns.block > div > div {
     flex: 1 1 0;
   }
 }

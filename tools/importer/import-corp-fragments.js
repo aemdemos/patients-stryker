@@ -24,6 +24,7 @@ import PRODUCT_XFS from './product-detail-xf.js';
 import SLIDE_XFS from './product-detail-slide-xf.js';
 import REVIEW_XFS from './review-pages-xf.js';
 import dmImagesTransformer from './transformers/patients-stryker-dm-images.js';
+import semanticTransformer from './transformers/long-page-detail-corp-semantic.js';
 import { xfToFragmentPath, xfKey } from './xf-fragment-path.js';
 import assertCorpSource from './corp-source.js';
 
@@ -43,8 +44,12 @@ const parsers = {
 };
 
 // last: the bracket text tags → Text style markers
-const transformers = [longPageDetailSectionsTransformer, cleanupTransformer, dmImagesTransformer,
-  corpTextMarkersTransformer];
+// the semantic transformer last: no bracket syntax in the output (the review build: the Text style
+// markers instead, the bracket tags → `:start-x:` … `:end:`)
+const transformers = [
+  longPageDetailSectionsTransformer, cleanupTransformer, dmImagesTransformer,
+  STD_DRAFT_IMPORT ? corpTextMarkersTransformer : semanticTransformer,
+];
 
 function executeTransformers(hookName, element, payload) {
   const enhancedPayload = { ...payload, template: PAGE_TEMPLATE };

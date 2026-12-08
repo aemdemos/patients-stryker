@@ -10,8 +10,9 @@ import videoParser from './parsers/video.js';
 import newsDetailSectionsTransformer from './transformers/news-detail-sections.js';
 import newsTypographyTransformer from './transformers/news-typography.js';
 import cleanupTransformer from './transformers/patients-stryker-cleanup.js';
-import corpTextMarkersTransformer from './transformers/corp-text-markers.js';
+import corpTextMarkersTransformer, { STD_DRAFT_IMPORT } from './transformers/corp-text-markers.js';
 import dmImagesTransformer from './transformers/patients-stryker-dm-images.js';
+import pageCorrectionsTransformer from './transformers/corp-page-corrections.js';
 
 // PAGE TEMPLATE CONFIGURATION - Embedded from page-templates.json
 const PAGE_TEMPLATE = {
@@ -54,8 +55,11 @@ const transformers = [
   newsTypographyTransformer,
   cleanupTransformer,
   dmImagesTransformer,
-  // last: the bracket text tags → Text style markers
+  // the bracket text tags → Text style markers (the review build only)
   corpTextMarkersTransformer,
+  // persisted DA edits (excat-persist-content-edit): last, on the final page (not on the review
+  // build's draft pages)
+  ...(STD_DRAFT_IMPORT ? [] : [pageCorrectionsTransformer]),
 ];
 
 function executeTransformers(hookName, element, payload) {
@@ -130,6 +134,31 @@ export default {
     // keywords, as on the source page (<meta name="keywords">, e.g. "News, Our impact")
     const keywords = document.querySelector('meta[name="keywords" i]')?.getAttribute('content')?.trim();
     if (keywords) meta.Keywords = keywords;
+    // the subtitle the stryker.com news landing tiles show under the title
+    // (<meta name="syk-gsa-subtitle">): `subtitle`, shown by the Tabs Corp (filtered) tiles
+    const subtitle = document.querySelector('meta[name="syk-gsa-subtitle"]')?.getAttribute('content')?.trim();
+    if (subtitle) meta.subtitle = subtitle;
+    // the share image is the source's og:image; a page without one (e.g. "The importance of
+    // ergonomics with PPE") uses its <meta name="syk-gsa-thumbnail">, the image the stryker.com
+    // news landing tiles show (a /content/dam path on the source host)
+    if (!meta.Image) {
+      const thumbnail = document.querySelector('meta[name="syk-gsa-thumbnail"]')?.getAttribute('content')?.trim();
+      if (thumbnail) {
+        const img = document.createElement('img');
+        img.src = new URL(thumbnail, params.originalURL || url).href;
+        meta.Image = img;
+      }
+    }
+    // metadata a page correction sets (corp-page-corrections.js: `data-meta-<name>`
+    // on the body, e.g. the `tags` authors added in DA, which the source page does not carry);
+    // an empty value removes the row
+    const dropMeta = [];
+    [...main.attributes].filter((a) => a.name.startsWith('data-meta-')).forEach((a) => {
+      const name = a.name.slice('data-meta-'.length);
+      if (a.value) meta[name] = a.value;
+      else dropMeta.push(name);
+      main.removeAttribute(a.name);
+    });
     meta.site = 'corp';
     meta.template = 'news-detail';
     // the date below the title (`first-published`, YYYY-MM-DD): shown by the news-detail
@@ -160,6 +189,7 @@ export default {
       meta.theme = theme;
       main.removeAttribute('data-news-theme');
     }
+    dropMeta.forEach((name) => delete meta[name]);
     main.append(WebImporter.Blocks.getMetadataBlock(document, meta));
     WebImporter.rules.transformBackgroundImages(main, document);
     WebImporter.rules.adjustImageUrls(main, url, params.originalURL);
