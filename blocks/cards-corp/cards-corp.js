@@ -24,6 +24,8 @@ function videoIn(cell) {
 
 function buildCardCells(entry, href, ctaLabel) {
   const imageCell = document.createElement('div');
+  // the page's share image, not a card thumbnail: shown in the card frame (cards-corp.css)
+  imageCell.dataset.fromIndex = '';
   if (entry.image && isDMSrc(entry.image)) {
     // authored DM images are bare links; decorateDMAssets renders them (URL text → empty alt)
     const dmLink = document.createElement('a');
