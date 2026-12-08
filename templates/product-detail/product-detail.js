@@ -14,12 +14,15 @@ import { getMetadata, toClassName } from '../../scripts/aem.js';
 import { loadFragment } from '../../blocks/fragment/fragment.js';
 
 /**
- * The folder of the shared fragments: next to the review pages for a draft page
- * (/drafts/astha/pages/fragments/, /us/en/drafts/fragments/), else the site's /us/en/fragments/.
+ * The folder of the shared fragments: for a draft page the review pages' one —
+ * /us/en/drafts/fragments/ for any page under /us/en/drafts/ (also in a subfolder, e.g.
+ * /us/en/drafts/standardisation/), the folder next to the page under /drafts/ (e.g.
+ * /drafts/astha/pages/fragments/) — else the site's /us/en/fragments/.
  */
 function fragmentsFolder() {
   const { pathname } = window.location;
-  if (/^\/(drafts|us\/en\/drafts)\//.test(pathname)) return `${pathname.replace(/\/[^/]*$/, '')}/fragments/`;
+  if (pathname.startsWith('/us/en/drafts/')) return '/us/en/drafts/fragments/';
+  if (pathname.startsWith('/drafts/')) return `${pathname.replace(/\/[^/]*$/, '')}/fragments/`;
   return '/us/en/fragments/';
 }
 
