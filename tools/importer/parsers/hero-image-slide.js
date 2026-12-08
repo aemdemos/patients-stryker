@@ -248,9 +248,12 @@ export default function parse(element, context) {
       single.append(one.cloneNode(true));
       holder.append(single);
       parse(single, context);
+      // a slide whose button is grey on stryker.com (a.btn-gray, "Contact us"): the section's
+      // Grey buttons (btn-gray)
+      const own = one.querySelector('.curatedcta a.btn-gray') ? [...styles, 'btn-gray'] : styles;
       out.push(...holder.childNodes, WebImporter.Blocks.createBlock(document, {
         name: 'Section Metadata',
-        cells: { style: styles.join(', ') },
+        cells: { style: own.join(', ') },
       }), document.createElement('hr'));
     });
     element.replaceWith(...out);

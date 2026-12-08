@@ -970,7 +970,7 @@ var CustomImportScript = (() => {
         id: "background-look",
         label: "The background",
         flags: [
-          ["full-bleed", "Full width (a band)", { needs: ["background"], hint: "The background runs to the page edges, the content stays in the page width" }],
+          ["full-bleed", "Full width (a band, or the line)", { needs: ["background-or-divider"], hint: "The background, or the line above (divider), runs to the page edges; the content stays in the page width" }],
           ["shadow", "Soft shadow", { needs: ["background"], hint: "A soft shadow around the box (stryker.com dimensional box)" }]
         ]
       },
@@ -998,7 +998,8 @@ var CustomImportScript = (() => {
         options: [
           ["", "As authored (gold, teal)"],
           ["btn-purple", "Purple", { needs: ["buttons"], hint: "The section\u2019s buttons in purple" }],
-          ["btn-blue", "Blue", { needs: ["buttons"], hint: "The section\u2019s buttons in blue" }]
+          ["btn-blue", "Blue", { needs: ["buttons"], hint: "The section\u2019s buttons in blue" }],
+          ["btn-gray", "Grey", { needs: ["buttons"], hint: "The section\u2019s buttons in dark grey" }]
         ]
       },
       {
@@ -2025,7 +2026,8 @@ var CustomImportScript = (() => {
         return p2;
       }
       a.textContent = text3(source);
-      const colour = ["btn-purple", "btn-blue"].find((cls) => source.classList.contains(cls));
+      const colours = STD_DRAFT_IMPORT ? ["btn-purple", "btn-blue", "btn-gray"] : ["btn-purple", "btn-blue"];
+      const colour = colours.find((cls) => source.classList.contains(cls));
       if (colour) a.setAttribute("data-btn-style", colour);
       if (component.hasAttribute("data-blank-before")) a.setAttribute("data-blank-before", "");
       const strong = doc.createElement("strong");
@@ -2656,6 +2658,10 @@ var CustomImportScript = (() => {
         labels.forEach(bodyFontBold);
         return;
       }
+      if (st === "separator-full") {
+        out.push("divider", "full-bleed");
+        return;
+      }
       const look = STD_TEXT_LOOKS.find(([re]) => re.test(st));
       if (look) {
         const [re, selector, cls, prop] = look;
@@ -2683,7 +2689,8 @@ var CustomImportScript = (() => {
         const next = sections.slice(i + 1).find((s) => s.nodes.length);
         if (sec.anchor && next) next.anchor = [sec.anchor, next.anchor].filter(Boolean).join(", ");
         if (/\b(separator|divider)\b/.test(sec.style || "") && next) {
-          next.style = ["separator", next.style].filter(Boolean).join(", ");
+          const full = /\bseparator-full\b/.test(sec.style) ? "separator, separator-full" : "separator";
+          next.style = [full, next.style].filter(Boolean).join(", ");
         }
         if (!sec.anchor || next) sections.splice(i, 1);
       }
@@ -2845,7 +2852,9 @@ var CustomImportScript = (() => {
         if (STD_DRAFT_IMPORT) {
           const ambient = stdReviewPage(doc) && [...component.querySelectorAll("[data-asset-path]")].some((el) => !el.getAttribute("data-asset-path").startsWith("/content/dam/"));
           if (!component.querySelector("img") && !ambient) return;
-          startSection("hero").nodes.push(component);
+          const slides = component.querySelectorAll(".carouselslide:not(.slick-cloned)");
+          const grey = slides.length <= 1 && component.querySelector(".curatedcta a.btn-gray");
+          startSection("hero", grey ? "btn-gray" : void 0).nodes.push(component);
           return;
         }
         const hero = heroSlide(component, doc);
@@ -2887,6 +2896,7 @@ var CustomImportScript = (() => {
         const row = component.closest(".colctrl");
         const inRow = row && !text3(row) && !row.querySelector("img, [data-asset-path], iframe, form, table");
         separatorNext = inRow ? "separator, separator-row" : "separator";
+        if (STD_DRAFT_IMPORT && !component.closest(".container")) separatorNext += ", separator-full";
         current = null;
         return;
       }
@@ -3278,9 +3288,10 @@ var CustomImportScript = (() => {
         single.append(one.cloneNode(true));
         holder.append(single);
         parse5(single, context);
+        const own = one.querySelector(".curatedcta a.btn-gray") ? [...styles, "btn-gray"] : styles;
         out.push(...holder.childNodes, WebImporter.Blocks.createBlock(document, {
           name: "Section Metadata",
-          cells: { style: styles.join(", ") }
+          cells: { style: own.join(", ") }
         }), document.createElement("hr"));
       });
       element.replaceWith(...out);

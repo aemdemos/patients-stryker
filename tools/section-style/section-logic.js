@@ -14,7 +14,7 @@ const toClassName = (s) => s.trim().toLowerCase().replace(/[^0-9a-z]+/g, '-').re
 // the section roles: a tab, an accordion panel, a carousel slide (consecutive sections join)
 export const SECTION_ROLES = ['tab-panel', 'accordion-panel', 'carousel'];
 // the conditions that are another section choice (checked against the author's choices)
-const SECTION_CHOICE_NEEDS = ['flex', 'accordion-panel', 'carousel', 'split', 'background', 'gradient'];
+const SECTION_CHOICE_NEEDS = ['flex', 'accordion-panel', 'carousel', 'split', 'background', 'background-or-divider', 'gradient'];
 // the groups that turn a section into one of them, folded away unless the section or a
 // neighbour has a role: most sections are none of these
 const ROLE_GROUPS = ['role', 'accordion', 'carousel', 'band'];
@@ -97,6 +97,7 @@ export function sectionUnfit(needs, facts, draft = []) {
     carousel: draft.includes('carousel') ? '' : 'make the section a carousel slide first',
     split: draft.includes('split') ? '' : 'turn on Split slide first',
     background: draft.some((o) => /^box-/.test(o)) ? '' : 'pick a background first',
+    'background-or-divider': draft.some((o) => /^box-/.test(o) || o === 'divider') ? '' : 'pick a background or Line above first',
     gradient: draft.some((o) => /^box-.+-gradient$/.test(o)) ? '' : 'pick a gradient background first',
     buttons: facts.buttons ? '' : 'needs a button in the section (a link alone on its line)',
   };

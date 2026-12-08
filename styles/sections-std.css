@@ -114,6 +114,12 @@
   transform: translateX(-50%);
 }
 
+/* with full width (`divider, full-bleed`): the line across the window (stryker.com's section
+   separator right in the page column, outside the 1410px container: 1440px at 1440px) */
+:where(body.corp.std-draft) main > .section.divider.full-bleed::before {
+  width: 100%;
+}
+
 /* desktop or phone only (stryker.com hidden-xs / visible-xs: the switch at 840px → 600px) */
 :where(body.corp.std-draft) main > .section.desktop-only {
   display: none;

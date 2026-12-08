@@ -42,7 +42,8 @@ body.corp .carousel-corp.fade .carousel-corp-slide.active {
   opacity: 1;
 }
 
-/* arrows: a thin white chevron on image slides, from 600px */
+/* arrows: a thin light chevron with a soft shadow on image slides, from 600px (stryker.com
+   arrow_left3.png: it shows on photos and on white slides, Complex Instability, LIFEPAK 35) */
 body.corp .carousel-corp :is(.carousel-corp-prev, .carousel-corp-next) {
   position: absolute;
   top: 50%;
@@ -80,6 +81,21 @@ body.corp .carousel-corp :is(.carousel-corp-prev, .carousel-corp-next)::before {
 
 body.corp .carousel-corp .carousel-corp-next::before {
   transform: translate(-75%, -50%) rotate(-135deg);
+}
+
+/* image slides (stryker.com arrow_left3.png): a tall light chevron, the arrow's full height, its
+   tip 5px in from the outer edge, 3px wide, with a soft dark edge */
+body.corp .carousel-corp:not(.split) :is(.carousel-corp-prev, .carousel-corp-next)::before {
+  left: 0;
+  width: var(--carousel-corp-arrow-side);
+  border-width: 0 0 var(--carousel-corp-arrow-stroke) var(--carousel-corp-arrow-stroke);
+  border-color: var(--carousel-corp-arrow-color);
+  filter: var(--carousel-corp-arrow-shadow);
+  transform: translate(calc(var(--carousel-corp-arrow-tip) + var(--carousel-corp-arrow-side) * 0.2071), -50%) rotate(45deg);
+}
+
+body.corp .carousel-corp:not(.split) .carousel-corp-next::before {
+  transform: translate(calc(var(--carousel-corp-arrow-width) - var(--carousel-corp-arrow-tip) - var(--carousel-corp-arrow-side) * 1.2071), -50%) rotate(-135deg);
 }
 
 body.corp .carousel-corp :is(.carousel-corp-prev, .carousel-corp-next):focus-visible {

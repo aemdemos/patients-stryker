@@ -527,7 +527,7 @@ var CustomImportScript = (() => {
         id: "background-look",
         label: "The background",
         flags: [
-          ["full-bleed", "Full width (a band)", { needs: ["background"], hint: "The background runs to the page edges, the content stays in the page width" }],
+          ["full-bleed", "Full width (a band, or the line)", { needs: ["background-or-divider"], hint: "The background, or the line above (divider), runs to the page edges; the content stays in the page width" }],
           ["shadow", "Soft shadow", { needs: ["background"], hint: "A soft shadow around the box (stryker.com dimensional box)" }]
         ]
       },
@@ -555,7 +555,8 @@ var CustomImportScript = (() => {
         options: [
           ["", "As authored (gold, teal)"],
           ["btn-purple", "Purple", { needs: ["buttons"], hint: "The section\u2019s buttons in purple" }],
-          ["btn-blue", "Blue", { needs: ["buttons"], hint: "The section\u2019s buttons in blue" }]
+          ["btn-blue", "Blue", { needs: ["buttons"], hint: "The section\u2019s buttons in blue" }],
+          ["btn-gray", "Grey", { needs: ["buttons"], hint: "The section\u2019s buttons in dark grey" }]
         ]
       },
       {
@@ -912,9 +913,10 @@ var CustomImportScript = (() => {
         single.append(one.cloneNode(true));
         holder.append(single);
         parse2(single, context);
+        const own = one.querySelector(".curatedcta a.btn-gray") ? [...styles2, "btn-gray"] : styles2;
         out.push(...holder.childNodes, WebImporter.Blocks.createBlock(document, {
           name: "Section Metadata",
-          cells: { style: styles2.join(", ") }
+          cells: { style: own.join(", ") }
         }), document.createElement("hr"));
       });
       element.replaceWith(...out);

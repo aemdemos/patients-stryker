@@ -87,6 +87,11 @@
   --carousel-corp-arrow-width: 36px; /* image slides: thin white chevron 36 x 65, 14px in from the edge */
   --carousel-corp-arrow-height: 65px;
   --carousel-corp-arrow-inset: 14px;
+  --carousel-corp-arrow-side: calc(var(--carousel-corp-arrow-height) / 1.4142); /* the chevron as tall as the arrow (a square turned 45°) */
+  --carousel-corp-arrow-tip: 5px; /* measured: its tip 5px in from the arrow's outer edge */
+  --carousel-corp-arrow-stroke: 3px; /* measured: the chevron's line */
+  --carousel-corp-arrow-color: rgb(237 237 237 / 63%); /* measured: stryker.com arrow_left3.png, the chevron's light grey (232-242, alpha 160) */
+  --carousel-corp-arrow-shadow: drop-shadow(0 0 2px rgb(0 0 0 / 35%)); /* measured: that image's soft dark edge (alpha 32-63), so the arrow shows on white slides too */
   --carousel-corp-split-arrow-width: 35px; /* split slides: gold box 35 x 25 at the edge */
   --carousel-corp-split-arrow-height: 25px;
   --carousel-corp-dot-size: 19px; /* phone dots, 29px apart */
@@ -194,7 +199,9 @@
   --corp-form-field-line-height-l: 1.5;
   --corp-form-field-line-height: 1.2;
 
-  /* button colours set per section (source .btn-purple / .btn-blue): border, hover */
+  /* button colours set per section (source .btn-purple / .btn-blue / .btn-gray): border, hover */
+  --corp-color-gray-pressed: #2a2c2b; /* measured: stryker.com .btn-gray:hover background */
+  --corp-color-gray-pressed-border: #363938; /* measured: stryker.com .btn-gray:hover border */
   --corp-color-purple-dark: #753d79;
   --corp-color-purple-pressed: #643468;
   --corp-color-navy-bright-dark: #184972;
@@ -1391,7 +1398,8 @@ body.corp main > .section.disclaimer:has(+ .last-modified-section, + .section:em
   margin: 25.9vw 0 0 calc(5vw - (100vw - 100%) / 2);
 }
 
-/* section styles btn-purple / btn-blue: the section's bold-link buttons in purple or blue;
+/* section styles btn-purple / btn-blue / btn-gray: the section's bold-link buttons in purple,
+   blue or dark grey (stryker.com .btn-gray: the product pages' "Contact us");
    the talent banner's button is the blue one. An Italic + Underline link alone on its line
    is the purple button anywhere (corp.js, authoring conventions) */
 :where(body.corp) main :is(.section.btn-purple a.button.primary, a.button.primary.purple):any-link {
@@ -1404,6 +1412,11 @@ body.corp main > .section.disclaimer:has(+ .last-modified-section, + .section:em
   background-color: var(--color-navy-bright);
 }
 
+:where(body.corp) main .section.btn-gray a.button.primary:any-link {
+  border-color: var(--color-secondary);
+  background-color: var(--color-secondary);
+}
+
 :where(body.corp) main :is(.section.btn-purple a.button.primary, a.button.primary.purple):any-link:is(:hover, :focus-visible) {
   border-color: var(--corp-color-purple-pressed);
   background-color: var(--corp-color-purple-pressed);
@@ -1412,6 +1425,11 @@ body.corp main > .section.disclaimer:has(+ .last-modified-section, + .section:em
 :where(body.corp) main .section:is(.btn-blue, .talent-banner) a.button.primary:any-link:is(:hover, :focus-visible) {
   border-color: var(--corp-color-navy-bright-pressed);
   background-color: var(--corp-color-navy-bright-pressed);
+}
+
+:where(body.corp) main .section.btn-gray a.button.primary:any-link:is(:hover, :focus-visible) {
+  border-color: var(--corp-color-gray-pressed-border);
+  background-color: var(--corp-color-gray-pressed);
 }
 
 /* ---- back-to-top control (corp.js) ---- */

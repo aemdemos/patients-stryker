@@ -1437,7 +1437,9 @@ function buttonNodes(component, doc) {
     a.textContent = text(source);
     // purple / blue source buttons (a.btn-purple, a.btn-blue): a bold link in a section with
     // the btn-purple / btn-blue style (authoring conventions); marked here, set on the section
-    const colour = ['btn-purple', 'btn-blue'].find((cls) => source.classList.contains(cls));
+    // (review build: grey too, a.btn-gray, the product pages' "Contact us")
+    const colours = STD_DRAFT_IMPORT ? ['btn-purple', 'btn-blue', 'btn-gray'] : ['btn-purple', 'btn-blue'];
+    const colour = colours.find((cls) => source.classList.contains(cls));
     if (colour) a.setAttribute('data-btn-style', colour);
     // a blank line above the Button Set on the source (markBlankBeforeButtons): carried to the
     // Columns `button-gap` variant by the semantic transformer
@@ -2304,6 +2306,11 @@ function stdSectionStyle(section, labels) {
       labels.forEach(bodyFontBold);
       return;
     }
+    // a rule across the window: the line above (divider) at full width
+    if (st === 'separator-full') {
+      out.push('divider', 'full-bleed');
+      return;
+    }
     const look = STD_TEXT_LOOKS.find(([re]) => re.test(st));
     if (look) {
       const [re, selector, cls, prop] = look;
@@ -2341,7 +2348,9 @@ function stdDropSpacers(sections) {
       if (sec.anchor && next) next.anchor = [sec.anchor, next.anchor].filter(Boolean).join(', ');
       // a rule the spacer carried goes to the next section too
       if (/\b(separator|divider)\b/.test(sec.style || '') && next) {
-        next.style = ['separator', next.style].filter(Boolean).join(', ');
+        // (a rule across the window stays across the window)
+        const full = /\bseparator-full\b/.test(sec.style) ? 'separator, separator-full' : 'separator';
+        next.style = [full, next.style].filter(Boolean).join(', ');
       }
       if (!sec.anchor || next) sections.splice(i, 1);
     }
@@ -2557,7 +2566,11 @@ export default function buildArticle(element, {
         const ambient = stdReviewPage(doc) && [...component.querySelectorAll('[data-asset-path]')]
           .some((el) => !el.getAttribute('data-asset-path').startsWith('/content/dam/'));
         if (!component.querySelector('img') && !ambient) return;
-        startSection('hero').nodes.push(component);
+        // a single slide whose button is grey (a.btn-gray, "Contact us"): Grey buttons; the
+        // slides of a carousel get it per slide (hero-image-slide.js)
+        const slides = component.querySelectorAll('.carouselslide:not(.slick-cloned)');
+        const grey = slides.length <= 1 && component.querySelector('.curatedcta a.btn-gray');
+        startSection('hero', grey ? 'btn-gray' : undefined).nodes.push(component);
         return;
       }
       const hero = heroSlide(component, doc);
@@ -2612,6 +2625,9 @@ export default function buildArticle(element, {
       const row = component.closest('.colctrl');
       const inRow = row && !text(row) && !row.querySelector('img, [data-asset-path], iframe, form, table');
       separatorNext = inRow ? 'separator, separator-row' : 'separator';
+      // review build: a rule outside the page's content container (stryker.com: right in the
+      // page column, not in a column row's .container) spans the window — the divider, full width
+      if (STD_DRAFT_IMPORT && !component.closest('.container')) separatorNext += ', separator-full';
       current = null;
       return;
     }
