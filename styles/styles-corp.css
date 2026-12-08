@@ -142,6 +142,7 @@
   --corp-color-local-nav-item: #404040; /* the links in the more menu and the phone list */
   --corp-color-local-nav-menu: #d8d8d8; /* the more menu */
   --corp-color-local-nav-separator: #c2c2c2; /* the "|" between the bar links */
+  --corp-local-nav-links-end: 55px; /* measured: stryker.com local page navigation without a "•••" menu, the links end 55px before the bar's right edge (room design, employee benefits) */
   --corp-local-nav-link-gap: 4px; /* bar links: the space before and after each "|" (stryker.com: a word space) */
   --corp-local-nav-more-padding: 6px; /* the more button's sides and the space after its "|" */
   --corp-local-nav-more-icon: 19px; /* the "•••" icon: 3 dots 5px wide, 6.5px apart */

@@ -138,6 +138,12 @@
     margin-inline-start: auto;
   }
 
+  /* without a "•••" menu the links still end where it would start, 55px before the bar's end
+     (stryker.com keeps the button's place: room design, employee benefits) */
+  .local-nav-corp .local-nav-corp-nav:not(:has(.local-nav-corp-more)) .local-nav-corp-links {
+    margin-inline-end: var(--corp-local-nav-links-end);
+  }
+
   .local-nav-corp .local-nav-corp-links a:any-link[aria-current="page"] {
     color: var(--color-black);
   }
