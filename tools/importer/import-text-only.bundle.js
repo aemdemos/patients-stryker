@@ -5995,7 +5995,7 @@ var CustomImportScript = (() => {
   }
   var import_text_only_default = {
     transform: (payload) => {
-      var _a, _b, _c, _d, _e, _f;
+      var _a, _b, _c, _d, _e, _f, _g, _h;
       const { document, url, params } = payload;
       const main = document.body;
       const published = publishedDate(document);
@@ -6055,6 +6055,16 @@ var CustomImportScript = (() => {
       }
       const xf = main.getAttribute("data-news-xf");
       if (xf) main.removeAttribute("data-news-xf");
+      if (!((_h = (_g = document.querySelector('meta[name="description" i]')) == null ? void 0 : _g.getAttribute("content")) == null ? void 0 : _h.trim())) {
+        const ordered = {};
+        Object.entries(meta).forEach(([k, v]) => {
+          ordered[k] = v;
+          if (k === "Title") ordered.Description = "";
+        });
+        if (!("Description" in ordered)) ordered.Description = "";
+        Object.keys(meta).forEach((k) => delete meta[k]);
+        Object.assign(meta, ordered);
+      }
       main.append(WebImporter.Blocks.getMetadataBlock(document, meta));
       WebImporter.rules.transformBackgroundImages(main, document);
       WebImporter.rules.adjustImageUrls(main, url, params.originalURL);
