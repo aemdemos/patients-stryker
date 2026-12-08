@@ -25,7 +25,8 @@ const check = (label, ok, detail = '') => {
 };
 
 const ORG = ['batch', 'group', 'representative'];
-const used = new Set((await admin({ op: 'export' })).rows.filter((r) => !ORG.includes(r.kind)).map((r) => r.page));
+// (organisation is no use: batches, groups and, since 7 Dec 2026, colour tags)
+const used = new Set((await admin({ op: 'export' })).rows.filter((r) => !ORG.includes(r.kind) && !r.kind.startsWith('tag-')).map((r) => r.page));
 const live = await (await fetch('https://main--stryker-com--strykerenterprise.aem.live/us/en/query-index.json?limit=2000')).json();
 // (two unused published pages with a screenshot, not checked in the last hour: their last check
 // read as the tool reads it, by a throwaway person on them)
@@ -160,7 +161,7 @@ try {
   await browser.close();
   await admin({ op: 'purge-invite', id: rev.id, ...rev.where });
   await admin({ op: 'person-forget', email: rev.email, ...rev.where });
-  const left = (await admin({ op: 'export' })).rows.filter((r) => [PAGE, OTHER].includes(r.page) && !ORG.includes(r.kind)).length;
+  const left = (await admin({ op: 'export' })).rows.filter((r) => [PAGE, OTHER].includes(r.page) && !ORG.includes(r.kind) && !r.kind.startsWith('tag-')).length;
   check('clean-up: nothing left on the test pages', left === 0, left);
 }
 console.log(failed ? `${failed} FAILED` : 'all passed');

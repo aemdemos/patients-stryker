@@ -31,7 +31,7 @@ keeps the invitation, later visits need no link.
 | `widths` | Desktop 1440, Tablet 860 (source and EDS both in their tablet layouts), Phone 375 |
 | `mode` | side by side (flip and overlay stay available) |
 | `pages` | the site's query index `/us/en/query-index.json`, read on every visit: new pages appear at once; fragments left out |
-| `snapshots` | Document Authoring `/review/snapshots-main/<page>/<width>/<n>.jpg` (until 8 Dec 2026 `/review-snapshots-main`) (the first shots of 23 Nov 2026; later ones `<page>/<shot id>/<width>/…`) through the preview: only for a version not in the backend's storage (Production: none; Stage: one) |
+| (none) | The source shots: every version in the backend's own storage, through its `tile` action. The older copies in Document Authoring (`/review/snapshots-main`, first `/review-snapshots-main`) were deleted on 8 Dec 2026 after the last Stage version was copied (an archive of all 1,967: `.cbr/archives/da-review-snapshots-main-2026-12-08.tar`, local) |
 | `edit` | the DA editor of the site's content source (`https://da.live/edit#/strykerenterprise/stryker-com`): the AOE team's "Edit in Document Authoring" links (below) |
 
 ## Files

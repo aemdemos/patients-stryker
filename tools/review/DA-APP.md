@@ -132,7 +132,7 @@ part of this review: ask the AOE team".
   - every web action takes the session (`authorization: Review <session>`) and gives the actions
     the same internal shape as an invitation today (name, role, scope), so they barely change;
   - the audit records emails.
-- **Screenshots:** the first source shots, kept in DA at `/review/snapshots-main` (until 8 Dec 2026 `/review-snapshots-main`) and only on the
+- **Screenshots:** the first source shots, kept in DA at `/review-snapshots-main` (deleted on 8 Dec 2026, once every version was in the backend) and only on the
   preview, are copied into the backend's storage, where the newer shots already are, so reviewers
   on the published site get them.
 - **Allowed addresses (CORS):** the published site, and DA's preview for the sign-in page.
