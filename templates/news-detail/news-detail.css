@@ -1257,6 +1257,12 @@ body.news-detail main > .section.gold-boxes .columns.block strong {
   line-height: var(--heading-line-height);
 }
 
+/* …a link in a box is the box text's black, not the teal link colour (stryker.com black
+   links in the gold boxes under "Resources for nurses" of the nurses feature) */
+body.news-detail main > .section.gold-boxes .columns.block > div:nth-child(n) > div:nth-child(n) a:any-link {
+  color: var(--text-color);
+}
+
 @media (width >= 600px) {
   body.news-detail main > .section.gold-boxes .columns.block > div:nth-child(n) {
     --gold-box-width: (100% - var(--space-section)) / 2;
