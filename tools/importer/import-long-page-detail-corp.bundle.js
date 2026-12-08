@@ -21,6 +21,18 @@ var CustomImportScript = (() => {
     return a;
   };
   var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
+  var __objRest = (source, exclude) => {
+    var target = {};
+    for (var prop in source)
+      if (__hasOwnProp.call(source, prop) && exclude.indexOf(prop) < 0)
+        target[prop] = source[prop];
+    if (source != null && __getOwnPropSymbols)
+      for (var prop of __getOwnPropSymbols(source)) {
+        if (exclude.indexOf(prop) < 0 && __propIsEnum.call(source, prop))
+          target[prop] = source[prop];
+      }
+    return target;
+  };
   var __export = (target, all) => {
     for (var name in all)
       __defProp(target, name, { get: all[name], enumerable: true });
@@ -7515,17 +7527,9 @@ var CustomImportScript = (() => {
       meta.site = "corp";
       meta.template = PAGE_TEMPLATE.name;
       if (!meta.Description) {
-        const wordCount = (t) => (t.match(/[A-Za-z0-9]+/g) || []).length;
-        const linkOnly = (p) => {
-          const a = p.querySelector("a");
-          return !!a && p.textContent.trim() === a.textContent.trim();
-        };
-        const fileName = (p) => linkOnly(p) && /^\S+$/.test(p.textContent.trim()) && !/^https?:/i.test(p.textContent.trim());
-        const long = [...main.querySelectorAll("p")].filter((p) => wordCount(p.textContent) >= 10);
-        if (long[0] && fileName(long[0])) {
-          const first = long.find((p) => !linkOnly(p));
-          if (first) meta.Description = first.textContent.replace(/\s+/g, " ").trim();
-        }
+        const _c = meta, { Title } = _c, rest = __objRest(_c, ["Title"]);
+        Object.keys(meta).forEach((key) => delete meta[key]);
+        Object.assign(meta, Title === void 0 ? {} : { Title }, { Description: "" }, rest);
       }
       if (semanticTheme) meta.theme = semanticTheme;
       if (hcp) meta["hcp-banner"] = "true";
