@@ -812,9 +812,22 @@ body.long-page-detail-corp main > .section.separator.separator-row > div:first-c
   margin-top: var(--space-block-l);
 }
 
+/* …above plain large-headline lines (`headline-box, no-inset`): 30px on phones (stryker.com iSuite
+   ProCare 29px, Connected OR 33 / 38px), the box's own spacing only from 600px (below) */
+body.long-page-detail-corp main > .section.separator.separator-row:where(.headline-box.no-inset) > div:first-child {
+  margin-top: var(--space-section);
+}
+
 @media (width >= 600px) {
   body.long-page-detail-corp main > .section.separator.separator-row > div:first-child {
     margin-top: var(--space-section);
+  }
+
+  /* …above plain large-headline lines no row gap (stryker.com 1440: ProCare "Learn more about
+     out ProCare services." 62px, Connected OR "Contact a Communications Sales Rep" 73px and
+     "Customized solutions for any space." 75px under the rule) */
+  body.long-page-detail-corp main > .section.separator.separator-row:where(.headline-box.no-inset) > div:first-child {
+    margin-top: 0;
   }
 }
 
