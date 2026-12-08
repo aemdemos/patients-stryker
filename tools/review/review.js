@@ -34,6 +34,9 @@ import {
 } from './batches.js';
 import { mountPicker } from './picker.js';
 import {
+  TAG_COLOURS, tagDots, tagLabel, openTagMenu,
+} from './tags.js';
+import {
   ownerPicker, nameOf, myRef, candidates, ownerChoices, SIDES, OWNER_KINDS,
 } from './owners.js';
 import {
@@ -2040,6 +2043,40 @@ function ownersLine(owners) {
   return el('span', { class: 'rv-status-owners' }, el('span', { class: 'rv-status-kicker' }, 'Owners'), ...parts);
 }
 
+/** the page's colour tags (7 Dec 2026): as saved here or in the overview, unsent ones too */
+function pageTags() {
+  const known = orgOf.get(state.page)?.tags || [];
+  return TAG_COLOURS.filter((c) => {
+    const s = savedOf('page', `tag-${c}`);
+    return s ? s.value === true : known.includes(c);
+  });
+}
+
+/** the page's tags under its status: its dots, a click opens the 8 colours to tick (both sides) */
+function tagsLine() {
+  const tags = pageTags();
+  const btn = el('button', {
+    type: 'button', class: 'ui-tags-btn rv-tags-btn', 'aria-haspopup': 'menu', 'aria-expanded': 'false', title: 'Tags: click to tick colours on or off',
+  }, tagDots(tags));
+  btn.addEventListener('click', () => openTagMenu(btn, tags, (c, on) => {
+    saveRow('page', `tag-${c}`, on);
+    // (the filters see it at once)
+    const o = orgOf.get(state.page);
+    if (o) o.tags = pageTags();
+    else orgOf.set(state.page, { path: state.page, tags: pageTags() });
+    const keep = document.activeElement;
+    statusHooks.render();
+    keep?.focus?.();
+  }));
+  return el(
+    'span',
+    { class: 'rv-status-tags' },
+    el('span', { class: 'rv-status-kicker' }, 'Tags'),
+    btn,
+    el('span', { class: 'rv-tags-names' }, tags.length ? tags.map(tagLabel).join(', ') : 'none'),
+  );
+}
+
 /** the status banner (Feedback panel) and the toolbar badge: whose turn it is, prominently */
 function renderPageStatus() {
   const own = pageState(currentRows());
@@ -2056,6 +2093,7 @@ function renderPageStatus() {
     el('span', { class: 'rv-status-by' }, pending ? 'saving…' : by),
     g ? el('span', { class: 'rv-status-group' }, `Approved with its group: ${g.page} approved by ${g.by}, ${when(g.at)}`) : null,
     ownersLine(pageOwners()),
+    tagsLine(),
   ].filter(Boolean));
   // (the page box: the status as a dot before the title, 3 Dec 2026)
   picker?.setStatus(st.state, `${STATUS_LABELS[st.state]}${by ? `, ${by}` : ''}`);
@@ -2904,6 +2942,9 @@ function filterPanel() {
     // (owners, 2 Dec 2026: shared with the status page)
     el('p', { class: 'rv-filter-head' }, 'Owner'),
     select('Owner', f.owner, [['', 'Anyone'], ...ownerChoices().map((o) => [o.value, o.label])], (v) => set({ owner: v })),
+    // (colour tags, 7 Dec 2026: shared with the status page)
+    el('p', { class: 'rv-filter-head' }, 'Tag'),
+    select('Tag', f.tag, [['', 'Any tag'], ...TAG_COLOURS.map((c) => [c, `${tagLabel(c)} (${allPages.filter((p) => orgOf.get(p.path)?.tags?.includes(c)).length})`]), ['none', 'No tag']], (v) => set({ tag: v })),
   ].filter(Boolean));
 }
 

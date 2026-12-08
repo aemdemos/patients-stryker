@@ -29,7 +29,8 @@ const check = (label, ok, detail = '') => {
 };
 
 const exported = (await admin({ op: 'export' })).rows;
-const used = new Set(exported.map((r) => r.page));
+// (pages only in a batch count as unused: every Stage page has been in one since 2 Dec 2026)
+const used = new Set(exported.filter((r) => r.kind !== 'batch').map((r) => r.page));
 const index = REVIEW.pages?.index
   ? 'https://main--stryker-com--strykerenterprise.aem.live/us/en/query-index.json?limit=2000'
   : `${base}/tools/review/pages.json`;
@@ -168,7 +169,7 @@ try {
     await admin({ op: 'purge-invite', id: i.id, ...i.where });
     await admin({ op: 'person-forget', email: i.email, ...i.where });
   }
-  const left = (await admin({ op: 'export' })).rows.filter((r) => [A, B, C, unpublished].includes(r.page)).length;
+  const left = (await admin({ op: 'export' })).rows.filter((r) => [A, B, C, unpublished].includes(r.page) && r.kind !== 'batch').length;
   check('clean-up: nothing left on the test pages', left === 0, left);
 }
 console.log(failed ? `${failed} FAILED` : 'all passed');

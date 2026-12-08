@@ -162,6 +162,39 @@ body.news-detail.body-l main > .section.h2-1-5.bg-gold > .default-content-wrappe
   }
 }
 
+/* section style `h2-2-5` (with h2-1-5 on the gold banner): the banner heading at 35px on
+   phones, where the source sets the banner as a paragraph in span.fontsize-2em >
+   span.fontsize-1-25em (28px x 1.25 at every width, the "Want to learn more? Download the
+   full eGuide." banner of "Why a powered fleet is key for EMS and fire departments"); from
+   600px it keeps the h2-1-5 size. Its lines and box as on that source: the nested spans'
+   lines (1.3: 45.5px on phones; from 600px, where both fonts share a line, 1.2 with the
+   Egyptienne words at 1, so the box is the source's 139px for 2 lines, 128.8px for 1 line
+   at 1280px), and the box padded 3% top, 10px right, 2% bottom
+   and left of the content width (the source rich text's own padding, not the 4% / 3% of the
+   other gold boxes: 10.8px / 7.2px at 390px, 37.5px / 25px at 1280px) */
+body.news-detail.body-l main > .section.bg-gold:where(.h2-1-5.h2-2-5) > .default-content-wrapper {
+  --news-banner-pad-s: min((100% - 2 * var(--container-gutter)) * 0.02, (var(--container-max) - 2 * var(--container-gutter)) * 0.02);
+
+  padding: min((100% - 2 * var(--container-gutter)) * 0.03, (var(--container-max) - 2 * var(--container-gutter)) * 0.03) var(--space-block-s) var(--news-banner-pad-s) var(--news-banner-pad-s);
+}
+
+body.news-detail.body-l main > .section.h2-1-5.h2-2-5.bg-gold > .default-content-wrapper h2 {
+  font-size: var(--corp-heading-font-size-h1-1-25);
+  line-height: var(--corp-banner-line-height);
+}
+
+@media (width >= 600px) {
+  body.news-detail.body-l main > .section.h2-1-5.h2-2-5.bg-gold > .default-content-wrapper h2 {
+    font-size: var(--heading-font-size-xxxl-s);
+    line-height: var(--corp-banner-line-height-l);
+  }
+
+  body.news-detail.body-l main > .section.h2-1-5.h2-2-5.bg-gold > .default-content-wrapper h2 em {
+    font-size: var(--corp-heading-font-size-h1-1-25);
+    line-height: var(--corp-banner-serif-line-height);
+  }
+}
+
 /* full-width: news pages whose source runs the title, the small print and the "Last
    Updated" line across the whole container (stryker.com StrykerTalks podcast pages, e.g.
    .../2024/stryker-s-pierce-shares-how-our-latest-digital-innovations-help-.html: h1, date

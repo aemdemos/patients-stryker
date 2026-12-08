@@ -14,7 +14,9 @@
  * tools/review/threads.js.
  */
 import crypto from 'crypto';
-import { STATES_BY_ROLE, ANSWER_STATES, stateAllowed } from '../../threads.js';
+import {
+  STATES_BY_ROLE, ANSWER_STATES, stateAllowed, TAG_KINDS,
+} from '../../threads.js';
 import filesLib from '@adobe/aio-lib-files';
 import { dbClient, hasCredential } from './db.mjs';
 import { noteRequest } from './log.mjs';
@@ -24,7 +26,7 @@ import {
 
 export const SECRET_FILE = 'secrets/signing.json';
 // what reviewers may save; `status:*` rows are the AOE team's (admin action only)
-export const REVIEW_KINDS = ['variant', 'width', 'background', 'text', 'comment', 'reviewed', 'note', 'state', 'done:comment', 'done:note', 'batch', 'group', 'representative', 'owner-aoe', 'owner-reviewer'];
+export const REVIEW_KINDS = ['variant', 'width', 'background', 'text', 'comment', 'reviewed', 'note', 'state', 'done:comment', 'done:note', 'batch', 'group', 'representative', 'owner-aoe', 'owner-reviewer', ...TAG_KINDS];
 export const MAX_VALUE = 20000;
 export const MAX_IMAGES = 6;
 export const REPLY_KIND = /^reply:(comment|note):[A-Za-z0-9_-]{6,40}$/;

@@ -33,12 +33,13 @@
         <label>Area <select class="st-unit"><option value="">All</option></select></label>
         <label>Group <select class="st-group"><option value="">All</option></select></label>
         <label>Owner <select class="st-owner"><option value="">All</option></select></label>
+        <label>Tag <select class="st-tag"><option value="">All</option></select></label>
         <label class="st-check"><input type="checkbox" class="st-reps"> Representative pages only</label>
         <label>State <select class="st-state"><option value="">All</option></select></label>
         <label>Order <select class="st-order">
           <option value="waiting">Assigned to me first</option>
           <option value="recent">Latest activity first</option>
-          <option value="title">Title</option>
+          <option value="path">Page path (A–Z)</option>
         </select></label>
         <label class="st-check"><input type="checkbox" class="st-new"> Only new since my last visit</label>
         <span class="st-views"></span>
@@ -53,6 +54,11 @@
           <button type="button" class="rs-btn st-mark-shown" title="Fill the box with the pages the filters show (their stryker.com addresses), e.g. to copy them into a spreadsheet">Use the pages shown</button>
         </div>
         <p class="st-mark-result" aria-live="polite"></p>
+      </details>
+      <details class="st-tags-box">
+        <summary class="st-tags-sum">Tags</summary>
+        <p class="rs-muted">Eight colours to tag pages with, for whatever you want them to mean (both teams see and set them). Give a colour a name so everyone knows what it stands for; a colour without a name is just its colour. Tag pages in a row's Tags cell, or many at once with the selection bar.</p>
+        <div class="st-tags-body"></div>
       </details>
       <details class="st-groups" hidden>
         <summary class="st-groups-sum">Groups and their representatives</summary>

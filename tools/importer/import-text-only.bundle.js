@@ -5168,7 +5168,7 @@ var CustomImportScript = (() => {
           const sec = sectionOf(m, banner);
           sec.filter(isSectionMetadata).forEach((t) => t.remove());
           const rest = sectionOf(m, banner);
-          rest[rest.length - 1].after(WebImporter.Blocks.createBlock(d, { name: "Section Metadata", cells: { style: "h2-1-5", background: "bg-gold" } }));
+          rest[rest.length - 1].after(WebImporter.Blocks.createBlock(d, { name: "Section Metadata", cells: { style: "h2-1-5, h2-2-5", background: "bg-gold" } }));
         }
         style(m, d, blockTable(m, "marketo form"), "form-with-aside");
         serifBanner(m, d);

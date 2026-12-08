@@ -62,7 +62,7 @@ try {
   // the page's state, then a refresh
   await p.click('.st-tile.st-unreviewed');
   await p.fill('.st-search', 'news');
-  await p.selectOption('.st-order', 'title');
+  await p.selectOption('.st-order', 'path');
   const tpl = await p.$$eval('.st-template option', (os) => os.map((o) => o.value).filter(Boolean)[0] || '');
   if (tpl) await p.selectOption('.st-template', tpl);
   await p.check('.st-new');
@@ -83,7 +83,7 @@ try {
     template: document.querySelector('.st-template').value,
   }));
   check('refresh: the picked status kept', after.picked.length === 1 && JSON.stringify(after.picked) === JSON.stringify(before.picked), JSON.stringify({ before, after }));
-  check('refresh: search, order, template kept', after.search === 'news' && after.order === 'title' && after.template === tpl, JSON.stringify(after));
+  check('refresh: search, order, template kept', after.search === 'news' && after.order === 'path' && after.template === tpl, JSON.stringify(after));
   check('refresh: the same pages shown', after.count === before.count, `${before.count} / ${after.count}`);
   // the scroll position: on the full list (a filtered list may be too short to scroll)
   await p.click('.st-tile.st-picked');
