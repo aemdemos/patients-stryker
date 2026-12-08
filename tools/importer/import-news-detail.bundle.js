@@ -160,7 +160,8 @@ var CustomImportScript = (() => {
     }
     if (url.hostname !== SOURCE_HOST || !url.pathname.startsWith("/us/")) return null;
     if (/^\/content\/dam\//.test(url.pathname) || /\.(pdf|jpe?g|png|gif|zip|docx?|xlsx?|pptx?|mp4)$/i.test(url.pathname)) return null;
-    return url.pathname.replace(/\/index\.html$/, "/").replace(/\.html$/, "");
+    const path = url.pathname.replace(/\.html?$/i, "").split("/").map((seg) => seg.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")).join("/");
+    return path.replace(/(^|\/)index$/, "$1");
   }
   function clean2(text4) {
     return (text4 || "").replace(/ /g, " ").replace(/\s+/g, " ").trim();
