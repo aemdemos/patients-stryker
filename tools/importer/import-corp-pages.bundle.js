@@ -7495,41 +7495,16 @@ var CustomImportScript = (() => {
       caption.remove();
     });
   }
-  function reviewLocalNav(nav, doc) {
-    const parent = nav.querySelector("a.parent-node");
-    const links = [...nav.querySelectorAll("ul.links > li > a[href]")];
-    const widget = nav.closest('[data-widget="local-page-nav"]') || nav.parentElement;
-    const firstItem = stdProductPage(doc) && nav.closest(".localpagenavigation").classList.contains("first-item");
-    const noTopLine = STD_DRAFT_IMPORT && (firstItem || !(widget && widget.querySelector(".margin-hr.rule-separator")));
-    nav.closest(".localpagenavigation").remove();
-    if (!parent && !links.length) return null;
-    const rows = [];
-    if (parent) {
-      const a = doc.createElement("a");
-      a.href = parent.getAttribute("href");
-      a.textContent = text4(parent);
-      rows.push([a]);
-    }
-    const ul = doc.createElement("ul");
-    links.forEach((source) => {
-      const li = doc.createElement("li");
-      const a = doc.createElement("a");
-      a.href = source.getAttribute("href");
-      a.textContent = text4(source);
-      li.append(a);
-      ul.append(li);
-    });
-    rows.push([ul]);
-    return WebImporter.Blocks.createBlock(doc, { name: noTopLine ? "Local Nav (no-top-line)" : "Local Nav", cells: rows });
-  }
   function localNav(main, doc) {
     const nav = main.querySelector(".localpagenavigation nav");
     if (!nav) return null;
-    if (STD_DRAFT_IMPORT) return reviewLocalNav(nav, doc);
     const parent = nav.querySelector("a.parent-node");
     const links = [...nav.querySelectorAll("ul.links > li > a[href]")];
     const more = [...nav.querySelectorAll("ul.hidden-links > li > a[href]")];
     const border = nav.classList.contains("nav-border-bottom");
+    const widget = nav.closest('[data-widget="local-page-nav"]') || nav.parentElement;
+    const firstItem = stdProductPage(doc) && nav.closest(".localpagenavigation").classList.contains("first-item");
+    const topLine = STD_DRAFT_IMPORT && !firstItem && !!(widget && widget.querySelector(".margin-hr.rule-separator"));
     nav.closest(".localpagenavigation").remove();
     if (!parent && !links.length && !more.length) return null;
     const link2 = (source) => {
@@ -7549,8 +7524,9 @@ var CustomImportScript = (() => {
     };
     const rows = [[parent ? link2(parent) : ""], [list(links)]];
     if (more.length) rows.push([list(more)]);
+    const options = [border ? "border" : "", topLine ? "top-line" : ""].filter(Boolean);
     return WebImporter.Blocks.createBlock(doc, {
-      name: border ? "Local Nav Corp (border)" : "Local Nav Corp",
+      name: options.length ? `Local Nav Corp (${options.join(", ")})` : "Local Nav Corp",
       cells: rows
     });
   }

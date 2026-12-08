@@ -281,7 +281,7 @@ most as many steps as it had values, never more.*
 | Table | header row or none; rows as lines on phones; data from a sheet |
 | Accordion | panels start open; lists in a light grey box |
 | Carousel | autoplay; fade; split slide band (purple gradient, blue gradient, dark grey) |
-| Local navigation | no top line |
+| Local navigation | top line |
 | Chart | values on the bars (not for pies) |
 | News list | show dates |
 | Social share | grey icons; right aligned |

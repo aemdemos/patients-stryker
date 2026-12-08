@@ -689,54 +689,25 @@ function videoCaptions(main, doc) {
  * The source local navigation (.localpagenavigation nav) → `Local Nav Corp` block: row 1 the
  * parent page link, row 2 the links shown in the bar, row 3 (when the source has them) the
  * links under its "⋮" more menu (.hidden-links: stryker.com fixes that split per page);
- * `border` when the source draws the 1px rule under the bar (nav-border-bottom). The current
+ * `border` when the source draws the 1px rule under the bar (nav-border-bottom); in the review
+ * build `top-line` when it draws the grey rule above the navigation. The current
  * page's name is not authored (local-nav-corp.js takes the page title). Removed from the
  * page; null when the page has none.
  */
-/**
- * Review build (as before the merge with main): the local navigation as `Local Nav`, with
- * `no-top-line` when stryker.com draws no grey rule above it.
- */
-function reviewLocalNav(nav, doc) {
-  const parent = nav.querySelector('a.parent-node');
-  const links = [...nav.querySelectorAll('ul.links > li > a[href]')];
-  // review build: the grey rule above it (.margin-hr.rule-separator) or `no-top-line`. A
-  // navigation that is the page's first item (.localpagenavigation.first-item, Connected OR)
-  // draws no rule on stryker.com, though the rule's element is there
-  const widget = nav.closest('[data-widget="local-page-nav"]') || nav.parentElement;
-  const firstItem = stdProductPage(doc) && nav.closest('.localpagenavigation').classList.contains('first-item');
-  const noTopLine = STD_DRAFT_IMPORT
-    && (firstItem || !(widget && widget.querySelector('.margin-hr.rule-separator')));
-  nav.closest('.localpagenavigation').remove();
-  if (!parent && !links.length) return null;
-  const rows = [];
-  if (parent) {
-    const a = doc.createElement('a');
-    a.href = parent.getAttribute('href');
-    a.textContent = text(parent);
-    rows.push([a]);
-  }
-  const ul = doc.createElement('ul');
-  links.forEach((source) => {
-    const li = doc.createElement('li');
-    const a = doc.createElement('a');
-    a.href = source.getAttribute('href');
-    a.textContent = text(source);
-    li.append(a);
-    ul.append(li);
-  });
-  rows.push([ul]);
-  return WebImporter.Blocks.createBlock(doc, { name: noTopLine ? 'Local Nav (no-top-line)' : 'Local Nav', cells: rows });
-}
-
 function localNav(main, doc) {
   const nav = main.querySelector('.localpagenavigation nav');
   if (!nav) return null;
-  if (STD_DRAFT_IMPORT) return reviewLocalNav(nav, doc);
   const parent = nav.querySelector('a.parent-node');
   const links = [...nav.querySelectorAll('ul.links > li > a[href]')];
   const more = [...nav.querySelectorAll('ul.hidden-links > li > a[href]')];
   const border = nav.classList.contains('nav-border-bottom');
+  // review build: `top-line`, the grey rule stryker.com draws above it (.margin-hr
+  // .rule-separator). A navigation that is the page's first item (.localpagenavigation
+  // .first-item, Connected OR) draws none, though the rule's element is there
+  const widget = nav.closest('[data-widget="local-page-nav"]') || nav.parentElement;
+  const firstItem = stdProductPage(doc) && nav.closest('.localpagenavigation').classList.contains('first-item');
+  const topLine = STD_DRAFT_IMPORT && !firstItem
+    && !!(widget && widget.querySelector('.margin-hr.rule-separator'));
   nav.closest('.localpagenavigation').remove();
   if (!parent && !links.length && !more.length) return null;
   const link = (source) => {
@@ -756,8 +727,9 @@ function localNav(main, doc) {
   };
   const rows = [[parent ? link(parent) : ''], [list(links)]];
   if (more.length) rows.push([list(more)]);
+  const options = [border ? 'border' : '', topLine ? 'top-line' : ''].filter(Boolean);
   return WebImporter.Blocks.createBlock(doc, {
-    name: border ? 'Local Nav Corp (border)' : 'Local Nav Corp',
+    name: options.length ? `Local Nav Corp (${options.join(', ')})` : 'Local Nav Corp',
     cells: rows,
   });
 }

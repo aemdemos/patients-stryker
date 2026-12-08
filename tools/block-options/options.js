@@ -367,17 +367,16 @@ export const BLOCK_OPTIONS = {
       },
     ],
   },
-  // stryker.com local page navigation (docs/standardisation/local-nav.md):
-  // the grey rule above it is the default; stryker.com's "hide bottom line" has no visible effect
-  // there, so it is not a choice.
-  'local-nav': {
+  // stryker.com local page navigation (docs/standardisation/local-nav.md): the Local Nav Corp
+  // block; the grey rule above it is an option (off by default, as on the pages imported so far)
+  'local-nav-corp': {
     label: 'Local navigation',
     groups: [
       {
         id: 'extras',
         label: 'Options',
         flags: [
-          ['no-top-line', 'No top line', { hint: 'No grey rule above the navigation' }],
+          ['top-line', 'Top line', { hint: 'A grey rule above the navigation' }],
         ],
       },
     ],

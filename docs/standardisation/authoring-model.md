@@ -350,7 +350,7 @@ look none of the layers carries, ask before adding a choice.
 
 | Block options group | Kind | Choices | Shown when |
 |:--------------------|:------------|:--------------------------------------------|:------------------------|
-| Options | switches | No top line | always |
+| Options | switches | Top line | always |
 
 ### Table
 

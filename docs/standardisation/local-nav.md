@@ -1,6 +1,6 @@
-# Local Nav: the navigation of a section, one switch
+# Local Nav Corp: the navigation of a section, one switch
 
-*A walkthrough of the Local Nav block for business, content and design teams. No technical knowledge
+*A walkthrough of the Local Nav Corp block for business, content and design teams. No technical knowledge
 needed. It follows the same approach as the Columns walkthrough ([columns](columns.md)): measure what
 stryker.com actually uses, keep its look, and offer a small set of named choices in the editor.*
 
@@ -24,7 +24,7 @@ Only the 46 local navigations shown on the live site are counted.*
 
 | Setting | Values today | Instances | Choices | Kept | Note |
 |---|---|---|---|---|---|
-| Line above | on / off | 46 | 1 switch (`no-top-line`) | **100%** | off on 22 (all instances, shown or not) |
+| Line above | on / off | 46 | 1 switch (`top-line`) | **100%** | on where stryker.com shows it (off on 22) |
 | Line below | on / off | 46 | none | **100%** | set on 19, but it never shows on the live site |
 | The links | the AEM page tree | 46 | written in the block | **100%** | 2 to 6 pages per section |
 | The look | 1 | 46 | none needed | **100%** | |
@@ -34,7 +34,7 @@ Only the 46 local navigations shown on the live site are counted.*
 
 | Setting | Where authors set it |
 |---|---|
-| The line above | **Block options panel**: *No top line* |
+| The line above | **Block options panel**: *Top line* |
 | The parent page and the pages of the section | the block: row 1 the parent page (a link), row 2 the list of pages (links) |
 | The current page | nothing to do: the page whose address matches is shown in black |
 
@@ -42,7 +42,7 @@ Only the 46 local navigations shown on the live site are counted.*
 
 ## 3. The variant on stryker.com
 
-### 3.1 Local navigation (`local-nav`)
+### 3.1 Local navigation (`local-nav-corp`)
 
 From 600px: a 1px grey rule (#b2b4ae), 15px of space, then the parent page's title on the left (Futura
 bold 17.5px, capitals, black) and the section's pages on the right (Futura 14px, capitals, grey #9f9d9d,
@@ -57,12 +57,15 @@ the pages (#404040, the current page bold and black), 40px a line.
 
 ## 4. The options (Block options panel)
 
-### 4.1 No top line
+### 4.1 Top line
 
 | Choice | Option | Navigations on stryker.com |
 |---|---|---|
-| With the grey line above (default) | | the others |
-| No top line | `no-top-line` | 22 (all instances, shown or not) |
+| Without the grey line above (default) | | 22 (all instances, shown or not) |
+| Top line | `top-line` | the others |
+
+The block also keeps the choices it already had on stryker.com pages: `border` (a line under the bar)
+and `overlay` (the bar over the hero, spine medical education).
 
 ## 5. The text (Text style, not Block options)
 
@@ -79,7 +82,7 @@ The links are plain links; the block sets their font, size and colour. No Text s
 | Pages | Futura 14px, capitals, #9f9d9d, "\|" #c2c2c2, current black, right-aligned, ending 55px before the edge | the same | **100%** |
 | Phones (below 600px) | current page's title + gold arrow; white list of 40px lines | the same | **100%** |
 
-**Checked on the review page.** The Local Nav review page has four real local navigations (room design,
+**Checked on the review page.** The local navigation review page has four real local navigations (room design,
 employee benefits, ASC pre-operative, 1788 platform). At 1,440px the room design pages sit at 788, 1,071 and
 1,209px (stryker.com 791, 1,072 and 1,209), the parent title and the current page in black; at 390px the
 current page's title is Futura bold 14px with the arrow at the right, and the open list matches line by
@@ -111,8 +114,8 @@ line (the parent bold, the pages #404040, the current page bold and black).
 |---|---|
 | The page tree as the source of the links | the links are written in the block (one block per section, copied on each of its pages, or a fragment) |
 | "Hide bottom line" | nothing: it has no visible effect on the live site |
-| The "more" menu for long navigations | the pages wrap (no section needs it) |
-| Older imports of the same navigation under other names (`local-nav-corp` on 32 pages, `sticky-nav local` on 55 blocks) | the Local Nav block when those pages are imported again; until then they render as today |
+| The "more" menu for long navigations | kept: the block's "•••" menu (an optional third row of links) |
+| A second block for the same navigation | one block: Local Nav Corp, the block stryker.com imports already write; the review's own Local Nav block is retired |
 
 ---
 
@@ -130,7 +133,7 @@ line (the parent bold, the pages #404040, the current page bold and black).
 
 **To approve:**
 
-1. One local navigation look and the *No top line* switch.
+1. One local navigation look and the *Top line* switch.
 2. Removing the review-only gate (section *Review status*).
 
 **Proposed, still open (from the package):**
@@ -158,17 +161,17 @@ choice that would do nothing is not shown.
 
 | Needs | Choices |
 |---|---|
-| Any local navigation | No top line |
+| Any local navigation | Top line |
 
 ## Review status (draft pages only)
 
-While the standardisation is reviewed, the Local Nav block renders **only on draft pages** (`/drafts/…`)
-and in the authoring panels' previews. No stryker.com page imported today uses it, so nothing else
-changes; patients pages are not touched.
+The block is Local Nav Corp, which stryker.com pages already use; the *Top line* switch is off unless it
+is set, so those pages render as before. On draft pages a review copy of a page (`…-v5`) counts as that
+page for the current page. Patients pages are not touched.
 
 The migration works the same way: today's migration already writes each stryker.com local navigation as a
-Local Nav block (the parent page, then the pages). Only a review build used for the draft pages also sets
-*No top line* where stryker.com hides the line. A normal re-import of a real page gives exactly the same
+Local Nav Corp block (the parent page, then the pages). Only a review build used for the draft pages also
+sets *Top line* where stryker.com shows the line. A normal re-import of a real page gives exactly the same
 output as before (compared file by file on room design, 1788 platform, employee benefits, ASC
 pre-operative and SKILL e-Lab).
 
