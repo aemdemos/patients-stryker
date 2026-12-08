@@ -25,6 +25,7 @@ import SLIDE_XFS from './product-detail-slide-xf.js';
 import REVIEW_XFS from './review-pages-xf.js';
 import dmImagesTransformer from './transformers/patients-stryker-dm-images.js';
 import { xfToFragmentPath, xfKey } from './xf-fragment-path.js';
+import assertCorpSource from './corp-source.js';
 
 const PAGE_TEMPLATE = {
   name: 'long-page-detail-corp-fragments',
@@ -163,6 +164,8 @@ const isProductXf = (key) => STD_DRAFT_IMPORT
 export default {
   // before the importer's own cleanup, which drops empty paragraphs
   preprocess: ({ document, url, params }) => {
+    // www.stryker.com pages only, never the patients site's (corp-source.js)
+    assertCorpSource((params && params.originalURL) || url);
     keepHeadlineBlankLines(document);
     // in review, product XFs: rows with their text centred to the image (Columns valign-middle)
     if (STD_DRAFT_IMPORT && isProductXf(xfKey((params && params.originalURL) || url))) {

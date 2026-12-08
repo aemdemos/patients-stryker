@@ -10,6 +10,7 @@ import cleanupTransformer from './transformers/patients-stryker-cleanup.js';
 import { edsLinkPaths, STD_REVIEW_FRAGMENTS } from './transformers/long-page-detail-corp-sections.js';
 import { STD_DRAFT_IMPORT } from './transformers/corp-text-markers.js';
 import { procareUnit, procareTile, procareTilePath } from './procare-tile.js';
+import assertCorpSource from './corp-source.js';
 
 const PAGE_TEMPLATE = {
   name: 'procare-tile',
@@ -21,6 +22,8 @@ const PAGE_TEMPLATE = {
 export default {
   transform: (payload) => {
     const { document, url, params } = payload;
+    // www.stryker.com pages only, never the patients site's (corp-source.js)
+    assertCorpSource(params.originalURL || url);
     const main = document.body;
     const unit = procareUnit(document);
     if (!unit) throw new Error(`No ProCare tile on ${params.originalURL || url}`);

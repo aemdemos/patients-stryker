@@ -8033,6 +8033,24 @@ var CustomImportScript = (() => {
     });
   }
 
+  // tools/importer/corp-source.js
+  var CORP_HOSTS = ["www.stryker.com", "stryker.com"];
+  var PATIENTS_PAGES = [/^\/us\/en\/interventional-spine\/footnotes(?:\.html$|\/)/];
+  function assertCorpSource(sourceUrl) {
+    let url;
+    try {
+      url = new URL(sourceUrl);
+    } catch (e) {
+      throw new Error(`Not a www.stryker.com page: ${sourceUrl}`);
+    }
+    if (!CORP_HOSTS.includes(url.hostname)) {
+      throw new Error(`Not a www.stryker.com page (${url.hostname}): this import is for www.stryker.com pages only. Patients site pages use their own import scripts. ${sourceUrl}`);
+    }
+    if (PATIENTS_PAGES.some((re) => re.test(url.pathname))) {
+      throw new Error(`A patients site page (the Interventional Spine footnotes use import-ivs-footnotes.js): ${sourceUrl}`);
+    }
+  }
+
   // tools/importer/import-corp-pages.js
   writeGoldPageHeroesBoldItalic();
   var PAGE_TEMPLATE = {
@@ -8099,6 +8117,7 @@ var CustomImportScript = (() => {
   var import_corp_pages_default = {
     // before the importer's own cleanup, which drops empty paragraphs
     preprocess: ({ document, params }) => {
+      assertCorpSource(params.originalURL);
       if (STD_REVIEW_IMPORT && review_pages_xf_default[new URL(params.originalURL).pathname]) {
         if (document.body.getAttribute("data-template") === "procedure-detail") {
           document.documentElement.setAttribute("data-std-template", "procedure-detail-corp");

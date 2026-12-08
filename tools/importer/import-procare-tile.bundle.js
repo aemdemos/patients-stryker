@@ -778,6 +778,24 @@ var CustomImportScript = (() => {
     return out;
   }
 
+  // tools/importer/corp-source.js
+  var CORP_HOSTS = ["www.stryker.com", "stryker.com"];
+  var PATIENTS_PAGES = [/^\/us\/en\/interventional-spine\/footnotes(?:\.html$|\/)/];
+  function assertCorpSource(sourceUrl) {
+    let url;
+    try {
+      url = new URL(sourceUrl);
+    } catch (e) {
+      throw new Error(`Not a www.stryker.com page: ${sourceUrl}`);
+    }
+    if (!CORP_HOSTS.includes(url.hostname)) {
+      throw new Error(`Not a www.stryker.com page (${url.hostname}): this import is for www.stryker.com pages only. Patients site pages use their own import scripts. ${sourceUrl}`);
+    }
+    if (PATIENTS_PAGES.some((re) => re.test(url.pathname))) {
+      throw new Error(`A patients site page (the Interventional Spine footnotes use import-ivs-footnotes.js): ${sourceUrl}`);
+    }
+  }
+
   // tools/importer/import-procare-tile.js
   var PAGE_TEMPLATE = {
     name: "procare-tile",
@@ -788,6 +806,7 @@ var CustomImportScript = (() => {
   var import_procare_tile_default = {
     transform: (payload) => {
       const { document, url, params } = payload;
+      assertCorpSource(params.originalURL || url);
       const main = document.body;
       const unit = procareUnit(document);
       if (!unit) throw new Error(`No ProCare tile on ${params.originalURL || url}`);

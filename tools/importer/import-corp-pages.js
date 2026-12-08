@@ -24,6 +24,7 @@ import REVIEW_XFS from './review-pages-xf.js';
 import { procareUnit } from './procare-tile.js';
 import dmImagesTransformer from './transformers/patients-stryker-dm-images.js';
 import { writeGoldPageHeroesBoldItalic } from './transformers/long-page-detail-corp-components.js';
+import assertCorpSource from './corp-source.js';
 
 // gold page-hero titles as Bold + Italic, as this import has written them since #550
 writeGoldPageHeroesBoldItalic();
@@ -106,6 +107,8 @@ function publishedDate(document) {
 export default {
   // before the importer's own cleanup, which drops empty paragraphs
   preprocess: ({ document, params }) => {
+    // www.stryker.com pages only, never the patients site's (corp-source.js)
+    assertCorpSource(params.originalURL);
     // review run (STD_REVIEW_PAGES): the chosen pages (review-pages-xf.js) are product pages,
     // whatever stryker.com's template for them, so they import as the product pages do
     if (STD_REVIEW_IMPORT && REVIEW_XFS[new URL(params.originalURL).pathname]) {
