@@ -4084,7 +4084,14 @@ var CustomImportScript = (() => {
       const brochure = d.createElement("a");
       brochure.href = APP_BROCHURE;
       brochure.textContent = "mild\xAE patient brochure";
-      key.after(WebImporter.Blocks.createBlock(d, { name: "Columns (columns-50-50)", cells: [[[para(brochure), brochureCaption], [para(videoLink2), videoCaption2]]] }));
+      const learnMore = d.createElement("a");
+      learnMore.setAttribute("href", "LEARN MORE");
+      learnMore.textContent = "LEARN MORE";
+      const em = d.createElement("em");
+      const b = d.createElement("strong");
+      b.append(learnMore);
+      em.append(b);
+      key.after(WebImporter.Blocks.createBlock(d, { name: "Columns (columns-50-50)", cells: [[[para(brochure), brochureCaption, para(em)], [para(videoLink2), videoCaption2]]] }));
       video.remove();
     }
     appBlogSections(m, d, plan);
@@ -5041,6 +5048,11 @@ var CustomImportScript = (() => {
           ["At-home reconditioning walking", "p-1-25, pull-up"],
           [null, "spacer, xlarge"],
           ["Key Resources", "h3-1-25, bold-body, curated-cta"],
+          // the source's gap between the Key Resources row and the references (measured:
+          // 165px from the last caption on phones, 184px at 1280px): an xxlarge spacer and a
+          // spacer, 168px / 167px
+          [null, "spacer, xxlarge"],
+          [null, "spacer"],
           ["References", "disclaimer"]
         ]);
       }
