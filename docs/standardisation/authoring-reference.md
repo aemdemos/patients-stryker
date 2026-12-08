@@ -3,7 +3,7 @@ title: |
   The stryker.com\
   authoring reference
 subtitle: "Every panel step by step, and every block's choices: the authors' reference"
-date: "December 7, 2026"
+date: "December 8, 2026"
 ---
 
 # The stryker.com authoring reference
@@ -97,7 +97,8 @@ The code it adds (e.g. `:start-gold:`) is hidden in Experience Workspace and on 
 
 1. **An existing style is selected.** Selecting styled words selects their colour, font, size and
    look, and previews them in their block; *Remove style* takes the style off.
-2. **Colours.** The 11 text colours, exact, in the same rows as Block options.
+2. **Colours.** The 21 text colours, each at its exact stryker.com value, in the same rows as Block
+   options (the screenshot shows the first 11; the 10 rarer ones join the same rows).
 3. **Looks for a whole line.** For a whole line or heading, **Special look** offers the gold rule
    under a heading and a box around the line; the preview shows it on white and on a dark background.
 4. **Words inside a sentence.** Only colour, font and size apply; the line looks are not shown.
@@ -307,7 +308,7 @@ look none of the layers carries, ask before adding a choice.
 
 | Group | Choices |
 |:------------------|:----------------------------------------------------------------------------------|
-| Colour | blue, gold, purple, teal, grey, white, light grey, black, mid grey, dark gold, pale grey |
+| Colour | the 11 Stryker colours: blue, gold, purple, teal, grey, white, light grey, black, mid grey, dark gold, pale grey; and 10 rarer ones authors use, each exact: charcoal #323232, jet #212121, black 54%, dim grey #545454, steel grey #8b8b8b, smoke #f0f0f0, mist #ebebeb, plum #954f72, petrol #005274, ocean #005293 |
 | Font | serif (Egyptienne), sans (Futura), body (Humanist) |
 | Size | small 0.8×, large 1.25×, X-large 1.5×, XX-large 1.75×, 2×, 2.5×; headline S, M, L, XL |
 | Special look | gold rule under a heading; a box around one whole line in gold, blue, purple, teal, dark grey, dark purple gradient, dark gold, gold gradient, grey gradient, dark teal gradient, dark orange gradient, mid grey, pale grey, black |
@@ -335,7 +336,7 @@ it. Every Experience Fragment stryker.com places on a page is a **Fragment** blo
 |:--------------------------|:--------------------------------------------------------------------------|
 | Document | The stryker.com authoring reference |
 | Status | **Draft for review**, not yet approved |
-| Date | December 7, 2026 |
+| Date | December 8, 2026 |
 | Covers | the block variants, Block options, Section style, Text style, formatting conventions and page metadata offered on the standardisation branch |
 | Related documents | *The stryker.com authoring model* (the overview: why, what changes, decisions); *stryker.com standardisation: values before and after* (every measured value and the choice that replaces it) |
 

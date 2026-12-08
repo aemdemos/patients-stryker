@@ -3,7 +3,7 @@ title: |
   The stryker.com\
   authoring model
 subtitle: "What the standardisation means, and how authors style pages in Experience Workspace"
-date: "December 7, 2026"
+date: "December 8, 2026"
 ---
 
 # The stryker.com authoring model
@@ -15,11 +15,12 @@ step-by-step detail for authors is in the companion document, *The stryker.com a
 **At a glance**
 
 - Today, most of a page's look is set by hand, value by value. That has produced 49 font sizes and
-  27 text colours across the site.
-- In the new model, authors pick from **short, named lists** instead: exact Stryker colours and a
-  few sizes and spacings.
-- The **current look is kept**: every value in use joins its nearest choice, and 95% to 100% of uses
-  look the same or almost the same.
+  15 to 44 different spacing values per side of a box across the site.
+- In the new model, authors pick from **short, named lists** instead: a few sizes and spacings.
+- **The brand is not touched:** the same 3 Stryker fonts, and every text colour stryker.com uses kept
+  at its exact value. Only sizes and spacings are grouped.
+- The **current look is kept**: every size and spacing value joins its nearest step, and 95% to 100%
+  of uses look the same or almost the same.
 - Approval is needed for the model itself and for five open points (see *Decisions needed*).
 
 ## Why standardise
@@ -31,8 +32,8 @@ and over all 2,340 live pages (measured on desktop and phone) the differences ha
 | Setting | Values on stryker.com today | Choices in the new model |
 |:--------|:--------|:-----------|
 | Font sizes | 49 | 11: normal, 6 text sizes, 4 headline sizes |
-| Fonts | 9 ways of writing them | 3: Futura, Egyptienne, Humanist |
-| Text colours | 27 | 11, each an exact Stryker colour |
+| Fonts | 3 brand fonts, written 9 ways in the code | the same 3, unchanged: Futura, Egyptienne, Humanist |
+| Text colours | 21 colours, written 35 ways | all 21 kept, each at its exact value |
 | Spacing inside a box | 15 to 44 values per side | 4 steps: none, small, medium, large |
 | Spacing around a box | 18 to 35 values per side | none: one standard gap |
 
@@ -116,17 +117,19 @@ Every block used on the standardised stryker.com pages has its variants and choi
 | Media gallery, Local navigation, Social share, News list | 2, 1, 1, 1 | gallery or 360° spin; one switch each for the others |
 | Widget, Form, Sticky navigation, Interactive image, Event calendar, Fragment | 5, 1, 1, 1, 1, 1 | content only: no styling choices |
 | **Section styles** | | colour behind it, side by side, line above, spacer, centred or narrow text, button colour, desktop or phone only, tab / accordion / carousel |
-| **Text style** | | 11 colours, 3 fonts, 10 sizes, a gold rule under a heading, a box around a line |
+| **Text style** | | 21 colours, 3 fonts, 10 sizes, a gold rule under a heading, a box around a line |
 
 Every Experience Fragment on stryker.com stays a shared fragment, placed on the page where it
 appears today.
 
 ## What stays the same, and how it was checked
 
-- **The look of stryker.com.** Every value in use joins its nearest choice; each choice is the value
-  used most in its group, so most pages don't move. 95% to 100% of uses keep their look for spacing
-  inside boxes, sizes, fonts and colours.
-- **Exact brand colours.** No colour was blended or approximated.
+- **The look of stryker.com.** Every size and spacing value joins its nearest step; each step is the
+  value used most in its group, so most pages don't move. 95% to 100% of uses keep their look for
+  spacing inside boxes and sizes.
+- **Brand fonts and colours, unchanged.** The same 3 fonts; all 21 text colours authors use (Stryker's
+  content export: the 11 Stryker palette colours, 98.5% of coloured text, and 10 rarer ones) are kept
+  at their exact values. No colour was blended, approximated or replaced.
 - **Checked on real content.** Eight stryker.com product pages and the 31 fragments they use were
   migrated with the model as review pages (in /us/en/drafts/). Each was compared with stryker.com on
   desktop and phone, section by section.
@@ -157,7 +160,7 @@ appears today.
 |:-------|:--------------------|
 | Document | The stryker.com authoring model (overview) |
 | Status | **Draft for review**, not yet approved |
-| Date | December 7, 2026 |
+| Date | December 8, 2026 |
 | Related documents | *The stryker.com authoring reference* (every panel step by step and every block's choices, for authors); *stryker.com standardisation: values before and after* (every measured value and the choice that replaces it) |
 
 *End of document.*
