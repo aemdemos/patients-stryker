@@ -61,7 +61,6 @@ const BASE_LABEL = REVIEW.base.label;
 const BASE_WORD = BASE_LABEL.toLowerCase();
 // the snapshot tiles kept in Document Authoring (versions not in the backend's storage): on the
 // workspace preview the local copy, else through the branch preview
-const SNAPSHOTS = LOCAL ? REVIEW.snapshots.local : REVIEW.snapshots.preview;
 const READY_TIMEOUT = 8000;
 const NAME_KEY = storageKey('reviewer');
 const MODES = ['flip', 'opacity', 'side'];
@@ -2328,15 +2327,18 @@ async function loadSnapshot() {
   snapshot = meta;
   SOURCE[state.page] = meta.url;
   $('.rv-open-link[data-open="src"]').href = meta.url;
+  // (every shot in the backend's own storage, through its tile action: 8 Dec 2026, the older
+  // copies in Document Authoring are gone; a version still marked otherwise can't be shown)
+  if (meta.store !== 'files') {
+    none.hidden = false;
+    panes.src.querySelector('.rv-tag').textContent = 'Screenshot: not in the review\'s storage';
+    snapshot = null;
+    return;
+  }
   pageEl.style.height = `${meta.height}px`;
-  // (newer shots only in Document Authoring: through the preview, also on the workspace)
-  const tilesAt = meta.dir ? `${REVIEW.snapshots.preview}${state.page}${meta.dir}` : `${SNAPSHOTS}${state.page}`;
-  // (shots taken by the backend: in its own storage, through its tile action)
-  const tileSrc = (file) => (meta.store === 'files'
-    ? `${REVIEW.backend}/tile?${new URLSearchParams({
-      space: REVIEW.space, page: state.page, version: meta.id, vp: String(state.vp), file,
-    })}`
-    : `${tilesAt}/${state.vp}/${file}`);
+  const tileSrc = (file) => `${REVIEW.backend}/tile?${new URLSearchParams({
+    space: REVIEW.space, page: state.page, version: meta.id, vp: String(state.vp), file,
+  })}`;
   meta.tiles.forEach((t) => pageEl.append(el('img', {
     src: tileSrc(t.file),
     alt: '',
