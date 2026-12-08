@@ -890,16 +890,14 @@ body.corp main > .section.disclaimer:has(+ .last-modified-section, + .section:em
   margin-bottom: 0;
 }
 
-:where(body.corp) .accordion-item-body > .section.h2-0-8 > h2,
-:where(body.corp) .accordion-item-body > .section.h2-0-8 > :where(.prosemirror-editor) h2,
+:where(body.corp) .accordion-item-body > .section.h2-0-8 h2,
 :where(body.corp) main > .section.h2-0-8 > .default-content-wrapper h2 {
   font-size: var(--heading-font-size-compact);
   line-height: var(--corp-heading-line-height-s);
 }
 
 @media (width >= 600px) {
-  :where(body.corp) .accordion-item-body > .section.h2-0-8 > h2,
-  :where(body.corp) .accordion-item-body > .section.h2-0-8 > :where(.prosemirror-editor) h2,
+  :where(body.corp) .accordion-item-body > .section.h2-0-8 h2,
   :where(body.corp) main > .section.h2-0-8 > .default-content-wrapper h2 {
     font-size: var(--heading-font-size-compact-m);
   }
@@ -1036,7 +1034,7 @@ body.corp main > .section.disclaimer:has(+ .last-modified-section, + .section:em
   margin-bottom: calc(var(--space-block) + var(--corp-blank-line));
 }
 
-:where(body.corp) main > .section.h4-spaced > .default-content-wrapper > h4:not(:first-child),
+:where(body.corp) main > .section.h4-spaced > .default-content-wrapper h4:not(:first-child),
 :where(body.corp) main > .section.h4-spaced > .default-content-wrapper > .prosemirror-editor:not(:first-child) h4 {
   margin-top: calc(var(--space-block) + var(--corp-blank-line));
 }
@@ -1481,12 +1479,11 @@ body.corp .back-to-top.visible {
 
 /* audience note under a full-bleed hero */
 :where(body.corp) main > .section.hero-container:has(.hero.fullbleed) > .default-content-wrapper p:first-child :is(strong, b),
-:where(body.corp) main > .section.hero-container:has(.hero.fullbleed) > .default-content-wrapper > .prosemirror-editor:first-child p :is(strong, b) {
+:where(body.corp) main > .section.hero-container:has(.hero.fullbleed) > .default-content-wrapper .prosemirror-editor:first-child p :is(strong, b) {
   font-weight: 700;
 }
 
-:where(body.corp) main > .section.hero-container:has(.hero.fullbleed) ~ .section > .default-content-wrapper > p,
-:where(body.corp) main > .section.hero-container:has(.hero.fullbleed) ~ .section > .default-content-wrapper > :where(.prosemirror-editor) p {
+:where(body.corp) main > .section.hero-container:has(.hero.fullbleed) ~ .section > .default-content-wrapper p {
   font-size: var(--body-font-size-xs);
   line-height: var(--paragraph-line-height);
 }
@@ -1506,7 +1503,7 @@ body.corp .back-to-top.visible {
    the next paragraph — and its copy takes the section's copy styles (e.g. 17.5px Egyptienne
    with `serif, p-1-25`, as the "AM, also known as 3D printing" box of the additive
    manufacturing feature) */
-:where(body.corp) main > .section.flex-corp > .flex-corp-media > p > picture > img {
+:where(body.corp) main > .section.flex-corp > .flex-corp-media p > picture > img {
   display: block;
 }
 
