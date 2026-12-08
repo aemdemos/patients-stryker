@@ -488,6 +488,56 @@ function getPublishedDate() {
   return date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', timeZone: 'UTC' }).replace(' ', '/');
 }
 
+/* the card click remembered for the page it opens (this browser tab only) */
+const CARD_BACK_KEY = 'corp-card-back';
+
+const pathOf = (href) => new URL(href, window.location.href).pathname.replace(/\.html$/, '').replace(/\/+$/, '') || '/';
+
+/**
+ * Remembers a click on a card link (Cards Corp) to a page on this site, so the page it opens
+ * shows a back link to the page the card was on.
+ * @param {string} href The card link's target
+ */
+export function rememberCardClick(href) {
+  const target = new URL(href, window.location.href);
+  if (target.origin !== window.location.origin) return;
+  try {
+    window.sessionStorage.setItem(CARD_BACK_KEY, JSON.stringify({
+      from: `${window.location.pathname}${window.location.search}`,
+      to: pathOf(target.href),
+    }));
+  } catch (e) {
+    // no session storage (private mode): no back link
+  }
+}
+
+/**
+ * The "‹ BACK" link at the top of a page opened from a card (stryker.com c-back-button: teal,
+ * uppercase, above the title, back to the page the card was on). Only when the page was
+ * opened by that card click: the remembered target is this page and the referrer is still
+ * the card's page (also after a reload); any other way in shows no back link.
+ * @param {Element} main The main element
+ */
+export function decorateCardBack(main) {
+  let entry;
+  try {
+    entry = JSON.parse(window.sessionStorage.getItem(CARD_BACK_KEY) || 'null');
+  } catch (e) {
+    return;
+  }
+  if (!entry || entry.to !== pathOf(window.location.href) || !document.referrer) return;
+  const previous = new URL(document.referrer);
+  if (previous.origin !== window.location.origin) return;
+  if (pathOf(previous.href) !== pathOf(entry.from)) return;
+  const wrapper = document.createElement('div');
+  wrapper.className = 'page-back';
+  const link = document.createElement('a');
+  link.href = entry.from;
+  link.textContent = 'Back';
+  wrapper.append(link);
+  main.prepend(wrapper);
+}
+
 /*
  * The "Last Updated <Month>/<Year>" line, shown when the `last-updated` metadata is `show`
  * and the page has a valid `published` date.

@@ -4,6 +4,7 @@ import {
   fetchPlaceholders, fetchQueryIndex, getLocalePrefix, toIndexPath,
 } from '../../scripts/utils.js';
 import { isVideoUrl, videoPlayerFor } from '../video/video.js';
+import { rememberCardClick } from '../../scripts/corp.js';
 
 /**
  * video variant: the player for a cell that holds only a video — a Dynamic Media player
@@ -100,6 +101,7 @@ async function hydrateLinkRows(block) {
  * text variant: the first cell holds the title (gold band) instead of an image.
  * video variant: a cell holding only a YouTube/Dynamic Media link is an inline player.
  * A row holding only a page link is built from that page's query-index entry.
+ * Clicking a card's link to a page on this site gives that page a back link here (corp.js).
  * @param {Element} block The block element
  */
 export default async function decorate(block) {
@@ -154,4 +156,10 @@ export default async function decorate(block) {
   });
 
   block.replaceChildren(ul);
+
+  // a card link to a page on this site: the page it opens shows a back link to this one
+  block.addEventListener('click', (e) => {
+    const a = e.target.closest('a[href]');
+    if (a) rememberCardClick(a.href);
+  });
 }

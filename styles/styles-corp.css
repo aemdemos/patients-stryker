@@ -1380,6 +1380,13 @@ body.corp .back-to-top.visible {
   }
 }
 
+/* the back link of a page opened from a card (corp.js decorateCardBack; stryker.com
+   c-back-button "‹ BACK", teal, top left): level with the page title, the container gutter
+   in from the edge (the patients page-back sits a second gutter further in) */
+:where(body.corp) main > .page-back {
+  padding-inline: var(--container-gutter);
+}
+
 /* section style `bu-resources`: a business unit's "Resources" heading over its link columns
    (stryker.com Sage XF footer, e.g. "Sage Heel Protector II" and the SHEA CAUTI article):
    20px more below the heading (30px from 600px; padding, so it adds to the heading
