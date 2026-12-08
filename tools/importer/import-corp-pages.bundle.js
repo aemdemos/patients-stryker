@@ -2672,7 +2672,7 @@ var CustomImportScript = (() => {
       }
       const alias = SECTION_OPTIONS.aliases[st];
       if (alias) out.push(...boxed ? alias.filter((a) => a !== "full-bleed") : alias);
-      else if (STD_SECTION_STYLES.has(st)) out.push(st);
+      else if (STD_SECTION_STYLES.has(st) && !(st === "cta-inset" && stdProductPage(elements[0] && elements[0].ownerDocument))) out.push(st);
     });
     return [...new Set(out)].join(", ");
   }

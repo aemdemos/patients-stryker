@@ -2321,7 +2321,9 @@ function stdSectionStyle(section, labels) {
     const alias = SECTION_OPTIONS.aliases[st];
     // a coloured headline box stays at the content width (no full-bleed)
     if (alias) out.push(...(boxed ? alias.filter((a) => a !== 'full-bleed') : alias));
-    else if (STD_SECTION_STYLES.has(st)) out.push(st);
+    // (`cta-inset` is a long-page-detail-corp template look: product pages have no style for it)
+    else if (STD_SECTION_STYLES.has(st)
+      && !(st === 'cta-inset' && stdProductPage(elements[0] && elements[0].ownerDocument))) out.push(st);
   });
   return [...new Set(out)].join(', ');
 }
