@@ -788,6 +788,27 @@ body.corp .columns .columns-img-col video {
   width: 100%;
 }
 
+/* feature-copy: a feature band's text (stryker.com 1788 Platform thoracic "1788 Platform now
+   featuring:"): the paragraph that starts Bold is the 4vw Futura bold title (56px at 1440, its
+   Bold + Italic words gold, the rest light), the other paragraphs 28px Egyptienne light grey at
+   every width, an empty line apart as on stryker.com */
+body.corp .columns.feature-copy > div > div p:has(> strong:first-child) {
+  color: var(--color-surface);
+  font-family: var(--display-font-family);
+  font-size: max(var(--body-font-size-xs), min(calc(4 * var(--body-font-size-m)), calc(4 * var(--columns-corp-vw))));
+  font-weight: var(--font-weight-bold);
+  line-height: var(--heading-line-height-hero);
+}
+
+body.corp .columns.feature-copy > div > div p:not(:has(> strong:first-child), .columns-img-col) {
+  margin-bottom: calc(var(--space-block) + var(--heading-line-height-xl-nested));
+  color: var(--color-surface-dim);
+  font-family: var(--heading-font-family);
+  font-size: calc(2 * var(--body-font-size-m));
+  font-weight: var(--font-weight-regular);
+  line-height: var(--heading-line-height-xl-nested);
+}
+
 /* large-headline: a Bold + Underline link on its own line (link-strong CTA) stays at the 14px corp size */
 body.corp .columns.large-headline p:has(> a.link-strong:only-child) {
   font-size: var(--body-font-size-m);
