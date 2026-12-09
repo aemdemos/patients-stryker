@@ -3794,7 +3794,9 @@ var CustomImportScript = (() => {
     const product = stdProductPage(doc);
     const lines = product ? [...component.querySelectorAll("p, h1, h2, h3, h4, h5, h6, li")].filter((el) => el.textContent.trim()) : [];
     const centred = lines.length > 0 && lines.every((el) => el.closest('[style*="text-align: center"], [style*="text-align:center"], .text-center'));
-    const style2 = [colour, "full-bleed", centred ? "text-center" : ""].filter(Boolean).join(", ");
+    const contained = product && component.hasAttribute("data-std-contained");
+    const box = contained ? (SECTION_OPTIONS.aliases[colour] || [colour]).filter((o) => o !== "full-bleed").join(", ") : colour;
+    const style2 = [box, contained ? "" : "full-bleed", centred ? "text-center" : ""].filter(Boolean).join(", ");
     const out = [];
     let run = [];
     let runStyle = style2;
@@ -13098,6 +13100,11 @@ var CustomImportScript = (() => {
       }
       if (stdProductPage(document)) markStripes(document);
       if (stdProductPage(document)) markButtonTops(document);
+      if (stdProductPage(document)) {
+        document.querySelectorAll(".c-full-bleed-panel").forEach((panel) => {
+          if (panel.parentElement.closest(".container")) panel.setAttribute("data-std-contained", "");
+        });
+      }
       if (stdProductPage(document)) markCentredRows(document);
       if (stdProductPage(document)) markBandGaps(document);
       if (stdProductPage(document)) markPlainBoldCells(document);

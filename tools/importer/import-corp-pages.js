@@ -182,6 +182,13 @@ export default {
     if (stdProductPage(document)) markStripes(document);
     // …and where a slide's lone button sits
     if (stdProductPage(document)) markButtonTops(document);
+    // …and the bands stryker.com draws inside the page container, not across the window (MOLLI's
+    // light grey panels in a full-width column row): a box at the content width
+    if (stdProductPage(document)) {
+      document.querySelectorAll('.c-full-bleed-panel').forEach((panel) => {
+        if (panel.parentElement.closest('.container')) panel.setAttribute('data-std-contained', '');
+      });
+    }
     // in review, product pages: rows with their text centred to the image (Columns valign-middle)
     if (stdProductPage(document)) markCentredRows(document);
     // …and the space below each band, as a spacer step

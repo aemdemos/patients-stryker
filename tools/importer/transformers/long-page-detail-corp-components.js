@@ -33,6 +33,7 @@
 
 import { STD_DRAFT_IMPORT, stdProductPage, stdReviewPage } from './corp-text-markers.js';
 import { eventCalendarBlocks } from '../event-calendar-std-import.js';
+import { SECTION_OPTIONS } from '../../block-options/options.js';
 
 const COMPONENT = '[class^="c-"], [class*=" c-"]';
 // the components a Columns cell takes (rich text, images, videos, headlines, CTAs, button
@@ -388,7 +389,13 @@ function reviewBandSections(component, colour, doc, h) {
   const lines = product ? [...component.querySelectorAll('p, h1, h2, h3, h4, h5, h6, li')]
     .filter((el) => el.textContent.trim()) : [];
   const centred = lines.length > 0 && lines.every((el) => el.closest('[style*="text-align: center"], [style*="text-align:center"], .text-center'));
-  const style = [colour, 'full-bleed', centred ? 'text-center' : ''].filter(Boolean).join(', ');
+  // (a band inside the page container is drawn at its width on stryker.com, not across the
+  // window: MOLLI's two light grey panels, 1410px at 1440px; a box at the content width)
+  // (marked before the page is rebuilt: import-corp-pages.js preprocess)
+  const contained = product && component.hasAttribute('data-std-contained');
+  // (its colour as the standard box name, without the full width its older name brings)
+  const box = contained ? (SECTION_OPTIONS.aliases[colour] || [colour]).filter((o) => o !== 'full-bleed').join(', ') : colour;
+  const style = [box, contained ? '' : 'full-bleed', centred ? 'text-center' : ''].filter(Boolean).join(', ');
   // the panel's content in band sections; a section it holds (tabs, accordion panels:
   // `data-keep="nodes"` with a style) keeps its style and gets the band's (Mako surgeon
   // campaign: `blue, full-bleed, tabbed`)

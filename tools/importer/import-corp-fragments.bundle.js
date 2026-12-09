@@ -2989,7 +2989,9 @@ var CustomImportScript = (() => {
     const product = stdProductPage(doc);
     const lines = product ? [...component.querySelectorAll("p, h1, h2, h3, h4, h5, h6, li")].filter((el) => el.textContent.trim()) : [];
     const centred = lines.length > 0 && lines.every((el) => el.closest('[style*="text-align: center"], [style*="text-align:center"], .text-center'));
-    const style = [colour, "full-bleed", centred ? "text-center" : ""].filter(Boolean).join(", ");
+    const contained = product && component.hasAttribute("data-std-contained");
+    const box = contained ? (SECTION_OPTIONS.aliases[colour] || [colour]).filter((o) => o !== "full-bleed").join(", ") : colour;
+    const style = [box, contained ? "" : "full-bleed", centred ? "text-center" : ""].filter(Boolean).join(", ");
     const out = [];
     let run = [];
     let runStyle = style;
