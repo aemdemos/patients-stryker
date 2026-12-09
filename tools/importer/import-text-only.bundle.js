@@ -3971,6 +3971,56 @@ var CustomImportScript = (() => {
     (main) => setTheme(main, "large-headlines, xxlarge-copy, serif-copy")
   ];
   var page = (path) => `${SRC}${path}.html`;
+  function addThemes(main, ...more) {
+    const list = (main.getAttribute("data-semantic-theme") || "").split(",").map(norm).filter(Boolean);
+    setTheme(main, [...list, ...more.filter((t) => !list.includes(t))].join(", "));
+  }
+  function linesTo(main, texts, tag) {
+    return texts.map((t) => [...main.querySelectorAll("p, h1, h2, h3, h4, h5, h6")].find((el) => norm(el.textContent) === t)).filter(Boolean).map((el) => el.tagName.toLowerCase() === tag ? el : rename2(el, tag));
+  }
+  function styleValue(main, el) {
+    const table = sectionOf(main, el).find(isSectionMetadata);
+    const row = table && [...table.querySelectorAll("tr")].find((tr) => txt(tr.cells[0]).toLowerCase() === "style");
+    return row ? txt(row.cells[1]) : "";
+  }
+  function addStyles(main, doc, el, more, drop = []) {
+    if (!el) return;
+    const list = styleValue(main, el).split(",").map(norm).filter((v) => v && !drop.includes(v));
+    style(main, doc, el, [...list, ...more.filter((v) => !list.includes(v))].join(", "));
+  }
+  function boxLine(main, doc, el, tag, drop = []) {
+    if (!el) return null;
+    const h = el.tagName.toLowerCase() === tag ? el : rename2(el, tag);
+    addStyles(main, doc, h, ["headline-box"], drop);
+    return h;
+  }
+  var lineStarting = (main, start) => [...main.querySelectorAll("p, h1, h2, h3, h4, h5, h6")].find((el) => !el.closest("table") && norm(el.textContent).startsWith(start));
+  function deadAnchors(main, href) {
+    main.querySelectorAll(`a[href="${href}"]`).forEach((a) => {
+      if (!norm(a.textContent)) {
+        a.remove();
+        return;
+      }
+      a.querySelectorAll("u").forEach((u) => u.replaceWith(...u.childNodes));
+      a.replaceWith(...a.childNodes);
+    });
+    main.querySelectorAll("p > u:only-child").forEach((u) => u.replaceWith(...u.childNodes));
+    main.querySelectorAll("p, h1, h2, h3, h4").forEach((el) => {
+      while (el.firstChild && (el.firstChild.nodeName === "BR" || el.firstChild.nodeType === 3 && !el.firstChild.textContent.trim())) {
+        el.firstChild.remove();
+      }
+    });
+  }
+  var formTwoPerRow = (main) => named(main, "marketo form (with-aside)").forEach((t) => setVariants(t, ["with-aside", "two-thirds"]));
+  function cellSubtitles(table) {
+    table.querySelectorAll("td > h2 + p").forEach((p) => {
+      if (p.querySelector("a, img, picture")) return;
+      const h = rename2(p, "h3");
+      if (!h.querySelector(":scope > em:only-child")) wrap(h.firstChild, "em");
+      const em = h.querySelector(":scope > em");
+      while (em.nextSibling) em.append(em.nextSibling);
+    });
+  }
   var jr45 = (path) => `${SRC}training-and-education/orthopaedics/joint-replacement/jr45/${path}.html`;
   function tags(main, value) {
     main.setAttribute("data-meta-tags", value);
@@ -5497,6 +5547,200 @@ var CustomImportScript = (() => {
       (main) => metaWithStyle(main, "spacer").slice(0, 1).forEach(removeEmptySection),
       (main) => named(main, "columns (stack)").forEach((t) => addVariants(t, "course-boxes")),
       (main) => setTheme(main, "large-headlines, te-vlc")
+    ],
+    // ---- step 3b pages (see the helpers above page()) ----
+    // ThermaClear: the 43.75px Futura bold lines are headline-box Heading 3 lines (49px, the
+    // nearest level), the 24.5px intro the theme `xxlarge-copy`, the dark gradient demo box
+    // Panel `dark`, the cells' 28px Egyptienne lines Heading 3 + Italic
+    [page("endoscopy/products/thermaclear")]: [
+      (main, doc) => {
+        const [first] = linesTo(main, ["Next generation fluid management", "Designed for efficiency in urologic procedures"], "h3");
+        if (first) style(main, doc, first, "headline-box, center");
+      },
+      (main, doc) => {
+        const [first] = linesTo(main, ["Sleek.", "Powerful.", "Designed with you in mind."], "h3");
+        if (first) style(main, doc, first, "separator, headline-box");
+      },
+      (main, doc) => {
+        const p = withText(main, "p", "Fluid management, made easy.")[0];
+        if (!p) return;
+        breakBefore(main, doc, p, "headline-box");
+        rename2(p, "h3");
+      },
+      (main) => blocks(main, /^panel \(left, large-titles\)$/).forEach((t) => addVariants(t, "dark")),
+      (main) => blocks(main, /^columns \(columns[- ]50[- ]50, large-titles/).forEach(cellSubtitles),
+      // the source gaps (1440px): hero → first line 397px, the box → intro 107px, the demo box
+      // 5% + 5% of the row above and below it (about 140px), the closing lines → the cells 122px
+      (main) => dropSpacerAfter(main, heroes(main)[0]),
+      (main) => dropSpacerAfter(main, withText(main, "h3", "Next generation fluid management")[0]),
+      (main) => dropSpacerAfter(main, withText(main, "h3", "Sleek.")[0]),
+      (main, doc) => blocks(main, /^panel \(/).slice(0, 1).forEach((t) => spacerBefore(main, doc, t, "spacer, xxlarge")),
+      (main, doc) => blocks(main, /^video\b/).slice(0, 1).forEach((t) => spacerBefore(main, doc, t, "spacer, xxlarge")),
+      formTwoPerRow,
+      (main) => addThemes(main, "large-headlines", "xxlarge-copy")
+    ],
+    // 1788 Platform (general surgery, thoracic, urology): the 35px lines (Egyptienne + gold
+    // Futura) headline-box Heading 4 (2.5vw), the 28px Egyptienne paragraphs headline-box
+    // Heading 2 (2vw), the cells' 28px two-tone titles Heading 2 in Columns `large-titles`
+    [page("endoscopy/products/1788-platform/general-surgery")]: [
+      (main) => deadAnchors(main, "#about"),
+      (main, doc) => {
+        const head = boxLine(main, doc, lineStarting(main, "Experience a new wave of"), "h4");
+        const bold = head && [...head.childNodes].find((n) => {
+          var _a;
+          return n.nodeType === 1 && ((_a = n.querySelector) == null ? void 0 : _a.call(n, "strong, em"));
+        });
+        const strong = head && (bold || head.querySelector("strong, em"));
+        head == null ? void 0 : head.querySelectorAll("strong > br:first-child, em > br:first-child").forEach((br) => br.remove());
+        if (strong && !head.querySelector("br")) {
+          let top = strong;
+          while (top.parentElement && top.parentElement !== head) top = top.parentElement;
+          top.before(doc.createElement("br"));
+          const w = doc.createTreeWalker(top, 4);
+          const t = w.nextNode();
+          if (t) t.textContent = t.textContent.trimStart();
+        }
+        boxLine(main, doc, lineStarting(main, "Equipped with the ability"), "h2");
+      },
+      (main, doc) => ["Fluorescence Imaging,", "1788 Platform: laparoscopic", "1788 Platform: clinical footage"].forEach((t) => boxLine(main, doc, lineStarting(main, t), "h4", ["no-arrow"])),
+      (main, doc) => boxLine(main, doc, lineStarting(main, "The use of fluorescence imaging"), "h2"),
+      (main) => blocks(main, /^columns \(columns[- ]50[- ]50, xlarge-serif-copy\)$/).forEach((t) => {
+        t.querySelectorAll("td > p").forEach((el) => {
+          if (el.querySelector(":scope > em > strong, :scope > strong > em") && el.querySelector("br")) rename2(el, "h2");
+        });
+        addVariants(t, "large-titles");
+      }),
+      formTwoPerRow,
+      (main) => addThemes(main, "large-headlines")
+    ],
+    [page("endoscopy/products/1788-platform/thoracic")]: [
+      (main, doc) => ["The 1788 Platform is cleared", "CYTALUX, manufactured by"].forEach((t) => boxLine(main, doc, lineStarting(main, t), "h2", ["spacer"])),
+      (main) => blocks(main, /^columns \(columns[- ]50[- ]50\)$/).forEach((t) => addVariants(t, "xlarge-serif-copy")),
+      formTwoPerRow,
+      (main) => addThemes(main, "large-headlines")
+    ],
+    [page("endoscopy/products/1788-platform/urology")]: [
+      (main, doc) => {
+        const intro = lineStarting(main, "Introducing the 1788 Platform, now equipped");
+        const cta = intro && sectionOf(main, intro).find((el) => el.tagName === "P" && el !== intro);
+        boxLine(main, doc, intro, "h2", ["cta-inset"]);
+        if (cta) breakBefore(main, doc, cta, "cta-inset");
+      },
+      (main, doc) => ["Now Available:", "The future,", "Introducing Tone Mode"].forEach((t) => boxLine(main, doc, lineStarting(main, t), "h4")),
+      formTwoPerRow,
+      (main) => addThemes(main, "large-headlines", "xlarge-copy", "serif-copy")
+    ],
+    // iSuite (Connected OR, ProCare, room design): the 35px lines headline-box Heading 4, the
+    // 42px (3vw) title Heading 3; the 8vw counters the cells' gold Heading 1 stat numbers (9vw);
+    // the purple / teal / navy / grey titles in the text colour (no accent colour layer)
+    [page("communications/systems/-isuite-experience/connected-or-operating-system")]: [
+      (main, doc) => boxLine(main, doc, lineStarting(main, "Our Connected OR platform optimizes"), "h4"),
+      (main) => {
+        const h = lineStarting(main, "Innovation that empowers outcomes");
+        if (h) rename2(h, "h3");
+      },
+      (main) => blocks(main, /^columns \(xlarge-copy\)$/).forEach((t) => t.querySelectorAll("td > h2").forEach((h) => {
+        if (/^[\d.]+$/.test(norm(h.textContent)) && h.querySelector("em, strong")) rename2(h, "h1");
+      })),
+      // the 24.5px Egyptienne line before the 3D experience link: Heading 2 + Italic
+      (main, doc) => {
+        var _a;
+        const p = lineStarting(main, "Your customized integrated OR ecosystem");
+        if (!p) return;
+        const h = rename2(p, "h2");
+        const em = doc.createElement("em");
+        em.append(...h.childNodes);
+        h.append(em);
+        while (((_a = em.lastChild) == null ? void 0 : _a.nodeName) === "BR") em.lastChild.remove();
+      },
+      (main, doc) => {
+        const title = lineStarting(main, "Contact a Communications Sales Rep");
+        const form = named(main, "marketo form")[0];
+        if (!title || !form) return;
+        breakBefore(main, doc, form, "");
+        boxLine(main, doc, title, "h2");
+      }
+    ],
+    [page("communications/systems/-isuite-experience/procare-services")]: [
+      (main) => blocks(main, /^columns$/).forEach((t) => {
+        if (t.querySelector("td > h3")) addVariants(t, "plain-bold");
+      }),
+      (main, doc) => boxLine(main, doc, lineStarting(main, "Learn more about out ProCare"), "h4"),
+      formTwoPerRow
+    ],
+    [page("communications/systems/-isuite-experience/room-design")]: [
+      (main, doc) => {
+        const head = boxLine(main, doc, lineStarting(main, "Design your OR with Stryker"), "h4");
+        const next = head && lineStarting(main, "We know the importance of OR design");
+        if (next) breakBefore(main, doc, next, "");
+      },
+      (main, doc) => boxLine(main, doc, lineStarting(main, "Streamlined OR design process"), "h4"),
+      formTwoPerRow,
+      (main) => addThemes(main, "large-headlines", "xlarge-copy", "serif-copy")
+    ],
+    // Mako SmartRobotics overview: the 2vw intro lines headline-box Heading 2; the line above the
+    // hero image ("Are you ready for more?", the source carousel slide's own text, not imported)
+    // a Heading 2 + Italic of its own; the gold bands' 31.5px white titles Heading 2 in the text
+    // colour; "Mako 4" (3vw) headline-box Heading 3, "One system…" (2vw) Heading 2, "Integrated
+    // with the Q Guidance System" (2.5vw) Heading 4; the 21px copy `xlarge-copy` (the fragment
+    // keeps `large-copy`); the 24.5px Egyptienne title Heading 2 + Italic; the gold "MICS 3" title
+    // Heading 3 (24.5px: no Columns level, the nearest)
+    [page("joint-replacement/systems/Mako_SmartRobotics_Overview")]: [
+      (main, doc) => {
+        const first = lineStarting(main, "More procedures.");
+        boxLine(main, doc, first, "h2");
+        boxLine(main, doc, lineStarting(main, "The next generation of Mako"), "h2");
+      },
+      (main, doc) => {
+        const hero = heroes(main)[0];
+        if (!hero || withText(main, "h2", "Are you ready for more?").length) return;
+        const h = doc.createElement("h2");
+        const em = doc.createElement("em");
+        em.textContent = "Are you ready for ";
+        const strong = doc.createElement("strong");
+        strong.textContent = "more";
+        h.append(em, strong, "?");
+        hero.before(h, doc.createElement("hr"));
+      },
+      (main) => [
+        "More applications in a single system",
+        "More innovation to help improve your experience",
+        "More integrated technologies"
+      ].forEach((t) => withText(main, "h3", t).forEach((h) => rename2(h, "h2"))),
+      (main) => {
+        const h = lineStarting(main, "Introducing the latest advancements in SmartRobotics");
+        if (h && !h.querySelector(":scope > em:only-child")) {
+          const em = h.ownerDocument.createElement("em");
+          em.append(...h.childNodes);
+          h.append(em);
+        }
+      },
+      (main, doc) => {
+        const mako4 = withText(main, "p", "Mako 4")[0];
+        const one = lineStarting(main, "One system.");
+        const cells = mako4 && blocks(main, /^columns \(columns[- ]33[- ]67\)$/)[0];
+        const q = lineStarting(main, "Integrated with the");
+        const qText = lineStarting(main, "The Q Guidance System - an advanced");
+        if (!mako4 || !one || !cells || !q || !qText) return;
+        breakBefore(main, doc, cells, "full-bleed");
+        breakBefore(main, doc, q, "full-bleed, headline-box");
+        breakBefore(main, doc, qText, "full-bleed");
+        boxLine(main, doc, mako4, "h3");
+        rename2(one, "h2");
+        const h4 = rename2(q, "h4");
+        [...h4.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim()).forEach((n) => wrap(n, "strong"));
+        addVariants(cells, "xlarge-copy");
+      },
+      (main) => withText(main, "h2", "MICS 3").forEach((h) => rename2(h, "h3")),
+      // the Mako Spine / MICS 3 cells' 17.5px copy
+      (main) => blocks(main, /^columns \(columns[- ]50[- ]50\)$/).filter((t) => /MICS 3/.test(t.textContent)).forEach((t) => addVariants(t, "large-copy")),
+      (main) => addThemes(main, "large-headlines", "large-copy", "xlarge-copy")
+    ],
+    // step 3b (2026-12-03): the commitments fragment's Large Headlines (the 2.5vw "Together with
+    // our customers…" box, the 3vw gold `gold-titles` Heading 3) need the page theme
+    // `large-headlines`: a fragment has no page metadata of its own
+    [page("about/corporate-responsibility/overview")]: [
+      (main) => setTheme(main, [main.getAttribute("data-semantic-theme"), "large-headlines"].filter(Boolean).join(", "))
     ],
     [page("about/corporate-responsibility/giving-back")]: [
       // the intro: a paragraph, the Bold Heading 3 "Stryker’s global support", a paragraph

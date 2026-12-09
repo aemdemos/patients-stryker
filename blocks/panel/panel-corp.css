@@ -108,6 +108,39 @@ body.corp .panel.large-copy .panel-body p:last-child {
   line-height: var(--paragraph-line-height-l-nested);
 }
 
+/* dark-blue: the dark blue gradient box (.bg-dark-blue-gradient .dimensional-box, stryker.com
+   ThermaClear "Experience the future of urology fluid management"): the gradient, the soft
+   shadow, 5% of the column as padding (6.25% of the box), a 35px white Egyptienne title and its
+   Bold + Underline link a gold Futura bold text link at 21px */
+body.corp .panel.dark-blue .panel-body {
+  margin: 0;
+  padding: 6.25%;
+  background: var(--corp-dark-blue-gradient);
+  box-shadow: var(--shadow-soft);
+  color: var(--color-white);
+  text-align: left;
+}
+
+body.corp .panel.dark-blue .panel-body :is(h2, h3) {
+  /* the source's empty line between the title and its link */
+  margin: 0 0 var(--space-section-l);
+  color: var(--color-white);
+  font-family: var(--heading-font-family);
+  font-size: calc(2.5 * var(--body-font-size-m));
+  font-style: normal;
+  font-weight: var(--font-weight-regular);
+  line-height: var(--heading-line-height);
+}
+
+body.corp .panel.dark-blue .panel-body :is(h2, h3) em {
+  font-style: normal;
+}
+
+body.corp .panel.dark-blue .panel-body a.link-strong:any-link {
+  color: var(--color-accent);
+  font-size: var(--body-font-size-xl);
+}
+
 /* the shadow box in the aside of a `flex-67-33` / `flex-33-67` section (stryker.com Endoscopy
    newsroom "Follow us": .dimensional-box around rich text in the col-md-4 column): the text
    4% of the column in from the sides and top, 10px above the bottom edge; a Heading 3 is the
