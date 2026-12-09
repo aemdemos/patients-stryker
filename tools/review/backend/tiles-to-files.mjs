@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /*
  * The first source shots into the backend's Files (the DA sign-in, 27 Nov 2026): they were kept
- * in Document Authoring (/review-snapshots-main), which only the branch preview serves, so the
+ * in Document Authoring (/review-snapshots-main, then /review/snapshots-main; deleted on 8 Dec 2026
+ * once every version of Production and Stage was in Files: the script stays for the record), which only the branch preview serves, so the
  * published site (the reviewers' host since the DA sign-in) couldn't show them. For each page:
  * its first-shot versions (not yet in Files) from the history; each tile from the local capture
  * folder (the local capture of 23 Nov 2026, its scripts since removed), its SHA-256 checked against the history (the same picture that

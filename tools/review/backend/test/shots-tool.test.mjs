@@ -32,9 +32,11 @@ const check = (what, ok, detail = '') => {
   if (!ok) failed += 1;
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}${ok ? '' : ` ${detail}`}`);
 };
+// (in the backend's own storage, as every shot is since 8 Dec 2026)
 const version = (id, dir, captured) => ({
   id,
   dir,
+  store: 'files',
   url: 'https://www.stryker.com/us/en/search.html',
   captured,
   by: 'shots ui test',
@@ -104,11 +106,11 @@ try {
     const { ctx, p } = await open(aoe.token, TEST);
     let b = await box(p);
     check('test page: newest first, both marked', b.options.length === 2 && /newest/.test(b.options[0]) && /first shot/.test(b.options[1]), JSON.stringify(b.options));
-    check('test page: newest shown, from its folder', b.tiles[0]?.src.endsWith(`/review-snapshots-main${TEST}/s-20261124-090000/1440/0.jpg`) && !/earlier/.test(b.tag), `${b.tiles[0]?.src} ${b.tag}`);
+    check('test page: newest shown, from the backend\'s storage', /\/tile\?/.test(b.tiles[0]?.src || '') && /version=s-20261124-090000/.test(b.tiles[0]?.src || '') && !/earlier/.test(b.tag), `${b.tiles[0]?.src} ${b.tag}`);
     await p.selectOption('.rv-shot-pick', 's-20261123-080000');
     await p.waitForTimeout(2500);
     b = await box(p);
-    check('test page: an earlier shot shown and said so', /an earlier one/.test(b.tag) && /\/1440\/0\.jpg$/.test(b.tiles[0]?.src || '') && !/s-2026/.test(b.tiles[0]?.src || ''), `${b.tag} ${b.tiles[0]?.src}`);
+    check('test page: an earlier shot shown and said so', /an earlier one/.test(b.tag) && /version=s-20261123-080000/.test(b.tiles[0]?.src || ''), `${b.tag} ${b.tiles[0]?.src}`);
     await p.click('.rv-shot-refresh');
     await p.waitForFunction(() => /asked for by/.test(document.querySelector('.rv-shot-req')?.textContent || ''));
     b = await box(p);

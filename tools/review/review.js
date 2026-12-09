@@ -24,7 +24,7 @@ import {
 } from './pictures.js';
 import notePicture from './note-picture.js';
 import { REVIEW, storageKey } from './config.js';
-import loadPages, { editUrl } from './pages.js';
+import loadPages, { editUrl, unpublishedPages } from './pages.js';
 import {
   loadShots, loadVersion, requestShot, shotTag, changesText, checkSource,
 } from './shots.js';
@@ -61,7 +61,6 @@ const BASE_LABEL = REVIEW.base.label;
 const BASE_WORD = BASE_LABEL.toLowerCase();
 // the snapshot tiles kept in Document Authoring (versions not in the backend's storage): on the
 // workspace preview the local copy, else through the branch preview
-const SNAPSHOTS = LOCAL ? REVIEW.snapshots.local : REVIEW.snapshots.preview;
 const READY_TIMEOUT = 8000;
 const NAME_KEY = storageKey('reviewer');
 const MODES = ['flip', 'opacity', 'side'];
@@ -132,6 +131,16 @@ const SOURCE_NAME = 'stryker.com';
 const SOURCE = {};
 // every page of the review, and the ones the batch / area filters let through (picker, stepping)
 let allPages = [];
+/**
+ * a page's stryker.com address: from its shot, else its row of the scope among the published
+ * pages, else among the scope's pages not published yet (9 Dec 2026: a page added to the scope
+ * and opened before it is published has no shot and no published row: Source pointed at the
+ * home page and Live loaded nothing)
+ */
+const sourceOf = (path) => SOURCE[path]
+  || allPages.find((p) => p.path === path)?.source
+  || unpublishedPages().find((p) => p.path === path)?.source
+  || '';
 let pages = [];
 // every page's organisation: path → { batch, group, representative } (batches.js)
 let orgOf = new Map();
@@ -2328,15 +2337,18 @@ async function loadSnapshot() {
   snapshot = meta;
   SOURCE[state.page] = meta.url;
   $('.rv-open-link[data-open="src"]').href = meta.url;
+  // (every shot in the backend's own storage, through its tile action: 8 Dec 2026, the older
+  // copies in Document Authoring are gone; a version still marked otherwise can't be shown)
+  if (meta.store !== 'files') {
+    none.hidden = false;
+    panes.src.querySelector('.rv-tag').textContent = 'Screenshot: not in the review\'s storage';
+    snapshot = null;
+    return;
+  }
   pageEl.style.height = `${meta.height}px`;
-  // (newer shots only in Document Authoring: through the preview, also on the workspace)
-  const tilesAt = meta.dir ? `${REVIEW.snapshots.preview}${state.page}${meta.dir}` : `${SNAPSHOTS}${state.page}`;
-  // (shots taken by the backend: in its own storage, through its tile action)
-  const tileSrc = (file) => (meta.store === 'files'
-    ? `${REVIEW.backend}/tile?${new URLSearchParams({
-      space: REVIEW.space, page: state.page, version: meta.id, vp: String(state.vp), file,
-    })}`
-    : `${tilesAt}/${state.vp}/${file}`);
+  const tileSrc = (file) => `${REVIEW.backend}/tile?${new URLSearchParams({
+    space: REVIEW.space, page: state.page, version: meta.id, vp: String(state.vp), file,
+  })}`;
   meta.tiles.forEach((t) => pageEl.append(el('img', {
     src: tileSrc(t.file),
     alt: '',
@@ -2437,7 +2449,7 @@ function loadRep() {
  */
 function loadReal() {
   if (!HAS_REAL || state.cmp !== 'real' || !state.page) return;
-  const url = SOURCE[state.page] || allPages.find((p) => p.path === state.page)?.source;
+  const url = sourceOf(state.page);
   if (!url || url === real.url) return;
   real.url = url;
   real.leaves = [];
@@ -2579,8 +2591,8 @@ function loadPage() {
   picker?.setOrg(orgLines(orgOf.get(state.page)));
   document.title = `Review: ${page ? page.title : state.page}`;
   $('.rv-open-link[data-open="eds"]').href = `${BASE}${state.page}`;
-  // (the source: from the shot, else the scope's row)
-  if (!SOURCE[state.page] && page?.source) SOURCE[state.page] = page.source;
+  // (the source: from the shot, else the scope's row, published or not)
+  if (!SOURCE[state.page] && sourceOf(state.page)) SOURCE[state.page] = sourceOf(state.page);
   $('.rv-open-link[data-open="src"]').href = SOURCE[state.page] || 'https://www.stryker.com/';
   const asIs = $('.rv-open-link[data-open="rs"]');
   if (asIs) asIs.href = `${CONTENT}/rs${state.page}`;
