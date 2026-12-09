@@ -1167,6 +1167,14 @@ body.news-detail main > .section.white-lead .columns > div > div:not(:has(.colum
     body.news-detail main > .section:not(.hero-container, .hero-corp-container) > div {
     max-width: calc(min(100%, var(--container-max)) * 2 / 3);
   }
+
+  /* the "‹ BACK" link of a page opened from a card (corp.js decorateCardBack) in the same
+     centred article column, level with the date and title (e.g. "Restoring spines and
+     hope": x 228 at 1280px); full-width and mix-width pages keep it on the container edge,
+     where their title starts */
+  body.news-detail:not(.full-width, .mix-width) main > .page-back {
+    max-width: calc(min(100%, var(--container-max)) * 2 / 3);
+  }
   
   body.news-detail main .cards-corp.teaser:not(.two-up, .three-up, .five-up, .six-up) > ul {
     grid-template-columns: repeat(4, minmax(0, 1fr));
