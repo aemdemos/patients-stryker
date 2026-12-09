@@ -8,9 +8,10 @@
  *     (published, no shot yet, since), sources (sources to correct: 404, redirect), lastRun,
  *     health }, changes: { redirects, unreachable, lastRun } (the daily change check) }
  * Spaces without a scope table (std) answer { none: true }.
- * The scope table behind the site login (27 Nov 2026): when the backend can't read it, its copy
- * stands in (lib/scope.mjs); the AOE team's answer has scopeCopy { at, hash, used } and its
- * Status page, which can read the table, hands it over when it differs:
+ * The scope table behind the site login (27 Nov 2026): the backend reads it with the site token
+ * (9 Dec 2026, lib/scope.mjs); when it can't, its copy stands in; the AOE team's answer has
+ * scopeCopy { at, hash, used } and its Status page, which can read the table, hands it over when
+ * it differs:
  * POST { op: 'scope-copy', data: [{ source, eds, template }] } (the AOE team) → { at, rows, hash }
  * POST { op: 'published', pages: { <path>: { live, preview } } } (the AOE team, 29 Nov 2026: when
  *   the pages were last published and previewed, as Adobe's admin service told their browser;
