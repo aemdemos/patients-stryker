@@ -564,6 +564,24 @@ body.long-page-detail-corp.large-headlines main > .section.headline-box.fixed-si
   margin-top: var(--space-section-l);
 }
 
+/* …a Heading 3 is the source's 1.25em x 2.5em line, 43.75px at 1.15 (ThermaClear "Next generation
+   fluid management", "Sleek."), its Bold words on the line's top so the mixed fonts keep that line */
+body.long-page-detail-corp.large-headlines main > .section.headline-box.fixed-size .default-content-wrapper h3 {
+  font-size: calc(3.125 * var(--body-font-size-m));
+  line-height: var(--heading-line-height-ml);
+}
+
+/* …Heading 3 lines one after another: the source paragraphs' 15px gap (ThermaClear "Sleek." /
+   "Powerful." / "Designed with you in mind.") */
+body.long-page-detail-corp.large-headlines main > .section.headline-box.fixed-size .default-content-wrapper h3 + h3 {
+  margin-top: var(--space-block);
+}
+
+
+body.long-page-detail-corp.large-headlines main > .section.headline-box.fixed-size .default-content-wrapper h3 :is(strong, em) {
+  vertical-align: top;
+}
+
 /* a gold box title at 3.5vw, its Italic (Egyptienne) line at 3vw right under the first line
    (stryker.com nse "Elite" / "Attachments": 49 / 42px at 1440, 27.3 / 23.4px at 390, the second
    line's text 1px under the first line) */
@@ -776,4 +794,8 @@ body.long-page-detail-corp.spine-meded main .columns.stack:is(.serif, .large-ser
    line in its own editor box */
 body.long-page-detail-corp.large-headlines main > .section.headline-box.fixed-size .default-content-wrapper .prosemirror-editor:has(h4) + .prosemirror-editor h2 {
   margin-top: var(--space-section-l);
+}
+
+body.long-page-detail-corp.large-headlines main > .section.headline-box.fixed-size .default-content-wrapper .prosemirror-editor:has(h3) + .prosemirror-editor h3 {
+  margin-top: var(--space-block);
 }

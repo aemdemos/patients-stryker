@@ -72,6 +72,7 @@
   --corp-local-nav-arrow-top: 16px; /* the up arrow's top below the card's top */
   --corp-gold-gradient: linear-gradient(90deg, var(--color-accent-link-hover), var(--color-accent) 20%); /* source .bg-golden-gradient */
   --corp-dark-purple-gradient: linear-gradient(90deg, var(--color-secondary), #594b61); /* source .bg-dark-purple-gradient */
+  --corp-dark-blue-gradient: linear-gradient(-90deg, var(--color-secondary), #425361); /* source .bg-dark-blue-gradient */
   --corp-pillar-photo-gap-s: 9px; /* measured: stryker.com CR commitments pillar tile, photo → colour box, on phones */
   --corp-pillar-photo-gap-m: 21px; /* the same at 1000px */
   --corp-pillar-photo-gap-l: 17px; /* the same at 1440px */

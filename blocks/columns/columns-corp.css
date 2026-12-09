@@ -569,6 +569,12 @@ body.corp .columns:not(.large-headline) > div > div h2.columns-bold {
   line-height: var(--heading-line-height);
 }
 
+/* large-titles: a fully gold Heading 2 (Bold + Italic) is the variant's 28px title as well, not
+   the 35px display line (stryker.com ThermaClear "Clarity in every procedure", .fontsize-2em) */
+body.corp .columns:is(.large-titles, .course-cards):not(.large-headline) > div > div h2.columns-bold.columns-gold {
+  font-size: var(--heading-font-size-xxl);
+}
+
 /* a Bold Heading 2 with a gold marker (columns.js .columns-bold-gold: Bold words and a Bold +
    Italic part, no plain words) is the 24.5px Futura bold heading, not a display line
    (stryker.com ASC operating room "A. Mako": .fontsize-1-75em .futura-bold, 24.5px at

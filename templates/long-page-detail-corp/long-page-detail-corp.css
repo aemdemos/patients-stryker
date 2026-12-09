@@ -1444,7 +1444,7 @@ body.long-page-detail-corp main span.text-0-8 strong > a:any-link:has(u) u::afte
    text (`[[headline-3-5,serif]…]`, `[[text-1-5]…]`), so its plain copy is the 14px copy, not
    the block's 2vw default (stryker.com hero overlays and banner text boxes); the title of a
    `large` / `xlarge` hero keeps the variant's size, the copy of a `large-copy` hero its 17.5px */
-body.long-page-detail-corp main .hero-corp:not(.large-copy, .large-serif-copy, .course-cards, .gold-lead-copy, .xlarge-copy, .xlarge-serif-copy, .headline-copy, .headline-serif-copy) > div:last-child > :not(h1, h2),
+body.long-page-detail-corp main .hero-corp:not(.large-copy, .large-serif-copy, .course-cards, .gold-lead-copy, .xlarge-copy, .xlarge-serif-copy, .headline-copy, .headline-serif-copy) > div:last-child > :not(h1, h2, .hero-corp-subtitle-sized),
 body.long-page-detail-corp main .hero-corp:not(.medium, .large, .xlarge, .title-5vw, .serif-gold-title, .fixed-xlarge-title) > div:last-child > :is(h1, h2) {
   font-size: var(--body-font-size-m);
   line-height: var(--paragraph-line-height);
@@ -1761,4 +1761,16 @@ body.long-page-detail-corp main > .section:is(.serif, .p-1-25, .p-1-5, .p-1-75, 
   body.long-page-detail-corp main > .section.form-right .marketo-form form [class~="mktoButtonRow"] {
     margin-top: var(--corp-form-submit-gap);
   }
+}
+
+/* ---- section style `inset-10`: the section's content 10% in from each side of the column at
+   every width, its text 3% padded (stryker.com rich text margin-left / -right 10%, padding 3%:
+   ThermaClear's intro 1021px wide at 1440, 266px on phones; the demo box 1104px) ---- */
+body.long-page-detail-corp main > .section.inset-10 .default-content-wrapper :is(p, h1, h2, h3, h4, h5, h6, ul, ol) {
+  margin-inline: 10%;
+  padding-inline: 3%;
+}
+
+body.long-page-detail-corp main > .section.inset-10 .block {
+  margin-inline: 10%;
 }
