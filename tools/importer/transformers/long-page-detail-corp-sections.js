@@ -1752,7 +1752,12 @@ function reviewColumnRows(main, doc) {
     // video under a row of three, the webinars text in a one-third column): the whole row,
     // the empty columns as empty cells, so the content keeps its source column width (a
     // two-column row with one empty column stays the content alone, e.g. a thank-you page)
-    const columns = filled.length && filled.length < all.length && all.length >= 3 ? all : filled;
+    // (product pages: one filled column in the middle of three is the content alone, at the page's
+    // content width like every section: the ProCuity article's figures)
+    const middle = stdProductPage(doc) && all.length === 3 && filled.length === 1
+      && filled[0] === all[1];
+    const columns = !middle && filled.length && filled.length < all.length && all.length >= 3
+      ? all : filled;
     const wrapper = colctrl.parentElement && /\bcols/.test(colctrl.parentElement.className)
       ? colctrl.parentElement : colctrl;
     // product pages: a coloured Large Headline box in one half of a row whose other half is

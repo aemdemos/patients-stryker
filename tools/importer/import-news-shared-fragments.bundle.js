@@ -511,6 +511,12 @@ var CustomImportScript = (() => {
   function spacesOutsideFormatting(root) {
     const doc = root.ownerDocument;
     [...root.querySelectorAll("strong, b, em, i, u, a")].reverse().forEach((el) => {
+      let tail = el.lastChild;
+      while (tail && tail.nodeType === 3 && !tail.nodeValue.trim()) tail = tail.previousSibling;
+      if (tail && tail.nodeName === "BR" && tail.previousSibling) {
+        while (el.lastChild !== tail) el.after(el.lastChild);
+        el.after(tail);
+      }
       const first = el.firstChild;
       if (first && first.nodeType === 3 && /^[\s\u00a0]+\S/.test(first.nodeValue)) {
         first.nodeValue = first.nodeValue.replace(/^[\s\u00a0]+/, "");

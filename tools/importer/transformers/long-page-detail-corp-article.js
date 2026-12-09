@@ -2326,6 +2326,14 @@ function stdSectionStyle(section, labels) {
       return;
     }
     const alias = SECTION_OPTIONS.aliases[st];
+    // product pages: every text section at the one content width, no narrow column (stryker.com's
+    // centred 8/12 or 10/12 columns of a news article are the page's content width); an image
+    // alone keeps it (the Mako hero family image)
+    const productDoc = section.nodes[0] && section.nodes[0].ownerDocument;
+    const words = section.nodes.some((n) => text(n).replace(/https?:\/\/\S+/g, '').trim()
+      && !(n.nodeType === 1 && n.matches('p') && n.querySelector('a[href*="/is/image/"], a[href*="/is/content/"], img')
+        && text(n) === text(n.querySelector('a') || n)));
+    if (alias && alias.includes('narrow') && stdProductPage(productDoc) && words) return;
     // a coloured headline box stays at the content width (no full-bleed)
     if (alias) out.push(...(boxed ? alias.filter((a) => a !== 'full-bleed') : alias));
     // (`cta-inset` is a long-page-detail-corp template look: product pages have no style for it)

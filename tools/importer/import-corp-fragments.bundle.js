@@ -312,6 +312,12 @@ var CustomImportScript = (() => {
   function spacesOutsideFormatting(root) {
     const doc = root.ownerDocument;
     [...root.querySelectorAll("strong, b, em, i, u, a")].reverse().forEach((el) => {
+      let tail = el.lastChild;
+      while (tail && tail.nodeType === 3 && !tail.nodeValue.trim()) tail = tail.previousSibling;
+      if (tail && tail.nodeName === "BR" && tail.previousSibling) {
+        while (el.lastChild !== tail) el.after(el.lastChild);
+        el.after(tail);
+      }
       const first = el.firstChild;
       if (first && first.nodeType === 3 && /^[\s\u00a0]+\S/.test(first.nodeValue)) {
         first.nodeValue = first.nodeValue.replace(/^[\s\u00a0]+/, "");
@@ -2242,6 +2248,9 @@ var CustomImportScript = (() => {
         return;
       }
       const alias = SECTION_OPTIONS.aliases[st];
+      const productDoc = section.nodes[0] && section.nodes[0].ownerDocument;
+      const words = section.nodes.some((n) => text2(n).replace(/https?:\/\/\S+/g, "").trim() && !(n.nodeType === 1 && n.matches("p") && n.querySelector('a[href*="/is/image/"], a[href*="/is/content/"], img') && text2(n) === text2(n.querySelector("a") || n)));
+      if (alias && alias.includes("narrow") && stdProductPage(productDoc) && words) return;
       if (alias) out.push(...boxed ? alias.filter((a) => a !== "full-bleed") : alias);
       else if (STD_SECTION_STYLES.has(st) && !(st === "cta-inset" && stdProductPage(elements[0] && elements[0].ownerDocument))) out.push(st);
     });
@@ -4013,7 +4022,7 @@ var CustomImportScript = (() => {
       else if (type === "2") figure = `${currency}${end}`;
       const VW = /\bfontsize-(\d+(?:-\d+)?)-?vw\b/;
       const p = doc.createElement("p");
-      p.setAttribute("style", "text-align: center;");
+      if (!(STD_DRAFT_IMPORT && widget.querySelector(".text-left"))) p.setAttribute("style", "text-align: center;");
       const number = widget.querySelector(".numbercounter-number");
       if (end) {
         const bold = doc.createElement("span");
@@ -7251,7 +7260,8 @@ var CustomImportScript = (() => {
     [...main.querySelectorAll(".colctrl")].reverse().forEach((colctrl) => {
       const all = rowColumns(colctrl);
       const filled = all.filter((col) => text3(col) || col.querySelector("img, [data-asset-path], iframe, form, table"));
-      const columns = filled.length && filled.length < all.length && all.length >= 3 ? all : filled;
+      const middle = stdProductPage(doc) && all.length === 3 && filled.length === 1 && filled[0] === all[1];
+      const columns = !middle && filled.length && filled.length < all.length && all.length >= 3 ? all : filled;
       const wrapper = colctrl.parentElement && /\bcols/.test(colctrl.parentElement.className) ? colctrl.parentElement : colctrl;
       const widths = all.map(columnWidth).join(",");
       const halves = { "6,6": "columns-50-50", "4,8": "columns-33-67", "8,4": "columns-67-33" }[widths];
