@@ -30,11 +30,11 @@ body.news-detail-std main .columns > div > div {
   /* a section with a background (not Full width): the box at the reading width too, its
      content filling the box (stryker.com: the dark "Anywhere from 30 to 51 percent" box,
      909px from x 265 at 1440px) */
-  body.news-detail-std main > .section[class*=" box-"]:not(.full-bleed, .carousel) {
+  body.news-detail-std main > .section:is([class^="box-"], [class*=" box-"]):not(.full-bleed, .carousel) {
     --section-box-w: calc(min(100%, var(--container-max)) * 2 / 3 - 2 * var(--container-gutter));
   }
 
-  body.news-detail-std main > .section[class*=" box-"]:not(.full-bleed, .carousel) > div {
+  body.news-detail-std main > .section:is([class^="box-"], [class*=" box-"]):not(.full-bleed, .carousel) > div {
     max-width: none;
   }
 }
