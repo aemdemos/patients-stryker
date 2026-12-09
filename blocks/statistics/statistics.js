@@ -58,16 +58,20 @@ function formatStatNumber(value, {
  * Wires up the count-up animation for a statistics block: each stat's number
  * counts from 0 to its value over COUNTUP_DURATION whenever the block scrolls
  * into view, resetting to 0 when it leaves so it replays on return.
- * @param {Element} block the decorated statistics block
+ * Also used by other blocks (Columns `large-numbers`): `selector` finds the stats and
+ * `targetOf` the element whose text is the number.
+ * @param {Element} block the decorated block
+ * @param {string} [selector] the stats in the block
+ * @param {function(Element): Element} [targetOf] the element holding a stat's number text
  */
-function setupCountUp(block) {
+export function setupCountUp(block, selector = '.statistics-value', targetOf = (el) => el.querySelector('p') || el) {
   // honor reduced-motion: leave the authored values untouched, no animation
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
   // collect only the stats that actually contain a number
-  const stats = [...block.querySelectorAll('.statistics-value')]
+  const stats = [...block.querySelectorAll(selector)]
     .map((el) => {
-      const target = el.querySelector('p') || el;
+      const target = targetOf(el);
       const parsed = parseStatNumber(target.textContent.trim());
       return parsed ? { target, parsed } : null;
     })
@@ -142,6 +146,18 @@ export default function decorate(block) {
       cells.shift().remove();
     } else {
       item.classList.add(DEFAULT_COLOR_CLASS);
+    }
+
+    // `icons` variant (www.stryker.com Mako global statistics): a 4th cell holds the stat's
+    // icon, shown left of its number and description (statistics-corp.css). Without the
+    // variant the block keeps its 2 / 3-cell model; an extra cell is left out as before.
+    if (block.classList.contains('icons')) {
+      const iconCell = cells.find((cell) => cell.querySelector('picture, img'));
+      if (iconCell) {
+        cells.splice(cells.indexOf(iconCell), 1);
+        iconCell.className = 'statistics-icon';
+        item.append(iconCell);
+      }
     }
 
     const [value, desc] = cells;

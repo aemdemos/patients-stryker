@@ -29,6 +29,14 @@ body.long-page-detail-corp main > .section.headline-box > :is(.default-content-w
   }
 }
 
+/* `no-inset` with `headline-box`: the large-headline lines at the page text's edge, without
+   the box's 20px padding (the source sets them in a plain rich text, not a white box: the
+   iSuite pages' "Design your OR with Stryker and…", "Learn more about our ProCare services.") */
+body.long-page-detail-corp main > .section.headline-box.no-inset > :is(.default-content-wrapper, .columns-wrapper:has(> .large-headline)) {
+  padding-top: 0;
+  padding-inline: var(--container-gutter);
+}
+
 /* ---- section style `cta-inset`: a curated CTA (buttons and a link list, e.g. rep-portal
    Register / Sign in), 40px in from the column edge as on the source (15 pages) ---- */
 body.long-page-detail-corp main > .section.cta-inset > .default-content-wrapper {
@@ -90,8 +98,9 @@ body.long-page-detail-corp main h2:not(.underline, :has(> u)) {
 /* ---- a rich-text Heading 2 (not a section title): no rule below it, as on stryker.com
    (its .c-rich-text-editor headings have none; the corp rule is the news articles'): Mako
    thank-you "You'll receive an event confirmation…". Section titles are underlined Heading 2s
-   and keep the rule (corp styles) ---- */
-body.long-page-detail-corp main > .section > .default-content-wrapper h2:not(.underline) {
+   and keep the rule (corp styles). Not the shared "Connect with us" band (`connect-band`
+   fragment), which sets its own padding ---- */
+body.long-page-detail-corp main > .section:where(:not(.connect-band)) > .default-content-wrapper h2:not(.underline) {
   padding-bottom: 0;
   border-bottom: 0;
 }
@@ -180,6 +189,29 @@ body.long-page-detail-corp main > .section.headline-box.purple-gradient > :is(.d
 body.long-page-detail-corp main > .section.headline-box.gray-gradient > :is(.default-content-wrapper, .columns-wrapper:has(> .large-headline)) {
   background-image: var(--long-page-detail-corp-gray-gradient);
   color: var(--color-white);
+}
+
+/* ---- section style `right-half`: the section's line in the right part of the row, as a
+   stryker.com rich text box offset 7 of 12 columns, 5 wide, its 5% / 2% padding (of that box) 30px
+   above and 10px below
+   (Mako SmartRobotics overview "Are you ready for more?"), at 1.25x the Heading 2 (26.25px on
+   phones, 30.6px from 600px); its plain words Egyptienne light, Bold words Futura bold ---- */
+body.long-page-detail-corp main > .section.right-half .default-content-wrapper h2 {
+  font-family: var(--heading-font-family);
+  font-size: calc(1.25 * var(--heading-font-size-l));
+  font-weight: var(--font-weight-regular);
+  line-height: var(--heading-line-height);
+}
+
+@media (width >= 600px) {
+  body.long-page-detail-corp main > .section.right-half .default-content-wrapper {
+    box-sizing: border-box;
+    padding: var(--space-section) var(--container-gutter) var(--space-block-s) calc(var(--container-gutter) + 7 / 12 * (100% - 2 * var(--container-gutter)));
+  }
+
+  body.long-page-detail-corp main > .section.right-half .default-content-wrapper h2 {
+    font-size: calc(1.25 * var(--heading-font-size-xl));
+  }
 }
 
 /* section style `gold` (the site's colour style, here for a stryker.com gold full-bleed
@@ -427,6 +459,29 @@ body.long-page-detail-corp main > .section.disclaimer strong {
    headline's own spacing) */
 body.long-page-detail-corp main > .section:not(.column-10-12) > .cards-corp-wrapper:has(.cards-corp.resources) {
   margin-bottom: calc(var(--space-section-l) - var(--space-block-s)); /* + the downloads' own 15px */
+}
+
+/* ---- section style `inset-5`: the section's text 5% in from the left of the column (stryker.com
+   rich text padding-left 5%: Mako SmartRobotics overview "Expect more with SmartRobotics™", 69px
+   at 1440, 18px on phones), an empty 21px line under the Heading 2 that opens it (56px to the
+   text), the image the column's full width 2% under the text; a heading after the image is a
+   centred line right under it, 5% in from both sides ("Introducing the latest
+   advancements…") ---- */
+body.long-page-detail-corp main > .section.inset-5 .default-content-wrapper > :not(:has(> picture)) {
+  padding-inline-start: 5%;
+}
+
+body.long-page-detail-corp main > .section.inset-5 :where(.default-content-wrapper > h2:first-child) {
+  margin-bottom: calc(2 * var(--space-block) + var(--body-font-size-xl) * var(--paragraph-line-height-serif-l));
+}
+
+body.long-page-detail-corp main > .section.inset-5 .default-content-wrapper > p:has(> picture) {
+  margin-block: calc(var(--space-block) + 2%) 0;
+}
+
+body.long-page-detail-corp main > .section.inset-5 .default-content-wrapper > p:has(> picture) ~ :is(h1, h2, h3, h4, h5, h6) {
+  padding-inline: 5%;
+  text-align: center;
 }
 
 body.long-page-detail-corp main .default-content-wrapper > p:has(> span[class*="headline-"]):not(:has(+ p > span[class*="headline-"])) {
@@ -803,9 +858,22 @@ body.long-page-detail-corp main > .section.separator.separator-row > div:first-c
   margin-top: var(--space-block-l);
 }
 
+/* …above plain large-headline lines (`headline-box, no-inset`): 30px on phones (stryker.com iSuite
+   ProCare 29px, Connected OR 33 / 38px), the box's own spacing only from 600px (below) */
+body.long-page-detail-corp main > .section.separator.separator-row:where(.headline-box.no-inset) > div:first-child {
+  margin-top: var(--space-section);
+}
+
 @media (width >= 600px) {
   body.long-page-detail-corp main > .section.separator.separator-row > div:first-child {
     margin-top: var(--space-section);
+  }
+
+  /* …above plain large-headline lines no row gap (stryker.com 1440: ProCare "Learn more about
+     out ProCare services." 62px, Connected OR "Contact a Communications Sales Rep" 73px and
+     "Customized solutions for any space." 75px under the rule) */
+  body.long-page-detail-corp main > .section.separator.separator-row:where(.headline-box.no-inset) > div:first-child {
+    margin-top: 0;
   }
 }
 
@@ -1012,6 +1080,12 @@ body.long-page-detail-corp main > .section.gold-bar {
   background-color: var(--color-accent);
 }
 
+/* …right under a hero the bar spans the whole window, as the slide above it (stryker.com
+   instruments contact information, new accounts, tech support: 1440px wide at 1440) */
+body.long-page-detail-corp main > .section.hero-corp-container + .section.gold-bar {
+  max-width: none;
+}
+
 
 /* section style `image-aside` (with `tabbed`; Mako surgeon campaign clinical studies / HRO
    tabs): in each tab, the image beside the accordion from 600px, a third and two thirds of the
@@ -1069,11 +1143,21 @@ body.long-page-detail-corp main > .section.image-aside .tabs-panel > .section > 
    two thirds of the content width (source col-sm-8 beside an empty col-sm-4, 840px). The
    source title is a Heading 3 with its 15px bottom margin inside the box (4% top padding on
    phones), and the box is 5px (15px from 600px) further from the line below it (its margin
-   takes the place of the section's 15px) */
-body.long-page-detail-corp main > .section.headline-box.column-8-12 > :is(.default-content-wrapper) {
+   takes the place of the section's 15px). `column-6-12`: the same box half the content width
+   from 600px (source col-sm-6 beside an empty col-sm-6, 675px at 1440: Mako SmartRobotics
+   overview "Mako 4 / One system. More procedures."), its text 5% of the box in at the sides and
+   the row below starting right at the box's bottom (the Mako 4 image) */
+body.long-page-detail-corp main > .section.headline-box:is(.column-8-12, .column-6-12) > :is(.default-content-wrapper) {
   margin-bottom: calc(var(--space-block) + var(--space-block-xs));
   padding-top: 4%;
   padding-bottom: calc(var(--space-block-l) + var(--space-block));
+}
+
+@media (width >= 600px) {
+  body.long-page-detail-corp main > .section.headline-box.column-6-12 {
+    margin-bottom: 0;
+    padding-bottom: 0;
+  }
 }
 
 @media (width >= 600px) {
@@ -1082,6 +1166,23 @@ body.long-page-detail-corp main > .section.headline-box.column-8-12 > :is(.defau
     margin-inline: max(0px, calc((100% - var(--container-max)) / 2)) auto;
     margin-bottom: calc(2 * var(--space-block));
     width: 66.667%;
+  }
+
+  body.long-page-detail-corp main > .section.headline-box.column-6-12 > :is(.default-content-wrapper, .columns-wrapper:has(> .large-headline)) {
+    box-sizing: border-box;
+    max-width: calc(var(--container-max) / 2);
+    margin-inline: max(0px, calc((100% - var(--container-max)) / 2)) auto;
+    margin-bottom: 0;
+    width: 50%;
+  }
+}
+
+/* …on page text and blocks (no headline box): the source's centred 8/12 column from 900px (AEM
+   grid default--8 offset 2, full width on tablets and phones: the CR overview commitments
+   intro lines and objective box, 909px wide at 1440) */
+@media (width >= 900px) {
+  body.long-page-detail-corp main > .section.column-8-12:not(.headline-box) > div {
+    max-width: calc(min(100vw, var(--container-max)) * 8 / 12);
   }
 }
 
@@ -1122,9 +1223,13 @@ body.long-page-detail-corp main .accordion .accordion-item-body > :last-child:no
 /* `column-8-12` title boxes (ispies): the source box's own padding, 4% at the top and 3% on
    the left of its width (36 / 27px at 1440) from 600px */
 @media (width >= 600px) {
-  body.long-page-detail-corp main > .section.headline-box.column-8-12 > :is(.default-content-wrapper, .columns-wrapper:has(> .large-headline)) {
+  body.long-page-detail-corp main > .section.headline-box:is(.column-8-12, .column-6-12) > :is(.default-content-wrapper, .columns-wrapper:has(> .large-headline)) {
     padding-block-start: 2.5vw;
     padding-inline-start: 1.9vw;
+  }
+
+  body.long-page-detail-corp main > .section.headline-box.column-6-12 > :is(.default-content-wrapper, .columns-wrapper:has(> .large-headline)) {
+    padding-inline: calc(var(--container-gutter) + 0.05 * (min(50%, var(--container-max) / 2) - 2 * var(--container-gutter)));
   }
 }
 
@@ -1291,6 +1396,20 @@ body.long-page-detail-corp main .columns:not(.large-headline) > div > div h2:has
   line-height: var(--heading-line-height);
 }
 
+/* ---- section style `gold-band-title` (with `gold`): the band's title 5% in from the column
+   edge, at 1.25x the Heading 3 on phones (26.25px) and 1.5x from 600px (31.5px); its Bold words
+   white Futura bold, the rest black Egyptienne light (stryker.com Mako SmartRobotics overview "More
+   applications in a single system", "More innovation…", "More integrated technologies") ---- */
+body.long-page-detail-corp main > .section.gold.gold-band-title .default-content-wrapper h2 {
+  margin: 0;
+  padding-inline: 5%;
+  color: var(--text-color);
+  font-family: var(--heading-font-family);
+  font-size: calc(1.25 * var(--heading-font-size-l));
+  font-weight: var(--font-weight-regular);
+  line-height: var(--heading-line-height);
+}
+
 body.long-page-detail-corp main > .section.full-bleed:is(.gray-gradient, .purple-gradient, .purple) > .default-content-wrapper > h2:only-child {
   margin-bottom: var(--space-block-l);
   padding-bottom: var(--space-block-xs);
@@ -1373,6 +1492,12 @@ body.long-page-detail-corp main > .section.local-nav-corp-container .local-nav-c
   margin-top: calc(var(--space-block-l) + var(--space-block-xs));
 }
 
+/* …a bar with its rule above (Local Nav Corp `rule-above`) keeps the block's 15px under the rule
+   (same specificity as the rule above, so the 600px reset below still applies) */
+body.long-page-detail-corp main > .section.local-nav-corp-container :where(.local-nav-corp.rule-above) .local-nav-corp-nav {
+  margin-top: var(--space-block);
+}
+
 /* …above a slide hero (corporate responsibility, ASC, instruments, spine medical education):
    the card 30px from the edges and 15px under the header (40px above the hero, as the others) */
 body.long-page-detail-corp main > .section.local-nav-corp-container:has(+ .section.hero-corp-container .hero-corp:not(.banner)) .local-nav-corp-nav {
@@ -1407,8 +1532,8 @@ body.long-page-detail-corp main span.text-0-8 strong > a:any-link:has(u) u::afte
    text (`[[headline-3-5,serif]…]`, `[[text-1-5]…]`), so its plain copy is the 14px copy, not
    the block's 2vw default (stryker.com hero overlays and banner text boxes); the title of a
    `large` / `xlarge` hero keeps the variant's size, the copy of a `large-copy` hero its 17.5px */
-body.long-page-detail-corp main .hero-corp:not(.large-copy, .large-serif-copy, .course-cards, .gold-lead-copy, .xlarge-copy, .xlarge-serif-copy, .headline-copy, .headline-serif-copy) > div:last-child > :not(h1, h2),
-body.long-page-detail-corp main .hero-corp:not(.medium, .large, .xlarge, .serif-gold-title, .fixed-xlarge-title) > div:last-child > :is(h1, h2) {
+body.long-page-detail-corp main .hero-corp:not(.large-copy, .large-serif-copy, .course-cards, .gold-lead-copy, .xlarge-copy, .xlarge-serif-copy, .headline-copy, .headline-serif-copy) > div:last-child > :not(h1, h2, .hero-corp-subtitle-sized),
+body.long-page-detail-corp main .hero-corp:not(.medium, .large, .xlarge, .title-5vw, .serif-gold-title, .fixed-xlarge-title) > div:last-child > :is(h1, h2) {
   font-size: var(--body-font-size-m);
   line-height: var(--paragraph-line-height);
 }
@@ -1485,7 +1610,7 @@ body.long-page-detail-corp main .hero-corp > div:last-child > :is(h1, h2) + .but
    instruments, environmental programs, SKILL), Egyptienne light, Bold words Futura bold.
    `large` / `xlarge` (blocks/hero-corp) set 4vw / 5.5vw. A title that still holds size tags
    (pages not yet re-imported) keeps their sizes ---- */
-body.long-page-detail-corp main .hero-corp:not(.medium, .large, .xlarge, .serif-gold-title, .fixed-xlarge-title) > div:last-child :is(h1, h2):not(:has(span[class*="text-"], span[class*="headline-"])) {
+body.long-page-detail-corp main .hero-corp:not(.medium, .large, .xlarge, .title-5vw, .serif-gold-title, .fixed-xlarge-title) > div:last-child :is(h1, h2):not(:has(span[class*="text-"], span[class*="headline-"])) {
   font-family: var(--heading-font-family);
   font-size: calc(2.5 * var(--hero-corp-title-unit));
   font-weight: var(--font-weight-regular);
@@ -1685,4 +1810,99 @@ body.long-page-detail-corp main > .section.right {
 body.long-page-detail-corp main > .section:is(.serif, .p-1-25, .p-1-5, .p-1-75, .p-2) a.link-strong:any-link {
   font-family: var(--display-font-family);
   font-size: var(--body-font-size-m);
+}
+
+/* ---- section style `form-right` (as on the news-detail pages): the section's text in the left
+   half, its form in the right half from 600px, the form's fields one per line (two 420px fields wrap in the half), each at most
+   420px (stryker.com Connected OR: "Thank you for your interest in Stryker." beside the contact
+   form, two 675px columns at 1440; Marketo's own rows / columns matched by their class names) ---- */
+@media (width >= 600px) {
+  body.long-page-detail-corp main > .section.form-right {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    max-width: var(--container-max);
+    margin-inline: auto;
+  }
+
+  body.long-page-detail-corp main > .section.form-right > div {
+    max-width: none;
+    margin-inline: 0;
+  }
+
+  body.long-page-detail-corp main > .section.form-right .marketo-form {
+    max-width: none;
+    margin-inline: 0;
+    padding-block: 0 var(--space-section-l);
+  }
+
+  body.long-page-detail-corp main > .section.form-right .marketo-form form [class~="mktoFormRow"] {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  body.long-page-detail-corp main > .section.form-right .marketo-form form [class~="mktoFormCol"] {
+    flex: 0 0 100%;
+    max-width: var(--form-field-max-width);
+  }
+
+  body.long-page-detail-corp main > .section.form-right .marketo-form form [class~="mktoButtonRow"] {
+    margin-top: var(--corp-form-submit-gap);
+  }
+}
+
+/* ---- section style `inset-10`: the section's content 10% in from each side of the column at
+   every width, its text 3% padded (stryker.com rich text margin-left / -right 10%, padding 3%:
+   ThermaClear's intro 1021px wide at 1440, 266px on phones; the demo box 1104px) ---- */
+body.long-page-detail-corp main > .section.inset-10 .default-content-wrapper :is(p, h1, h2, h3, h4, h5, h6, ul, ol) {
+  margin-inline: 10%;
+  padding-inline: 3%;
+}
+
+body.long-page-detail-corp main > .section.inset-10 .block {
+  margin-inline: 10%;
+}
+
+
+body.long-page-detail-corp main > .section.gold.gold-band-title .default-content-wrapper h2 strong {
+  color: var(--color-white);
+  font-family: var(--display-font-family);
+  font-weight: var(--font-weight-bold);
+}
+
+/* …on phones the band 10px above and below its title (stryker.com 2% of the column) */
+body.long-page-detail-corp main > .section.gold.gold-band-title {
+  padding-block: var(--space-block-s);
+}
+
+@media (width >= 600px) {
+  body.long-page-detail-corp main > .section.gold.gold-band-title {
+    padding-block: var(--space-section);
+  }
+
+  body.long-page-detail-corp main > .section.gold.gold-band-title .default-content-wrapper h2 {
+    font-size: calc(1.5 * var(--heading-font-size-l));
+  }
+}
+
+/* ---- section style `text-link`: a Bold + Italic link inside a sentence is gold text in the
+   sentence's font and size, not the gold button (stryker.com Mako SmartRobotics overview "To
+   learn more about the Q Guidance System click here": 21px Humanist regular #ffb500) ---- */
+body.long-page-detail-corp main > .section.text-link p :is(em, strong) :is(em, strong) > a:any-link {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background-color: transparent;
+  color: var(--color-accent);
+  font-family: var(--body-font-family);
+  font-size: inherit;
+  font-style: normal;
+  font-weight: var(--font-weight-regular);
+  line-height: inherit;
+  text-transform: none;
+}
+
+body.long-page-detail-corp main > .section.text-link p :is(em, strong) :is(em, strong) > a:any-link:is(:hover, :focus-visible) {
+  background-color: transparent;
+  color: var(--color-accent-hover);
 }

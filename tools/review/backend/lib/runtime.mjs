@@ -62,6 +62,14 @@ async function scheduleOne({
  * the daily source change check (lib/changes.mjs; pilot on Stage): every 5 minutes from 01:00
  * to 03:55 UTC, each run checking the pages not checked today, gently, until all are
  */
+/**
+ * every 10 minutes: the pages' publish and preview times from Adobe's admin service, read by the
+ * backend with its Admin API key (9 Dec 2026, lib/published.mjs)
+ */
+export const scheduleTimes = ({ enabled = true, space = 'main' } = {}) => scheduleOne({
+  name: 'review-times', action: 'admin', cron: '*/10 * * * *', payload: { op: 'published-refresh', space }, enabled,
+});
+
 export const scheduleChanges = ({ enabled = true, space = 'main' } = {}) => scheduleOne({
   name: 'review-check', action: 'check', cron: '*/5 1-3 * * *', payload: { op: 'check', space }, enabled,
 });
@@ -75,8 +83,14 @@ export const scheduleChanges = ({ enabled = true, space = 'main' } = {}) => sche
 export async function schedule({
   cron = '*/15 * * * *', warm = '*/5 * * * *', enabled = true, space = 'main', only = null,
 } = {}) {
-  // only: ['check'] sets up (or removes) that schedule alone, the others as they are
-  if (only) return scheduleChanges({ enabled, space });
+  // only: ['check'] and / or ['times'] sets up (or removes) those schedules alone, the others as
+  // they are
+  if (only) {
+    return [
+      ...(only.includes('check') ? await scheduleChanges({ enabled, space }) : []),
+      ...(only.includes('times') ? await scheduleTimes({ enabled, space }) : []),
+    ];
+  }
   return [
     ...await scheduleOne({
       name: 'review-capture', action: 'capture', cron, payload: { op: 'run', space }, enabled,
@@ -84,6 +98,7 @@ export async function schedule({
     ...await scheduleOne({
       name: 'review-live-warm', action: 'live', cron: warm, payload: { op: 'warm' }, enabled,
     }),
+    ...await scheduleTimes({ enabled, space }),
     // every day at 02:15 UTC: every entry of both reviews to Files (lib/backup.mjs)
     ...await scheduleOne({
       name: 'review-backup', action: 'admin', cron: '15 2 * * *', payload: { op: 'backup' }, enabled,
