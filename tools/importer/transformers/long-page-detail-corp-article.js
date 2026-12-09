@@ -2222,7 +2222,10 @@ function stdFragmentText(sections) {
   // an icon: the image's alt, repeated as the text of its link line, names an icon or logo
   const isIcon = (section) => /^image-link(, center)?$/.test(section.style || '')
     && section.nodes.length === 2
-    && /\b(icon|logo)\b/i.test(text(section.nodes[1]));
+    && (/\b(icon|logo)\b/i.test(text(section.nodes[1]))
+      // (review build: a social network's logo named after its file, e.g. "LinkedIn_100x100",
+      // "f_logo_RGB-Blue_1024": the Sage contact aside)
+      || (STD_DRAFT_IMPORT && /(^|[\s_-])(icon|logo|linkedin|facebook|twitter|instagram|youtube)([\s_-]|$)/i.test(text(section.nodes[1]))));
   for (let i = 0; i < sections.length - 1; i += 1) {
     if (isIcon(sections[i]) && isIcon(sections[i + 1])) {
       let n = i + 1;

@@ -2158,7 +2158,7 @@ var CustomImportScript = (() => {
       });
       section.style = styles.filter((st) => st !== size).join(", ") || void 0;
     });
-    const isIcon = (section) => /^image-link(, center)?$/.test(section.style || "") && section.nodes.length === 2 && /\b(icon|logo)\b/i.test(text2(section.nodes[1]));
+    const isIcon = (section) => /^image-link(, center)?$/.test(section.style || "") && section.nodes.length === 2 && (/\b(icon|logo)\b/i.test(text2(section.nodes[1])) || STD_DRAFT_IMPORT && /(^|[\s_-])(icon|logo|linkedin|facebook|twitter|instagram|youtube)([\s_-]|$)/i.test(text2(section.nodes[1])));
     for (let i = 0; i < sections.length - 1; i += 1) {
       if (isIcon(sections[i]) && isIcon(sections[i + 1])) {
         let n = i + 1;
