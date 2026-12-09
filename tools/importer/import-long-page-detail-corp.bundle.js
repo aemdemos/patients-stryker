@@ -21,6 +21,18 @@ var CustomImportScript = (() => {
     return a;
   };
   var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
+  var __objRest = (source, exclude) => {
+    var target = {};
+    for (var prop in source)
+      if (__hasOwnProp.call(source, prop) && exclude.indexOf(prop) < 0)
+        target[prop] = source[prop];
+    if (source != null && __getOwnPropSymbols)
+      for (var prop of __getOwnPropSymbols(source)) {
+        if (exclude.indexOf(prop) < 0 && __propIsEnum.call(source, prop))
+          target[prop] = source[prop];
+      }
+    return target;
+  };
   var __export = (target, all) => {
     for (var name in all)
       __defProp(target, name, { get: all[name], enumerable: true });
@@ -84,7 +96,7 @@ var CustomImportScript = (() => {
     return href && href.startsWith("/") && !href.startsWith("//") ? `${SOURCE_ORIGIN}${href}` : href;
   }
   function newTab(source, href) {
-    if (!href || href.includes("#")) return href;
+    if (!href || href.includes("#") || source.hasAttribute("data-same-tab")) return href;
     const isPdf = /\.pdf(\?|$)/i.test(href);
     const blank = (source.getAttribute("target") || "").toLowerCase() === "_blank";
     return isPdf || blank ? `${href}#_blank` : href;
@@ -225,6 +237,7 @@ var CustomImportScript = (() => {
   }
   function newTabHref(source, href) {
     if (!href || href.includes("#") || /^(mailto|tel):/i.test(href)) return href;
+    if (source.hasAttribute("data-same-tab")) return href;
     const isPdf = /\.pdf(\?|$)/i.test(href);
     const newTab3 = (source.getAttribute("target") || "").toLowerCase() === "_blank";
     return isPdf || newTab3 ? `${href}#_blank` : href;
@@ -1317,7 +1330,12 @@ var CustomImportScript = (() => {
       }
       if (component.matches(".c-largeheadline") && (!isFirst || component.hasAttribute("data-spacer")) && !text2(component) && !component.querySelector("img, picture, video, iframe, [data-asset-path]") && (!component.closest('[class*="col-sm-"], [class*="col-md-"]') || component.hasAttribute("data-spacer-wide") && ((_a = component.closest(".row").parentElement.closest(".row")) == null ? void 0 : _a.querySelectorAll(':scope > [class*="col-"]').length) === 1)) {
         const wide = component.hasAttribute("data-spacer-wide") ? ", wide" : "";
-        sections.push({ kind: "spacer", style: separatorNext ? `${separatorNext}, spacer${wide}` : `spacer${wide}`, nodes: [] });
+        sections.push({
+          kind: "spacer",
+          style: separatorNext ? `${separatorNext}, spacer${wide}` : `spacer${wide}`,
+          nodes: [],
+          id: component.getAttribute("data-section-id") || void 0
+        });
         separatorNext = false;
         current = null;
         return;
@@ -1493,7 +1511,9 @@ var CustomImportScript = (() => {
       } = component.matches(".c-rich-text-editor") ? richTextNodes(component, doc) : { nodes: headlineNodes(component, doc), centred: false };
       const align = centred && "center" || right && "right" || "";
       if (!nodes.length) return;
-      nodes.forEach((node) => {
+      const anchor = component.getAttribute("data-section-id");
+      if (anchor) current = null;
+      nodes.forEach((node, i) => {
         const copyStyle = node.copyStyle !== void 0 ? node.copyStyle : size;
         const extra = node.headingStyle ? [node.headingStyle] : [copyStyle || "", node.boldBody ? "bold-body" : ""].filter(Boolean);
         const styles = [align, ...extra].filter(Boolean);
@@ -1506,6 +1526,7 @@ var CustomImportScript = (() => {
         if (!current || current.kind !== kind || otherH3Font) {
           startSection(kind, styles.join(", ") || void 0);
         }
+        if (anchor && !i) current.id = anchor;
         if (h3Font) {
           if (h3Font === "serif" && current.h3Font !== "serif") {
             current.style = [current.style, "h-serif"].filter(Boolean).join(", ");
@@ -1538,6 +1559,7 @@ var CustomImportScript = (() => {
       let n = 1;
       while (sections[i].kind === "spacer" && sections[i].style === "spacer" && sections[i + n] && sections[i + n].kind === "spacer" && sections[i + n].style === "spacer" && n < 4) n += 1;
       if (n > 1) {
+        sections[i].id = sections.slice(i, i + n).map((section) => section.id).find(Boolean);
         sections.splice(i + 1, n - 1);
         sections[i].style = `spacer, ${SIZES[n - 1]}`;
       }
@@ -1555,10 +1577,10 @@ var CustomImportScript = (() => {
         if (node.nodeType === 1) node.removeAttribute("data-keep");
       });
       const props = section.props || {};
-      if (section.style || Object.keys(props).length) {
+      if (section.style || section.id || Object.keys(props).length) {
         out.push(WebImporter.Blocks.createBlock(doc, {
           name: "Section Metadata",
-          cells: __spreadValues(__spreadValues({}, section.style ? { style: section.style } : {}), props)
+          cells: __spreadValues(__spreadValues(__spreadValues({}, section.style ? { style: section.style } : {}), section.id ? { id: section.id } : {}), props)
         }));
       }
     });
@@ -1690,14 +1712,21 @@ var CustomImportScript = (() => {
       const panels = [...group.querySelectorAll(":scope > .panel")].filter((p) => p.querySelector(".panel-title"));
       if (!panels.length) return;
       const options = accordionOptions(panels);
-      const name = options ? `Accordion (${options})` : "Accordion";
+      const divided = group.hasAttribute("data-divided");
+      const variant = divided ? "divided" : options;
+      const name = variant ? `Accordion (${variant})` : "Accordion";
       const items = panels.map((panel) => ({
         label: h.text(panel.querySelector(".panel-title")),
         body: contentNodes(panel.querySelector(".panel-body") || panel, doc, h)
       }));
       items.forEach(({ body }) => tagPanelCopy(body, doc, h));
+      if (divided) {
+        items.forEach((item) => {
+          item.body = item.body.flatMap((n) => n.nodeType === 1 && n.matches("table") ? blockCells(n) : [n]);
+        });
+      }
       const target = group.closest(".c-accordion") || group;
-      const nested = items.some(({ body }) => body.some((n) => n.nodeType === 1 && (n.matches("table") || n.querySelector("table"))));
+      const nested = !divided && items.some(({ body }) => body.some((n) => n.nodeType === 1 && (n.matches("table") || n.querySelector("table"))));
       if (nested && target.closest(".tab-content")) {
         items.forEach((item) => {
           item.body = item.body.flatMap((n) => n.nodeType === 1 && n.matches("table") ? blockCells(n) : [n]);
@@ -1735,11 +1764,13 @@ var CustomImportScript = (() => {
   }
   function navigationBars(main, doc, h) {
     main.querySelectorAll(".c-navigation-bar").forEach((component) => {
-      const rows = [...component.querySelectorAll(".nav-wrap a.anchor")].map((a) => h.text(a)).filter(Boolean).map((label) => {
+      const linked = component.hasAttribute("data-use-linking");
+      const rows = [...component.querySelectorAll(".nav-wrap a.anchor")].filter((a) => h.text(a)).map((source) => {
+        const label = h.text(source);
         const p = doc.createElement("p");
         p.textContent = label;
         const a = doc.createElement("a");
-        a.href = `#${headingId(label)}`;
+        a.href = `#${linked && source.getAttribute("data-linking") || headingId(label)}`;
         a.textContent = label;
         return [p, a];
       });
@@ -1932,6 +1963,52 @@ var CustomImportScript = (() => {
       (component.closest(".engagementcta") || component).replaceWith(h.richText(doc, nodes));
     });
   }
+  function imageMap(path) {
+    try {
+      const xhr = new XMLHttpRequest();
+      xhr.open("GET", `https://media-assets.stryker.com/is/image/${path}?req=set,json`, false);
+      xhr.send();
+      if (xhr.status !== 200) return null;
+      const body = xhr.responseText;
+      const json = body.slice(body.indexOf("(") + 1, body.lastIndexOf(")")).replace(/,\s*"[^"]*"\s*$/, "");
+      const { item } = JSON.parse(json).set;
+      const areas = item.map && item.map.area;
+      const list = areas && (Array.isArray(areas) ? areas : [areas]);
+      if (!list || !list.length || !Number(item.dx) || !Number(item.dy)) return null;
+      return { width: Number(item.dx), height: Number(item.dy), areas: list };
+    } catch (e) {
+      return null;
+    }
+  }
+  function hotspotLabel(alt) {
+    const text4 = (alt || "").trim();
+    const letter = text4.match(/\b([A-Z])$/);
+    if (letter) return letter[1];
+    const number = text4.match(/(\d+)$/);
+    return number ? String.fromCharCode(64 + Number(number[1])) : text4;
+  }
+  function productNames(component, main) {
+    const names = {};
+    const nodes = [...main.querySelectorAll("p, .interactivemedia")];
+    nodes.slice(nodes.indexOf(component) + 1).filter((el) => el.matches("p")).forEach((p) => {
+      const m = p.textContent.replace(/\s+/g, " ").trim().match(/^([A-Z])\.\s+(.+)$/);
+      if (m && !names[m[1]]) [, , names[m[1]]] = m;
+    });
+    return names;
+  }
+  function hotspotRow(area, map, names, doc) {
+    const coords = String(area.coords || "").split(",").map(Number);
+    const xs = coords.filter((_, i) => i % 2 === 0);
+    const ys = coords.filter((_, i) => i % 2 === 1);
+    if (!area.href || !xs.length || xs.some(Number.isNaN) || ys.some(Number.isNaN)) return null;
+    const percent = (v, size) => `${Math.round((Math.min(...v) + Math.max(...v)) / 2 / size * 1e4) / 100}%`;
+    const label = hotspotLabel(area.alt);
+    const a = doc.createElement("a");
+    a.href = area.href.replace(/^\/content\/stryker(?=\/)/, "");
+    a.textContent = names[label] || label;
+    return [label, `${percent(xs, map.width)}, ${percent(ys, map.height)}`, a];
+  }
+  var hotspotBlocksOf = /* @__PURE__ */ new WeakMap();
   function interactiveImages(main, doc) {
     main.querySelectorAll(".interactivemedia").forEach((component) => {
       const asset = component.querySelector("[data-asset-path]");
@@ -1946,7 +2023,22 @@ var CustomImportScript = (() => {
       const box = doc.createElement("div");
       box.className = "c-standalone-image";
       box.append(img);
+      const map = imageMap(path);
+      const names = map ? productNames(component, main) : {};
+      const rows = map ? map.areas.map((area) => hotspotRow(area, map, names, doc)).filter(Boolean) : [];
+      if (rows.length) {
+        hotspotBlocksOf.set(box, WebImporter.Blocks.createBlock(doc, {
+          name: "Image Hotspots Corp",
+          cells: [[img.cloneNode()], ...rows]
+        }));
+      }
       component.replaceWith(box);
+    });
+  }
+  function hotspotBlocks(main) {
+    main.querySelectorAll(".c-standalone-image").forEach((box) => {
+      const block = hotspotBlocksOf.get(box);
+      if (block) box.replaceWith(keepBlock(block, box));
     });
   }
   var STAT_COLOURS = [
@@ -2084,6 +2176,7 @@ var CustomImportScript = (() => {
     groupLists(main, doc, h);
   }
   function convertAfterRows(main, doc, h) {
+    hotspotBlocks(main);
     navigationBars(main, doc, h);
     accordions(main, doc, h);
     textBoxes(main, doc, h);
@@ -2289,16 +2382,18 @@ var CustomImportScript = (() => {
   };
 
   // tools/importer/transformers/long-page-detail-corp-sections.js
-  var TEMPLATES = ["long-page-detail-corp", "long-page-detail-corp-fragments"];
+  var TEMPLATES = ["long-page-detail-corp", "long-page-detail-corp-fragments", "base"];
+  var H1_TITLE_ONLY = ["base"];
   var SOURCE_REDIRECTS = {
     "/us/en/surgical-technologies/products/surgicount-safety-sponge-system/surgicount-index/badge-request---contact-us.html": "/us/en/surgical-technologies/products/surgicount-safety-sponge-system.html"
   };
-  var XF_PAGES = Object.values(long_page_detail_corp_xf_default).flat().reduce((counts, xf) => {
-    counts[xf] = (counts[xf] || 0) + 1;
-    return counts;
-  }, {});
-  function sharedFragmentPath(xf) {
-    return XF_PAGES[xf] > 1 ? xfToFragmentPath(xf) : null;
+  var UNPUBLISHED_XFS = /* @__PURE__ */ new Set([
+    "/content/experience-fragments/stryker/endoscopy/en/systems/connected_or/surgical-workflow/master",
+    "/content/experience-fragments/stryker/corporate/en/training_and_educati/wright_meded_vlc/upper_extremities/clinical-corner-series---dr--jay-keener/master"
+  ]);
+  var MAPPED_XFS = new Set(Object.values(long_page_detail_corp_xf_default).flat());
+  function fragmentPath(xf) {
+    return MAPPED_XFS.has(xf) && !UNPUBLISHED_XFS.has(xf) ? xfToFragmentPath(xf) : null;
   }
   function markBlankBeforeButtons(document) {
     const blank = (p) => p && p.tagName === "P" && !p.textContent.replace(/\u00a0/g, " ").trim() && !p.querySelector("img, picture, iframe");
@@ -2468,20 +2563,86 @@ var CustomImportScript = (() => {
     a.textContent = path;
     return WebImporter.Blocks.createBlock(doc, { name: "Fragment", cells: [[a]] });
   }
+  function buildingBlockRows(main, doc) {
+    const width = (el) => Number((el.className.match(/\baem-GridColumn--default--(\d+)\b/) || [])[1]) || 12;
+    const isBlock = (el) => el && el.nodeType === 1 && el.matches(".buildingblock");
+    const parents = new Set([...main.querySelectorAll(".buildingblock")].map((b) => b.parentElement));
+    parents.forEach((parent) => {
+      const kids = [...parent.children];
+      let i = 0;
+      while (i < kids.length) {
+        let j = i;
+        let sum = 0;
+        const run = [];
+        while (j < kids.length && isBlock(kids[j]) && width(kids[j]) < 12 && sum + width(kids[j]) <= 12) {
+          sum += width(kids[j]);
+          run.push(kids[j]);
+          j += 1;
+        }
+        if (run.length > 1) {
+          const cols = doc.createElement("div");
+          cols.className = `cols${run.length}`;
+          const colctrl = doc.createElement("div");
+          colctrl.className = "colctrl";
+          const row = doc.createElement("div");
+          row.className = "row";
+          run.forEach((b) => {
+            const col = doc.createElement("div");
+            col.className = `col-xs-12 col-sm-${width(b)}`;
+            col.append(...b.childNodes);
+            row.append(col);
+          });
+          colctrl.append(row);
+          cols.append(colctrl);
+          run[0].replaceWith(cols);
+          run.slice(1).forEach((b) => b.remove());
+        }
+        i = j > i ? j : i + 1;
+      }
+    });
+  }
+  function missingXfs(main, doc, xfs, matched) {
+    const missing = xfs.filter((xf) => !matched.has(xf) && fragmentPath(xf));
+    if (!missing.length) return;
+    const form = main.querySelector(".c-marketo-form");
+    const row = form && form.closest(".colctrl");
+    const wrapper = row && row.parentElement && /\bcols/.test(row.parentElement.className) ? row.parentElement : row;
+    missing.forEach((xf) => {
+      const isBand = /\/contact_information\/header\/master$/.test(xf);
+      const isAside = /\/contact_information\/contact\/master$/.test(xf);
+      if (!wrapper || !isBand && !isAside) {
+        main.ownerDocument.body.setAttribute("data-xf-unresolved", String(xfs.length));
+        return;
+      }
+      const block = fragmentBlock(doc, fragmentPath(xf));
+      block.setAttribute("data-keep", "section");
+      if (isAside) {
+        wrapper.after(block);
+        return;
+      }
+      const title = wrapper.previousElementSibling;
+      (title && text3(title) ? title : wrapper).before(block);
+    });
+  }
   function experienceFragments(main, doc, xfs, slots) {
     const filled = [...main.querySelectorAll(".experiencefragment")].filter((slot) => !slot.parentElement.closest(".experiencefragment")).filter((slot) => {
       if (text3(slot) || slot.querySelector("img, [data-asset-path], iframe")) return true;
       slot.remove();
       return false;
     });
-    if (!filled.length) return;
+    if (!filled.length) {
+      missingXfs(main, doc, xfs, /* @__PURE__ */ new Set());
+      return;
+    }
     const seen = /* @__PURE__ */ new Set();
+    const matched = /* @__PURE__ */ new Set();
     filled.forEach((slot) => {
       let xf = xfs.length === 1 ? xfs[0] : null;
       if (!xf && slots) {
         const signature = slotSignature(slot);
-        xf = Object.keys(slots).find((key) => slots[key] === signature) || null;
+        xf = Object.keys(slots).find((key) => slots[key] === signature && !matched.has(key)) || Object.keys(slots).find((key) => slots[key] === signature) || null;
       }
+      if (xf) matched.add(xf);
       if (!xf) {
         main.ownerDocument.body.setAttribute("data-xf-unresolved", String(xfs.length));
         return;
@@ -2491,12 +2652,13 @@ var CustomImportScript = (() => {
         return;
       }
       seen.add(xf);
-      const path = sharedFragmentPath(xf);
+      const path = fragmentPath(xf);
       if (!path) return;
       const block = fragmentBlock(doc, path);
       block.setAttribute("data-keep", "section");
       slot.replaceWith(block);
     });
+    missingXfs(main, doc, xfs, matched);
   }
   function sectionTitles(main, doc) {
     main.querySelectorAll(".c-section-title, .c-title").forEach((title) => {
@@ -2516,10 +2678,13 @@ var CustomImportScript = (() => {
       if (!nodes.length) {
         const spacer = doc.createElement("div");
         spacer.className = "c-largeheadline";
+        if (title.hasAttribute("data-section-id")) spacer.setAttribute("data-section-id", title.getAttribute("data-section-id"));
         title.replaceWith(spacer);
         return;
       }
-      title.replaceWith(richText(doc, nodes));
+      const box = richText(doc, nodes);
+      if (title.hasAttribute("data-section-id")) box.setAttribute("data-section-id", title.getAttribute("data-section-id"));
+      title.replaceWith(box);
     });
   }
   function downloadTitles(main, doc) {
@@ -2577,6 +2742,7 @@ var CustomImportScript = (() => {
     });
   }
   function marketoBlock(container, doc) {
+    var _a;
     const form = container.querySelector("form[data-marketo-form-id]");
     if (!form) return null;
     const cells = [
@@ -2584,7 +2750,16 @@ var CustomImportScript = (() => {
       ["Munchkin ID", form.getAttribute("data-marketo-munchkin-id") || ""],
       ["Form ID", form.getAttribute("data-marketo-form-id") || ""]
     ];
-    return WebImporter.Blocks.createBlock(doc, { name: "Marketo Form", cells });
+    if (container.matches("[data-captcha]") || container.querySelector("[data-captcha]")) {
+      cells.push(
+        ["Captcha Script", "https://www.stryker.com/etc.clientlibs/stryker/components/content/altcha/altcha.js"],
+        ["Captcha Challenge URL", "https://www.stryker.com/bin/stryker/captcha/challenge"]
+      );
+    }
+    const block = WebImporter.Blocks.createBlock(doc, { name: "Marketo Form", cells });
+    const style2 = (_a = container.matches("[data-form-style]") ? container : container.querySelector("[data-form-style]")) == null ? void 0 : _a.getAttribute("data-form-style");
+    if (style2) block.setAttribute("data-section-style", style2);
+    return block;
   }
   var CELL_COMPONENTS = [
     ".c-rich-text-editor",
@@ -2633,6 +2808,10 @@ var CustomImportScript = (() => {
   }
   function stackRow(columns) {
     return columns.length === 4 && columns.every((col) => !/\bcol-xs-([1-9]|1[01])\b/.test(col.className));
+  }
+  function linkDirectory(columns) {
+    const filled = columns.filter((col) => text3(col));
+    return columns.length === 4 && filled.length === 4 && filled.every((col) => !col.querySelector("img, iframe, video, [data-asset-path]") && col.querySelectorAll("a[href]").length >= 2);
   }
   function mediaTextRow(columns) {
     const media = "img, iframe, video, [data-asset-path]";
@@ -2932,7 +3111,8 @@ var CustomImportScript = (() => {
         COLUMN_VARIANTS[key],
         linked ? "media-pair" : "",
         captioned ? "image-captions" : "",
-        stackRow(columns) ? "stack" : "",
+        stackRow(columns) && linkDirectory(columns) ? "link-groups" : "",
+        stackRow(columns) && !linkDirectory(columns) ? "stack" : "",
         stackRow(columns) && mediaTextRow(columns) ? "media-text" : "",
         boxes,
         firstRule ? "left-border-bottom" : "",
@@ -2974,7 +3154,7 @@ var CustomImportScript = (() => {
   var MEDIA = 'img, picture, video, iframe, [data-asset-path], a[href*="/is/content/"], a[href*="/is/image/"]';
   var isMediaCell = (td) => !td.textContent.trim() || td.querySelector(MEDIA) && [...td.querySelectorAll("p, h1, h2, h3, h4, h5, h6, li")].every((el) => el.querySelector(MEDIA) || !text3(el));
   function gridRows(main) {
-    const isColumns = (el) => el && el.matches('table[data-keep="section"]') && /^Columns\b/.test(text3(tableRows(el)[0] || el));
+    const isColumns = (el) => el && el.matches('table[data-keep="section"]:not([data-no-merge])') && /^Columns\b/.test(text3(tableRows(el)[0] || el));
     const empty = (el) => !text3(el) && !el.querySelector(`${MEDIA}, table, form, hr, .sectionseparator`) && !el.matches("[data-keep], .sectionseparator, hr");
     const next = (el) => {
       let n = el.nextElementSibling;
@@ -3142,6 +3322,21 @@ var CustomImportScript = (() => {
       }
     }
   }
+  function formsWithAside(main) {
+    [...main.querySelectorAll("table")].forEach((table) => {
+      const head = table.querySelector("tr");
+      const name = text3(head);
+      if (!/^marketo form\b/i.test(name)) return;
+      let next = table.nextElementSibling;
+      while (next && next.tagName !== "TABLE" && next.tagName !== "HR" && !text3(next)) next = next.nextElementSibling;
+      const link2 = next && next.tagName === "TABLE" && /^fragment$/i.test(text3(next.querySelector("tr"))) && next.querySelector("a[href]");
+      if (!link2 || !/\/contact-information\/contact\/master$/.test(link2.getAttribute("href"))) return;
+      const m = name.match(/^([^(]+?)\s*(?:\((.*)\))?$/);
+      const list = (m[2] || "").split(",").map((v) => v.trim()).filter(Boolean);
+      if (!list.includes("with-aside")) list.push("with-aside");
+      head.firstElementChild.textContent = `${m[1]} (${list.join(", ")})`;
+    });
+  }
   function transform(hookName, element, payload) {
     if (hookName !== "beforeTransform") return;
     if (!payload || !payload.template || !TEMPLATES.includes(payload.template.name)) return;
@@ -3174,7 +3369,9 @@ var CustomImportScript = (() => {
     videoCaptions(main, doc);
     const hasTitle = !!(main.querySelector(".h1-title h1") && text3(main.querySelector(".h1-title h1"))) || !!main.querySelector(".fullWidthImageHero h1, .c-autocarousel h1") || main.hasAttribute("data-banner-title");
     main.removeAttribute("data-banner-title");
-    let firstTitle = !hasTitle && [...main.querySelectorAll(".c-largeheadline, .c-rich-text-editor :is(h1, h2, h3, h4, h5, h6)")].find((el) => text3(el) && !el.closest(".h1-title"));
+    const isFragment = payload.template.name === "long-page-detail-corp-fragments";
+    const titleHeadings = H1_TITLE_ONLY.includes(payload.template.name) ? "h1" : ":is(h1, h2, h3, h4, h5, h6)";
+    let firstTitle = !hasTitle && !isFragment && [...main.querySelectorAll(`.c-largeheadline, .c-rich-text-editor ${titleHeadings}`)].find((el) => text3(el) && !el.closest(".h1-title"));
     const firstHeadline = firstTitle && firstTitle.matches(".c-largeheadline") ? firstTitle : null;
     if (firstTitle && !firstHeadline) firstTitle = titleFromHeading(firstTitle, doc);
     main.querySelectorAll(".c-rich-text-editor h1").forEach((h) => {
@@ -3200,6 +3397,7 @@ var CustomImportScript = (() => {
       text: text3,
       tagCopy
     };
+    if (isFragment) buildingBlockRows(main, doc);
     convertBeforeRows(main, doc, helpers);
     markRowEnds(main);
     columnRows(main, doc);
@@ -3219,6 +3417,7 @@ var CustomImportScript = (() => {
       spacer: false,
       componentStyle: columnStyle
     });
+    formsWithAside(element);
     if (nav) element.prepend(nav, doc.createElement("hr"));
   }
 
@@ -3263,10 +3462,9 @@ var CustomImportScript = (() => {
       "long-page-detail-corp-fragments",
       "event-detail",
       "contact-division",
-      "people",
-      "people-fragments",
-      "ivs-footnotes",
-      "ivs-footnotes-fragments"
+      "base",
+      "base-fragments",
+      "news-landing"
     ].includes(payload.template.name));
     const isSkinnedContent = isSaResources || isIvsTreatment || isNewsDetail;
     if (hookName === TransformHook.beforeTransform) {
@@ -5141,6 +5339,56 @@ var CustomImportScript = (() => {
     (main) => setTheme(main, "large-headlines, xxlarge-copy, serif-copy")
   ];
   var page = (path) => `${SRC}${path}.html`;
+  function addThemes(main, ...more) {
+    const list = (main.getAttribute("data-semantic-theme") || "").split(",").map(norm2).filter(Boolean);
+    setTheme(main, [...list, ...more.filter((t) => !list.includes(t))].join(", "));
+  }
+  function linesTo(main, texts, tag) {
+    return texts.map((t) => [...main.querySelectorAll("p, h1, h2, h3, h4, h5, h6")].find((el) => norm2(el.textContent) === t)).filter(Boolean).map((el) => el.tagName.toLowerCase() === tag ? el : rename3(el, tag));
+  }
+  function styleValue(main, el) {
+    const table = sectionOf(main, el).find(isSectionMetadata);
+    const row = table && [...table.querySelectorAll("tr")].find((tr) => txt(tr.cells[0]).toLowerCase() === "style");
+    return row ? txt(row.cells[1]) : "";
+  }
+  function addStyles(main, doc, el, more, drop = []) {
+    if (!el) return;
+    const list = styleValue(main, el).split(",").map(norm2).filter((v) => v && !drop.includes(v));
+    style(main, doc, el, [...list, ...more.filter((v) => !list.includes(v))].join(", "));
+  }
+  function boxLine(main, doc, el, tag, drop = []) {
+    if (!el) return null;
+    const h = el.tagName.toLowerCase() === tag ? el : rename3(el, tag);
+    addStyles(main, doc, h, ["headline-box"], drop);
+    return h;
+  }
+  var lineStarting = (main, start) => [...main.querySelectorAll("p, h1, h2, h3, h4, h5, h6")].find((el) => !el.closest("table") && norm2(el.textContent).startsWith(start));
+  function deadAnchors(main, href) {
+    main.querySelectorAll(`a[href="${href}"]`).forEach((a) => {
+      if (!norm2(a.textContent)) {
+        a.remove();
+        return;
+      }
+      a.querySelectorAll("u").forEach((u) => u.replaceWith(...u.childNodes));
+      a.replaceWith(...a.childNodes);
+    });
+    main.querySelectorAll("p > u:only-child").forEach((u) => u.replaceWith(...u.childNodes));
+    main.querySelectorAll("p, h1, h2, h3, h4").forEach((el) => {
+      while (el.firstChild && (el.firstChild.nodeName === "BR" || el.firstChild.nodeType === 3 && !el.firstChild.textContent.trim())) {
+        el.firstChild.remove();
+      }
+    });
+  }
+  var formTwoPerRow = (main) => named(main, "marketo form (with-aside)").forEach((t) => setVariants2(t, ["with-aside", "two-thirds"]));
+  function cellSubtitles(table) {
+    table.querySelectorAll("td > h2 + p").forEach((p) => {
+      if (p.querySelector("a, img, picture")) return;
+      const h = rename3(p, "h3");
+      if (!h.querySelector(":scope > em:only-child")) wrap(h.firstChild, "em");
+      const em = h.querySelector(":scope > em");
+      while (em.nextSibling) em.append(em.nextSibling);
+    });
+  }
   var jr45 = (path) => `${SRC}training-and-education/orthopaedics/joint-replacement/jr45/${path}.html`;
   function tags(main, value) {
     main.setAttribute("data-meta-tags", value);
@@ -5824,7 +6072,7 @@ var CustomImportScript = (() => {
           const rest = sectionOf(m, key).filter((n) => !isSectionMetadata(n));
           sectionOf(m, key).filter(isSectionMetadata).forEach((t) => t.remove());
           const hr = rest[0].previousElementSibling;
-          const table = WebImporter.Blocks.createBlock(d, { name: "Columns (columns-50-50)", cells: [[[img], rest]] });
+          const table = WebImporter.Blocks.createBlock(d, { name: "Columns (columns-50-50, image-border-gray)", cells: [[[img], rest]] });
           hr.after(table);
         }
         style(m, d, body, "join");
@@ -5986,7 +6234,7 @@ var CustomImportScript = (() => {
           const sec = sectionOf(m, banner);
           sec.filter(isSectionMetadata).forEach((t) => t.remove());
           const rest = sectionOf(m, banner);
-          rest[rest.length - 1].after(WebImporter.Blocks.createBlock(d, { name: "Section Metadata", cells: { style: "h2-1-5", background: "bg-gold" } }));
+          rest[rest.length - 1].after(WebImporter.Blocks.createBlock(d, { name: "Section Metadata", cells: { style: "h2-1-5, h2-2-5", background: "bg-gold" } }));
         }
         style(m, d, blockTable(m, "marketo form"), "form-with-aside");
         serifBanner(m, d);
@@ -6668,6 +6916,200 @@ var CustomImportScript = (() => {
       (main) => named(main, "columns (stack)").forEach((t) => addVariants(t, "course-boxes")),
       (main) => setTheme(main, "large-headlines, te-vlc")
     ],
+    // ---- step 3b pages (see the helpers above page()) ----
+    // ThermaClear: the 43.75px Futura bold lines are headline-box Heading 3 lines (49px, the
+    // nearest level), the 24.5px intro the theme `xxlarge-copy`, the dark gradient demo box
+    // Panel `dark`, the cells' 28px Egyptienne lines Heading 3 + Italic
+    [page("endoscopy/products/thermaclear")]: [
+      (main, doc) => {
+        const [first] = linesTo(main, ["Next generation fluid management", "Designed for efficiency in urologic procedures"], "h3");
+        if (first) style(main, doc, first, "headline-box, center");
+      },
+      (main, doc) => {
+        const [first] = linesTo(main, ["Sleek.", "Powerful.", "Designed with you in mind."], "h3");
+        if (first) style(main, doc, first, "separator, headline-box");
+      },
+      (main, doc) => {
+        const p = withText(main, "p", "Fluid management, made easy.")[0];
+        if (!p) return;
+        breakBefore(main, doc, p, "headline-box");
+        rename3(p, "h3");
+      },
+      (main) => blocks(main, /^panel \(left, large-titles\)$/).forEach((t) => addVariants(t, "dark")),
+      (main) => blocks(main, /^columns \(columns[- ]50[- ]50, large-titles/).forEach(cellSubtitles),
+      // the source gaps (1440px): hero → first line 397px, the box → intro 107px, the demo box
+      // 5% + 5% of the row above and below it (about 140px), the closing lines → the cells 122px
+      (main) => dropSpacerAfter(main, heroes2(main)[0]),
+      (main) => dropSpacerAfter(main, withText(main, "h3", "Next generation fluid management")[0]),
+      (main) => dropSpacerAfter(main, withText(main, "h3", "Sleek.")[0]),
+      (main, doc) => blocks(main, /^panel \(/).slice(0, 1).forEach((t) => spacerBefore(main, doc, t, "spacer, xxlarge")),
+      (main, doc) => blocks(main, /^video\b/).slice(0, 1).forEach((t) => spacerBefore(main, doc, t, "spacer, xxlarge")),
+      formTwoPerRow,
+      (main) => addThemes(main, "large-headlines", "xxlarge-copy")
+    ],
+    // 1788 Platform (general surgery, thoracic, urology): the 35px lines (Egyptienne + gold
+    // Futura) headline-box Heading 4 (2.5vw), the 28px Egyptienne paragraphs headline-box
+    // Heading 2 (2vw), the cells' 28px two-tone titles Heading 2 in Columns `large-titles`
+    [page("endoscopy/products/1788-platform/general-surgery")]: [
+      (main) => deadAnchors(main, "#about"),
+      (main, doc) => {
+        const head = boxLine(main, doc, lineStarting(main, "Experience a new wave of"), "h4");
+        const bold = head && [...head.childNodes].find((n) => {
+          var _a;
+          return n.nodeType === 1 && ((_a = n.querySelector) == null ? void 0 : _a.call(n, "strong, em"));
+        });
+        const strong = head && (bold || head.querySelector("strong, em"));
+        head == null ? void 0 : head.querySelectorAll("strong > br:first-child, em > br:first-child").forEach((br) => br.remove());
+        if (strong && !head.querySelector("br")) {
+          let top = strong;
+          while (top.parentElement && top.parentElement !== head) top = top.parentElement;
+          top.before(doc.createElement("br"));
+          const w = doc.createTreeWalker(top, 4);
+          const t = w.nextNode();
+          if (t) t.textContent = t.textContent.trimStart();
+        }
+        boxLine(main, doc, lineStarting(main, "Equipped with the ability"), "h2");
+      },
+      (main, doc) => ["Fluorescence Imaging,", "1788 Platform: laparoscopic", "1788 Platform: clinical footage"].forEach((t) => boxLine(main, doc, lineStarting(main, t), "h4", ["no-arrow"])),
+      (main, doc) => boxLine(main, doc, lineStarting(main, "The use of fluorescence imaging"), "h2"),
+      (main) => blocks(main, /^columns \(columns[- ]50[- ]50, xlarge-serif-copy\)$/).forEach((t) => {
+        t.querySelectorAll("td > p").forEach((el) => {
+          if (el.querySelector(":scope > em > strong, :scope > strong > em") && el.querySelector("br")) rename3(el, "h2");
+        });
+        addVariants(t, "large-titles");
+      }),
+      formTwoPerRow,
+      (main) => addThemes(main, "large-headlines")
+    ],
+    [page("endoscopy/products/1788-platform/thoracic")]: [
+      (main, doc) => ["The 1788 Platform is cleared", "CYTALUX, manufactured by"].forEach((t) => boxLine(main, doc, lineStarting(main, t), "h2", ["spacer"])),
+      (main) => blocks(main, /^columns \(columns[- ]50[- ]50\)$/).forEach((t) => addVariants(t, "xlarge-serif-copy")),
+      formTwoPerRow,
+      (main) => addThemes(main, "large-headlines")
+    ],
+    [page("endoscopy/products/1788-platform/urology")]: [
+      (main, doc) => {
+        const intro = lineStarting(main, "Introducing the 1788 Platform, now equipped");
+        const cta = intro && sectionOf(main, intro).find((el) => el.tagName === "P" && el !== intro);
+        boxLine(main, doc, intro, "h2", ["cta-inset"]);
+        if (cta) breakBefore(main, doc, cta, "cta-inset");
+      },
+      (main, doc) => ["Now Available:", "The future,", "Introducing Tone Mode"].forEach((t) => boxLine(main, doc, lineStarting(main, t), "h4")),
+      formTwoPerRow,
+      (main) => addThemes(main, "large-headlines", "xlarge-copy", "serif-copy")
+    ],
+    // iSuite (Connected OR, ProCare, room design): the 35px lines headline-box Heading 4, the
+    // 42px (3vw) title Heading 3; the 8vw counters the cells' gold Heading 1 stat numbers (9vw);
+    // the purple / teal / navy / grey titles in the text colour (no accent colour layer)
+    [page("communications/systems/-isuite-experience/connected-or-operating-system")]: [
+      (main, doc) => boxLine(main, doc, lineStarting(main, "Our Connected OR platform optimizes"), "h4"),
+      (main) => {
+        const h = lineStarting(main, "Innovation that empowers outcomes");
+        if (h) rename3(h, "h3");
+      },
+      (main) => blocks(main, /^columns \(xlarge-copy\)$/).forEach((t) => t.querySelectorAll("td > h2").forEach((h) => {
+        if (/^[\d.]+$/.test(norm2(h.textContent)) && h.querySelector("em, strong")) rename3(h, "h1");
+      })),
+      // the 24.5px Egyptienne line before the 3D experience link: Heading 2 + Italic
+      (main, doc) => {
+        var _a;
+        const p = lineStarting(main, "Your customized integrated OR ecosystem");
+        if (!p) return;
+        const h = rename3(p, "h2");
+        const em = doc.createElement("em");
+        em.append(...h.childNodes);
+        h.append(em);
+        while (((_a = em.lastChild) == null ? void 0 : _a.nodeName) === "BR") em.lastChild.remove();
+      },
+      (main, doc) => {
+        const title = lineStarting(main, "Contact a Communications Sales Rep");
+        const form = named(main, "marketo form")[0];
+        if (!title || !form) return;
+        breakBefore(main, doc, form, "");
+        boxLine(main, doc, title, "h2");
+      }
+    ],
+    [page("communications/systems/-isuite-experience/procare-services")]: [
+      (main) => blocks(main, /^columns$/).forEach((t) => {
+        if (t.querySelector("td > h3")) addVariants(t, "plain-bold");
+      }),
+      (main, doc) => boxLine(main, doc, lineStarting(main, "Learn more about out ProCare"), "h4"),
+      formTwoPerRow
+    ],
+    [page("communications/systems/-isuite-experience/room-design")]: [
+      (main, doc) => {
+        const head = boxLine(main, doc, lineStarting(main, "Design your OR with Stryker"), "h4");
+        const next = head && lineStarting(main, "We know the importance of OR design");
+        if (next) breakBefore(main, doc, next, "");
+      },
+      (main, doc) => boxLine(main, doc, lineStarting(main, "Streamlined OR design process"), "h4"),
+      formTwoPerRow,
+      (main) => addThemes(main, "large-headlines", "xlarge-copy", "serif-copy")
+    ],
+    // Mako SmartRobotics overview: the 2vw intro lines headline-box Heading 2; the line above the
+    // hero image ("Are you ready for more?", the source carousel slide's own text, not imported)
+    // a Heading 2 + Italic of its own; the gold bands' 31.5px white titles Heading 2 in the text
+    // colour; "Mako 4" (3vw) headline-box Heading 3, "One system…" (2vw) Heading 2, "Integrated
+    // with the Q Guidance System" (2.5vw) Heading 4; the 21px copy `xlarge-copy` (the fragment
+    // keeps `large-copy`); the 24.5px Egyptienne title Heading 2 + Italic; the gold "MICS 3" title
+    // Heading 3 (24.5px: no Columns level, the nearest)
+    [page("joint-replacement/systems/Mako_SmartRobotics_Overview")]: [
+      (main, doc) => {
+        const first = lineStarting(main, "More procedures.");
+        boxLine(main, doc, first, "h2");
+        boxLine(main, doc, lineStarting(main, "The next generation of Mako"), "h2");
+      },
+      (main, doc) => {
+        const hero = heroes2(main)[0];
+        if (!hero || withText(main, "h2", "Are you ready for more?").length) return;
+        const h = doc.createElement("h2");
+        const em = doc.createElement("em");
+        em.textContent = "Are you ready for ";
+        const strong = doc.createElement("strong");
+        strong.textContent = "more";
+        h.append(em, strong, "?");
+        hero.before(h, doc.createElement("hr"));
+      },
+      (main) => [
+        "More applications in a single system",
+        "More innovation to help improve your experience",
+        "More integrated technologies"
+      ].forEach((t) => withText(main, "h3", t).forEach((h) => rename3(h, "h2"))),
+      (main) => {
+        const h = lineStarting(main, "Introducing the latest advancements in SmartRobotics");
+        if (h && !h.querySelector(":scope > em:only-child")) {
+          const em = h.ownerDocument.createElement("em");
+          em.append(...h.childNodes);
+          h.append(em);
+        }
+      },
+      (main, doc) => {
+        const mako4 = withText(main, "p", "Mako 4")[0];
+        const one = lineStarting(main, "One system.");
+        const cells = mako4 && blocks(main, /^columns \(columns[- ]33[- ]67\)$/)[0];
+        const q = lineStarting(main, "Integrated with the");
+        const qText = lineStarting(main, "The Q Guidance System - an advanced");
+        if (!mako4 || !one || !cells || !q || !qText) return;
+        breakBefore(main, doc, cells, "full-bleed");
+        breakBefore(main, doc, q, "full-bleed, headline-box");
+        breakBefore(main, doc, qText, "full-bleed");
+        boxLine(main, doc, mako4, "h3");
+        rename3(one, "h2");
+        const h4 = rename3(q, "h4");
+        [...h4.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim()).forEach((n) => wrap(n, "strong"));
+        addVariants(cells, "xlarge-copy");
+      },
+      (main) => withText(main, "h2", "MICS 3").forEach((h) => rename3(h, "h3")),
+      // the Mako Spine / MICS 3 cells' 17.5px copy
+      (main) => blocks(main, /^columns \(columns[- ]50[- ]50\)$/).filter((t) => /MICS 3/.test(t.textContent)).forEach((t) => addVariants(t, "large-copy")),
+      (main) => addThemes(main, "large-headlines", "large-copy", "xlarge-copy")
+    ],
+    // step 3b (2026-12-03): the commitments fragment's Large Headlines (the 2.5vw "Together with
+    // our customers…" box, the 3vw gold `gold-titles` Heading 3) need the page theme
+    // `large-headlines`: a fragment has no page metadata of its own
+    [page("about/corporate-responsibility/overview")]: [
+      (main) => setTheme(main, [main.getAttribute("data-semantic-theme"), "large-headlines"].filter(Boolean).join(", "))
+    ],
     [page("about/corporate-responsibility/giving-back")]: [
       // the intro: a paragraph, the Bold Heading 3 "Stryker’s global support", a paragraph
       (main, doc) => [...main.querySelectorAll("p")].filter((el) => [...el.querySelectorAll(":scope > strong")].some((b) => norm2(b.textContent) === "Stryker\u2019s global support")).forEach((para) => {
@@ -7123,17 +7565,9 @@ var CustomImportScript = (() => {
       meta.site = "corp";
       meta.template = PAGE_TEMPLATE.name;
       if (!meta.Description) {
-        const wordCount = (t) => (t.match(/[A-Za-z0-9]+/g) || []).length;
-        const linkOnly = (p) => {
-          const a = p.querySelector("a");
-          return !!a && p.textContent.trim() === a.textContent.trim();
-        };
-        const fileName = (p) => linkOnly(p) && /^\S+$/.test(p.textContent.trim()) && !/^https?:/i.test(p.textContent.trim());
-        const long = [...main.querySelectorAll("p")].filter((p) => wordCount(p.textContent) >= 10);
-        if (long[0] && fileName(long[0])) {
-          const first = long.find((p) => !linkOnly(p));
-          if (first) meta.Description = first.textContent.replace(/\s+/g, " ").trim();
-        }
+        const _c = meta, { Title } = _c, rest = __objRest(_c, ["Title"]);
+        Object.keys(meta).forEach((key) => delete meta[key]);
+        Object.assign(meta, Title === void 0 ? {} : { Title }, { Description: "" }, rest);
       }
       if (semanticTheme) meta.theme = semanticTheme;
       if (hcp) meta["hcp-banner"] = "true";

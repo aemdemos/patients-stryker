@@ -3,3 +3,4 @@ tests/a11y/
 helix-importer-ui
 *.min.js
 tools/deps/
+tools/review/vendor/

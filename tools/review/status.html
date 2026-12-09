@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Standard pages review: status of every page</title>
+  <link rel="stylesheet" href="./ui.css">
+  <link rel="stylesheet" href="./summary-page.css">
+  <link rel="stylesheet" href="./status.css">
+  <script type="module" src="./status.js"></script>
+</head>
+<body>
+  <header class="rs-bar"></header>
+  <div class="ui-pagehead">
+    <div>
+      <h1>Status of every page</h1>
+      <span class="rs-updated" aria-live="polite">Loading…</span>
+    </div>
+    <div class="ui-actions">
+      <button type="button" class="rs-btn st-refresh">Refresh</button>
+    </div>
+  </div>
+  <main class="rs-main">
+    <section class="rs-section">
+      <div class="st-tiles" role="group" aria-label="Pages per state (click to filter)"></div>
+      <p class="st-tiles-hint">Click a status to list only its pages; click it again to show them all.</p>
+      <div class="st-meter" aria-hidden="true"></div>
+      <div class="st-batches" role="group" aria-label="Review batches (click to show only those)"></div>
+      <div class="st-filters">
+        <label>Search <input type="search" class="st-search" placeholder="Words of the title or path"></label>
+        <label>Template <select class="st-template"><option value="">All</option></select></label>
+        <label>Area <select class="st-unit"><option value="">All</option></select></label>
+        <label>Group <select class="st-group"><option value="">All</option></select></label>
+        <label>Owner <select class="st-owner"><option value="">All</option></select></label>
+        <label>Tag <select class="st-tag"><option value="">All</option></select></label>
+        <label class="st-check"><input type="checkbox" class="st-reps"> Representative pages only</label>
+        <label>State <select class="st-state"><option value="">All</option></select></label>
+        <label>Order <select class="st-order">
+          <option value="waiting">Assigned to me first</option>
+          <option value="recent">Latest activity first</option>
+          <option value="path">Page path (A–Z)</option>
+        </select></label>
+        <label class="st-check"><input type="checkbox" class="st-new"> Only new since my last visit</label>
+        <span class="st-views"></span>
+        <button type="button" class="rs-btn st-clear" title="Every filter off (the order stays); the review tool's filters are the same">Clear all filters</button>
+      </div>
+      <details class="st-mark" hidden>
+        <summary>Select pages from a list</summary>
+        <p class="rs-muted">Paste the pages you already have in a list (stryker.com addresses such as https://www.stryker.com/us/en/….html, one per line, straight from a spreadsheet; this site's addresses and paths work too), then <b>Select these pages</b>. They are ticked in the list below, and the selection bar does the rest: put them in a group (or a new one), set their status, their owner or the representative<span class="st-mark-aoe">, or move them to a batch</span>.</p>
+        <textarea class="st-mark-list" rows="6" aria-label="Pages to select, one per line"></textarea>
+        <div class="st-mark-row">
+          <button type="button" class="rs-btn rs-primary st-mark-select">Select these pages</button>
+          <button type="button" class="rs-btn st-mark-shown" title="Fill the box with the pages the filters show (their stryker.com addresses), e.g. to copy them into a spreadsheet">Use the pages shown</button>
+        </div>
+        <p class="st-mark-result" aria-live="polite"></p>
+      </details>
+      <details class="st-tags-box">
+        <summary class="st-tags-sum">Tags</summary>
+        <p class="rs-muted">Eight colours to tag pages with, for whatever you want them to mean (both teams see and set them). Give a colour a name so everyone knows what it stands for; a colour without a name is just its colour. Tag pages in a row's Tags cell, or many at once with the selection bar.</p>
+        <div class="st-tags-body"></div>
+      </details>
+      <details class="st-groups" hidden>
+        <summary class="st-groups-sum">Groups and their representatives</summary>
+        <div class="st-groups-body"></div>
+      </details>
+      <details class="st-scope" hidden>
+        <summary class="st-scope-sum">Migration scope</summary>
+        <div class="st-scope-body"></div>
+      </details>
+      <p class="st-count rs-muted"></p>
+      <div class="st-bulk" hidden></div>
+      <p class="st-org-msg" aria-live="polite"></p>
+      <div class="st-table"></div>
+      <button type="button" class="rs-btn st-more" hidden>Show more</button>
+    </section>
+  </main>
+  <div class="rs-blocked" hidden>The review status opens on the review preview only.</div>
+</body>
+</html>

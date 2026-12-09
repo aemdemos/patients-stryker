@@ -114,12 +114,14 @@ export default function transform(hookName, element, payload) {
   // the corp event-detail pages of import-event-detail.js rebuild their body the same way)
   // The corp long-page-detail-corp pages (and their shared fragments) are rebuilt the
   // same way (long-page-detail-corp-sections.js), so they get the same treatment, as do
-  // the corp division contact pages (contact-division-sections.js) and the corp `base`
-  // pages (import-base.js) with their Back link fragments (import-base-fragments.js).
+  // the corp division contact pages (contact-division-sections.js), the corp `base`
+  // pages (import-base.js) with their Back link fragments (import-base-fragments.js), and
+  // the corp news landing pages (import-news-landing.js: page title + Tabs Corp list).
   const isNewsDetail = !!(payload && payload.template && [
     'news-detail', 'news-detail-xf', 'text-only', 'long-page-detail-corp', 'long-page-detail-corp-fragments',
     'event-detail', 'contact-division',
     'base', 'base-fragments',
+    'news-landing',
   ].includes(payload.template.name));
   const isSkinnedContent = isSaResources || isIvsTreatment || isNewsDetail;
 

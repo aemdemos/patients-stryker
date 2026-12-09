@@ -6,8 +6,9 @@
    setting pages; measured on centers-of-excellence and operating-room). Blocks keep their
    own copy size (Columns / Accordion / Panel `large-copy` variants), the small print (`disclaimer`),
    the full-bleed bands (`asc` Large Headline bands) and a `p-1-5` section (21px: SKILL training
-   centers "With the shared and ultimate goal…") theirs ---- */
-body.long-page-detail-corp.large-copy main > .section:not(.disclaimer, .full-bleed, .p-1-5) > .default-content-wrapper :is(p, ul, li) {
+   centers "With the shared and ultimate goal…") and a `p-1` section (14px small print: Mako
+   SmartRobotics overview "*Peer-reviewed papers…") theirs ---- */
+body.long-page-detail-corp.large-copy main > .section:not(.disclaimer, .full-bleed, .p-1, .p-1-5) > .default-content-wrapper :is(p, ul, li) {
   font-size: var(--body-font-size-l);
   line-height: var(--paragraph-line-height-l-nested);
 }
@@ -58,25 +59,27 @@ body.long-page-detail-corp.te-vlc main .hero-corp > div:last-child > p strong {
 
 /* ---- theme `xlarge-copy`: the page's own text in 21px copy (stryker.com .fontsize-1-5em on
    the rich text of the Mako surgeon campaign), as the Columns `xlarge-copy` variant; tab panels'
-   text too (nse heavy duty cutting accessories); not the small print ---- */
-body.long-page-detail-corp.xlarge-copy main .section:not(.disclaimer, .p-2) > .default-content-wrapper :is(p, ul, li) {
+   text too (nse heavy duty cutting accessories); not the small print (`disclaimer`, a `p-1` section). `xlarge-copy`, `xxlarge-copy`
+   and `serif-copy` leave a fragment's text (scripts/corp.js `fragment-section`: the shared
+   "Connect with us" band and contact aside) in its own sizes ---- */
+body.long-page-detail-corp.xlarge-copy main .section:not(.disclaimer, .p-1, .p-2, .fragment-section) > .default-content-wrapper :is(p, ul, li) {
   font-size: var(--body-font-size-xl);
   line-height: var(--heading-line-height);
 }
 
-body.long-page-detail-corp.xlarge-copy main .section:not(.disclaimer) > .default-content-wrapper a.link-strong:any-link {
+body.long-page-detail-corp.xlarge-copy main .section:not(.disclaimer, .fragment-section) > .default-content-wrapper a.link-strong:any-link {
   font-family: var(--display-font-family);
   font-size: var(--body-font-size-m);
 }
 
 /* ---- theme `xxlarge-copy`: the page's own text in 24.5px copy (stryker.com .fontsize-1-75em:
    the iSPIES and foot & ankle toolkit intros); not the small print ---- */
-body.long-page-detail-corp.xxlarge-copy main .section:not(.disclaimer) > .default-content-wrapper :is(p, ul, li) {
+body.long-page-detail-corp.xxlarge-copy main .section:not(.disclaimer, .p-1, .fragment-section) > .default-content-wrapper :is(p, ul, li) {
   font-size: var(--heading-font-size-xl);
   line-height: var(--heading-line-height);
 }
 
-body.long-page-detail-corp.xxlarge-copy main .section:not(.disclaimer) > .default-content-wrapper a.link-strong:any-link {
+body.long-page-detail-corp.xxlarge-copy main .section:not(.disclaimer, .fragment-section) > .default-content-wrapper a.link-strong:any-link {
   font-family: var(--display-font-family);
   font-size: var(--body-font-size-m);
 }
@@ -85,7 +88,7 @@ body.long-page-detail-corp.xxlarge-copy main .section:not(.disclaimer) > .defaul
    (stryker.com .urw-egyptienne on the first paragraph; normalised to all the page text, decided
    2026-11-17: CR employee benefits, iSPIES, foot & ankle toolkit, spine MedEd contact, nse heavy
    duty cutting accessories), tab panels' text too; not the small print ---- */
-body.long-page-detail-corp.serif-copy main .section:not(.disclaimer) > .default-content-wrapper :is(p, ul, li) {
+body.long-page-detail-corp.serif-copy main .section:not(.disclaimer, .fragment-section) > .default-content-wrapper :is(p, ul, li) {
   font-family: var(--heading-font-family);
   font-weight: var(--font-weight-regular);
 }
@@ -514,9 +517,9 @@ body.long-page-detail-corp.large-headlines main > .section.headline-box > .defau
   font-size: max(var(--body-font-size-xs), min(calc(3.5 * var(--body-font-size-m)), calc(3.5 * var(--long-page-detail-corp-lh-unit))));
 }
 
-/* …a Heading 3 in a narrow `column-8-12` box: the 3vw event title (stryker.com iSPIES
+/* …a Heading 3 in a narrow `column-8-12` / `column-6-12` box: the 3vw event title (stryker.com iSPIES
    "iSPIES: Minimally Invasive Surgery", 42px at 1440, one line) */
-body.long-page-detail-corp.large-headlines main > .section.headline-box:is(.column-8-12, .gold-titles) > .default-content-wrapper > h3 {
+body.long-page-detail-corp.large-headlines main > .section.headline-box:is(.column-8-12, .column-6-12, .gold-titles) > .default-content-wrapper > h3 {
   font-size: max(var(--body-font-size-xs), min(calc(3 * var(--body-font-size-m)), calc(3 * var(--long-page-detail-corp-lh-unit))));
 }
 
@@ -528,6 +531,63 @@ body.long-page-detail-corp.large-headlines main > .section.headline-box > .defau
   font-family: var(--display-font-family);
   font-size: max(var(--body-font-size-xs), min(calc(5 * var(--body-font-size-m)), calc(5 * var(--long-page-detail-corp-lh-unit))));
   font-weight: var(--font-weight-bold);
+}
+
+/* a Heading 6: a 3vw line, plain words Egyptienne light, Bold words Futura bold (stryker.com
+   iSuite Connected OR "What Does 25 Minutes Mean to You?", "Stryker's iSuite": 42px at 1440) */
+body.long-page-detail-corp.large-headlines main > .section.headline-box .default-content-wrapper h6 {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-family: var(--heading-font-family);
+  font-size: max(var(--body-font-size-xs), min(calc(3 * var(--body-font-size-m)), calc(3 * var(--long-page-detail-corp-lh-unit))));
+  font-weight: var(--font-weight-regular);
+  line-height: var(--heading-line-height-hero);
+}
+
+/* section style `fixed-size`: the box's lines at their stryker.com em size at every width, not
+   shrinking with the viewport (stryker.com .fontsize-2-5em / -2em rich text set as a Large
+   Headline line: iSuite room design "Design your OR with Stryker and see the difference.",
+   ProCare, Connected OR, 1788 Platform: Heading 4 35px, Heading 2 28px at 390 and 1440), lines
+   1.06 apart (37.1px at 35px) */
+body.long-page-detail-corp.large-headlines main > .section.headline-box.fixed-size {
+  --long-page-detail-corp-lh-unit: var(--body-font-size-m);
+}
+
+body.long-page-detail-corp.large-headlines main > .section.headline-box.fixed-size .default-content-wrapper :is(h1, h2, h3, h4, h5, h6) {
+  line-height: var(--heading-line-height);
+}
+
+/* a Heading 2 text line under another Heading 2 line: the source's empty line between them (Mako
+   SmartRobotics overview "The next generation of Mako…" under "More procedures. Greater
+   possibilities.") */
+body.long-page-detail-corp.large-headlines main > .section.headline-box .default-content-wrapper h2 + h2 {
+  margin-top: 1lh;
+}
+
+/* …a Heading 2 text line right after a Heading 4 title: the source's empty paragraph between them
+   (49px at every width: 1788 Platform general surgery "Equipped with the ability…" under
+   "Experience a new wave of surgical visualization") */
+body.long-page-detail-corp.large-headlines main > .section.headline-box.fixed-size .default-content-wrapper h4 + h2 {
+  margin-top: var(--space-section-l);
+}
+
+/* …a Heading 3 is the source's 1.25em x 2.5em line, 43.75px at 1.15 (ThermaClear "Next generation
+   fluid management", "Sleek."), its Bold words on the line's top so the mixed fonts keep that line */
+body.long-page-detail-corp.large-headlines main > .section.headline-box.fixed-size .default-content-wrapper h3 {
+  font-size: calc(3.125 * var(--body-font-size-m));
+  line-height: var(--heading-line-height-ml);
+}
+
+/* …Heading 3 lines one after another: the source paragraphs' 15px gap (ThermaClear "Sleek." /
+   "Powerful." / "Designed with you in mind.") */
+body.long-page-detail-corp.large-headlines main > .section.headline-box.fixed-size .default-content-wrapper h3 + h3 {
+  margin-top: var(--space-block);
+}
+
+
+body.long-page-detail-corp.large-headlines main > .section.headline-box.fixed-size .default-content-wrapper h3 :is(strong, em) {
+  vertical-align: top;
 }
 
 /* a gold box title at 3.5vw, its Italic (Egyptienne) line at 3vw right under the first line
@@ -636,6 +696,16 @@ body.long-page-detail-corp.large-headlines main > .section.headline-box:not(:has
     padding-bottom: var(--space-block-l);
   }
 
+  /* `no-inset` (template CSS): plain large-headline lines, no box gap below them either: the
+     text after them a paragraph gap below (iSuite room design "We know the importance…") */
+  body.long-page-detail-corp.large-headlines main > .section.headline-box.no-inset:not(:has(+ .section:is(.separator, .headline-box))) {
+    margin-bottom: 0;
+  }
+
+  body.long-page-detail-corp.large-headlines main > .section.headline-box.no-inset:not(:has(+ .section:is(.separator, .headline-box))) > .default-content-wrapper {
+    padding-bottom: 0;
+  }
+
   body.long-page-detail-corp.large-headlines main > .section.headline-box > .default-content-wrapper > p {
     line-height: var(--heading-line-height-hero);
   }
@@ -726,4 +796,32 @@ body.long-page-detail-corp.spine-meded main .columns.stack:is(.serif, .large-ser
   body.long-page-detail-corp.spine-meded main .columns.stack:is(.serif, .large-serif-copy, .xlarge-serif-copy, .headline-serif-copy, .product-intro) > div:has(> div > p.columns-bold:first-child) > div:not(:has(> p.columns-bold:first-child)) {
     display: block;
   }
+}
+
+body.long-page-detail-corp.large-headlines main > .section.headline-box .default-content-wrapper .prosemirror-editor:has(h2) + .prosemirror-editor h2 {
+  margin-top: 1lh;
+}
+
+/* the editor (Experience Workspace) twin of the `fixed-size` Heading 4 → Heading 2 gap above: each
+   line in its own editor box */
+body.long-page-detail-corp.large-headlines main > .section.headline-box.fixed-size .default-content-wrapper .prosemirror-editor:has(h4) + .prosemirror-editor h2 {
+  margin-top: var(--space-section-l);
+}
+
+body.long-page-detail-corp.large-headlines main > .section.headline-box.fixed-size .default-content-wrapper .prosemirror-editor:has(h3) + .prosemirror-editor h3 {
+  margin-top: var(--space-block);
+}
+
+/* section style `gray-accents` (headline box): words in Italic only are light grey Futura bold,
+   the Bold words of a Heading 2 dark grey (stryker.com Mako SmartRobotics overview "Mako means
+   more": "more" #b2b4ae; "More procedures. Greater possibilities.": #545857); Bold stays black
+   and Bold + Italic gold */
+body.long-page-detail-corp.large-headlines main > .section.headline-box.gray-accents .default-content-wrapper :is(h1, h2, h3, h4, h5, h6, p) em:not(strong em, em:has(strong)) {
+  color: var(--color-surface-muted);
+  font-family: var(--display-font-family);
+  font-weight: var(--font-weight-bold);
+}
+
+body.long-page-detail-corp.large-headlines main > .section.headline-box.gray-accents .default-content-wrapper h2 strong:not(:where(em strong, strong:has(em))) {
+  color: var(--color-secondary);
 }

@@ -1,0 +1,206 @@
+/* Tabs Corp (filtered): the stryker.com news landing list (.c-newsandannouncements),
+   measured on www.stryker.com/us/en/about/governance/cyber-security/product-security.html,
+   sage/news.html and emergency-care/news.html (the same on all 10 landing pages).
+   A strip of Futura tab labels (gold rule under the active one), a "Showing x of y" line,
+   then tiles split by light grey rules: an Egyptienne Light title, subtitle, Humanist
+   description and a teal "Read More" link with a chevron; a teal Load More button.
+   The block fills its column: on the landing pages the section style `flex, flex-67-33`
+   gives it two thirds of the row from 600px (source col-md-8 from 841px) */
+
+.tabs-corp.filtered {
+  color: var(--text-color);
+}
+
+/* tabs: one row that scrolls sideways when it is wider than the screen; labels 60px
+   apart, the first 5px in */
+.tabs-corp.filtered .tabs-corp-tabs {
+  display: flex;
+  gap: calc(2 * var(--space-section));
+  margin-bottom: calc(var(--space-block-l) + var(--space-block));
+  padding-inline-start: var(--space-block-xs);
+  overflow: auto hidden;
+  scrollbar-width: none;
+}
+
+.tabs-corp.filtered .tabs-corp-tab {
+  flex: none;
+  margin: 0;
+  padding: var(--corp-filter-tab-padding);
+  border: 0;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font-family: var(--display-font-family);
+  font-size: var(--body-font-size-m);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--body-line-height);
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tabs-corp.filtered .tabs-corp-tab[aria-selected='true'] {
+  border-bottom-color: var(--color-accent);
+}
+
+.tabs-corp.filtered .tabs-corp-tab:focus-visible {
+  outline: var(--corp-focus-ring) solid currentcolor;
+  outline-offset: calc(-1 * var(--corp-focus-ring));
+}
+
+.tabs-corp.filtered .tabs-corp-count {
+  margin: 0 0 var(--space-block);
+  font-family: var(--body-font-family);
+  font-size: var(--body-font-size-m);
+  line-height: var(--paragraph-line-height);
+}
+
+/* flow-root: the first tile's top margin stays inside the list, below the count line */
+.tabs-corp.filtered .tabs-corp-list {
+  display: flow-root;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tabs-corp.filtered .tabs-corp-tile {
+  margin: var(--space-block-l) 0 0;
+  padding-bottom: var(--space-block-l);
+  border-bottom: 1px solid var(--color-surface);
+}
+
+/* the image as the source's 666 x 392 teaser rendition, full width above the text */
+.tabs-corp.filtered .tabs-corp-tile-image img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: var(--corp-news-tile-image-ratio);
+  object-fit: cover;
+}
+
+.tabs-corp.filtered .tabs-corp-tile-body h2 {
+  margin: var(--space-block) 0;
+  color: inherit;
+  font-family: var(--heading-font-family);
+  font-size: var(--heading-font-size-l);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--heading-line-height);
+}
+
+.tabs-corp.filtered .tabs-corp-tile-body p {
+  margin: 0 0 var(--space-block);
+  font-family: var(--body-font-family);
+  font-size: var(--body-font-size-m);
+  line-height: var(--paragraph-line-height);
+}
+
+.tabs-corp.filtered .tabs-corp-tile-body .tabs-corp-tile-subtitle {
+  font-family: var(--heading-font-family);
+  font-size: var(--body-font-size-l);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--heading-line-height);
+}
+
+/* the Read More line ends the tile: no margin under it, 20px lines (the source's link sits
+   in a div, not a paragraph) */
+.tabs-corp.filtered .tabs-corp-tile-body .tabs-corp-tile-link {
+  margin-bottom: 0;
+  line-height: var(--body-line-height);
+}
+
+.tabs-corp.filtered .tabs-corp-read-more:any-link {
+  color: var(--color-primary);
+  font-family: var(--display-font-family);
+  font-size: var(--body-font-size-m);
+  font-weight: var(--font-weight-bold);
+  line-height: calc(var(--body-font-size-m) * var(--body-line-height)); /* 20px, kept by the chevron */
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.tabs-corp.filtered .tabs-corp-read-more:any-link:is(:hover, :focus-visible) {
+  color: var(--color-primary-pressed);
+}
+
+.tabs-corp.filtered .tabs-corp-read-more::after {
+  content: var(--corp-chevron-glyph);
+  display: inline-block;
+  padding-inline-start: 0.5em;
+  font-family: var(--corp-icon-font-family);
+  font-size: 0.85em;
+  transform: translateY(var(--corp-chevron-offset));
+}
+
+.tabs-corp.filtered .tabs-corp-more-row {
+  padding-top: var(--space-block-l);
+}
+
+.tabs-corp.filtered .tabs-corp-more {
+  margin: 0;
+  padding: var(--corp-load-more-padding);
+  border: 1px solid transparent;
+  border-radius: 0;
+  background: var(--color-primary);
+  color: var(--color-white);
+  font-family: var(--display-font-family);
+  font-size: var(--body-font-size-m);
+  font-weight: var(--corp-font-weight-light);
+  line-height: var(--body-line-height);
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.tabs-corp.filtered .tabs-corp-more:is(:hover, :focus-visible) {
+  border-color: var(--corp-color-load-more-hover-border);
+  background: var(--color-primary-hover);
+}
+
+.tabs-corp.filtered .tabs-corp-more:focus-visible {
+  outline: var(--corp-focus-ring) solid var(--color-white);
+  outline-offset: calc(-2 * var(--corp-focus-ring));
+}
+
+.tabs-corp.filtered .tabs-corp-more[hidden],
+.tabs-corp.filtered .tabs-corp-count[hidden] {
+  display: none;
+}
+
+@media (width >= 600px) {
+  .tabs-corp.filtered .tabs-corp-tile {
+    margin-top: var(--space-section);
+    padding-bottom: var(--space-section);
+  }
+
+  .tabs-corp.filtered .tabs-corp-tile-body h2 {
+    font-size: var(--heading-font-size-xl);
+  }
+
+  .tabs-corp.filtered .tabs-corp-tile-body .tabs-corp-tile-subtitle {
+    font-size: var(--heading-font-size-l);
+  }
+}
+
+/* from 900px (source 1024px) a tile with an image sets it in the first third, the text
+   beside it; the text keeps to two thirds of the tile either way */
+@media (width >= 900px) {
+  .tabs-corp.filtered .tabs-corp-tile-body h2 {
+    margin-top: 0;
+  }
+
+  .tabs-corp.filtered .tabs-corp-tile {
+    display: grid;
+    grid-template-columns: calc((100% + 2 * var(--container-gutter)) / 3 - 2 * var(--container-gutter)) minmax(0, 1fr);
+    column-gap: calc(2 * var(--container-gutter));
+    align-items: start;
+  }
+
+  .tabs-corp.filtered .tabs-corp-tile-body {
+    grid-column: 2;
+  }
+
+  .tabs-corp.filtered .tabs-corp-tile:not(:has(.tabs-corp-tile-image)) .tabs-corp-tile-body {
+    grid-column: 1 / -1;
+    max-width: calc((100% + 2 * var(--container-gutter)) * 2 / 3 - 2 * var(--container-gutter));
+  }
+}

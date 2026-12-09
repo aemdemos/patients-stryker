@@ -1119,7 +1119,6 @@
       "urls": [
         "https://www.stryker.com/us/en/training-and-education/orthopaedics/trauma-extremities/te-virtual-learning-center/upper-extremities/shoulder-arthroplasty/clinical-corner-series--dr--brent-morris.html",
         "https://www.stryker.com/us/en/training-and-education/medical-and-surgical-equipment--/emergency-care/emergency-care/video/lifepak-cr2-aed.html",
-        "https://www.stryker.com/us/en/training-and-education/medical-and-surgical-equipment--/surgical/learn/smoke-evacuation--a-review-of-the-standards131.html",
         "https://www.stryker.com/us/en/training-and-education/medical-and-surgical-equipment--/emergency-care/emergency-care/video/3d-biphasic-defibrillation-animation.html",
         "https://www.stryker.com/us/en/training-and-education/medical-and-surgical-equipment--/emergency-care/emergency-care/video/5-ways-to-improve-cath-lab-activation-accuracy.html",
         "https://www.stryker.com/us/en/training-and-education/medical-and-surgical-equipment--/emergency-care/emergency-care/video/after-a-disaster--ems-response-recovery-and-opportunities.html",
@@ -1180,21 +1179,6 @@
         "https://www.stryker.com/us/en/training-and-education/medical-and-surgical-equipment--/emergency-care/emergency-care/video/public-access-defibrillation-pad-program-webinar-with-west-hartf.html",
         "https://www.stryker.com/us/en/training-and-education/medical-and-surgical-equipment--/emergency-care/emergency-care/video/reducing-time-to-treatment-for-stemi-patients.html",
         "https://www.stryker.com/us/en/training-and-education/medical-and-surgical-equipment--/emergency-care/emergency-care/video/stair-chair--safe-medic-training.html",
-        "https://www.stryker.com/us/en/training-and-education/medical-and-surgical-equipment--/surgical/learn/ImprovedSurgicalOutcomesThroughAdvancedAccessandVisualization.html",
-        "https://www.stryker.com/us/en/training-and-education/medical-and-surgical-equipment--/surgical/learn/effective-management-of-fluid-waste-in-the-or--what-you-need-to-.html",
-        "https://www.stryker.com/us/en/training-and-education/medical-and-surgical-equipment--/surgical/learn/effective-management-of-fluid-waste-in-the-or--what-you-need-to-1.html",
-        "https://www.stryker.com/us/en/training-and-education/medical-and-surgical-equipment--/surgical/learn/effective-management-of-fluid-waste-in-the-or--what-you-need-to-11.html",
-        "https://www.stryker.com/us/en/training-and-education/medical-and-surgical-equipment--/surgical/learn/effective-team--from-diversity-to-collective-teamwork.html",
-        "https://www.stryker.com/us/en/training-and-education/medical-and-surgical-equipment--/surgical/learn/powered-instruments-and-caregiver-safety.html",
-        "https://www.stryker.com/us/en/training-and-education/medical-and-surgical-equipment--/surgical/learn/preventing-drug-diversion-in-healthcare.html",
-        "https://www.stryker.com/us/en/training-and-education/medical-and-surgical-equipment--/surgical/learn/smoke-evacuation--a-review-of-the-standards.html",
-        "https://www.stryker.com/us/en/training-and-education/medical-and-surgical-equipment--/surgical/learn/smoke-evacuation--a-review-of-the-standards1.html",
-        "https://www.stryker.com/us/en/training-and-education/medical-and-surgical-equipment--/surgical/learn/smoke-evacuation--a-review-of-the-standards11.html",
-        "https://www.stryker.com/us/en/training-and-education/medical-and-surgical-equipment--/surgical/learn/smoke-evacuation--a-review-of-the-standards12.html",
-        "https://www.stryker.com/us/en/training-and-education/medical-and-surgical-equipment--/surgical/learn/smoke-evacuation--a-review-of-the-standards121.html",
-        "https://www.stryker.com/us/en/training-and-education/medical-and-surgical-equipment--/surgical/learn/smoke-evacuation--a-review-of-the-standards13.html",
-        "https://www.stryker.com/us/en/training-and-education/medical-and-surgical-equipment--/surgical/learn/the-dangers-of-third-party-service-agreements.html",
-        "https://www.stryker.com/us/en/training-and-education/medical-and-surgical-equipment--/surgical/learn/what-do-i-need-to-know-about-low-temperature-sterilization.html",
         "https://www.stryker.com/us/en/training-and-education/orthopaedics/trauma-extremities/te-virtual-learning-center/upper-extremities/shoulder-arthroplasty/3d-virtual-planning-for-a-severely-retroverted-glenoid-with-bren.html",
         "https://www.stryker.com/us/en/training-and-education/orthopaedics/trauma-extremities/te-virtual-learning-center/upper-extremities/shoulder-arthroplasty/abcs-of-the-gilles-walch-classification--asap-meeting-2020.html",
         "https://www.stryker.com/us/en/training-and-education/orthopaedics/trauma-extremities/te-virtual-learning-center/upper-extremities/shoulder-arthroplasty/aequalis-trade--shoulder-system-extraction-instrument-overview.html",
@@ -1747,6 +1731,23 @@
           ]
         }
       ]
+    },
+    {
+      "name": "news-landing",
+      "description": "www.stryker.com news landing pages: Columns (page-title) with the gold H1, then Tabs Corp (filtered) listing the folder's pages from the query index (tabs by tag, newest first by first-published, Items per page + Load More). published + last-updated: show for the Last Updated line.",
+      "urls": [
+        "https://www.stryker.com/us/en/about/governance/cyber-security/product-security.html",
+        "https://www.stryker.com/us/en/acute-care/news.html",
+        "https://www.stryker.com/us/en/ent/news.html",
+        "https://www.stryker.com/us/en/orthopaedic-instruments/news.html",
+        "https://www.stryker.com/us/en/sustainability/news.html",
+        "https://www.stryker.com/us/en/endoscopy/news.html",
+        "https://www.stryker.com/us/en/communications/news.html",
+        "https://www.stryker.com/us/en/emergency-care/news.html",
+        "https://www.stryker.com/us/en/sage/news.html",
+        "https://www.stryker.com/us/en/smart-care/news.html"
+      ],
+      "blocks": []
     }
   ]
 }
