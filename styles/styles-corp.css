@@ -190,6 +190,7 @@
   --corp-social-icon-size-l: 48px;
   --corp-row-icon-size: 35px; /* source social icons in a contact aside on phones (48px from 600px) */
   --corp-contact-button-width: 98px; /* source contact-aside .btn-teal (LinkedIn / X / YouTube) */
+  --corp-contact-button-width-l: 130px; /* source contact-aside .btn-teal, Endoscopy (MOLLI): 3 per row */
   --corp-chevron-glyph: "\e250"; /* strykericons right chevron (source .standalone-link a::after) */
   --corp-chevron-offset: 2px; /* measured: stryker.com moves that chevron down (transform: translateY(2px)) to sit level with the text */
 
@@ -1336,6 +1337,12 @@ body.corp main > .section.disclaimer:has(+ .last-modified-section, + .section:em
 
 :where(body.corp) main .section.contact-aside > .default-content-wrapper a.button:any-link {
   width: var(--corp-contact-button-width);
+}
+
+/* Buttons per row → 3 (buttons-3): wider buttons, 3 to a row (stryker.com Endoscopy: 130px,
+   10px apart) */
+:where(body.corp) main .section.contact-aside.buttons-3 > .default-content-wrapper a.button:any-link {
+  width: var(--corp-contact-button-width-l);
 }
 
 /* the icon links are authored side by side, without a space between them */

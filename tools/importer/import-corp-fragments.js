@@ -192,8 +192,14 @@ export default {
 
     if (/\/contact_information\/(header|contact)\/master$/.test(key)) {
       const isHeader = /\/header\/master$/.test(key);
+      // review build, product XFs: contact buttons as wide as stryker.com draws them, 3 per row
+      // at 130px (Endoscopy, MOLLI) rather than 4 at 98px (`buttons-3`), measured before the
+      // content is rebuilt
+      const widths = STD_DRAFT_IMPORT && productXf && !isHeader
+        ? [...src.querySelectorAll('a.btn')].map((a) => a.getBoundingClientRect().width).filter((w) => w > 0) : [];
+      const wide = widths.length && widths.every((w) => w >= 120);
       const nodes = isHeader ? buildConnect(document, src) : buildContact(document, src);
-      main.replaceChildren(...nodes, sectionMetadata(document, isHeader ? 'connect-band' : 'contact-aside'));
+      main.replaceChildren(...nodes, sectionMetadata(document, isHeader ? 'connect-band' : `contact-aside${wide ? ', buttons-3' : ''}`));
     } else {
       executeTransformers('beforeTransform', main, payload);
       findBlocksOnPage(document, PAGE_TEMPLATE).forEach((block) => {

@@ -1044,6 +1044,16 @@ var CustomImportScript = (() => {
         ]
       },
       {
+        // the contact links beside a form (contact-aside): stryker.com draws its buttons 4 per row
+        // at 98px (Sustainability, Sage) or 3 per row at 130px (Endoscopy: MOLLI)
+        id: "buttons-per-row",
+        label: "Buttons per row (contact links)",
+        options: [
+          ["", "4 per row (98px)"],
+          ["buttons-3", "3 per row (130px)", { needs: ["buttons"], hint: "The contact links beside a form: wider buttons, 3 per row (stryker.com Endoscopy)" }]
+        ]
+      },
+      {
         id: "show",
         label: "Show on",
         options: [

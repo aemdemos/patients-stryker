@@ -574,6 +574,16 @@ var CustomImportScript = (() => {
         ]
       },
       {
+        // the contact links beside a form (contact-aside): stryker.com draws its buttons 4 per row
+        // at 98px (Sustainability, Sage) or 3 per row at 130px (Endoscopy: MOLLI)
+        id: "buttons-per-row",
+        label: "Buttons per row (contact links)",
+        options: [
+          ["", "4 per row (98px)"],
+          ["buttons-3", "3 per row (130px)", { needs: ["buttons"], hint: "The contact links beside a form: wider buttons, 3 per row (stryker.com Endoscopy)" }]
+        ]
+      },
+      {
         id: "show",
         label: "Show on",
         options: [
@@ -9493,8 +9503,10 @@ var CustomImportScript = (() => {
       const src = document.querySelector(".xf-content-height") || main;
       if (/\/contact_information\/(header|contact)\/master$/.test(key)) {
         const isHeader = /\/header\/master$/.test(key);
+        const widths = STD_DRAFT_IMPORT && productXf && !isHeader ? [...src.querySelectorAll("a.btn")].map((a) => a.getBoundingClientRect().width).filter((w) => w > 0) : [];
+        const wide = widths.length && widths.every((w) => w >= 120);
         const nodes = isHeader ? buildConnect(document, src) : buildContact(document, src);
-        main.replaceChildren(...nodes, sectionMetadata(document, isHeader ? "connect-band" : "contact-aside"));
+        main.replaceChildren(...nodes, sectionMetadata(document, isHeader ? "connect-band" : `contact-aside${wide ? ", buttons-3" : ""}`));
       } else {
         executeTransformers("beforeTransform", main, payload);
         findBlocksOnPage(document, PAGE_TEMPLATE).forEach((block) => {
