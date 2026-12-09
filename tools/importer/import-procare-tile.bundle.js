@@ -695,12 +695,20 @@ var CustomImportScript = (() => {
   // tools/importer/procare-tile.js
   var text = (el) => el ? el.textContent.replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim() : "";
   var TILE = ".c-cross-promotional-tile";
-  function procareUnit(document) {
+  function procareUnit(document, pageUrl = "") {
     const tile = document.querySelector(TILE);
     if (!tile || !tile.querySelector(".c-procare-tile")) return "";
     const link = tile.querySelector(".c-procare-tile-info a.btn[href]");
     const m = link && link.getAttribute("href").match(/\/us\/en\/([^/]+)\/services\/procare/i);
-    return m ? m[1].toLowerCase() : "";
+    if (m) return m[1].toLowerCase();
+    let path = "";
+    try {
+      path = new URL(pageUrl).pathname;
+    } catch (e) {
+      path = "";
+    }
+    const own = path.match(/^\/us\/en\/([^/]+)\//);
+    return own && tile.querySelector(".c-procare-tile-contact") ? own[1].toLowerCase() : "";
   }
   function procareTilePath(unit, base = "/us/en/fragments/") {
     return `${base}stryker/${unit}/en/procare-tile`;
@@ -821,7 +829,7 @@ var CustomImportScript = (() => {
       const { document, url, params } = payload;
       assertCorpSource(params.originalURL || url);
       const main = document.body;
-      const unit = procareUnit(document);
+      const unit = procareUnit(document, params.originalURL || url);
       if (!unit) throw new Error(`No ProCare tile on ${params.originalURL || url}`);
       const nodes = procareTile(document);
       main.replaceChildren(...nodes);

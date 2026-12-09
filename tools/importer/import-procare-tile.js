@@ -25,7 +25,7 @@ export default {
     // www.stryker.com pages only, never the patients site's (corp-source.js)
     assertCorpSource(params.originalURL || url);
     const main = document.body;
-    const unit = procareUnit(document);
+    const unit = procareUnit(document, params.originalURL || url);
     if (!unit) throw new Error(`No ProCare tile on ${params.originalURL || url}`);
     const nodes = procareTile(document);
     main.replaceChildren(...nodes);

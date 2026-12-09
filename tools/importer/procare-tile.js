@@ -5,8 +5,9 @@
  * (Isolibrium and Prime Series show the same Acute Care tile). On EDS it is page metadata
  * (stryker-aemcoder-package decisions: "ProCare tiles are page metadata"): `procare: <unit>`
  * names the unit, and templates/product-detail shows that unit's shared ProCare tile fragment.
- *   procareUnit(document)  the unit of the page's tile ('' without one), from the tile's
- *                          "Learn More" link (/us/en/<unit>/services/procare.html)
+ *   procareUnit(document, pageUrl)  the unit of the page's tile ('' without one), from the
+ *                          tile's "Learn More" link (/us/en/<unit>/services/procare.html), else
+ *                          from the page's path
  *   procareTile(document)  the fragment content: the tile image, then the pop-up (underlined
  *                          title, contacts, coverage table, text, the Learn More button)
  */
@@ -20,12 +21,18 @@ const TILE = '.c-cross-promotional-tile';
  * @param {Document} document The source document
  * @returns {string} e.g. 'acute-care', or '' when the page has no ProCare tile
  */
-export function procareUnit(document) {
+export function procareUnit(document, pageUrl = '') {
   const tile = document.querySelector(TILE);
   if (!tile || !tile.querySelector('.c-procare-tile')) return '';
   const link = tile.querySelector('.c-procare-tile-info a.btn[href]');
   const m = link && link.getAttribute('href').match(/\/us\/en\/([^/]+)\/services\/procare/i);
-  return m ? m[1].toLowerCase() : '';
+  if (m) return m[1].toLowerCase();
+  // a tile without a Learn More link (Communications: Operon D860): the page's own unit, from
+  // its path (/us/en/<unit>/…)
+  let path = '';
+  try { path = new URL(pageUrl).pathname; } catch { path = ''; }
+  const own = path.match(/^\/us\/en\/([^/]+)\//);
+  return own && tile.querySelector('.c-procare-tile-contact') ? own[1].toLowerCase() : '';
 }
 
 /** The fragment path of a unit's ProCare tile (`base`: the fragments folder). */

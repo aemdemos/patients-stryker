@@ -203,7 +203,7 @@ export default {
     const hcp = !!document.querySelector('.g-hcpbanner');
     // in review, product pages: the template's ProCare tile is page metadata (`procare: <unit>`,
     // procare-tile.js); the tile itself is the unit's shared fragment (import-procare-tile.js)
-    const procare = stdProductPage(document) ? procareUnit(document) : '';
+    const procare = stdProductPage(document) ? procareUnit(document, params.originalURL) : '';
     const published = publishedDate(document);
 
     // 1. beforeTransform: rebuild the page content, strip chrome

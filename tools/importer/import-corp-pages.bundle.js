@@ -9345,12 +9345,20 @@ var CustomImportScript = (() => {
 
   // tools/importer/procare-tile.js
   var TILE = ".c-cross-promotional-tile";
-  function procareUnit(document) {
+  function procareUnit(document, pageUrl = "") {
     const tile = document.querySelector(TILE);
     if (!tile || !tile.querySelector(".c-procare-tile")) return "";
     const link2 = tile.querySelector(".c-procare-tile-info a.btn[href]");
     const m = link2 && link2.getAttribute("href").match(/\/us\/en\/([^/]+)\/services\/procare/i);
-    return m ? m[1].toLowerCase() : "";
+    if (m) return m[1].toLowerCase();
+    let path = "";
+    try {
+      path = new URL(pageUrl).pathname;
+    } catch (e) {
+      path = "";
+    }
+    const own = path.match(/^\/us\/en\/([^/]+)\//);
+    return own && tile.querySelector(".c-procare-tile-contact") ? own[1].toLowerCase() : "";
   }
 
   // tools/importer/transformers/patients-stryker-dm-images.js
@@ -13102,7 +13110,7 @@ var CustomImportScript = (() => {
       const { document, url, params } = payload;
       const main = document.body;
       const hcp = !!document.querySelector(".g-hcpbanner");
-      const procare = stdProductPage(document) ? procareUnit(document) : "";
+      const procare = stdProductPage(document) ? procareUnit(document, params.originalURL) : "";
       const published = publishedDate(document);
       executeTransformers("beforeTransform", main, payload);
       const pageBlocks = findBlocksOnPage(document, PAGE_TEMPLATE);
