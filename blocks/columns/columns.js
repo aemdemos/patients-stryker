@@ -86,6 +86,7 @@ function decorateBoxes(block) {
     variant = ['box-all', 'box-first'].find((c) => block.classList.contains(c)) || 'box-last';
   }
   if (!variant) return;
+  const boxEnd = block.classList.contains('box-end');
   [...block.children].forEach((row) => {
     const cells = [...row.children];
     let targets = cells;
@@ -104,8 +105,16 @@ function decorateBoxes(block) {
       if (start < 0) return;
       // the box ends at the next image or video (jr45: the "Watch …" box above the episode video)
       const isMedia = (n) => isElement(n) && (n.matches(MEDIA) || !!n.querySelector(MEDIA));
-      const end = content.findIndex((el, i) => i > start && isMedia(el));
-      const nodes = variant.endsWith('-lead') ? [content[start]] : content.slice(start, end < 0 ? undefined : end);
+      let end = content.findIndex((el, i) => i > start && isMedia(el));
+      // `box-end`: the box ends at the line (a horizontal rule) the author puts in the cell; the
+      // text after it sits below the box (stryker.com Complex Instability: the quote, name and
+      // place boxed, the consultant note under it). The line itself isn't shown.
+      const rule = boxEnd ? content.findIndex((el, i) => i > start && isElement(el) && el.tagName === 'HR') : -1;
+      if (rule > 0 && (end < 0 || rule < end)) {
+        end = rule;
+        content[rule].remove();
+      }
+      const nodes = variant.endsWith('-lead') && rule < 0 ? [content[start]] : content.slice(start, end < 0 ? undefined : end);
       const box = document.createElement('div');
       box.className = 'columns-box';
       nodes[0].before(box);

@@ -7746,6 +7746,12 @@ var CustomImportScript = (() => {
     const space = spaceStep(used.flatMap((b) => b.boxes || []));
     const standard = (cell) => [...colour, cell, space].filter(Boolean).join(", ");
     if (kinds[0] === "lead" && used.length === textCols.length) {
+      const multi = used.length === 1 && used[0].boxes.length === 1 && used[0].boxes[0].querySelectorAll("p, h1, h2, h3, h4, h5, h6, li").length > 1;
+      if (multi && stdProductPage(columns[0].ownerDocument)) {
+        const at = boxes.findIndex(Boolean);
+        used[0].boxes[0].closest(CELL_COMPONENTS).setAttribute("data-box-end", "");
+        return [...colour, at === 0 && columns.length > 1 ? "box-first" : "", space, "box-end"].filter(Boolean).join(", ");
+      }
       if (colours[0] === "boxed" && stdProductPage(columns[0].ownerDocument)) return "white-lead";
       const lead = `${colours[0]}-lead`;
       return REVIEW_BOX_VARIANTS.has(lead) ? lead : "";
@@ -7796,8 +7802,10 @@ var CustomImportScript = (() => {
   function reviewCellNodes(col, doc) {
     const out = [];
     [...col.querySelectorAll(CELL_COMPONENTS)].filter((c) => !c.parentElement.closest(CELL_COMPONENTS)).forEach((c) => {
-      if (c.matches(".c-rich-text-editor")) out.push(...richTextNodes(c, doc).nodes);
-      else if (c.matches(".c-standalone-image")) {
+      if (c.matches(".c-rich-text-editor")) {
+        out.push(...richTextNodes(c, doc).nodes);
+        if (c.hasAttribute("data-box-end")) out.push(doc.createElement("hr"));
+      } else if (c.matches(".c-standalone-image")) {
         const nodes = imageNodes(c, doc);
         const link2 = linkedImage(c);
         if (link2 && nodes.length) {

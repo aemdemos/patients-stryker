@@ -12,7 +12,7 @@
  * image in the first cell, text beside it), 'links', 'link-lists', 'text', 'box' (a cell box
  * chosen), 'gradient-box' (a gradient box colour chosen), 'video' / 'dm-video' (a video link / a
  * Dynamic Media one), 'rows-2+' / 'rows-4+' / 'rows-6+' (that many rows) or 'bars' (a column or
- * bar chart, not a pie). The panel doesn't show
+ * bar chart, not a pie) or 'rule' (a horizontal line in a cell). The panel doesn't show
  * a choice that doesn't fit (one the block already has always shows); `hint` says what the
  * choice does (its tooltip). A group's "" choice is its default: the panel marks it "— default"
  * unless it is a none ("None", "Not set", "As …"). Colour lists show as swatches in the groups
@@ -516,6 +516,15 @@ export const BLOCK_OPTIONS = {
           ['space-none', 'None'],
           ['space-s', 'Small (3%)'],
           ['space-l', 'Large (10%)'],
+        ],
+      },
+      {
+        // the box holds the cell's text down to a horizontal rule the author puts in the cell
+        // (stryker.com Complex Instability: the quote, name and place boxed, the note below)
+        id: 'box-end',
+        label: 'Box length',
+        flags: [
+          ['box-end', 'Ends at the line in the cell', { needs: ['box', 'rule'], hint: 'The box holds the cell’s text down to the horizontal line (---) you put in the cell; the text after the line sits under the box. The line itself doesn’t show' }],
         ],
       },
       {

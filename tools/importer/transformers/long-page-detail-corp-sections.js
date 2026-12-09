@@ -1009,6 +1009,18 @@ function reviewBoxVariant(columns) {
   const space = spaceStep(used.flatMap((b) => b.boxes || []));
   const standard = (cell) => [...colour, cell, space].filter(Boolean).join(', ');
   if (kinds[0] === 'lead' && used.length === textCols.length) {
+    // product pages: one cell whose first text holds several lines in the box, more text below
+    // it (Complex Instability: the quote, name and place boxed, the consultant note under the
+    // box): the cell's box, ending at a line (`box-end`; reviewCellNodes puts the line after
+    // the boxed text)
+    const multi = used.length === 1 && used[0].boxes.length === 1
+      && used[0].boxes[0].querySelectorAll('p, h1, h2, h3, h4, h5, h6, li').length > 1;
+    if (multi && stdProductPage(columns[0].ownerDocument)) {
+      const at = boxes.findIndex(Boolean);
+      used[0].boxes[0].closest(CELL_COMPONENTS).setAttribute('data-box-end', '');
+      return [...colour, at === 0 && columns.length > 1 ? 'box-first' : '', space, 'box-end']
+        .filter(Boolean).join(', ');
+    }
     // product pages: a white shadow box around each cell's first line (Mako "MICS 3") is
     // `white-lead`
     if (colours[0] === 'boxed' && stdProductPage(columns[0].ownerDocument)) return 'white-lead';
@@ -1084,8 +1096,11 @@ function reviewCellNodes(col, doc) {
   [...col.querySelectorAll(CELL_COMPONENTS)]
     .filter((c) => !c.parentElement.closest(CELL_COMPONENTS))
     .forEach((c) => {
-      if (c.matches('.c-rich-text-editor')) out.push(...richTextNodes(c, doc).nodes);
-      else if (c.matches('.c-standalone-image')) {
+      if (c.matches('.c-rich-text-editor')) {
+        out.push(...richTextNodes(c, doc).nodes);
+        // the end of a cell box that holds only part of the cell (`box-end`, reviewBoxVariant)
+        if (c.hasAttribute('data-box-end')) out.push(doc.createElement('hr'));
+      } else if (c.matches('.c-standalone-image')) {
         const nodes = imageNodes(c, doc);
         // a linked image (the endoscopy resources specialty tiles): the link alone on the
         // line after it makes the image clickable (`Columns (media-pair)`, columns.js), its

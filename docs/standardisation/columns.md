@@ -211,6 +211,17 @@ in the *Last cell*, `gold-first` = *Gold* in the *First cell*.
 A source value goes to the nearest step; 89% of top, 98% of bottom, 98% of left and 100% of right spacing
 values stay within 2 points (section 2).
 
+### 5.3.1 Box length
+
+| Choice | Option | What the author does |
+|---|---|---|
+| With the cell's text (default) | – | nothing: the box holds the cell's text |
+| Ends at the line in the cell | `box-end` | puts a horizontal line (`---`) in the cell where the box ends |
+
+For a box around only part of a cell, as stryker.com [Complex Instability](https://www.stryker.com/us/en/sports-medicine/procedures/complex-instability.html):
+the quote, the surgeon's name and the place are in the white box, and the consultant note sits under it.
+The line itself doesn't show on the page. Without a line in the cell the box holds the cell's text as before.
+
 ### 5.4 Image border
 
 | Choice | Option | Images on stryker.com |
