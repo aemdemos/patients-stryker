@@ -635,3 +635,19 @@ body.corp.std-draft .hero-corp.image-slide:is(.subline-gold, .subline-white, .su
     line-height: var(--corp-image-slide-line-height);
   }
 }
+
+/* page-hero with a phone image too (ProCuity: its desktop and its phone fragment): only one
+   shows, the phone image on phones, the desktop image from 600px */
+body.corp.std-draft .hero-corp.page-hero > div:has(> .hero-corp-image-mobile) > picture:not(.hero-corp-image-mobile) {
+  display: none;
+}
+
+@media (width >= 600px) {
+  body.corp.std-draft .hero-corp.page-hero > div:has(> .hero-corp-image-mobile) > picture:not(.hero-corp-image-mobile) {
+    display: block;
+  }
+
+  body.corp.std-draft .hero-corp.page-hero > div > .hero-corp-image-mobile {
+    display: none;
+  }
+}
