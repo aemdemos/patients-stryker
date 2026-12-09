@@ -3233,6 +3233,21 @@ var CustomImportScript = (() => {
       const col = component.closest('[class*="col-sm-"], [class*="col-md-"]');
       const row = col && col.parentElement;
       if (row && [...row.children].filter((c) => c !== col && h.text(c)).length) return;
+      const links = [...box.querySelectorAll("a[href]")];
+      if (stdProductPage(doc) && links.length === 1 && h.text(links[0]) === h.text(box)) {
+        const p = doc.createElement("p");
+        if (box.querySelector('[style*="text-align: center"], [style*="text-align:center"]')) p.setAttribute("style", "text-align: center;");
+        const bold = doc.createElement("strong");
+        const a = doc.createElement("a");
+        a.setAttribute("href", links[0].getAttribute("href"));
+        a.textContent = h.text(links[0]).replace(/\[\[[^\][]*\]|\]/g, "").trim();
+        bold.append(a);
+        p.append(bold);
+        const plain = doc.createElement("div");
+        plain.append(p);
+        box.replaceWith(plain);
+        return;
+      }
       let variant = "";
       if (STD_DRAFT_IMPORT) {
         variant = panelOptions(box, component);
