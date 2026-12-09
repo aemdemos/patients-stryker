@@ -21875,13 +21875,27 @@ var CustomImportScript = (() => {
     const before = h2 && [...main.querySelectorAll("p, li, h1, h3, h4, h5, h6")].some((n) => h2.compareDocumentPosition(n) === Node.DOCUMENT_POSITION_PRECEDING);
     return before ? null : h2;
   }
+  function openingTitle(main, document, title) {
+    const first = [...main.querySelectorAll("p, li, h2, h3, h4, h5, h6")].find((el3) => el3.textContent.trim());
+    if (first?.tagName !== "P") return null;
+    if (key(first.textContent) === key(title)) return first;
+    const bold = first.firstElementChild;
+    if (bold?.tagName !== "STRONG" || bold.nextElementSibling?.tagName !== "BR") return null;
+    const h1 = document.createElement("h1");
+    h1.append(...bold.childNodes);
+    bold.nextElementSibling.remove();
+    bold.remove();
+    first.before(h1);
+    return h1;
+  }
   function oneHeading(main, document, sourceH1, promote) {
     let h1s = [...main.querySelectorAll("h1")];
     if (!h1s.length && (sourceH1.length || promote)) {
       const wanted = sourceH1.map(key).filter(Boolean);
       const matches = (el3) => wanted.includes(key(el3.textContent));
-      const candidate = [...main.querySelectorAll("p, h2, h3, h4, h5, h6")].find(matches) || heroHeadline(main) || (sourceH1.length ? main.querySelector("h2") : topHeading(main));
-      if (candidate) h1s = [asHeading(candidate, document)];
+      const title = document.title.replace(/\s*\|\s*Stryker\s*$/i, "");
+      const candidate = [...main.querySelectorAll("p, h2, h3, h4, h5, h6")].find(matches) || heroHeadline(main) || (sourceH1.length ? main.querySelector("h2") : topHeading(main)) || promote && openingTitle(main, document, title);
+      if (candidate) h1s = [candidate.tagName === "H1" ? candidate : asHeading(candidate, document)];
     }
     h1s.slice(1).forEach((h) => retag(h, "h2", document));
     return { chosen: h1s[0]?.textContent.replace(/\s+/g, " ").trim() || "", count: sourceH1.length };
