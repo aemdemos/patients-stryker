@@ -147,6 +147,29 @@ export default {
       // the news-detail template the existing news pages use
       if (document.body.getAttribute('data-template') === 'news-detail') {
         document.documentElement.setAttribute('data-std-template', 'news-detail-std');
+        // …at the reading width (the template's default), or the page width (`full-width`
+        // theme) when stryker.com lays the article out wider than its centred 8/12 column (A
+        // humbling exchange, the DE&I summit article: 1410px; A winning spirit: 10/12)
+        // (where its text and images are drawn: a centred heading's component spans the page)
+        const parts = [];
+        [...document.querySelectorAll('.c-rich-text-editor, .c-largeheadline, .c-standalone-image, .c-curatedcta')]
+          .filter((el) => !el.closest('.c-autocarousel, .c-full-bleed-panel, header, footer, .g-header, .g-footer, .c-disclaimer'))
+          .forEach((el) => {
+            el.querySelectorAll('img').forEach((img) => parts.push(img.getBoundingClientRect()));
+            const walker = document.createTreeWalker(el, 4);
+            for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+              if (t.nodeValue.trim()) {
+                const range = document.createRange();
+                range.selectNodeContents(t);
+                parts.push(range.getBoundingClientRect());
+              }
+            }
+          });
+        const shown = parts.filter((r) => r.width > 0 && r.width < 1430);
+        const view = document.documentElement.clientWidth || 1440;
+        const span = shown.length
+          ? Math.max(...shown.map((r) => r.right)) - Math.min(...shown.map((r) => r.left)) : 0;
+        if (span > (Math.min(view, 1410) * 2) / 3 + 100) document.documentElement.setAttribute('data-std-theme', 'full-width');
       }
       document.body.setAttribute('data-template', 'product-detail');
     }
@@ -242,6 +265,9 @@ export default {
     if (semanticTheme) meta.theme = semanticTheme;
     if (hcp) meta['hcp-banner'] = 'true';
     if (procare) meta.procare = procare;
+    // review run, news articles: the page width theme (preprocess)
+    const stdTheme = document.documentElement.getAttribute('data-std-theme');
+    if (stdTheme) meta.theme = stdTheme;
     // review run, news articles: their date line (preprocess)
     const firstPublished = document.documentElement.getAttribute('data-std-first-published');
     if (firstPublished) meta['first-published'] = firstPublished;

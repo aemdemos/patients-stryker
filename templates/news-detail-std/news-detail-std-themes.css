@@ -1,0 +1,21 @@
+/*
+ * news-detail-std themes — loaded with the template only when the page sets `theme` metadata;
+ * every rule scoped body.news-detail-std.<theme> (the news-detail pages never load this file).
+ */
+
+/* full-width: the whole article at the page width (1410px, 1380px of text at 1440px) instead of
+   the reading width, for articles stryker.com lays out across the page (A humbling exchange,
+   the DE&I summit article). The other choice is the template's default: the reading width */
+@media (width >= 900px) {
+  body.news-detail-std.full-width main > .section:not(.hero-container, .hero-corp-container, .carousel-corp-container, .disclaimer, :has(h5.first-published)) > div {
+    max-width: var(--container-max);
+  }
+
+  body.news-detail-std.full-width main > .section:is(.divider, .line-above):not(.full-bleed)::before {
+    width: min(100%, var(--container-max));
+  }
+
+  body.news-detail-std.full-width main > .section:is([class^="box-"], [class*=" box-"]):not(.full-bleed, .carousel) {
+    --section-box-w: calc(min(100%, var(--container-max)) - 2 * var(--container-gutter));
+  }
+}
