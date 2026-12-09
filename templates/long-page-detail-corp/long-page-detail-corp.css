@@ -1080,6 +1080,12 @@ body.long-page-detail-corp main > .section.gold-bar {
   background-color: var(--color-accent);
 }
 
+/* …right under a hero the bar spans the whole window, as the slide above it (stryker.com
+   instruments contact information, new accounts, tech support: 1440px wide at 1440) */
+body.long-page-detail-corp main > .section.hero-corp-container + .section.gold-bar {
+  max-width: none;
+}
+
 
 /* section style `image-aside` (with `tabbed`; Mako surgeon campaign clinical studies / HRO
    tabs): in each tab, the image beside the accordion from 600px, a third and two thirds of the
