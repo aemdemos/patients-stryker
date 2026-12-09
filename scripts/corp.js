@@ -48,7 +48,9 @@ export async function loadEager(doc) {
   // stryker.com procedure pages (template: procedure-detail-corp, e.g. Complex Instability) are
   // laid out as the product pages: they share the product template's rules (body.product-detail,
   // templates/procedure-detail-corp)
-  if ((getMetadata('template') || '').trim().toLowerCase() === 'procedure-detail-corp') {
+  // …and so are the standardised news articles (template: news-detail-std)
+  const template = (getMetadata('template') || '').trim().toLowerCase();
+  if (['procedure-detail-corp', 'news-detail-std'].includes(template)) {
     doc.body.classList.add('product-detail');
   }
   // HCP notice band: `hcp-banner: true` metadata adds the band to the header-corp and

@@ -143,6 +143,11 @@ export default {
       if (month >= 1 && Number.isInteger(month)) {
         document.documentElement.setAttribute('data-std-first-published', `${m[3]}-${String(month).padStart(2, '0')}-${m[1].padStart(2, '0')}`);
       }
+      // …and the standardised news template (its reading width; templates/news-detail-std), not
+      // the news-detail template the existing news pages use
+      if (document.body.getAttribute('data-template') === 'news-detail') {
+        document.documentElement.setAttribute('data-std-template', 'news-detail-std');
+      }
       document.body.setAttribute('data-template', 'product-detail');
     }
     // in review, product pages: the stripe band under a carousel, read by the hero parser
