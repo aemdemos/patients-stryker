@@ -148,8 +148,8 @@ export default {
       if (document.body.getAttribute('data-template') === 'news-detail') {
         document.documentElement.setAttribute('data-std-template', 'news-detail-std');
         // …at the reading width (the template's default), or the page width (`full-width`
-        // theme) when stryker.com lays the article out wider than its centred 8/12 column (A
-        // humbling exchange, the DE&I summit article: 1410px; A winning spirit: 10/12)
+        // theme) when stryker.com lays the article out across the page (A humbling exchange, the
+        // DE&I summit article: 1410px); its centred 8/12 and 10/12 articles keep the reading width
         // (where its text and images are drawn: a centred heading's component spans the page)
         const parts = [];
         [...document.querySelectorAll('.c-rich-text-editor, .c-largeheadline, .c-standalone-image, .c-curatedcta')]
@@ -169,7 +169,12 @@ export default {
         const view = document.documentElement.clientWidth || 1440;
         const span = shown.length
           ? Math.max(...shown.map((r) => r.right)) - Math.min(...shown.map((r) => r.left)) : 0;
-        if (span > (Math.min(view, 1410) * 2) / 3 + 100) document.documentElement.setAttribute('data-std-theme', 'full-width');
+        // (full width only for an article across the whole page, 1300px or more of its 1410px;
+        // a 10/12 one, A winning spirit, keeps the reading width: its photos 283px, 322px on
+        // stryker.com, would be 440px)
+        if (span >= Math.min(view, 1410) * 0.92) {
+          document.documentElement.setAttribute('data-std-theme', 'full-width');
+        }
       }
       document.body.setAttribute('data-template', 'product-detail');
     }

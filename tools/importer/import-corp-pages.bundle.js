@@ -13082,7 +13082,9 @@ var CustomImportScript = (() => {
           const shown = parts.filter((r) => r.width > 0 && r.width < 1430);
           const view = document.documentElement.clientWidth || 1440;
           const span = shown.length ? Math.max(...shown.map((r) => r.right)) - Math.min(...shown.map((r) => r.left)) : 0;
-          if (span > Math.min(view, 1410) * 2 / 3 + 100) document.documentElement.setAttribute("data-std-theme", "full-width");
+          if (span >= Math.min(view, 1410) * 0.92) {
+            document.documentElement.setAttribute("data-std-theme", "full-width");
+          }
         }
         document.body.setAttribute("data-template", "product-detail");
       }
