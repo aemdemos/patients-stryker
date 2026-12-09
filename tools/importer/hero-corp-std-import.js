@@ -202,9 +202,15 @@ export function dropColourTags(lines, colours) {
  * @returns {string} stripe-gold, stripe-gradient or ''
  */
 export function takeStripe(element) {
+  // (found before the page is rebuilt into sections: markStripes)
+  const marked = element.closest('[data-std-stripe]') || element.querySelector('[data-std-stripe]');
+  if (marked) return marked.getAttribute('data-std-stripe');
   let el = element;
   for (let i = 0; el && i < 6; i += 1) {
-    const next = el.nextElementSibling;
+    let next = el.nextElementSibling;
+    // (an empty component between them, e.g. an unset Full Width Image: ProCuity article)
+    while (next && !next.matches('.fullbleedpanel') && !next.textContent.trim()
+      && !next.querySelector('img, iframe, [data-asset-path]')) next = next.nextElementSibling;
     if (next) {
       const panel = next.matches('.fullbleedpanel') ? next.querySelector('.c-full-bleed-panel') : null;
       if (!panel || panel.textContent.replace(/[\s\u00a0]+/g, '') || panel.querySelector('img, iframe')) return '';
@@ -363,5 +369,19 @@ export function introCopy(overlay) {
       out.append(doc.createTextNode(']'));
     }
     return out;
+  });
+}
+
+/**
+ * Review build, before the page is rebuilt into sections (import preprocess): the stripe band
+ * after each carousel (takeStripe) as `data-std-stripe` on the carousel, the band removed, so
+ * the hero parser still finds it (ProCuity article: the gold gradient band under the slide).
+ * @param {Document} document The source document
+ */
+export function markStripes(document) {
+  document.querySelectorAll('.c-autocarousel').forEach((carousel) => {
+    if (carousel.closest('.slick-cloned')) return;
+    const stripe = takeStripe(carousel);
+    if (stripe) carousel.setAttribute('data-std-stripe', stripe);
   });
 }

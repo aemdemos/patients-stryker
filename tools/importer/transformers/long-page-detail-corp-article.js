@@ -2490,7 +2490,10 @@ export default function buildArticle(element, {
     }
     if (keep && component.matches(keep)) {
       if (component.getAttribute('data-keep') === 'section') {
-        const kept = startSection('kept', component.getAttribute('data-section-style') || undefined);
+        // review build: a block in the narrow column (col-8-centre, componentStyle) is in it too
+        const keptStyle = [component.getAttribute('data-section-style'),
+          STD_DRAFT_IMPORT && extraStyle === 'col-8-centre' ? extraStyle : ''].filter(Boolean).join(', ');
+        const kept = startSection('kept', keptStyle || undefined);
         kept.nodes.push(component);
         if (component.hasAttribute('data-section-props')) {
           kept.props = JSON.parse(component.getAttribute('data-section-props'));
@@ -2566,11 +2569,13 @@ export default function buildArticle(element, {
         const ambient = stdReviewPage(doc) && [...component.querySelectorAll('[data-asset-path]')]
           .some((el) => !el.getAttribute('data-asset-path').startsWith('/content/dam/'));
         if (!component.querySelector('img') && !ambient) return;
-        // a single slide whose button is grey (a.btn-gray, "Contact us"): Grey buttons; the
-        // slides of a carousel get it per slide (hero-image-slide.js)
+        // a single slide whose button is grey, blue or purple (a.btn-gray "Contact us", a.btn-blue
+        // "Join our talent network"): that Buttons colour; the slides of a carousel get it per
+        // slide (hero-image-slide.js)
         const slides = component.querySelectorAll('.carouselslide:not(.slick-cloned)');
-        const grey = slides.length <= 1 && component.querySelector('.curatedcta a.btn-gray');
-        startSection('hero', grey ? 'btn-gray' : undefined).nodes.push(component);
+        const colour = slides.length <= 1 ? ['btn-gray', 'btn-blue', 'btn-purple']
+          .find((c) => component.querySelector(`.curatedcta a.${c}`)) : '';
+        startSection('hero', colour || undefined).nodes.push(component);
         return;
       }
       const hero = heroSlide(component, doc);

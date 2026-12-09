@@ -1190,6 +1190,22 @@ body.corp .columns:is(.gold-lead, .gold-lead-copy, .dark-lead, .blue-lead) .colu
   margin-bottom: 0;
 }
 
+/* in review: a horizontal line in a cell (---) is a line between its texts, as the divider
+   line (1px #b2b4ae), 20px around it on phones, 30px above and 50px below from 600px
+   (stryker.com ProCuity article: the separators between its figures, 34 / 51px at 1440px);
+   with Box length → Ends at the line (box-end) it ends the box instead (columns.js) */
+body.corp.std-draft .columns > div > div > hr {
+  margin: var(--space-block-l) 0;
+  border: 0;
+  border-top: 1px solid var(--color-surface-muted);
+}
+
+@media (width >= 600px) {
+  body.corp.std-draft .columns > div > div > hr {
+    margin-block: var(--space-section) var(--space-section-l);
+  }
+}
+
 /* an empty cell (a source column left empty: the jr45 episodes' four-column video rows) takes
    no place on phones, where the cells stack and each would add a row gap; from 600px it keeps
    its column */

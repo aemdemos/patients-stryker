@@ -665,9 +665,12 @@ var CustomImportScript = (() => {
     });
   }
   function takeStripe(element) {
+    const marked = element.closest("[data-std-stripe]") || element.querySelector("[data-std-stripe]");
+    if (marked) return marked.getAttribute("data-std-stripe");
     let el = element;
     for (let i = 0; el && i < 6; i += 1) {
-      const next = el.nextElementSibling;
+      let next = el.nextElementSibling;
+      while (next && !next.matches(".fullbleedpanel") && !next.textContent.trim() && !next.querySelector("img, iframe, [data-asset-path]")) next = next.nextElementSibling;
       if (next) {
         const panel = next.matches(".fullbleedpanel") ? next.querySelector(".c-full-bleed-panel") : null;
         if (!panel || panel.textContent.replace(/[\s\u00a0]+/g, "") || panel.querySelector("img, iframe")) return "";
@@ -788,6 +791,13 @@ var CustomImportScript = (() => {
         out.append(doc.createTextNode("]"));
       }
       return out;
+    });
+  }
+  function markStripes(document) {
+    document.querySelectorAll(".c-autocarousel").forEach((carousel) => {
+      if (carousel.closest(".slick-cloned")) return;
+      const stripe = takeStripe(carousel);
+      if (stripe) carousel.setAttribute("data-std-stripe", stripe);
     });
   }
 
@@ -2800,7 +2810,11 @@ var CustomImportScript = (() => {
       }
       if (keep && component.matches(keep)) {
         if (component.getAttribute("data-keep") === "section") {
-          const kept = startSection("kept", component.getAttribute("data-section-style") || void 0);
+          const keptStyle = [
+            component.getAttribute("data-section-style"),
+            STD_DRAFT_IMPORT && extraStyle === "col-8-centre" ? extraStyle : ""
+          ].filter(Boolean).join(", ");
+          const kept = startSection("kept", keptStyle || void 0);
           kept.nodes.push(component);
           if (component.hasAttribute("data-section-props")) {
             kept.props = JSON.parse(component.getAttribute("data-section-props"));
@@ -2853,8 +2867,8 @@ var CustomImportScript = (() => {
           const ambient = stdReviewPage(doc) && [...component.querySelectorAll("[data-asset-path]")].some((el) => !el.getAttribute("data-asset-path").startsWith("/content/dam/"));
           if (!component.querySelector("img") && !ambient) return;
           const slides = component.querySelectorAll(".carouselslide:not(.slick-cloned)");
-          const grey = slides.length <= 1 && component.querySelector(".curatedcta a.btn-gray");
-          startSection("hero", grey ? "btn-gray" : void 0).nodes.push(component);
+          const colour = slides.length <= 1 ? ["btn-gray", "btn-blue", "btn-purple"].find((c) => component.querySelector(`.curatedcta a.${c}`)) : "";
+          startSection("hero", colour || void 0).nodes.push(component);
           return;
         }
         const hero = heroSlide(component, doc);
@@ -3173,7 +3187,7 @@ var CustomImportScript = (() => {
           box.append(document.createTextNode("]"));
         }
       }
-      if (product && el.tagName === "P" && !box.querySelector(".urw-egyptienne")) {
+      if (product && el.tagName === "P" && !box.querySelector(".urw-egyptienne") && !line.closest(".largeheadline, .c-largeheadline")) {
         const squash = (v) => v.replace(/\[\[[^\][]*\]|\]/g, "").replace(/[\s\u00a0]+/g, "");
         const bold = [...box.querySelectorAll("span.futura-bold, b")].filter((b) => !b.parentElement.closest("span.futura-bold, b"));
         if (squash(bold.map((b) => b.textContent).join("")) !== squash(box.textContent)) {
@@ -3288,7 +3302,8 @@ var CustomImportScript = (() => {
         single.append(one.cloneNode(true));
         holder.append(single);
         parse5(single, context);
-        const own = one.querySelector(".curatedcta a.btn-gray") ? [...styles, "btn-gray"] : styles;
+        const colour = ["btn-gray", "btn-blue", "btn-purple"].find((c) => one.querySelector(`.curatedcta a.${c}`));
+        const own = colour ? [...styles, colour] : styles;
         out.push(...holder.childNodes, WebImporter.Blocks.createBlock(document, {
           name: "Section Metadata",
           cells: { style: own.join(", ") }
@@ -4796,9 +4811,10 @@ var CustomImportScript = (() => {
         const size = sized && (VW.exec(sized.className) || [])[1];
         const source = sized && size ? sized : label.querySelector('[style*="text-align"]') || label;
         const nodes = [...source.cloneNode(true).childNodes];
+        const serif = STD_DRAFT_IMPORT && !!source.closest(".urw-egyptienne");
         nodes.forEach((n, i) => {
           if (n.nodeType !== 3 || !n.textContent.trim()) return;
-          nodes[i] = doc.createTextNode(`[[body-font]${n.textContent.trim()}]`);
+          nodes[i] = doc.createTextNode(`[[${serif ? "serif" : "body-font"}]${n.textContent.trim()}]`);
         });
         p.append(...size ? [doc.createTextNode(`[[headline-${size}]`), ...nodes, doc.createTextNode("]")] : nodes);
       }
@@ -4813,6 +4829,12 @@ var CustomImportScript = (() => {
       const m = (el.getAttribute("style") || "").match(/(?:^|;)\s*color\s*:\s*([^;]+)/i);
       if (!m || !WHITE.test(m[1].trim()) || !el.closest(COLOURED_BOX) || !h.text(el)) return;
       if (el.parentElement.closest('[style*="color"]') && WHITE.test((el.parentElement.closest('[style*="color"]').getAttribute("style") || "").replace(/.*color\s*:\s*([^;]+).*/i, "$1").trim())) return;
+      const own = el.cloneNode(true);
+      own.querySelectorAll('[style*="color"]').forEach((c) => {
+        const colour = ((c.getAttribute("style") || "").match(/(?:^|;)\s*color\s*:\s*([^;]+)/i) || [])[1];
+        if (colour && !WHITE.test(colour.trim()) && !BLACK.test(colour.trim())) c.remove();
+      });
+      if (!h.text(own)) return;
       el.prepend(doc.createTextNode("[[color-white]"));
       el.append(doc.createTextNode("]"));
       el.setAttribute("data-white-tag", "");
@@ -6537,6 +6559,19 @@ var CustomImportScript = (() => {
     "/us/en/portfolios/medical-surgical-equipment/integration-and-connectivity/or-integration/rise.html": [
       "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
       "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    // stryker.com news features (template news-detail), reviewed as the standard pages are
+    "/us/en/about/news/features/a-humbling-exchange.html": [],
+    "/us/en/about/news/2022/features/sparking-curiosity-at-stryker-s-second-annual-de-i-summit.html": [],
+    "/us/en/about/news/features/a-winning-spirit.html": [
+      "/content/experience-fragments/stryker/corporate/en/about/news/features/a_winning_spirit/a-winning-spirit/master"
+    ],
+    "/us/en/about/news/features/innovation-inspired-by-insights--the-next-generation--first-comp.html": [
+      "/content/experience-fragments/stryker/corporate/en/about/news/features/innovation_inspired_/text/body-copy-2/master",
+      "/content/experience-fragments/stryker/corporate/en/about/news/features/innovation_inspired_/text/body-copy-1/master"
+    ],
+    "/us/en/about/news/features/stryker-donates-22-500-emergency-relief-bed-kits-to-project-c-u-.html": [
+      "/content/experience-fragments/stryker/corporate/en/about/news/features/stryker_donates_22_5/text/text/master"
     ]
   };
 
@@ -7055,6 +7090,20 @@ var CustomImportScript = (() => {
     ],
     "/us/en/trauma-and-extremities/products/variax-2-distal-radius-and-distal-ulna.html": [
       ["/content/experience-fragments/stryker/trauma-and-extremities/en/products/variax_2_distal_radi/hero-banner/master", "/content/experience-fragments/stryker/trauma-and-extremities/en/products/variax_2_distal_radi/hero-banner/mobile"]
+    ],
+    // the news features reviewed as the standard pages (review-pages-xf.js), from the same export
+    "/us/en/about/news/2022/features/sparking-curiosity-at-stryker-s-second-annual-de-i-summit.html": [
+      ["/content/experience-fragments/stryker/corporate/en/about/news/_2022/features/sparking_curiosity_a/hero-image/master", "/content/experience-fragments/stryker/corporate/en/about/news/_2022/features/sparking_curiosity_a/hero-image/mobile"],
+      ["/content/experience-fragments/stryker/corporate/en/about/news/_2022/features/advancing_healthcare/join-our-talent-network/join-our-talent-network-v2-desktop1", "/content/experience-fragments/stryker/corporate/en/about/news/_2022/features/advancing_healthcare/join-our-talent-network/join-our-talent-network-v2-mobile1"]
+    ],
+    "/us/en/about/news/features/a-winning-spirit.html": [
+      ["/content/experience-fragments/stryker/corporate/en/about/news/features/a_winning_spirit/hero-image/master", null]
+    ],
+    "/us/en/about/news/features/innovation-inspired-by-insights--the-next-generation--first-comp.html": [
+      ["/content/experience-fragments/stryker/corporate/en/about/news/features/innovation_inspired_/carousel/carousel---procuity-featured-article---desktop/master", null]
+    ],
+    "/us/en/about/news/features/stryker-donates-22-500-emergency-relief-bed-kits-to-project-c-u-.html": [
+      ["/content/experience-fragments/stryker/corporate/en/about/news/features/stryker_donates_22_5/carousel---stryker-donates-22-500-emergency-relief-bed-kits-to-p/master", "/content/experience-fragments/stryker/corporate/en/about/news/features/stryker_donates_22_5/carousel---stryker-donates-22-500-emergency-relief-bed-kits-to-p0/master"]
     ]
   };
 
@@ -7235,8 +7284,10 @@ var CustomImportScript = (() => {
     });
   }
   var CENTRED_COLUMN = ":is(.aem-GridColumn--default--10, .aem-GridColumn--default--11).aem-GridColumn--offset--default--1";
+  var NARROW_COLUMN = ".aem-GridColumn--default--8.aem-GridColumn--offset--default--2";
   function columnStyle(component) {
     if (component.closest(CENTRED_COLUMN)) return "column-10-12";
+    if (STD_DRAFT_IMPORT && component.closest(NARROW_COLUMN)) return "col-8-centre";
     const col = component.matches(".c-largeheadline") && component.querySelector(".has-background:not(.bg-white)") && component.closest('[class*="col-sm-8"]');
     const row = col && col.parentElement;
     const empty = (c) => !c.textContent.trim() && !c.querySelector("img, iframe, [data-asset-path]");
@@ -7801,8 +7852,10 @@ var CustomImportScript = (() => {
   }
   function reviewCellNodes(col, doc) {
     const out = [];
-    [...col.querySelectorAll(CELL_COMPONENTS)].filter((c) => !c.parentElement.closest(CELL_COMPONENTS)).forEach((c) => {
-      if (c.matches(".c-rich-text-editor")) {
+    [...col.querySelectorAll(`${CELL_COMPONENTS}, .sectionseparator`)].filter((c) => !c.parentElement.closest(CELL_COMPONENTS)).forEach((c) => {
+      if (c.matches(".sectionseparator")) {
+        if (!c.classList.contains("aem-GridColumn--default--hide")) out.push(doc.createElement("hr"));
+      } else if (c.matches(".c-rich-text-editor")) {
         out.push(...richTextNodes(c, doc).nodes);
         if (c.hasAttribute("data-box-end")) out.push(doc.createElement("hr"));
       } else if (c.matches(".c-standalone-image")) {
@@ -7832,7 +7885,10 @@ var CustomImportScript = (() => {
       } else if (c.matches(".c-curatedcta, .buttonset")) out.push(...buttonNodes(c, doc));
       else out.push(c);
     });
-    return out;
+    const isLine = (n) => n && n.nodeType === 1 && n.tagName === "HR";
+    while (isLine(out[0])) out.shift();
+    while (isLine(out[out.length - 1])) out.pop();
+    return out.filter((n, k) => !(isLine(n) && isLine(out[k - 1])));
   }
   function cellNodes(col, doc) {
     if (STD_DRAFT_IMPORT) return reviewCellNodes(col, doc);
@@ -8116,7 +8172,7 @@ var CustomImportScript = (() => {
     const filled = cells.filter((c) => tileParts(c).length);
     const units = filled.map(unitOf);
     const names = variant.split(", ").filter(Boolean);
-    const boxed = names.some((v) => v.startsWith("box-") && v !== "box-first");
+    const boxed = names.some((v) => v.startsWith("box-") && v !== "box-first") && (cells.length !== 2 || names.includes("box-all"));
     const same = units.length > 0 && units.every((u) => u === units[0]);
     if (!same || filled.length < 3 && !(filled.length === 2 && boxed)) return null;
     if (!/^t?m?t?$/.test(units[0]) || names.some((v) => TILE_NOT.test(v))) return null;
@@ -8166,18 +8222,22 @@ var CustomImportScript = (() => {
       let row = null;
       [...grid.children].filter((el) => el.classList.contains("aem-GridColumn") && !el.classList.contains("aem-GridColumn--default--hide")).forEach((item) => {
         const span = num(item, /\baem-GridColumn--default--(\d+)\b/) || n;
-        const offset = num(item, /\baem-GridColumn--offset--default--(\d+)\b/);
+        const offset = n < 12 ? 0 : num(item, /\baem-GridColumn--offset--default--(\d+)\b/);
         const newline = /\baem-GridColumn--default--newline\b/.test(item.className);
         if (row && !newline && row.used + offset + span <= n) {
           row.items.push([span, item]);
           row.used += offset + span;
         } else {
-          row = { used: offset + span, items: [[span, item]] };
+          row = { used: offset + span, lead: offset, items: [[span, item]] };
           rows.push(row);
         }
       });
       rows.forEach((r) => {
-        const lone = stdProductPage(doc) && r.items.length === 1 && r.items[0][0] < n && !!r.items[0][1].querySelector('.c-rich-text-editor .has-background[class*="bg-"]');
+        const spanSum = r.items.reduce((sum, [span]) => sum + span, 0);
+        const centred = r.lead > 0 && r.lead * 2 + spanSum === n;
+        const base = centred ? spanSum : n;
+        const only = r.items[0][1];
+        const lone = stdProductPage(doc) && r.items.length === 1 && r.items[0][0] < n && (!!only.querySelector('.c-rich-text-editor .has-background[class*="bg-"]') || r.items[0][0] * 2 <= n && only.matches(".standaloneimage") && !text4(only));
         if (lone) {
           const rest = doc.createElement("div");
           rest.className = `aem-GridColumn aem-GridColumn--default--${n - r.items[0][0]}`;
@@ -8189,13 +8249,15 @@ var CustomImportScript = (() => {
         if (stdProductPage(doc) && cells.every(([, item]) => !text4(item) && item.querySelector("a[href] img"))) return;
         const colctrl = doc.createElement("div");
         colctrl.className = "colctrl";
+        if (centred && n === 12 && spanSum === 8) colctrl.classList.add("aem-GridColumn--default--8", "aem-GridColumn--offset--default--2");
         const inner = doc.createElement("div");
         inner.className = "row";
         colctrl.append(inner);
         cells[0][1].before(colctrl);
         cells.forEach(([span, item]) => {
           const col = doc.createElement("div");
-          col.className = `col-sm-${span} col-md-${span}`;
+          const twelfths = Math.round(span * 12 / base);
+          col.className = `col-sm-${twelfths} col-md-${twelfths}`;
           const phone = num(item, /\baem-GridColumn--phone--(\d+)\b/);
           if (stdProductPage(doc) && phone) col.className += ` col-xs-${phone}`;
           col.append(item);
@@ -8228,6 +8290,17 @@ var CustomImportScript = (() => {
           wrapper.replaceWith(block2);
           return;
         }
+      }
+      if (stdProductPage(doc) && all.length === 2 && filled[0] === all[0] && filled.length === 1 && columnWidth(all[0]) <= 4 && !text4(filled[0]) && filled[0].querySelector(".c-standalone-image img")) {
+        const nodes = cellNodes(filled[0], doc);
+        const linked2 = [...filled[0].querySelectorAll(".c-standalone-image")].some(linkedImage);
+        const block2 = WebImporter.Blocks.createBlock(doc, {
+          name: `Columns (columns-33-67${linked2 ? ", media-pair" : ""})`,
+          cells: [[nodes, ""]]
+        });
+        block2.setAttribute("data-keep", "section");
+        wrapper.replaceWith(block2);
+        return;
       }
       if (columns.length < 2) return;
       const form = marketoBlock(colctrl, doc);
@@ -8773,7 +8846,7 @@ var CustomImportScript = (() => {
     main.querySelectorAll('.standaloneimage[class*="aem-GridColumn--default--"]').forEach((col) => {
       const grid = col.parentElement && col.parentElement.className.match(/\baem-Grid--default--(\d+)\b/);
       const width = col.className.match(/\baem-GridColumn--default--(\d+)\b/);
-      let beside = col.nextElementSibling && col.nextElementSibling.matches(".text") && text4(col.nextElementSibling);
+      let beside = col.nextElementSibling && col.nextElementSibling.matches(".text, .largeheadline") && text4(col.nextElementSibling);
       let share = grid && width ? Number(width[1]) / Number(grid[1]) : 1;
       const block = col.parentElement && col.parentElement.parentElement;
       if (!beside && grid && width && block && block.matches(".buildingblock")) {
@@ -12923,13 +12996,21 @@ var CustomImportScript = (() => {
   var import_corp_pages_default = {
     // before the importer's own cleanup, which drops empty paragraphs
     preprocess: ({ document, params }) => {
+      var _a;
       assertCorpSource(params.originalURL);
       if (STD_REVIEW_IMPORT && review_pages_xf_default[new URL(params.originalURL).pathname]) {
         if (document.body.getAttribute("data-template") === "procedure-detail") {
           document.documentElement.setAttribute("data-std-template", "procedure-detail-corp");
         }
+        const date = document.body.getAttribute("data-template") === "news-detail" && (((_a = document.querySelector(".c-publish-date h5")) == null ? void 0 : _a.textContent) || "").trim();
+        const m = date && date.match(/^(\d{1,2})-([A-Za-z]{3})-(\d{4})$/);
+        const month = m ? "janfebmaraprmayjunjulaugsepoctnovdec".indexOf(m[2].toLowerCase()) / 3 + 1 : 0;
+        if (month >= 1 && Number.isInteger(month)) {
+          document.documentElement.setAttribute("data-std-first-published", `${m[3]}-${String(month).padStart(2, "0")}-${m[1].padStart(2, "0")}`);
+        }
         document.body.setAttribute("data-template", "product-detail");
       }
+      if (stdProductPage(document)) markStripes(document);
       if (stdProductPage(document)) markCentredRows(document);
       if (stdProductPage(document)) markBandGaps(document);
       if (stdProductPage(document)) markPlainBoldCells(document);
@@ -12985,6 +13066,8 @@ var CustomImportScript = (() => {
       if (semanticTheme) meta.theme = semanticTheme;
       if (hcp) meta["hcp-banner"] = "true";
       if (procare) meta.procare = procare;
+      const firstPublished = document.documentElement.getAttribute("data-std-first-published");
+      if (firstPublished) meta["first-published"] = firstPublished;
       if (published) {
         meta.published = published;
         meta["last-updated"] = "false";

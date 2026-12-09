@@ -24,6 +24,7 @@ import cleanupTransformer from './transformers/patients-stryker-cleanup.js';
 import corpTextMarkersTransformer, { STD_DRAFT_IMPORT, STD_REVIEW_IMPORT, stdProductPage } from './transformers/corp-text-markers.js';
 import REVIEW_XFS from './review-pages-xf.js';
 import { procareUnit } from './procare-tile.js';
+import { markStripes } from './hero-corp-std-import.js';
 import dmImagesTransformer from './transformers/patients-stryker-dm-images.js';
 import semanticTransformer from './transformers/long-page-detail-corp-semantic.js';
 import pageCorrectionsTransformer from './transformers/corp-page-corrections.js';
@@ -132,8 +133,20 @@ export default {
       if (document.body.getAttribute('data-template') === 'procedure-detail') {
         document.documentElement.setAttribute('data-std-template', 'procedure-detail-corp');
       }
+      // …a stryker.com news article keeps its date line ("26-Aug-2021", .c-publish-date): the
+      // `first-published` metadata (YYYY-MM-DD) as the news import writes it, shown by the
+      // product template on review pages (product-detail.js)
+      const date = document.body.getAttribute('data-template') === 'news-detail'
+        && (document.querySelector('.c-publish-date h5')?.textContent || '').trim();
+      const m = date && date.match(/^(\d{1,2})-([A-Za-z]{3})-(\d{4})$/);
+      const month = m ? 'janfebmaraprmayjunjulaugsepoctnovdec'.indexOf(m[2].toLowerCase()) / 3 + 1 : 0;
+      if (month >= 1 && Number.isInteger(month)) {
+        document.documentElement.setAttribute('data-std-first-published', `${m[3]}-${String(month).padStart(2, '0')}-${m[1].padStart(2, '0')}`);
+      }
       document.body.setAttribute('data-template', 'product-detail');
     }
+    // in review, product pages: the stripe band under a carousel, read by the hero parser
+    if (stdProductPage(document)) markStripes(document);
     // in review, product pages: rows with their text centred to the image (Columns valign-middle)
     if (stdProductPage(document)) markCentredRows(document);
     // …and the space below each band, as a spacer step
@@ -222,6 +235,9 @@ export default {
     if (semanticTheme) meta.theme = semanticTheme;
     if (hcp) meta['hcp-banner'] = 'true';
     if (procare) meta.procare = procare;
+    // review run, news articles: their date line (preprocess)
+    const firstPublished = document.documentElement.getAttribute('data-std-first-published');
+    if (firstPublished) meta['first-published'] = firstPublished;
     // the Last Updated line is not shown for now (`show` turns it on, scripts/corp.js)
     if (published) {
       meta.published = published;

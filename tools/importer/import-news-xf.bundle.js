@@ -512,9 +512,12 @@ var CustomImportScript = (() => {
     });
   }
   function takeStripe(element) {
+    const marked = element.closest("[data-std-stripe]") || element.querySelector("[data-std-stripe]");
+    if (marked) return marked.getAttribute("data-std-stripe");
     let el = element;
     for (let i = 0; el && i < 6; i += 1) {
-      const next = el.nextElementSibling;
+      let next = el.nextElementSibling;
+      while (next && !next.matches(".fullbleedpanel") && !next.textContent.trim() && !next.querySelector("img, iframe, [data-asset-path]")) next = next.nextElementSibling;
       if (next) {
         const panel = next.matches(".fullbleedpanel") ? next.querySelector(".c-full-bleed-panel") : null;
         if (!panel || panel.textContent.replace(/[\s\u00a0]+/g, "") || panel.querySelector("img, iframe")) return "";
@@ -1052,7 +1055,7 @@ var CustomImportScript = (() => {
           box.append(document.createTextNode("]"));
         }
       }
-      if (product && el.tagName === "P" && !box.querySelector(".urw-egyptienne")) {
+      if (product && el.tagName === "P" && !box.querySelector(".urw-egyptienne") && !line.closest(".largeheadline, .c-largeheadline")) {
         const squash = (v) => v.replace(/\[\[[^\][]*\]|\]/g, "").replace(/[\s\u00a0]+/g, "");
         const bold = [...box.querySelectorAll("span.futura-bold, b")].filter((b) => !b.parentElement.closest("span.futura-bold, b"));
         if (squash(bold.map((b) => b.textContent).join("")) !== squash(box.textContent)) {
@@ -1167,7 +1170,8 @@ var CustomImportScript = (() => {
         single.append(one.cloneNode(true));
         holder.append(single);
         parse2(single, context);
-        const own = one.querySelector(".curatedcta a.btn-gray") ? [...styles2, "btn-gray"] : styles2;
+        const colour = ["btn-gray", "btn-blue", "btn-purple"].find((c) => one.querySelector(`.curatedcta a.${c}`));
+        const own = colour ? [...styles2, colour] : styles2;
         out.push(...holder.childNodes, WebImporter.Blocks.createBlock(document, {
           name: "Section Metadata",
           cells: { style: own.join(", ") }

@@ -164,3 +164,10 @@ body.product-detail.std-draft main .procare-dialog-close::after {
     margin-block: var(--space-section);
   }
 }
+
+/* a news article's date line (product-detail.js, `first-published`): stryker.com's date widget
+   (.c-publish-date: Futura bold 14px, "26-Aug-2021"), at the top of the page */
+body.product-detail.std-draft main > .section > .default-content-wrapper > h5.first-published {
+  margin: 0;
+  font-size: var(--heading-font-size-xs);
+}

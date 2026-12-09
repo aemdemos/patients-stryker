@@ -309,8 +309,13 @@ export function edsLinkPaths(main) {
 // the centred AEM grid column of the Virtual Learning Center video item
 const CENTRED_COLUMN = ':is(.aem-GridColumn--default--10, .aem-GridColumn--default--11).aem-GridColumn--offset--default--1';
 
+// review build: the centred 8 of 12 grid column (stryker.com building block, the ProCuity
+// article body: col-8 offset 2) is the narrow column
+const NARROW_COLUMN = '.aem-GridColumn--default--8.aem-GridColumn--offset--default--2';
+
 function columnStyle(component) {
   if (component.closest(CENTRED_COLUMN)) return 'column-10-12';
+  if (STD_DRAFT_IMPORT && component.closest(NARROW_COLUMN)) return 'col-8-centre';
   // a coloured Large Headline box in the 2/3 column of a row whose other column is empty
   // (ispies event titles, source cols2_2-3_1-3): `column-8-12`, the box 2/3 wide
   const col = component.matches('.c-largeheadline') && component.querySelector('.has-background:not(.bg-white)')
@@ -1093,10 +1098,14 @@ function boxVariant(columns) {
  */
 function reviewCellNodes(col, doc) {
   const out = [];
-  [...col.querySelectorAll(CELL_COMPONENTS)]
+  // (a section separator between the cell's texts is a line in the cell: the ProCuity
+  // article's figures, a line between each)
+  [...col.querySelectorAll(`${CELL_COMPONENTS}, .sectionseparator`)]
     .filter((c) => !c.parentElement.closest(CELL_COMPONENTS))
     .forEach((c) => {
-      if (c.matches('.c-rich-text-editor')) {
+      if (c.matches('.sectionseparator')) {
+        if (!c.classList.contains('aem-GridColumn--default--hide')) out.push(doc.createElement('hr'));
+      } else if (c.matches('.c-rich-text-editor')) {
         out.push(...richTextNodes(c, doc).nodes);
         // the end of a cell box that holds only part of the cell (`box-end`, reviewBoxVariant)
         if (c.hasAttribute('data-box-end')) out.push(doc.createElement('hr'));
@@ -1130,7 +1139,12 @@ function reviewCellNodes(col, doc) {
       } else if (c.matches('.c-curatedcta, .buttonset')) out.push(...buttonNodes(c, doc));
       else out.push(c);
     });
-  return out;
+  // only a line between texts stays (one at the start or end of a cell, or two in a row,
+  // draws nothing on stryker.com that the cell's own spacing doesn't)
+  const isLine = (n) => n && n.nodeType === 1 && n.tagName === 'HR';
+  while (isLine(out[0])) out.shift();
+  while (isLine(out[out.length - 1])) out.pop();
+  return out.filter((n, k) => !(isLine(n) && isLine(out[k - 1])));
 }
 
 function cellNodes(col, doc) {
@@ -1577,7 +1591,10 @@ function tileCards(cells, variant, doc, colours = []) {
   const filled = cells.filter((c) => tileParts(c).length);
   const units = filled.map(unitOf);
   const names = variant.split(', ').filter(Boolean);
-  const boxed = names.some((v) => v.startsWith('box-') && v !== 'box-first');
+  // (two cells: tiles only when both are boxed, `box-all`; a box in one cell is a Columns row
+  // with that cell's box, e.g. the ProCuity article's text beside its dark figure box)
+  const boxed = names.some((v) => v.startsWith('box-') && v !== 'box-first')
+    && (cells.length !== 2 || names.includes('box-all'));
   const same = units.length > 0 && units.every((u) => u === units[0]);
   if (!same || (filled.length < 3 && !(filled.length === 2 && boxed))) return null;
   if (!/^t?m?t?$/.test(units[0]) || names.some((v) => TILE_NOT.test(v))) return null;
@@ -1657,7 +1674,9 @@ function xfGridRows(main, doc, selector = '.experiencefragment .aem-Grid') {
     [...grid.children].filter((el) => el.classList.contains('aem-GridColumn')
       && !el.classList.contains('aem-GridColumn--default--hide')).forEach((item) => {
       const span = num(item, /\baem-GridColumn--default--(\d+)\b/) || n;
-      const offset = num(item, /\baem-GridColumn--offset--default--(\d+)\b/);
+      // (an offset in a grid narrower than the page's 12 columns doesn't show on stryker.com:
+      // the Project C.U.R.E. article's text, offset 2 in its 8-column grid, starts at its left)
+      const offset = n < 12 ? 0 : num(item, /\baem-GridColumn--offset--default--(\d+)\b/);
       // an item the grid starts on a new line (aem-GridColumn--default--newline: Sage CHG
       // cloths' "Formulation" label above its diagram and text) starts a row of its own
       const newline = /\baem-GridColumn--default--newline\b/.test(item.className);
@@ -1665,16 +1684,26 @@ function xfGridRows(main, doc, selector = '.experiencefragment .aem-Grid') {
         row.items.push([span, item]);
         row.used += offset + span;
       } else {
-        row = { used: offset + span, items: [[span, item]] };
+        row = { used: offset + span, lead: offset, items: [[span, item]] };
         rows.push(row);
       }
     });
     rows.forEach((r) => {
+      // a row centred by its first item's offset (the Project C.U.R.E. article: a 5 + 3 column
+      // row from offset 2 of 12): its columns share the row's 8 columns, not the page's 12, and
+      // 8 of 12 centred is the narrow column (columnStyle)
+      const spanSum = r.items.reduce((sum, [span]) => sum + span, 0);
+      const centred = r.lead > 0 && r.lead * 2 + spanSum === n;
+      const base = centred ? spanSum : n;
       // product pages: a coloured text box alone in part of a row (Sage CHG cloths' gold
       // "Formulation" label, 4 of 12 columns) keeps its width: an empty column fills the row
       // (columnRows: Columns with that cell's box)
+      // (…and an image alone in at most half of the row, e.g. the linked "Keep reading" image of
+      // A winning spirit, 3 of 12 columns: at that width, not across the page)
+      const only = r.items[0][1];
       const lone = stdProductPage(doc) && r.items.length === 1 && r.items[0][0] < n
-        && !!r.items[0][1].querySelector('.c-rich-text-editor .has-background[class*="bg-"]');
+        && (!!only.querySelector('.c-rich-text-editor .has-background[class*="bg-"]')
+          || (r.items[0][0] * 2 <= n && only.matches('.standaloneimage') && !text(only)));
       if (lone) {
         const rest = doc.createElement('div');
         rest.className = `aem-GridColumn aem-GridColumn--default--${n - r.items[0][0]}`;
@@ -1688,13 +1717,17 @@ function xfGridRows(main, doc, selector = '.experiencefragment .aem-Grid') {
       if (stdProductPage(doc) && cells.every(([, item]) => !text(item) && item.querySelector('a[href] img'))) return;
       const colctrl = doc.createElement('div');
       colctrl.className = 'colctrl';
+      if (centred && n === 12 && spanSum === 8) colctrl.classList.add('aem-GridColumn--default--8', 'aem-GridColumn--offset--default--2');
       const inner = doc.createElement('div');
       inner.className = 'row';
       colctrl.append(inner);
       cells[0][1].before(colctrl);
       cells.forEach(([span, item]) => {
         const col = doc.createElement('div');
-        col.className = `col-sm-${span} col-md-${span}`;
+        // in twelfths of the row, as a column row has them: an 8-column grid's 4 + 4 (the
+        // centred building block of the ProCuity article) is two halves (6 + 6)
+        const twelfths = Math.round((span * 12) / base);
+        col.className = `col-sm-${twelfths} col-md-${twelfths}`;
         // product pages: the item's phone width too (stryker.com LIFEPAK 35 footer link lists:
         // aem-GridColumn--phone--6, two per row on phones), as a source column row has it
         const phone = num(item, /\baem-GridColumn--phone--(\d+)\b/);
@@ -1750,6 +1783,22 @@ function reviewColumnRows(main, doc) {
         wrapper.replaceWith(block);
         return;
       }
+    }
+    // product pages: an image alone in the first quarter or third of a row, the rest empty (the
+    // linked "Keep reading" image of A winning spirit, 3 of 12 columns; xfGridRows): Columns
+    // narrow + wide with the image in the first cell, the other empty, so it keeps about its
+    // width (a linked image: media-pair, its link on the line after it)
+    if (stdProductPage(doc) && all.length === 2 && filled[0] === all[0] && filled.length === 1
+      && columnWidth(all[0]) <= 4 && !text(filled[0]) && filled[0].querySelector('.c-standalone-image img')) {
+      const nodes = cellNodes(filled[0], doc);
+      const linked = [...filled[0].querySelectorAll('.c-standalone-image')].some(linkedImage);
+      const block = WebImporter.Blocks.createBlock(doc, {
+        name: `Columns (columns-33-67${linked ? ', media-pair' : ''})`,
+        cells: [[nodes, '']],
+      });
+      block.setAttribute('data-keep', 'section');
+      wrapper.replaceWith(block);
+      return;
     }
     if (columns.length < 2) return;
     const form = marketoBlock(colctrl, doc);
@@ -2486,7 +2535,9 @@ function iconSources(main) {
   main.querySelectorAll('.standaloneimage[class*="aem-GridColumn--default--"]').forEach((col) => {
     const grid = col.parentElement && col.parentElement.className.match(/\baem-Grid--default--(\d+)\b/);
     const width = col.className.match(/\baem-GridColumn--default--(\d+)\b/);
-    let beside = col.nextElementSibling && col.nextElementSibling.matches('.text') && text(col.nextElementSibling);
+    // (its text: a rich text or a Large Headline right after it, e.g. the Project C.U.R.E.
+    // article's grey caption box beside its photo)
+    let beside = col.nextElementSibling && col.nextElementSibling.matches('.text, .largeheadline') && text(col.nextElementSibling);
     let share = grid && width ? Number(width[1]) / Number(grid[1]) : 1;
     // the image alone in a building block, its text in the next block (MOLLI marker: a
     // 2-column image in a 3-column block beside a 9-column text block): the block's share of

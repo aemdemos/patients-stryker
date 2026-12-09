@@ -522,4 +522,18 @@ export default {
   '/us/en/trauma-and-extremities/products/variax-2-distal-radius-and-distal-ulna.html': [
     ['/content/experience-fragments/stryker/trauma-and-extremities/en/products/variax_2_distal_radi/hero-banner/master', '/content/experience-fragments/stryker/trauma-and-extremities/en/products/variax_2_distal_radi/hero-banner/mobile'],
   ],
+  // the news features reviewed as the standard pages (review-pages-xf.js), from the same export
+  '/us/en/about/news/2022/features/sparking-curiosity-at-stryker-s-second-annual-de-i-summit.html': [
+    ['/content/experience-fragments/stryker/corporate/en/about/news/_2022/features/sparking_curiosity_a/hero-image/master', '/content/experience-fragments/stryker/corporate/en/about/news/_2022/features/sparking_curiosity_a/hero-image/mobile'],
+    ['/content/experience-fragments/stryker/corporate/en/about/news/_2022/features/advancing_healthcare/join-our-talent-network/join-our-talent-network-v2-desktop1', '/content/experience-fragments/stryker/corporate/en/about/news/_2022/features/advancing_healthcare/join-our-talent-network/join-our-talent-network-v2-mobile1'],
+  ],
+  '/us/en/about/news/features/a-winning-spirit.html': [
+    ['/content/experience-fragments/stryker/corporate/en/about/news/features/a_winning_spirit/hero-image/master', null],
+  ],
+  '/us/en/about/news/features/innovation-inspired-by-insights--the-next-generation--first-comp.html': [
+    ['/content/experience-fragments/stryker/corporate/en/about/news/features/innovation_inspired_/carousel/carousel---procuity-featured-article---desktop/master', null],
+  ],
+  '/us/en/about/news/features/stryker-donates-22-500-emergency-relief-bed-kits-to-project-c-u-.html': [
+    ['/content/experience-fragments/stryker/corporate/en/about/news/features/stryker_donates_22_5/carousel---stryker-donates-22-500-emergency-relief-bed-kits-to-p/master', '/content/experience-fragments/stryker/corporate/en/about/news/features/stryker_donates_22_5/carousel---stryker-donates-22-500-emergency-relief-bed-kits-to-p0/master'],
+  ],
 };

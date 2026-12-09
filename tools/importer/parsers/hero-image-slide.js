@@ -108,7 +108,9 @@ function headline(overlay, document) {
     // in review (product pages): a plain line (not a heading) without the serif span is in the
     // body font on stryker.com (Humanist: Complex Instability "From routine soft tissue
     // repairs…"), not the banner's serif subline; a line bold throughout stays Futura
-    if (product && el.tagName === 'P' && !box.querySelector('.urw-egyptienne')) {
+    // (a Large Headline's line is in its serif: ProCuity article "the next generation…")
+    if (product && el.tagName === 'P' && !box.querySelector('.urw-egyptienne')
+      && !line.closest('.largeheadline, .c-largeheadline')) {
       // (the size tags an earlier step wrote are not words)
       const squash = (v) => v.replace(/\[\[[^\][]*\]|\]/g, '').replace(/[\s\u00a0]+/g, '');
       const bold = [...box.querySelectorAll('span.futura-bold, b')]
@@ -248,9 +250,10 @@ export default function parse(element, context) {
       single.append(one.cloneNode(true));
       holder.append(single);
       parse(single, context);
-      // a slide whose button is grey on stryker.com (a.btn-gray, "Contact us"): the section's
-      // Grey buttons (btn-gray)
-      const own = one.querySelector('.curatedcta a.btn-gray') ? [...styles, 'btn-gray'] : styles;
+      // a slide whose button is grey, blue or purple on stryker.com (a.btn-gray "Contact us",
+      // a.btn-blue "Join our talent network"): the section's Buttons colour
+      const colour = ['btn-gray', 'btn-blue', 'btn-purple'].find((c) => one.querySelector(`.curatedcta a.${c}`));
+      const own = colour ? [...styles, colour] : styles;
       out.push(...holder.childNodes, WebImporter.Blocks.createBlock(document, {
         name: 'Section Metadata',
         cells: { style: own.join(', ') },

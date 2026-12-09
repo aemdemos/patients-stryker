@@ -1728,10 +1728,12 @@ function numberCounters(main, doc, h) {
       const size = sized && (VW.exec(sized.className) || [])[1];
       const source = sized && size ? sized : (label.querySelector('[style*="text-align"]') || label);
       const nodes = [...source.cloneNode(true).childNodes];
-      // the plain text of the label ("(n=499)") is in the body font (a headline tag is Futura)
+      // the plain text of the label ("(n=499)") is in the body font (a headline tag is Futura);
+      // review build: a label in Egyptienne stays serif (ProCuity "years in the making")
+      const serif = STD_DRAFT_IMPORT && !!source.closest('.urw-egyptienne');
       nodes.forEach((n, i) => {
         if (n.nodeType !== 3 || !n.textContent.trim()) return;
-        nodes[i] = doc.createTextNode(`[[body-font]${n.textContent.trim()}]`);
+        nodes[i] = doc.createTextNode(`[[${serif ? 'serif' : 'body-font'}]${n.textContent.trim()}]`);
       });
       p.append(...(size ? [doc.createTextNode(`[[headline-${size}]`), ...nodes, doc.createTextNode(']')] : nodes));
     }
@@ -1754,6 +1756,14 @@ function reviewWhiteText(main, doc, h) {
     const m = (el.getAttribute('style') || '').match(/(?:^|;)\s*color\s*:\s*([^;]+)/i);
     if (!m || !WHITE.test(m[1].trim()) || !el.closest(COLOURED_BOX) || !h.text(el)) return;
     if (el.parentElement.closest('[style*="color"]') && WHITE.test((el.parentElement.closest('[style*="color"]').getAttribute('style') || '').replace(/.*color\s*:\s*([^;]+).*/i, '$1').trim())) return;
+    // a white run whose text is all in another colour nested in it is that colour (A winning
+    // spirit: the gold Futura bold quote inside a white span)
+    const own = el.cloneNode(true);
+    own.querySelectorAll('[style*="color"]').forEach((c) => {
+      const colour = ((c.getAttribute('style') || '').match(/(?:^|;)\s*color\s*:\s*([^;]+)/i) || [])[1];
+      if (colour && !WHITE.test(colour.trim()) && !BLACK.test(colour.trim())) c.remove();
+    });
+    if (!h.text(own)) return;
     el.prepend(doc.createTextNode('[[color-white]'));
     el.append(doc.createTextNode(']'));
     // a box in a column row without a Columns box variant drops it again (columnRows)

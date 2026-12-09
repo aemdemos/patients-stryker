@@ -4,7 +4,8 @@
  * styles and Text style (product-detail.css holds the rest; the review pages' icon rows are
  * decorated with the sections, scripts/corp.js productIconRows, so fragments get them too).
  *
- * In review (draft pages): the ProCare tile, a template part. Page metadata `procare: <unit>`
+ * In review (draft pages): a news article's date line (`first-published` metadata, the news
+ * template's), and the ProCare tile, a template part. Page metadata `procare: <unit>`
  * (e.g. acute-care) shows that business unit's shared ProCare tile fragment
  * (stryker/<unit>/en/procare-tile, tools/importer/import-procare-tile.js) after the page
  * content, before the small print, as on stryker.com: the fragment's first section is the
@@ -12,6 +13,7 @@
  */
 import { getMetadata, toClassName } from '../../scripts/aem.js';
 import { loadFragment } from '../../blocks/fragment/fragment.js';
+import { decorateFirstPublished } from '../news-detail/news-detail.js';
 
 /**
  * The folder of the shared fragments: for a draft page the review pages' one —
@@ -89,7 +91,11 @@ async function procareTile(main) {
 }
 
 export default function decorate(doc) {
-  if (!doc.body.classList.contains('std-draft') || !getMetadata('procare')) return;
+  if (!doc.body.classList.contains('std-draft')) return;
+  // a stryker.com news article reviewed as the standard pages: its date line at the top
+  // (`first-published`, as on the news pages; stryker.com .c-publish-date "26-Aug-2021")
+  if (getMetadata('first-published')) decorateFirstPublished(doc);
+  if (!getMetadata('procare')) return;
   const main = doc.querySelector('main');
   // below the fold: once the page has loaded
   const start = () => procareTile(main);

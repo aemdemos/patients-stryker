@@ -133,6 +133,12 @@
     max-width: calc(var(--container-max) * 2 / 3);
   }
 
+  /* …and the line above it, as wide as that column (stryker.com: a separator in the col-8
+     column is 909px from x 265 at 1440px, ProCuity and Project C.U.R.E. articles) */
+  :where(body.corp.std-draft) main > .section.narrow:is(.divider, .line-above)::before {
+    width: calc(min(100%, var(--container-max)) * 2 / 3);
+  }
+
   :where(body.corp.std-draft) main > .section.divider,
   :where(body.corp.std-draft) main > .section.line-above {
     padding-top: var(--space-section-l);
