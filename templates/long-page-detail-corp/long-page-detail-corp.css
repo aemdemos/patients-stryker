@@ -1390,14 +1390,14 @@ body.long-page-detail-corp main .columns:not(.large-headline) > div > div h2:has
   line-height: var(--heading-line-height);
 }
 
-/* ---- section style `gold-band-title` (with `gold`): the band's title white, 5% in from the column
+/* ---- section style `gold-band-title` (with `gold`): the band's title 5% in from the column
    edge, at 1.25x the Heading 3 on phones (26.25px) and 1.5x from 600px (31.5px); its Bold words
-   Futura bold, the rest Egyptienne light (stryker.com Mako SmartRobotics overview "More
+   white Futura bold, the rest black Egyptienne light (stryker.com Mako SmartRobotics overview "More
    applications in a single system", "More innovation…", "More integrated technologies") ---- */
 body.long-page-detail-corp main > .section.gold.gold-band-title .default-content-wrapper h2 {
   margin: 0;
   padding-inline: 5%;
-  color: var(--color-white);
+  color: var(--text-color);
   font-family: var(--heading-font-family);
   font-size: calc(1.25 * var(--heading-font-size-l));
   font-weight: var(--font-weight-regular);
@@ -1859,6 +1859,7 @@ body.long-page-detail-corp main > .section.inset-10 .block {
 
 
 body.long-page-detail-corp main > .section.gold.gold-band-title .default-content-wrapper h2 strong {
+  color: var(--color-white);
   font-family: var(--display-font-family);
   font-weight: var(--font-weight-bold);
 }

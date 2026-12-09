@@ -811,3 +811,17 @@ body.long-page-detail-corp.large-headlines main > .section.headline-box.fixed-si
 body.long-page-detail-corp.large-headlines main > .section.headline-box.fixed-size .default-content-wrapper .prosemirror-editor:has(h3) + .prosemirror-editor h3 {
   margin-top: var(--space-block);
 }
+
+/* section style `gray-accents` (headline box): words in Italic only are light grey Futura bold,
+   the Bold words of a Heading 2 dark grey (stryker.com Mako SmartRobotics overview "Mako means
+   more": "more" #b2b4ae; "More procedures. Greater possibilities.": #545857); Bold stays black
+   and Bold + Italic gold */
+body.long-page-detail-corp.large-headlines main > .section.headline-box.gray-accents .default-content-wrapper :is(h1, h2, h3, h4, h5, h6, p) em:not(strong em, em:has(strong)) {
+  color: var(--color-surface-muted);
+  font-family: var(--display-font-family);
+  font-weight: var(--font-weight-bold);
+}
+
+body.long-page-detail-corp.large-headlines main > .section.headline-box.gray-accents .default-content-wrapper h2 strong:not(:where(em strong, strong:has(em))) {
+  color: var(--color-secondary);
+}
