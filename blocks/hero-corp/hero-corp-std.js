@@ -126,6 +126,12 @@ async function loadMediaFragments(block) {
         .filter((node) => !node.matches('.section-metadata'));
       cell.replaceChildren(...media.map((node) => document.importNode(node, true)));
       decorateDMAssets(cell);
+      // only the fragment's image or video: a fragment that is a linked image has its link on
+      // the next line too (stryker.com "Join our talent network" slide), which the slide's own
+      // button carries
+      const MEDIA = 'picture, video, .dm-video-wrapper';
+      const kept = [...cell.children].filter((el) => el.matches(MEDIA) || el.querySelector(MEDIA));
+      if (kept.length) cell.replaceChildren(...kept);
     } catch {
       // the link stays; the slide shows without that image
     }
