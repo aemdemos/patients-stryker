@@ -385,3 +385,25 @@ export function markStripes(document) {
     if (stripe) carousel.setAttribute('data-std-stripe', stripe);
   });
 }
+
+/**
+ * Review build, before the page is rebuilt (import preprocess): a slide whose overlay holds only
+ * its button, where stryker.com draws that button, in % of the slide's height, as
+ * `data-std-text-top` on the overlay (the parser works on copies, which aren't laid out): the
+ * button component's own spacing counts (the DE&I article's "Join our talent network": its
+ * overlay at 30%, the button at 44%).
+ * @param {Document} document The source document
+ */
+export function markButtonTops(document) {
+  document.querySelectorAll('.carouselslide .overlayparsys').forEach((overlay) => {
+    const links = [...overlay.querySelectorAll('.c-curatedcta a')];
+    const squash = (v) => v.replace(/[\s\u00a0]+/g, '');
+    if (!links.length || squash(overlay.textContent) !== squash(links.map((a) => a.textContent).join(''))) return;
+    const slide = overlay.closest('.carouselslide');
+    const box = slide.getBoundingClientRect();
+    const rect = links[0].getBoundingClientRect();
+    if (!box.height || !rect.height) return;
+    const at = ((rect.top - box.top) / box.height) * 100;
+    if (at >= 0 && at <= 100) overlay.setAttribute('data-std-text-top', String(Math.round(at * 10) / 10));
+  });
+}

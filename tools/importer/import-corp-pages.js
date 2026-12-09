@@ -24,7 +24,7 @@ import cleanupTransformer from './transformers/patients-stryker-cleanup.js';
 import corpTextMarkersTransformer, { STD_DRAFT_IMPORT, STD_REVIEW_IMPORT, stdProductPage } from './transformers/corp-text-markers.js';
 import REVIEW_XFS from './review-pages-xf.js';
 import { procareUnit } from './procare-tile.js';
-import { markStripes } from './hero-corp-std-import.js';
+import { markStripes, markButtonTops } from './hero-corp-std-import.js';
 import dmImagesTransformer from './transformers/patients-stryker-dm-images.js';
 import semanticTransformer from './transformers/long-page-detail-corp-semantic.js';
 import pageCorrectionsTransformer from './transformers/corp-page-corrections.js';
@@ -152,6 +152,8 @@ export default {
     }
     // in review, product pages: the stripe band under a carousel, read by the hero parser
     if (stdProductPage(document)) markStripes(document);
+    // …and where a slide's lone button sits
+    if (stdProductPage(document)) markButtonTops(document);
     // in review, product pages: rows with their text centred to the image (Columns valign-middle)
     if (stdProductPage(document)) markCentredRows(document);
     // …and the space below each band, as a spacer step

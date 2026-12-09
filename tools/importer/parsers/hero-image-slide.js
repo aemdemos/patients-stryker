@@ -394,9 +394,14 @@ export default function parse(element, context) {
     const top = num(/top:\s*(\d+(?:\.\d+)?)%/i);
     const left = num(/margin-left:\s*(\d+(?:\.\d+)?)%/i);
     const right = num(/width:\s*calc\(\s*100%\s*-\s*[\d.]+%\s*-\s*(\d+(?:\.\d+)?)%\s*\)/i);
-    const textTop = padTop > 0 ? measuredTextTop(slide, overlay, {
+    // (…and a slide whose overlay holds only its button: where stryker.com draws the button,
+    // measured before the page is rebuilt, markButtonTops)
+    const buttonTop = stdProductPage(document) && overlay.hasAttribute('data-std-text-top')
+      ? Number(overlay.getAttribute('data-std-text-top')) : null;
+    let textTop = padTop > 0 ? measuredTextTop(slide, overlay, {
       top, left, right, padTop,
     }) : null;
+    if (buttonTop !== null) textTop = buttonTop;
     const options = slideOptions({
       left,
       right,

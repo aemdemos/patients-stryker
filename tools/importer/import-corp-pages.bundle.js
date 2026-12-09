@@ -818,6 +818,19 @@ var CustomImportScript = (() => {
       if (stripe) carousel.setAttribute("data-std-stripe", stripe);
     });
   }
+  function markButtonTops(document) {
+    document.querySelectorAll(".carouselslide .overlayparsys").forEach((overlay) => {
+      const links = [...overlay.querySelectorAll(".c-curatedcta a")];
+      const squash = (v) => v.replace(/[\s\u00a0]+/g, "");
+      if (!links.length || squash(overlay.textContent) !== squash(links.map((a) => a.textContent).join(""))) return;
+      const slide = overlay.closest(".carouselslide");
+      const box = slide.getBoundingClientRect();
+      const rect = links[0].getBoundingClientRect();
+      if (!box.height || !rect.height) return;
+      const at = (rect.top - box.top) / box.height * 100;
+      if (at >= 0 && at <= 100) overlay.setAttribute("data-std-text-top", String(Math.round(at * 10) / 10));
+    });
+  }
 
   // tools/importer/parsers/hero-full-width-image.js
   function text2(el) {
@@ -3434,12 +3447,14 @@ var CustomImportScript = (() => {
       const top = num(/top:\s*(\d+(?:\.\d+)?)%/i);
       const left = num(/margin-left:\s*(\d+(?:\.\d+)?)%/i);
       const right = num(/width:\s*calc\(\s*100%\s*-\s*[\d.]+%\s*-\s*(\d+(?:\.\d+)?)%\s*\)/i);
-      const textTop = padTop > 0 ? measuredTextTop(slide, overlay, {
+      const buttonTop = stdProductPage(document) && overlay.hasAttribute("data-std-text-top") ? Number(overlay.getAttribute("data-std-text-top")) : null;
+      let textTop = padTop > 0 ? measuredTextTop(slide, overlay, {
         top,
         left,
         right,
         padTop
       }) : null;
+      if (buttonTop !== null) textTop = buttonTop;
       const options = slideOptions({
         left,
         right,
@@ -13056,6 +13071,7 @@ var CustomImportScript = (() => {
         document.body.setAttribute("data-template", "product-detail");
       }
       if (stdProductPage(document)) markStripes(document);
+      if (stdProductPage(document)) markButtonTops(document);
       if (stdProductPage(document)) markCentredRows(document);
       if (stdProductPage(document)) markBandGaps(document);
       if (stdProductPage(document)) markPlainBoldCells(document);
