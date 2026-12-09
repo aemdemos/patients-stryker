@@ -353,11 +353,32 @@ export function spacesOutsideFormatting(root) {
   });
 }
 
+/**
+ * Review build, product pages: a Dynamic Media image served from /is/content/ (an animated
+ * GIF with an image size preset, e.g. the ProCuity article's 37MB "ProCuity-scale") as its
+ * link, as the /is/image/ images are (patients-stryker-dm-images.js): the page loads it from
+ * Dynamic Media (scripts/dm-support.js), so the document holds no image over the 20MB the
+ * preview takes. The link text is the image's alt text, else its address.
+ * @param {Element} element The page content
+ */
+function contentImageLinks(element) {
+  const doc = element.ownerDocument;
+  element.querySelectorAll('img[src*="/is/content/"]').forEach((img) => {
+    const src = img.getAttribute('src');
+    if (/\.(m3u8|mpd|mp4|webm|mov)(\?|$)/i.test(src) || img.closest('a')) return;
+    const a = doc.createElement('a');
+    a.setAttribute('href', src);
+    a.textContent = img.getAttribute('alt') || src;
+    (img.closest('picture') || img).replaceWith(a);
+  });
+}
+
 export default function transform(hookName, element, payload) {
   if (hookName !== 'afterTransform' || !STD_DRAFT_IMPORT) return;
   const dropped = bracketsToMarkers(element);
   keepMarkersReadable(element);
   if (stdProductPage(element.ownerDocument)) spacesOutsideFormatting(element);
+  if (stdProductPage(element.ownerDocument)) contentImageLinks(element);
   // the classes without a word, for the import report
   if (payload && dropped.length) payload.textMarkersDropped = dropped;
 }

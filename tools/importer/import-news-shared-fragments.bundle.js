@@ -525,11 +525,23 @@ var CustomImportScript = (() => {
       }
     });
   }
+  function contentImageLinks(element) {
+    const doc = element.ownerDocument;
+    element.querySelectorAll('img[src*="/is/content/"]').forEach((img) => {
+      const src = img.getAttribute("src");
+      if (/\.(m3u8|mpd|mp4|webm|mov)(\?|$)/i.test(src) || img.closest("a")) return;
+      const a = doc.createElement("a");
+      a.setAttribute("href", src);
+      a.textContent = img.getAttribute("alt") || src;
+      (img.closest("picture") || img).replaceWith(a);
+    });
+  }
   function transform2(hookName, element, payload) {
     if (hookName !== "afterTransform" || !STD_DRAFT_IMPORT) return;
     const dropped = bracketsToMarkers(element);
     keepMarkersReadable(element);
     if (stdProductPage(element.ownerDocument)) spacesOutsideFormatting(element);
+    if (stdProductPage(element.ownerDocument)) contentImageLinks(element);
     if (payload && dropped.length) payload.textMarkersDropped = dropped;
   }
 
