@@ -323,6 +323,12 @@ pages). The backend's `pages` action reads both (the previewed sheet: edit it in
   `backend/DATABASE.md`; never printed). It sends it only to the site's own addresses and keeps its copy in step, so new
   rows reach reviewers within a minute without anyone opening the Status page; the copy stands in
   only if the token stops working (the Migration scope box then says so again).
+- **Publish and preview times** (9 Dec 2026): the label of the migrated side says when the page
+  was last published and previewed. Only Adobe's admin service knows; the backend asks it itself
+  every 10 minutes (a bulk status job for the site, schedule `review-times`, admin op
+  `published-refresh`) with an Admin API key of the site, role `basic_author` (reads status,
+  can't publish; package parameter `REVIEW_ADMIN_KEY`, expires 9 Dec 2027). The AOE team's
+  browsers still hand over what they read through Sidekick (Status page, review page).
 
 ## Live: the source page, rendered now
 

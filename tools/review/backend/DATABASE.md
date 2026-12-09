@@ -86,6 +86,14 @@ previews behind the site login with it (the scope table, `lib/scope.mjs`). Kept 
 `deploy.mjs` like the others. A new one: make it, add its id to the preview access, replace the
 parameter on both packages, then remove the old id (and the old token) from the site.
 
+**The Admin API key** (9 Dec 2026, both workspaces): `REVIEW_ADMIN_KEY`, an API key of
+strykerenterprise/stryker-com with the role `basic_author` (`POST /config/strykerenterprise/
+sites/stryker-com/apiKeys.json`, by someone with the site's `admin` role; its value is shown once,
+straight into the parameter). The backend reads the pages' publish and preview times with it
+(`lib/published.mjs`, every 10 minutes). It **expires on 9 Dec 2027**: make a new one before,
+replace the parameter on both packages, then delete the old key (`DELETE …/apiKeys/<id>.json`,
+id `FiWaizin_dZVDKZW_73JvRKlHfb1Z6hivIMJRpQZ-ZU9`).
+
 **Production** (done 24 Nov 2026: the whole backend deployed there, idle), namespace
 **`892544-strykerstdreview`**:
 

@@ -93,6 +93,8 @@ export const SPACES = {
     // the migration scope table (DA sheet, previewed) and the published pages (live index)
     scope: 'https://main--stryker-com--strykerenterprise.aem.page/review/migration-scope.json',
     live: 'https://main--stryker-com--strykerenterprise.aem.live/us/en/query-index.json',
+    // the pages' status in Adobe's admin service (publish and preview times, lib/published.mjs)
+    status: 'https://admin.hlx.page/status/strykerenterprise/stryker-com/main',
   },
 };
 /** an invitation scope's space (std when it names none or an unknown one) */
@@ -271,9 +273,18 @@ export async function outageOf(client) {
  */
 let siteTokenKept = '';
 export const siteToken = () => siteTokenKept;
+/*
+ * The Admin API key (9 Dec 2026): the package parameter REVIEW_ADMIN_KEY, an API key of
+ * strykerenterprise/stryker-com with the role basic_author (reads the pages' status, can't
+ * publish; expires 9 Dec 2027), so the backend reads when the pages were last published and
+ * previewed itself (lib/published.mjs). Same care as the site token: only to admin.hlx.page.
+ */
+let adminKeyKept = '';
+export const adminKey = () => adminKeyKept;
 
 export async function open(params = null) {
   if (params?.REVIEW_SITE_TOKEN) siteTokenKept = String(params.REVIEW_SITE_TOKEN);
+  if (params?.REVIEW_ADMIN_KEY) adminKeyKept = String(params.REVIEW_ADMIN_KEY);
   let files;
   let failed = null;
   try {
