@@ -15,6 +15,8 @@
  *   schedule { cron, enabled }              the capture action every 15 minutes (cron), the live
  *                                           warm-up, the times every 10 minutes, the daily backup
  *                                           (or all off)
+ *   scope-copy { data? }                    the backend's copy of the scope table (set it, or read it
+ *                                           and whether the table itself is read: read)
  *   published { pages? }                    the pages' publish and preview times (set them, or read)
  *   published-refresh                       the times read now from Adobe's admin service (the
  *                                           Admin API key; scheduled every 10 minutes)
@@ -186,7 +188,11 @@ async function run(params) {
       // the backend's copy of the scope table (lib/scope.mjs): written with data, else read
       if (Array.isArray(params.data)) return ok(await writeScopeCopy(files, space, params.data, { name: 'developers (admin)' }));
       const kept = await readScopeCopy(files, space);
-      return ok(kept ? { at: kept.at, by: kept.by, hash: kept.hash, rows: kept.data.length } : { none: true });
+      // (and whether the backend reads the table itself now: the site token, 9 Dec 2026)
+      const read = await pageList(space, { fresh: true, files }).then((l) => (l.copy ? `the copy (${l.copy.why})` : 'the table')).catch((e) => `nothing: ${e.message}`);
+      return ok(kept ? {
+        at: kept.at, by: kept.by, hash: kept.hash, rows: kept.data.length, read,
+      } : { none: true, read });
     }
     if (op === 'changes-scope') {
       if (Array.isArray(params.pages)) {
