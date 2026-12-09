@@ -6,6 +6,13 @@
  * never do).
  */
 
+/* a run that can't wrap stays in its cell (A humbling exchange: the gold rule typed as a line
+   of underscores under the title, wider than the cell; it ends at the cell's edge instead of
+   pushing the page sideways on phones) */
+body.news-detail-std main .columns > div > div {
+  overflow: clip visible;
+}
+
 /* the reading width: from 900px every section of the article — text, Columns rows, boxes,
    lines — in the one centred column of 8 of the 12 grid columns (stryker.com news articles:
    909px from x 265 at 1440px), so the whole article shares one width; the hero slides, the date
