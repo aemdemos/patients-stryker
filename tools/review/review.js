@@ -24,7 +24,7 @@ import {
 } from './pictures.js';
 import notePicture from './note-picture.js';
 import { REVIEW, storageKey } from './config.js';
-import loadPages, { editUrl } from './pages.js';
+import loadPages, { editUrl, unpublishedPages } from './pages.js';
 import {
   loadShots, loadVersion, requestShot, shotTag, changesText, checkSource,
 } from './shots.js';
@@ -131,6 +131,16 @@ const SOURCE_NAME = 'stryker.com';
 const SOURCE = {};
 // every page of the review, and the ones the batch / area filters let through (picker, stepping)
 let allPages = [];
+/**
+ * a page's stryker.com address: from its shot, else its row of the scope among the published
+ * pages, else among the scope's pages not published yet (9 Dec 2026: a page added to the scope
+ * and opened before it is published has no shot and no published row: Source pointed at the
+ * home page and Live loaded nothing)
+ */
+const sourceOf = (path) => SOURCE[path]
+  || allPages.find((p) => p.path === path)?.source
+  || unpublishedPages().find((p) => p.path === path)?.source
+  || '';
 let pages = [];
 // every page's organisation: path → { batch, group, representative } (batches.js)
 let orgOf = new Map();
@@ -2439,7 +2449,7 @@ function loadRep() {
  */
 function loadReal() {
   if (!HAS_REAL || state.cmp !== 'real' || !state.page) return;
-  const url = SOURCE[state.page] || allPages.find((p) => p.path === state.page)?.source;
+  const url = sourceOf(state.page);
   if (!url || url === real.url) return;
   real.url = url;
   real.leaves = [];
@@ -2581,8 +2591,8 @@ function loadPage() {
   picker?.setOrg(orgLines(orgOf.get(state.page)));
   document.title = `Review: ${page ? page.title : state.page}`;
   $('.rv-open-link[data-open="eds"]').href = `${BASE}${state.page}`;
-  // (the source: from the shot, else the scope's row)
-  if (!SOURCE[state.page] && page?.source) SOURCE[state.page] = page.source;
+  // (the source: from the shot, else the scope's row, published or not)
+  if (!SOURCE[state.page] && sourceOf(state.page)) SOURCE[state.page] = sourceOf(state.page);
   $('.rv-open-link[data-open="src"]').href = SOURCE[state.page] || 'https://www.stryker.com/';
   const asIs = $('.rv-open-link[data-open="rs"]');
   if (asIs) asIs.href = `${CONTENT}/rs${state.page}`;
