@@ -78,6 +78,14 @@ Project "Stryker std review", workspace **Stage** (Runtime namespace
 3. Tell the review's maintainer; `node tools/review/backend/admin.mjs db-check` then connects,
    writes, reads and writes 200 documents at once, and answers `ok: true` with the timings.
 
+**The site token** (9 Dec 2026, both workspaces): `REVIEW_SITE_TOKEN`, a site token of
+strykerenterprise/stryker-com (made with the Admin API, `POST /config/strykerenterprise/sites/
+stryker-com/secrets.json`, by someone with the site's `config_admin` role, its id added to the
+site's preview access `secretId` list), on the same package the same way. The backend reads the
+previews behind the site login with it (the scope table, `lib/scope.mjs`). Kept with
+`deploy.mjs` like the others. A new one: make it, add its id to the preview access, replace the
+parameter on both packages, then remove the old id (and the old token) from the site.
+
 **Production** (done 24 Nov 2026: the whole backend deployed there, idle), namespace
 **`892544-strykerstdreview`**:
 

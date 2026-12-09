@@ -263,7 +263,17 @@ export async function outageOf(client) {
   };
 }
 
+/*
+ * The site token (9 Dec 2026): the package parameter REVIEW_SITE_TOKEN, a site token of
+ * strykerenterprise/stryker-com in the preview access, so the backend reads the previews behind
+ * the site login (the scope table, lib/scope.mjs). Kept from the action's params by open; never
+ * logged, never sent anywhere but the site's own addresses.
+ */
+let siteTokenKept = '';
+export const siteToken = () => siteTokenKept;
+
 export async function open(params = null) {
+  if (params?.REVIEW_SITE_TOKEN) siteTokenKept = String(params.REVIEW_SITE_TOKEN);
   let files;
   let failed = null;
   try {
