@@ -257,6 +257,17 @@ body.corp .columns:is(.large-copy, .large-serif-copy, .course-cards, .gold-lead-
   font-size: var(--body-font-size-m);
 }
 
+/* spaced-rows (see below): that link is 17.5px, underlined, in sentence case, no arrow */
+body.corp .columns.spaced-rows a.link-strong:any-link {
+  font-size: var(--body-font-size-l);
+  text-transform: none;
+  text-decoration: underline;
+}
+
+body.corp .columns.spaced-rows a.link-strong:any-link::after {
+  content: none;
+}
+
 /* image caption (a fully Bold paragraph right under an image): its text; the image's
    caption gap is with the caption variables below */
 body.corp .columns .columns-img-col + p.columns-bold {
@@ -450,6 +461,43 @@ body.corp .columns.gray-titles.block > div > div :is(h2, h3, h4) {
    "Optimize efficiency", "Maximize value", "Consistent performance") */
 body.corp .columns.navy-titles.block > div > div :is(h2, h3, h4) {
   color: var(--color-navy-bright);
+}
+
+/* spaced-rows: image-and-text product rows with roomy text (stryker.com Mako SmartRobotics
+   overview "Mako Total Knee" … "Mako Shoulder", the Mako 4 text): the text 8% of its column below
+   the row top, 7% in from the left and 5% from the right and bottom; 26.25px titles (a heading
+   opening the cell); an empty 14px line
+   between title, text and link (49px apart); the link 17.5px underlined sentence case with no
+   arrow; rows 40px apart on phones, 60px from 600px (the images 90px apart) */
+body.corp .columns:where(.spaced-rows) > div + div {
+  margin-top: calc(2 * var(--space-block-l));
+}
+
+body.corp .columns.spaced-rows > div > div:not(:has(img, picture, video, iframe)) > * {
+  margin-inline: 7% 5%;
+}
+
+body.corp .columns.spaced-rows > div > div:not(:has(img, picture, video, iframe)) > :first-child {
+  margin-top: 8%;
+}
+
+body.corp .columns.spaced-rows > div > div:not(:has(img, picture, video, iframe)) > * + * {
+  margin-top: calc(var(--body-font-size-m) * var(--paragraph-line-height) + 2 * var(--space-block));
+}
+
+body.corp .columns.spaced-rows > div > div:not(:has(img, picture, video, iframe)) > :last-child {
+  margin-bottom: calc(var(--space-block) + 5%);
+}
+
+body.corp .columns.spaced-rows > div > div > :is(h2, h3):first-child {
+  font-size: var(--heading-font-size-l-scaled);
+  line-height: var(--corp-heading-line-height-s);
+}
+
+@media (width >= 600px) {
+  body.corp .columns:where(.spaced-rows) > div + div {
+    margin-top: calc(2 * var(--space-section));
+  }
 }
 
 body.corp .columns.large-headline p > em:only-child {
@@ -1232,7 +1280,8 @@ body.corp .columns.purple-last {
   --columns-corp-box-color: var(--color-white);
 }
 
-body.corp .columns.boxed-all {
+body.corp .columns.boxed-all,
+body.corp .columns.boxed-items {
   --columns-corp-box-bg: var(--color-white);
   --columns-corp-box-shadow: var(--shadow-soft);
 }
@@ -1360,6 +1409,50 @@ body.corp .columns:is(.gold-lead, .gold-lead-copy) .columns-box :is(strong em, e
 /* an image right under a title bar touches it (Mako refreshers) */
 body.corp .columns:is(.gold-lead, .gold-lead-copy, .dark-lead) .columns-box:has(+ .columns-img-col) {
   margin-bottom: 0;
+}
+
+/* boxed-items: one white shadow box per heading and its text (columns.js; stryker.com Mako
+   SmartRobotics overview Q Guidance features: 7% of the column in from the left and above,
+   5% below, 5% padding, the text's own 15px under it); a heading alone above an image is a
+   title box, as is a box alone in its cell (the "Mako SmartRobotics™ Global statistics" title
+   over the statistics): 5% below the cell top, 10px in, padded 6% / 15% / 3% / 6%, a lone title 24.5px on
+   29.4px lines and two lines tall, so side-by-side title boxes line up ("Mako Spine with
+   Copilot's…", "MICS 3"); the text under the image is 5% in at both sides, 5% lower */
+body.corp .columns.boxed-items.block .columns-box {
+  margin: 7% var(--space-block-s) 5% 7%;
+  padding: 5%;
+}
+
+body.corp .columns.boxed-items.block .columns-box + .columns-box {
+  margin-top: 12%;
+}
+
+body.corp .columns.boxed-items.block .columns-box > :last-child {
+  margin-bottom: var(--space-block);
+}
+
+body.corp .columns.boxed-items.block .columns-box:is(:has(> :only-child), :only-child) {
+  margin: 5% var(--space-block-s) var(--space-block-s);
+  padding: 6% 15% 3% 6%;
+}
+
+/* …the box alone in its cell has 10% above and below it (stryker.com 67.5px at 1440) */
+body.corp .columns.boxed-items.block .columns-box:only-child {
+  margin-block: 10%;
+}
+
+body.corp .columns.boxed-items.block .columns-box > :only-child:is(h1, h2, h3, h4, h5, h6) {
+  min-height: 2lh;
+  font-size: var(--heading-font-size-xl);
+  line-height: var(--corp-heading-line-height-s);
+}
+
+body.corp .columns.boxed-items.block .columns-img-col ~ :not(.columns-box, .columns-img-col) {
+  margin-inline: 5%;
+}
+
+body.corp .columns.boxed-items.block .columns-img-col + :not(.columns-box, .columns-img-col) {
+  margin-top: calc(var(--space-section) + 5%);
 }
 
 /* an empty cell (a source column left empty: the jr45 episodes' four-column video rows) takes
@@ -2261,4 +2354,58 @@ body.corp .columns.accent-titles > div > div:nth-child(3n + 2) :is(h2, h2 strong
 
 body.corp .columns.accent-titles > div > div:nth-child(3n + 3) :is(h2, h2 strong) {
   color: var(--color-navy-bright);
+}
+
+/* callout-row: an image | text call-out on stryker.com's 12-column grid (Stryker's Training
+   Academy call-out on Mako SmartRobotics overview): from 600px the image 5 columns wide (557px
+   at 1440), the text box 5 columns after a 1-column gap, its text 10% of the box below its top
+   and 5% in at the sides; a second row's text cell (the button) sits under both, 1 column further
+   in (852px at 1440). On phones the image 8 of 12 columns, centred (229px at 390), the text box
+   and the button 1 column in. The image keeps its own 30px (20px on phones) below it */
+body.corp .columns.callout-row.block > div > :first-child {
+  margin-inline: 16.667%;
+}
+
+body.corp .columns.callout-row.block > div > :last-child {
+  margin-inline-start: 8.333%;
+}
+
+body.corp .columns.callout-row.block > :first-child > :last-child > * {
+  margin-inline: 5%;
+}
+
+body.corp .columns.callout-row.block > :first-child > :last-child > :first-child {
+  margin-top: 10%;
+}
+
+body.corp .columns.callout-row.block > :first-child > :last-child > :last-child {
+  margin-bottom: calc(var(--space-block) + 5%);
+}
+
+body.corp .columns.callout-row.block > :nth-child(n + 2) {
+  margin-top: 0;
+}
+
+@media (width >= 600px) {
+  body.corp .columns.callout-row.block > div > :first-child {
+    flex: 0 0 41.667%;
+    margin-inline: 0;
+  }
+
+  body.corp .columns.callout-row.block > div > :last-child {
+    flex: 0 0 41.667%;
+  }
+
+  body.corp .columns.callout-row.block > :nth-child(n + 2) > :last-child p {
+    margin-inline-start: calc((100% + 2 * var(--space-block)) / 5);
+  }
+}
+
+/* footnote-last: a cell's last paragraph after its copy is small print at the corp 14px on 19.25px
+   lines (stryker.com Mako SmartRobotics overview "*Mako Spine and Copilot's automatic depth stop
+   are features…" under the 17.5px text); a lone paragraph under an image keeps the copy size */
+body.corp .columns.footnote-last.block > div > div > p:not(.columns-img-col) + :last-child:is(p),
+body.corp .columns.footnote-last.block > div > div > .prosemirror-editor:has(p:not(.columns-img-col)) + .prosemirror-editor:last-child :is(p) {
+  font-size: var(--body-font-size-m);
+  line-height: var(--paragraph-line-height);
 }

@@ -98,6 +98,31 @@ function decorateBoxes(block) {
   });
 }
 
+/**
+ * boxed-items: each heading and the text under it, up to the next heading, image or video, go
+ * in their own div.columns-box, as stryker.com's one dimensional box per item (Mako
+ * SmartRobotics overview Q Guidance features); a heading right above an image is a title box
+ * on its own ("Mako Spine with Copilot's automatic depth stop*").
+ * @param {Element} block The columns block
+ */
+function decorateItemBoxes(block) {
+  if (!block.classList.contains('boxed-items')) return;
+  const isMedia = (el) => el.matches(MEDIA) || !!el.querySelector(MEDIA);
+  block.querySelectorAll(':scope > div > div').forEach((cell) => {
+    let box = null;
+    [...cell.children].forEach((el) => {
+      if (el.matches('h1, h2, h3, h4, h5, h6')) {
+        box = document.createElement('div');
+        box.className = 'columns-box';
+        el.before(box);
+      } else if (isMedia(el)) {
+        box = null;
+      }
+      if (box) box.append(el);
+    });
+  });
+}
+
 export default function decorate(block) {
   // convert DM links to <picture>/<video> before restructuring — the canvas
   // re-renders fields from source, so run here (idempotent), not just decorateMain
@@ -282,6 +307,7 @@ export default function decorate(block) {
   });
 
   decorateBoxes(block);
+  decorateItemBoxes(block);
 
   // large-numbers (corp): the stat numbers count up from 0 when the row scrolls into view, as
   // stryker.com's number counters do (Connected OR "10.8 / 8.3 / 5.9")

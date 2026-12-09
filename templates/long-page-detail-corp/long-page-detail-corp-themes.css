@@ -6,8 +6,9 @@
    setting pages; measured on centers-of-excellence and operating-room). Blocks keep their
    own copy size (Columns / Accordion / Panel `large-copy` variants), the small print (`disclaimer`),
    the full-bleed bands (`asc` Large Headline bands) and a `p-1-5` section (21px: SKILL training
-   centers "With the shared and ultimate goal…") theirs ---- */
-body.long-page-detail-corp.large-copy main > .section:not(.disclaimer, .full-bleed, .p-1-5) > .default-content-wrapper :is(p, ul, li) {
+   centers "With the shared and ultimate goal…") and a `p-1` section (14px small print: Mako
+   SmartRobotics overview "*Peer-reviewed papers…") theirs ---- */
+body.long-page-detail-corp.large-copy main > .section:not(.disclaimer, .full-bleed, .p-1, .p-1-5) > .default-content-wrapper :is(p, ul, li) {
   font-size: var(--body-font-size-l);
   line-height: var(--paragraph-line-height-l-nested);
 }
@@ -58,10 +59,10 @@ body.long-page-detail-corp.te-vlc main .hero-corp > div:last-child > p strong {
 
 /* ---- theme `xlarge-copy`: the page's own text in 21px copy (stryker.com .fontsize-1-5em on
    the rich text of the Mako surgeon campaign), as the Columns `xlarge-copy` variant; tab panels'
-   text too (nse heavy duty cutting accessories); not the small print. `xlarge-copy`, `xxlarge-copy`
+   text too (nse heavy duty cutting accessories); not the small print (`disclaimer`, a `p-1` section). `xlarge-copy`, `xxlarge-copy`
    and `serif-copy` leave a fragment's text (scripts/corp.js `fragment-section`: the shared
    "Connect with us" band and contact aside) in its own sizes ---- */
-body.long-page-detail-corp.xlarge-copy main .section:not(.disclaimer, .p-2, .fragment-section) > .default-content-wrapper :is(p, ul, li) {
+body.long-page-detail-corp.xlarge-copy main .section:not(.disclaimer, .p-1, .p-2, .fragment-section) > .default-content-wrapper :is(p, ul, li) {
   font-size: var(--body-font-size-xl);
   line-height: var(--heading-line-height);
 }
@@ -73,7 +74,7 @@ body.long-page-detail-corp.xlarge-copy main .section:not(.disclaimer, .fragment-
 
 /* ---- theme `xxlarge-copy`: the page's own text in 24.5px copy (stryker.com .fontsize-1-75em:
    the iSPIES and foot & ankle toolkit intros); not the small print ---- */
-body.long-page-detail-corp.xxlarge-copy main .section:not(.disclaimer, .fragment-section) > .default-content-wrapper :is(p, ul, li) {
+body.long-page-detail-corp.xxlarge-copy main .section:not(.disclaimer, .p-1, .fragment-section) > .default-content-wrapper :is(p, ul, li) {
   font-size: var(--heading-font-size-xl);
   line-height: var(--heading-line-height);
 }
@@ -516,9 +517,9 @@ body.long-page-detail-corp.large-headlines main > .section.headline-box > .defau
   font-size: max(var(--body-font-size-xs), min(calc(3.5 * var(--body-font-size-m)), calc(3.5 * var(--long-page-detail-corp-lh-unit))));
 }
 
-/* …a Heading 3 in a narrow `column-8-12` box: the 3vw event title (stryker.com iSPIES
+/* …a Heading 3 in a narrow `column-8-12` / `column-6-12` box: the 3vw event title (stryker.com iSPIES
    "iSPIES: Minimally Invasive Surgery", 42px at 1440, one line) */
-body.long-page-detail-corp.large-headlines main > .section.headline-box:is(.column-8-12, .gold-titles) > .default-content-wrapper > h3 {
+body.long-page-detail-corp.large-headlines main > .section.headline-box:is(.column-8-12, .column-6-12, .gold-titles) > .default-content-wrapper > h3 {
   font-size: max(var(--body-font-size-xs), min(calc(3 * var(--body-font-size-m)), calc(3 * var(--long-page-detail-corp-lh-unit))));
 }
 
@@ -555,6 +556,13 @@ body.long-page-detail-corp.large-headlines main > .section.headline-box.fixed-si
 
 body.long-page-detail-corp.large-headlines main > .section.headline-box.fixed-size .default-content-wrapper :is(h1, h2, h3, h4, h5, h6) {
   line-height: var(--heading-line-height);
+}
+
+/* a Heading 2 text line under another Heading 2 line: the source's empty line between them (Mako
+   SmartRobotics overview "The next generation of Mako…" under "More procedures. Greater
+   possibilities.") */
+body.long-page-detail-corp.large-headlines main > .section.headline-box .default-content-wrapper h2 + h2 {
+  margin-top: 1lh;
 }
 
 /* …a Heading 2 text line right after a Heading 4 title: the source's empty paragraph between them
@@ -788,6 +796,10 @@ body.long-page-detail-corp.spine-meded main .columns.stack:is(.serif, .large-ser
   body.long-page-detail-corp.spine-meded main .columns.stack:is(.serif, .large-serif-copy, .xlarge-serif-copy, .headline-serif-copy, .product-intro) > div:has(> div > p.columns-bold:first-child) > div:not(:has(> p.columns-bold:first-child)) {
     display: block;
   }
+}
+
+body.long-page-detail-corp.large-headlines main > .section.headline-box .default-content-wrapper .prosemirror-editor:has(h2) + .prosemirror-editor h2 {
+  margin-top: 1lh;
 }
 
 /* the editor (Experience Workspace) twin of the `fixed-size` Heading 4 → Heading 2 gap above: each

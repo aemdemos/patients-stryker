@@ -191,6 +191,29 @@ body.long-page-detail-corp main > .section.headline-box.gray-gradient > :is(.def
   color: var(--color-white);
 }
 
+/* ---- section style `right-half`: the section's line in the right part of the row, as a
+   stryker.com rich text box offset 7 of 12 columns, 5 wide, its 5% / 2% padding (of that box) 30px
+   above and 10px below
+   (Mako SmartRobotics overview "Are you ready for more?"), at 1.25x the Heading 2 (26.25px on
+   phones, 30.6px from 600px); its plain words Egyptienne light, Bold words Futura bold ---- */
+body.long-page-detail-corp main > .section.right-half .default-content-wrapper h2 {
+  font-family: var(--heading-font-family);
+  font-size: calc(1.25 * var(--heading-font-size-l));
+  font-weight: var(--font-weight-regular);
+  line-height: var(--heading-line-height);
+}
+
+@media (width >= 600px) {
+  body.long-page-detail-corp main > .section.right-half .default-content-wrapper {
+    box-sizing: border-box;
+    padding: var(--space-section) var(--container-gutter) var(--space-block-s) calc(var(--container-gutter) + 7 / 12 * (100% - 2 * var(--container-gutter)));
+  }
+
+  body.long-page-detail-corp main > .section.right-half .default-content-wrapper h2 {
+    font-size: calc(1.25 * var(--heading-font-size-xl));
+  }
+}
+
 /* section style `gold` (the site's colour style, here for a stryker.com gold full-bleed
    panel: `gold, full-bleed`): the gold band */
 body.long-page-detail-corp main > .section.gold:not(.headline-box) {
@@ -436,6 +459,29 @@ body.long-page-detail-corp main > .section.disclaimer strong {
    headline's own spacing) */
 body.long-page-detail-corp main > .section:not(.column-10-12) > .cards-corp-wrapper:has(.cards-corp.resources) {
   margin-bottom: calc(var(--space-section-l) - var(--space-block-s)); /* + the downloads' own 15px */
+}
+
+/* ---- section style `inset-5`: the section's text 5% in from the left of the column (stryker.com
+   rich text padding-left 5%: Mako SmartRobotics overview "Expect more with SmartRobotics™", 69px
+   at 1440, 18px on phones), an empty 21px line under the Heading 2 that opens it (56px to the
+   text), the image the column's full width 2% under the text; a heading after the image is a
+   centred line right under it, 5% in from both sides ("Introducing the latest
+   advancements…") ---- */
+body.long-page-detail-corp main > .section.inset-5 .default-content-wrapper > :not(:has(> picture)) {
+  padding-inline-start: 5%;
+}
+
+body.long-page-detail-corp main > .section.inset-5 :where(.default-content-wrapper > h2:first-child) {
+  margin-bottom: calc(2 * var(--space-block) + var(--body-font-size-xl) * var(--paragraph-line-height-serif-l));
+}
+
+body.long-page-detail-corp main > .section.inset-5 .default-content-wrapper > p:has(> picture) {
+  margin-block: calc(var(--space-block) + 2%) 0;
+}
+
+body.long-page-detail-corp main > .section.inset-5 .default-content-wrapper > p:has(> picture) ~ :is(h1, h2, h3, h4, h5, h6) {
+  padding-inline: 5%;
+  text-align: center;
 }
 
 body.long-page-detail-corp main .default-content-wrapper > p:has(> span[class*="headline-"]):not(:has(+ p > span[class*="headline-"])) {
@@ -1091,11 +1137,21 @@ body.long-page-detail-corp main > .section.image-aside .tabs-panel > .section > 
    two thirds of the content width (source col-sm-8 beside an empty col-sm-4, 840px). The
    source title is a Heading 3 with its 15px bottom margin inside the box (4% top padding on
    phones), and the box is 5px (15px from 600px) further from the line below it (its margin
-   takes the place of the section's 15px) */
-body.long-page-detail-corp main > .section.headline-box.column-8-12 > :is(.default-content-wrapper) {
+   takes the place of the section's 15px). `column-6-12`: the same box half the content width
+   from 600px (source col-sm-6 beside an empty col-sm-6, 675px at 1440: Mako SmartRobotics
+   overview "Mako 4 / One system. More procedures."), its text 5% of the box in at the sides and
+   the row below starting right at the box's bottom (the Mako 4 image) */
+body.long-page-detail-corp main > .section.headline-box:is(.column-8-12, .column-6-12) > :is(.default-content-wrapper) {
   margin-bottom: calc(var(--space-block) + var(--space-block-xs));
   padding-top: 4%;
   padding-bottom: calc(var(--space-block-l) + var(--space-block));
+}
+
+@media (width >= 600px) {
+  body.long-page-detail-corp main > .section.headline-box.column-6-12 {
+    margin-bottom: 0;
+    padding-bottom: 0;
+  }
 }
 
 @media (width >= 600px) {
@@ -1104,6 +1160,14 @@ body.long-page-detail-corp main > .section.headline-box.column-8-12 > :is(.defau
     margin-inline: max(0px, calc((100% - var(--container-max)) / 2)) auto;
     margin-bottom: calc(2 * var(--space-block));
     width: 66.667%;
+  }
+
+  body.long-page-detail-corp main > .section.headline-box.column-6-12 > :is(.default-content-wrapper, .columns-wrapper:has(> .large-headline)) {
+    box-sizing: border-box;
+    max-width: calc(var(--container-max) / 2);
+    margin-inline: max(0px, calc((100% - var(--container-max)) / 2)) auto;
+    margin-bottom: 0;
+    width: 50%;
   }
 }
 
@@ -1153,9 +1217,13 @@ body.long-page-detail-corp main .accordion .accordion-item-body > :last-child:no
 /* `column-8-12` title boxes (ispies): the source box's own padding, 4% at the top and 3% on
    the left of its width (36 / 27px at 1440) from 600px */
 @media (width >= 600px) {
-  body.long-page-detail-corp main > .section.headline-box.column-8-12 > :is(.default-content-wrapper, .columns-wrapper:has(> .large-headline)) {
+  body.long-page-detail-corp main > .section.headline-box:is(.column-8-12, .column-6-12) > :is(.default-content-wrapper, .columns-wrapper:has(> .large-headline)) {
     padding-block-start: 2.5vw;
     padding-inline-start: 1.9vw;
+  }
+
+  body.long-page-detail-corp main > .section.headline-box.column-6-12 > :is(.default-content-wrapper, .columns-wrapper:has(> .large-headline)) {
+    padding-inline: calc(var(--container-gutter) + 0.05 * (min(50%, var(--container-max) / 2) - 2 * var(--container-gutter)));
   }
 }
 
@@ -1319,6 +1387,20 @@ body.long-page-detail-corp main .columns {
 }
 
 body.long-page-detail-corp main .columns:not(.large-headline) > div > div h2:has(> em > strong, > strong > em):not(.columns-gold) {
+  line-height: var(--heading-line-height);
+}
+
+/* ---- section style `gold-band-title` (with `gold`): the band's title white, 5% in from the column
+   edge, at 1.25x the Heading 3 on phones (26.25px) and 1.5x from 600px (31.5px); its Bold words
+   Futura bold, the rest Egyptienne light (stryker.com Mako SmartRobotics overview "More
+   applications in a single system", "More innovation…", "More integrated technologies") ---- */
+body.long-page-detail-corp main > .section.gold.gold-band-title .default-content-wrapper h2 {
+  margin: 0;
+  padding-inline: 5%;
+  color: var(--color-white);
+  font-family: var(--heading-font-family);
+  font-size: calc(1.25 * var(--heading-font-size-l));
+  font-weight: var(--font-weight-regular);
   line-height: var(--heading-line-height);
 }
 
@@ -1773,4 +1855,47 @@ body.long-page-detail-corp main > .section.inset-10 .default-content-wrapper :is
 
 body.long-page-detail-corp main > .section.inset-10 .block {
   margin-inline: 10%;
+}
+
+
+body.long-page-detail-corp main > .section.gold.gold-band-title .default-content-wrapper h2 strong {
+  font-family: var(--display-font-family);
+  font-weight: var(--font-weight-bold);
+}
+
+/* …on phones the band 10px above and below its title (stryker.com 2% of the column) */
+body.long-page-detail-corp main > .section.gold.gold-band-title {
+  padding-block: var(--space-block-s);
+}
+
+@media (width >= 600px) {
+  body.long-page-detail-corp main > .section.gold.gold-band-title {
+    padding-block: var(--space-section);
+  }
+
+  body.long-page-detail-corp main > .section.gold.gold-band-title .default-content-wrapper h2 {
+    font-size: calc(1.5 * var(--heading-font-size-l));
+  }
+}
+
+/* ---- section style `text-link`: a Bold + Italic link inside a sentence is gold text in the
+   sentence's font and size, not the gold button (stryker.com Mako SmartRobotics overview "To
+   learn more about the Q Guidance System click here": 21px Humanist regular #ffb500) ---- */
+body.long-page-detail-corp main > .section.text-link p :is(em, strong) :is(em, strong) > a:any-link {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background-color: transparent;
+  color: var(--color-accent);
+  font-family: var(--body-font-family);
+  font-size: inherit;
+  font-style: normal;
+  font-weight: var(--font-weight-regular);
+  line-height: inherit;
+  text-transform: none;
+}
+
+body.long-page-detail-corp main > .section.text-link p :is(em, strong) :is(em, strong) > a:any-link:is(:hover, :focus-visible) {
+  background-color: transparent;
+  color: var(--color-accent-hover);
 }
