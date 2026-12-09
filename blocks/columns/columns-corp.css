@@ -1553,6 +1553,14 @@ body.corp .columns.image-border > div > div > :where(:nth-child(1 of .columns-im
   border: 1px solid var(--corp-color-image-border);
 }
 
+/* `image-border-gray`: a 1px grey line around each image of the block, inside its width
+   (stryker.com img.bor-gray, 1px #b2b4ae, e.g. the vertebral body beside the key features of
+   the OptaBlate BVN release); news articles included */
+body.corp .columns.image-border-gray .columns-img-col img {
+  box-sizing: border-box;
+  border: 1px solid var(--color-surface-muted);
+}
+
 /* icon-text: a small icon beside its text (stryker.com 1/12 image column + 11/12 rich
    text, e.g. "83% of the help provided…" in "Following in her mother's footsteps"): the
    icon cell a quarter of the row on phones (the source's 3/9 phone columns, 67px icon at
@@ -2240,7 +2248,8 @@ body.corp .columns.page-title.block :where(.columns-img-col) {
   margin-bottom: 0;
 }
 
-body.corp .columns.page-title.block > div > div > h1:nth-child(n):nth-child(n) {
+body.corp .columns.page-title.block > div > div > h1:nth-child(n):nth-child(n),
+body.corp .columns.page-title.block > div > div > .prosemirror-editor:nth-child(n):nth-child(n) h1 {
   margin: var(--corp-page-title-margin-top) 0 var(--space-block-s);
   font-family: var(--display-font-family);
   font-size: var(--heading-font-size-xxl);
@@ -2248,13 +2257,33 @@ body.corp .columns.page-title.block > div > div > h1:nth-child(n):nth-child(n) {
   line-height: var(--corp-page-title-line-height-s);
 }
 
-body.corp .columns.page-title.block > div > div > h2:nth-child(n):nth-child(n) {
+body.corp .columns.page-title.block > div > div > h2:nth-child(n):nth-child(n),
+body.corp .columns.page-title.block > div > div > .prosemirror-editor:nth-child(n):nth-child(n) h2 {
   font-family: var(--heading-font-family);
 }
 
+/* a page hero without a photo (stryker.com news landing .c-page-hero: h1.title and its
+   p.content intro): the rule sits 15px under the text (the intro's margin; under a lone
+   title, the empty p.content's), and from 600px the text keeps to half the row
+   (source col-sm-6 from 841px) */
+body.corp .columns.page-title.block:not(:has(picture)) {
+  padding-bottom: 0;
+}
+
+body.corp .columns.page-title.block > div > div > h1:last-child:nth-child(n):nth-child(n),
+body.corp .columns.page-title.block > div > div > .prosemirror-editor:last-child:nth-child(n):nth-child(n) h1 {
+  margin-bottom: var(--space-block);
+}
+
 @media (width >= 600px) {
-  body.corp .columns.page-title.block > div > div > h1:nth-child(n):nth-child(n) {
+  body.corp .columns.page-title.block > div > div > h1:nth-child(n):nth-child(n),
+  body.corp .columns.page-title.block > div > div > .prosemirror-editor:nth-child(n):nth-child(n) h1 {
     line-height: var(--heading-line-height);
+  }
+
+  /* the row spans the block plus its cells' 15px insets: half of it is the source column */
+  body.corp .columns.page-title.block:not(:has(picture)) > div > div {
+    max-width: 50%;
   }
 }
 

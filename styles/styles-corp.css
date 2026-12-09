@@ -33,6 +33,9 @@
   --corp-shadow-card: 0 0 10px var(--color-surface-muted); /* source .c-high-level-cta-link (category tiles) */
   --corp-product-item-image-height: 185px; /* source product card image area (img max-height 185px, above its 1px rule) */
   --corp-paragraph-line-height-serif-l-nested: 1.326; /* measured: a 17.5px Egyptienne span in a 14px/19.25px source paragraph renders 23.2px lines */
+  --corp-banner-line-height: 1.3; /* measured: 35px spans nested in a 14px / 19.25px source paragraph (the powered-fleet gold banner): 2 lines 95.5px, 3 lines 135.7px */
+  --corp-banner-line-height-l: 1.2; /* the same banner at 36.75px from 600px, with its serif words at --corp-banner-serif-line-height (2 lines 95.5px, 1 line 51.3px) */
+  --corp-banner-serif-line-height: 1; /* the banner's Egyptienne words on one Futura line: they do not stretch the line */
   --corp-heading-line-height-s: 1.2; /* measured: a 0.8em span in a source h2 renders 23.52px lines at 19.6px */
   --corp-heading-font-size-h1-1-25: 35px; /* measured: a 1.25em span in a 28px source h1 */
   --corp-heading-font-size-h1-1-5: 42px; /* measured: a 1.5em span in a 28px source h1 (AED buying guide) */
@@ -114,6 +117,7 @@
   --corp-social-icon-size-l: 48px;
   --corp-contact-button-width: 98px; /* source contact-aside .btn-teal (LinkedIn / X / YouTube) */
   --corp-chevron-glyph: "\e250"; /* strykericons right chevron (source .standalone-link a::after) */
+  --corp-chevron-offset: 2px; /* measured: stryker.com moves that chevron down (transform: translateY(2px)) to sit level with the text */
 
   /* stacked Marketo form fields (blocks/marketo-form, variant `stacked`): source Bootstrap
      .form-control field text: 18px/1.5 on phones, 14px/1.2 from 600px (Marketo's field line) */
@@ -127,6 +131,13 @@
   --corp-color-navy-bright-dark: #184972;
   --corp-color-navy-bright-pressed: #133b5d;
   --corp-people-image-width: 300px;
+
+  /* tabs-corp (filtered): the stryker.com news landing list (.c-newsandannouncements) */
+  --corp-filter-tab-padding: 12px 0 7px; /* measured: tab label span 12px above, 7px above its 1px rule */
+  --corp-load-more-padding: 9px 12px; /* measured: Load More button (Sage newsroom) */
+  --corp-color-load-more-hover-border: #355755; /* measured: Load More border on hover */
+  --corp-font-weight-light: 300; /* source Load More weight (renders the Futura book face, as on stryker.com) */
+  --corp-news-tile-image-ratio: 666 / 392; /* source tile image: the DM $preset_666_392$ rendition */
 }
 
 /* the HCP notice band text fits on one line from 600px (stryker.com 95px band from 599px,
@@ -1196,9 +1207,9 @@ body.corp .back-to-top.visible {
 }
 
 /* section style `flex-corp` (layout from 600px below): its image is a block, so no text line
-   (the gap under an inline image's baseline) sits below it and its bottom edge is the
-   text's. A Panel (left) in its text is the source's dimensional box around one paragraph —
-   flush with the text column, 3% padding (2% below, plus the paragraph's 15px), 10px above
+   (the gap under an inline image's baseline) sits below it. A Panel (left) in its text is the
+   source's dimensional box around one paragraph — flush with the text column, 3% padding
+   (2% below, plus the paragraph's 15px), 10px above
    the next paragraph — and its copy takes the section's copy styles (e.g. 17.5px Egyptienne
    with `serif, p-1-25`, as the "AM, also known as 3D printing" box of the additive
    manufacturing feature) */
@@ -1294,8 +1305,8 @@ body.corp .back-to-top.visible {
   /* flex-corp: text (paragraphs, a Panel…) with an image beside it, as the source's 75/25
      text + image row (col-sm-9 + col-sm-3 from 768px, EDS 600px): the section is the row,
      the text a 75% column less a quarter of the 30px gutter, the image (corp.js
-     .flex-corp-media) the rest, spanning the text with its bottom level with the text's.
-     Below 600px the image follows the text */
+     .flex-corp-media) the rest, spanning the text rows, its top level with the text's top
+     (the section's align-items: start). Below 600px the image follows the text */
   :where(body.corp) main > .section.flex-corp {
     display: grid;
     grid-template-columns: calc(75% - var(--container-gutter) / 2) minmax(0, 1fr);
@@ -1318,7 +1329,6 @@ body.corp .back-to-top.visible {
   :where(body.corp) main > .section.flex-corp > .flex-corp-media {
     grid-row: 1 / span var(--flex-corp-rows, 1);
     grid-column: 2;
-    align-self: end;
   }
 
   :where(body.corp) main > .section.flex-corp > div:empty {
@@ -1387,9 +1397,11 @@ body.corp .back-to-top.visible {
 /* section style `bu-resources`: a business unit's "Resources" heading over its link columns
    (stryker.com Sage XF footer, e.g. "Sage Heel Protector II" and the SHEA CAUTI article):
    20px more below the heading (30px from 600px; padding, so it adds to the heading
-   margin), links on 23px lines (38px rows), two columns on phones (165px at 390px) and
-   three from 600px (203px at 700px, 440px at 1440px) — the template keeps the three from
-   600px too (news-detail-themes.css). The small print below follows the last link's
+   margin), links on 23px lines (38px rows), one column on phones, two from 600px and all
+   side by side from 900px (e.g. the four of Emergency Care, the three of Sage) — the
+   template keeps them side by side too (news-detail-themes.css); `.block` outranks the
+   corp four-cell rows (columns-corp.css columns-4-cols). The small print below
+   follows the last link's
    paragraph margin, not a section gap (stryker.com 16px at every width, e.g. "Reference:"
    under "Product safety information") */
 :where(body.corp) main > .section.bu-resources {
@@ -1404,12 +1416,12 @@ body.corp .back-to-top.visible {
   --paragraph-line-height-l-nested: var(--related-links-line-height);
 }
 
-:where(body.corp) main > .section.bu-resources .columns > div {
+:where(body.corp) main > .section.bu-resources .columns.block > div {
   flex-flow: row wrap;
 }
 
-:where(body.corp) main > .section.bu-resources .columns > div > div {
-  flex: 0 0 50%;
+:where(body.corp) main > .section.bu-resources .columns.block > div > div {
+  flex: 0 0 100%;
 }
 
 @media (width >= 600px) {
@@ -1417,11 +1429,17 @@ body.corp .back-to-top.visible {
     padding-bottom: var(--space-section);
   }
 
-  :where(body.corp) main > .section.bu-resources .columns > div {
+  :where(body.corp) main > .section.bu-resources .columns.block > div > div {
+    flex: 0 0 50%;
+  }
+}
+
+@media (width >= 900px) {
+  :where(body.corp) main > .section.bu-resources .columns.block > div {
     flex-wrap: nowrap;
   }
 
-  :where(body.corp) main > .section.bu-resources .columns > div > div {
+  :where(body.corp) main > .section.bu-resources .columns.block > div > div {
     flex: 1 1 0;
   }
 }

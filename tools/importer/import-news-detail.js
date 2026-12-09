@@ -68,6 +68,25 @@ const parsers = {
   'marketo-form': marketoFormParser,
 };
 
+/**
+ * A Columns block holding an image the source frames in grey (img.bor-gray, 1px #b2b4ae,
+ * e.g. the vertebral body of the OptaBlate BVN release; news-detail-sections.js marks it
+ * data-bor-gray) gets the `image-border-gray` variant. Runs in afterTransform right after
+ * the sections transformer (which builds the Columns tables), before the DM image rewrite.
+ */
+function greyBorderColumns(hookName, element) {
+  if (hookName !== 'afterTransform') return;
+  element.querySelectorAll('table').forEach((table) => {
+    const head = table.querySelector('tr > :is(th, td)');
+    const m = head && head.textContent.trim().match(/^Columns(?:\s*\((.*)\))?$/i);
+    if (!m || !table.querySelector('img:is(.bor-gray, [data-bor-gray])')) return;
+    const variants = (m[1] || '').split(',').map((v) => v.trim()).filter(Boolean);
+    if (!variants.includes('image-border-gray')) variants.push('image-border-gray');
+    head.textContent = `Columns (${variants.join(', ')})`;
+  });
+  element.querySelectorAll('img[data-bor-gray]').forEach((img) => img.removeAttribute('data-bor-gray'));
+}
+
 // TRANSFORMER REGISTRY — pages normalised to a representative article get its markup
 // first (news-representative-normalise.js lists them); the sections transformer then
 // rebuilds the body (it runs only for news-detail); the shared cleanup and DM image
@@ -75,6 +94,7 @@ const parsers = {
 const transformers = [
   representativeNormaliseTransformer,
   newsDetailSectionsTransformer,
+  greyBorderColumns,
   cleanupTransformer,
   dmImagesTransformer,
   // persisted DA edits (excat-persist-content-edit): last, on the final page
@@ -169,6 +189,21 @@ export default {
     // keywords, as on the source page (<meta name="keywords">, e.g. "News, Our impact")
     const keywords = document.querySelector('meta[name="keywords" i]')?.getAttribute('content')?.trim();
     if (keywords) meta.Keywords = keywords;
+    // the subtitle the stryker.com news landing tiles show under the title
+    // (<meta name="syk-gsa-subtitle">): `subtitle`, shown by the Tabs Corp (filtered) tiles
+    const subtitle = document.querySelector('meta[name="syk-gsa-subtitle"]')?.getAttribute('content')?.trim();
+    if (subtitle) meta.subtitle = subtitle;
+    // the share image is the source's og:image; a page without one (e.g. "The importance of
+    // ergonomics with PPE") uses its <meta name="syk-gsa-thumbnail">, the image the stryker.com
+    // news landing tiles show (a /content/dam path on the source host)
+    if (!meta.Image) {
+      const thumbnail = document.querySelector('meta[name="syk-gsa-thumbnail"]')?.getAttribute('content')?.trim();
+      if (thumbnail) {
+        const img = document.createElement('img');
+        img.src = new URL(thumbnail, params.originalURL || url).href;
+        meta.Image = img;
+      }
+    }
     // metadata a page correction sets (corp-page-corrections.js: `data-meta-<name>`
     // on the body, e.g. the `tags` authors added in DA, which the source page does not carry);
     // an empty value removes the row

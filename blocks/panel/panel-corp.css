@@ -140,3 +140,27 @@ body.corp .panel.dark-blue .panel-body a.link-strong:any-link {
   color: var(--color-accent);
   font-size: var(--body-font-size-xl);
 }
+
+/* the shadow box in the aside of a `flex-67-33` / `flex-33-67` section (stryker.com Endoscopy
+   newsroom "Follow us": .dimensional-box around rich text in the col-md-4 column): the text
+   4% of the column in from the sides and top, 10px above the bottom edge; a Heading 3 is the
+   source's 1.5em Futura bold line (21px, 15px below); lists are the 14px copy on 20px lines,
+   their links the corp standalone links (`standalone-url`) at that size */
+body.corp main > .section.flex:is(.flex-67-33, .flex-33-67) .panel.left.block .panel-body {
+  padding: 4% 4% var(--space-block-s);
+}
+
+body.corp main > .section.flex:is(.flex-67-33, .flex-33-67) .panel.left.block .panel-body h3 {
+  margin: 0 0 var(--space-block);
+  font-size: var(--heading-font-size-l);
+}
+
+body.corp main > .section.flex:is(.flex-67-33, .flex-33-67) .panel.left.block .panel-body ul {
+  font-size: var(--body-font-size-m);
+  line-height: var(--body-line-height);
+}
+
+body.corp main > .section.flex:is(.flex-67-33, .flex-33-67) .panel.left.block .panel-body li :is(strong, a, u) {
+  font-size: inherit;
+  line-height: inherit;
+}

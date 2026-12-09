@@ -303,7 +303,28 @@ var CustomImportScript = (() => {
         "/us/en/sustainability/news/lca0.html",
         "/us/en/sustainability/news/say-yes-to-reprocessing.html",
         "/us/en/sustainability/news/quality-you-can-count-on--five-quality-standards-in-medical-devi.html",
-        "/us/en/sustainability/news/world-environment-day-2025-.html"
+        "/us/en/sustainability/news/world-environment-day-2025-.html",
+        "/us/en/sustainability/news/stryker-named-vizient-2026-stewardship-supplier-of-the-year.html"
+      ]
+    },
+    {
+      // a sustainability news article reviewed in DA with the `sustainability` theme alone
+      // (the standard centred news column, without mix-width): otherwise as the group above
+      name: "sustainability-news-centred",
+      theme: "sustainability",
+      paths: [
+        "/us/en/sustainability/news/employees-create-a-wwe-themed-magic-wheelchair.html"
+      ]
+    },
+    {
+      // an article whose text and image share the full-width row on stryker.com (col-8 text +
+      // col-4 image, the title and small print across the container): the `full-width` theme.
+      // Only the theme: the source text is not rewritten
+      name: "full-width",
+      theme: "full-width",
+      rewrite: false,
+      paths: [
+        "/us/en/ent/news/stryker-aao-hnsf--shared-commitment-to-advancing-ent-care.html"
       ]
     },
     {
@@ -1704,6 +1725,7 @@ var CustomImportScript = (() => {
       const img = doc.createElement("img");
       img.setAttribute("src", source.getAttribute("src"));
       img.setAttribute("alt", source.getAttribute("alt") || "");
+      if (source.classList.contains("bor-gray")) img.setAttribute("data-bor-gray", "");
       const p = doc.createElement("p");
       p.append(img);
       const sourceLink = source.closest("a[href]");
@@ -2978,7 +3000,8 @@ var CustomImportScript = (() => {
       "people",
       "people-fragments",
       "ivs-footnotes",
-      "ivs-footnotes-fragments"
+      "ivs-footnotes-fragments",
+      "news-landing"
     ].includes(payload.template.name));
     const isSkinnedContent = isSaResources || isIvsTreatment || isNewsDetail;
     if (hookName === TransformHook.beforeTransform) {
@@ -4681,7 +4704,7 @@ var CustomImportScript = (() => {
           const rest = sectionOf(m, key).filter((n) => !isSectionMetadata(n));
           sectionOf(m, key).filter(isSectionMetadata).forEach((t) => t.remove());
           const hr = rest[0].previousElementSibling;
-          const table = WebImporter.Blocks.createBlock(d, { name: "Columns (columns-50-50)", cells: [[[img], rest]] });
+          const table = WebImporter.Blocks.createBlock(d, { name: "Columns (columns-50-50, image-border-gray)", cells: [[[img], rest]] });
           hr.after(table);
         }
         style(m, d, body, "join");
@@ -4843,7 +4866,7 @@ var CustomImportScript = (() => {
           const sec = sectionOf(m, banner);
           sec.filter(isSectionMetadata).forEach((t) => t.remove());
           const rest = sectionOf(m, banner);
-          rest[rest.length - 1].after(WebImporter.Blocks.createBlock(d, { name: "Section Metadata", cells: { style: "h2-1-5", background: "bg-gold" } }));
+          rest[rest.length - 1].after(WebImporter.Blocks.createBlock(d, { name: "Section Metadata", cells: { style: "h2-1-5, h2-2-5", background: "bg-gold" } }));
         }
         style(m, d, blockTable(m, "marketo form"), "form-with-aside");
         serifBanner(m, d);
@@ -6192,7 +6215,7 @@ var CustomImportScript = (() => {
   }
   var import_text_only_default = {
     transform: (payload) => {
-      var _a, _b;
+      var _a, _b, _c, _d, _e, _f;
       const { document, url, params } = payload;
       const main = document.body;
       const published = publishedDate(document);
@@ -6214,6 +6237,16 @@ var CustomImportScript = (() => {
       if (meta.Title) meta.Title = meta.Title.replace(/(\s*\|\s*Stryker)+\s*$/i, "");
       const keywords = (_b = (_a = document.querySelector('meta[name="keywords" i]')) == null ? void 0 : _a.getAttribute("content")) == null ? void 0 : _b.trim();
       if (keywords) meta.Keywords = keywords;
+      const subtitle2 = (_d = (_c = document.querySelector('meta[name="syk-gsa-subtitle"]')) == null ? void 0 : _c.getAttribute("content")) == null ? void 0 : _d.trim();
+      if (subtitle2) meta.subtitle = subtitle2;
+      if (!meta.Image) {
+        const thumbnail = (_f = (_e = document.querySelector('meta[name="syk-gsa-thumbnail"]')) == null ? void 0 : _e.getAttribute("content")) == null ? void 0 : _f.trim();
+        if (thumbnail) {
+          const img = document.createElement("img");
+          img.src = new URL(thumbnail, params.originalURL || url).href;
+          meta.Image = img;
+        }
+      }
       const dropMeta = [];
       [...main.attributes].filter((a) => a.name.startsWith("data-meta-")).forEach((a) => {
         const name = a.name.slice("data-meta-".length);

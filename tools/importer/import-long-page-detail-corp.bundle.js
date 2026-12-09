@@ -3426,7 +3426,8 @@ var CustomImportScript = (() => {
       "people",
       "people-fragments",
       "ivs-footnotes",
-      "ivs-footnotes-fragments"
+      "ivs-footnotes-fragments",
+      "news-landing"
     ].includes(payload.template.name));
     const isSkinnedContent = isSaResources || isIvsTreatment || isNewsDetail;
     if (hookName === TransformHook.beforeTransform) {
@@ -6034,7 +6035,7 @@ var CustomImportScript = (() => {
           const rest = sectionOf(m, key).filter((n) => !isSectionMetadata(n));
           sectionOf(m, key).filter(isSectionMetadata).forEach((t) => t.remove());
           const hr = rest[0].previousElementSibling;
-          const table = WebImporter.Blocks.createBlock(d, { name: "Columns (columns-50-50)", cells: [[[img], rest]] });
+          const table = WebImporter.Blocks.createBlock(d, { name: "Columns (columns-50-50, image-border-gray)", cells: [[[img], rest]] });
           hr.after(table);
         }
         style(m, d, body, "join");
@@ -6196,7 +6197,7 @@ var CustomImportScript = (() => {
           const sec = sectionOf(m, banner);
           sec.filter(isSectionMetadata).forEach((t) => t.remove());
           const rest = sectionOf(m, banner);
-          rest[rest.length - 1].after(WebImporter.Blocks.createBlock(d, { name: "Section Metadata", cells: { style: "h2-1-5", background: "bg-gold" } }));
+          rest[rest.length - 1].after(WebImporter.Blocks.createBlock(d, { name: "Section Metadata", cells: { style: "h2-1-5, h2-2-5", background: "bg-gold" } }));
         }
         style(m, d, blockTable(m, "marketo form"), "form-with-aside");
         serifBanner(m, d);
