@@ -1758,6 +1758,12 @@ function reviewColumnRows(main, doc) {
       && filled[0] === all[1];
     const columns = !middle && filled.length && filled.length < all.length && all.length >= 3
       ? all : filled;
+    // …centred, as the column sits in the middle of the page on stryker.com
+    if (middle) {
+      filled[0].querySelectorAll('.c-rich-text-editor p, .c-largeheadline .line').forEach((el) => {
+        el.setAttribute('style', `${el.getAttribute('style') || ''}; text-align: center;`.replace(/^; /, ''));
+      });
+    }
     const wrapper = colctrl.parentElement && /\bcols/.test(colctrl.parentElement.className)
       ? colctrl.parentElement : colctrl;
     // product pages: a coloured Large Headline box in one half of a row whose other half is

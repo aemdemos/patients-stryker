@@ -4022,7 +4022,7 @@ var CustomImportScript = (() => {
       else if (type === "2") figure = `${currency}${end}`;
       const VW = /\bfontsize-(\d+(?:-\d+)?)-?vw\b/;
       const p = doc.createElement("p");
-      if (!(STD_DRAFT_IMPORT && widget.querySelector(".text-left"))) p.setAttribute("style", "text-align: center;");
+      p.setAttribute("style", "text-align: center;");
       const number = widget.querySelector(".numbercounter-number");
       if (end) {
         const bold = doc.createElement("span");
@@ -7262,6 +7262,11 @@ var CustomImportScript = (() => {
       const filled = all.filter((col) => text3(col) || col.querySelector("img, [data-asset-path], iframe, form, table"));
       const middle = stdProductPage(doc) && all.length === 3 && filled.length === 1 && filled[0] === all[1];
       const columns = !middle && filled.length && filled.length < all.length && all.length >= 3 ? all : filled;
+      if (middle) {
+        filled[0].querySelectorAll(".c-rich-text-editor p, .c-largeheadline .line").forEach((el) => {
+          el.setAttribute("style", `${el.getAttribute("style") || ""}; text-align: center;`.replace(/^; /, ""));
+        });
+      }
       const wrapper = colctrl.parentElement && /\bcols/.test(colctrl.parentElement.className) ? colctrl.parentElement : colctrl;
       const widths = all.map(columnWidth).join(",");
       const halves = { "6,6": "columns-50-50", "4,8": "columns-33-67", "8,4": "columns-67-33" }[widths];

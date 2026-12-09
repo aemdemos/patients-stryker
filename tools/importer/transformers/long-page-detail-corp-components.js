@@ -1708,8 +1708,7 @@ function numberCounters(main, doc, h) {
     else if (type === '2') figure = `${currency}${end}`;
     const VW = /\bfontsize-(\d+(?:-\d+)?)-?vw\b/;
     const p = doc.createElement('p');
-    // (review build: a counter stryker.com sets left stays left, the ProCuity figures)
-    if (!(STD_DRAFT_IMPORT && widget.querySelector('.text-left'))) p.setAttribute('style', 'text-align: center;');
+    p.setAttribute('style', 'text-align: center;');
     const number = widget.querySelector('.numbercounter-number');
     if (end) {
       const bold = doc.createElement('span');
