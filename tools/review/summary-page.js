@@ -49,7 +49,15 @@ const NAMES = {
   columns: 'Columns', 'cards-corp': 'Cards', 'hero-corp': 'Hero', video: 'Video', 'page-nav': 'Page Nav',
 };
 const CATEGORIES = {
-  text: 'Text', layout: 'Layout', image: 'Image', link: 'Link', other: 'Other',
+  text: 'Content',
+  image: 'Images & Assets',
+  layout: 'Layout & Presentation',
+  responsive: 'Responsive Behavior',
+  link: 'Links',
+  cta: 'CTAs & Functionality',
+  performance: 'Performance Score',
+  accessibility: 'Accessibility',
+  other: 'Other',
 };
 const WIDTHS = Object.fromEntries(REVIEW.widths.map((w) => [w.vp, w.label.toLowerCase()]));
 const TEXT_LABELS = {
