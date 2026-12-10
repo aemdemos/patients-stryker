@@ -7484,6 +7484,22 @@ var CustomImportScript = (() => {
       b.after(document.createTextNode("]"));
     });
   }
+  function markHairlineBoxes(document) {
+    if (!stdProductPage(document)) return;
+    const view = document.defaultView;
+    document.querySelectorAll(".c-rich-text-editor > .has-background").forEach((box) => {
+      if (box.textContent.trim() || box.querySelector("img, iframe, video, table, form, hr")) return;
+      const r = box.getBoundingClientRect();
+      const bg = view ? view.getComputedStyle(box).backgroundColor : "";
+      if (r.width < 100 || r.height > 2 || !bg || /^rgba\(0, 0, 0, 0\)$|^rgb\(255, 255, 255\)$/.test(bg)) return;
+      const separator = document.createElement("div");
+      separator.className = "sectionseparator";
+      const rule = document.createElement("hr");
+      rule.className = "c-section-separator section-separator";
+      separator.append(rule);
+      (box.closest(".text") || box.closest(".c-rich-text-editor")).replaceWith(separator);
+    });
+  }
   function markBandGaps(document) {
     if (!stdProductPage(document)) return;
     const bands = [...document.querySelectorAll(".c-full-bleed-panel")].filter((b) => !b.parentElement.closest(".c-full-bleed-panel") && b.getBoundingClientRect().height > 0);
@@ -13459,6 +13475,7 @@ var CustomImportScript = (() => {
       if (stdProductPage(document)) markCentredRows(document);
       if (stdProductPage(document)) markBandGaps(document);
       if (stdProductPage(document)) markPlainBoldCells(document);
+      if (stdProductPage(document)) markHairlineBoxes(document);
       keepHeadlineBlankLines(document);
       if (!STD_DRAFT_IMPORT) markBlankBeforeButtons(document);
       blankLineSpacers(document, params.originalURL);

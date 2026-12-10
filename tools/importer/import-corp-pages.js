@@ -18,7 +18,7 @@ import heroImageSlideParser from './parsers/hero-image-slide.js';
 // TRANSFORMER IMPORTS
 import longPageDetailSectionsTransformer, {
   keepHeadlineBlankLines, blankLineSpacers, edsLinkPaths, markBlankBeforeButtons, markCentredRows,
-  slideFragments, dropEmptySections, markBandGaps, markPlainBoldCells,
+  slideFragments, dropEmptySections, markBandGaps, markPlainBoldCells, markHairlineBoxes,
 } from './transformers/long-page-detail-corp-sections.js';
 import cleanupTransformer from './transformers/patients-stryker-cleanup.js';
 import corpTextMarkersTransformer, { STD_DRAFT_IMPORT, STD_REVIEW_IMPORT, stdProductPage } from './transformers/corp-text-markers.js';
@@ -195,6 +195,8 @@ export default {
     if (stdProductPage(document)) markBandGaps(document);
     // …and a cell's plain-bold paragraph (a caption) keeps the body font
     if (stdProductPage(document)) markPlainBoldCells(document);
+    // …and an empty grey box drawn as a hairline (ProCuity "Product highlights") is a separator
+    if (stdProductPage(document)) markHairlineBoxes(document);
     keepHeadlineBlankLines(document);
     // (the button marker first: the blank-line spacers rebuild the texts it reads; not in the
     // review build)

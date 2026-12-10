@@ -494,6 +494,31 @@ export function markPlainBoldCells(document) {
 
 /**
  * In review (product pages, staging build; run from the import's preprocess, on the source
+ * layout): an empty coloured text box drawn as a hairline (stryker.com ProCuity "Product
+ * highlights": a .has-background.bg-gray box with no text and a 0.01% bottom padding, a grey
+ * line under the heading) is a line, so it becomes a section separator: the divider on the
+ * next section, as stryker.com's own separators (long-page-detail-corp-article.js).
+ * @param {Document} document The source document
+ */
+export function markHairlineBoxes(document) {
+  if (!stdProductPage(document)) return;
+  const view = document.defaultView;
+  document.querySelectorAll('.c-rich-text-editor > .has-background').forEach((box) => {
+    if (box.textContent.trim() || box.querySelector('img, iframe, video, table, form, hr')) return;
+    const r = box.getBoundingClientRect();
+    const bg = view ? view.getComputedStyle(box).backgroundColor : '';
+    if (r.width < 100 || r.height > 2 || !bg || /^rgba\(0, 0, 0, 0\)$|^rgb\(255, 255, 255\)$/.test(bg)) return;
+    const separator = document.createElement('div');
+    separator.className = 'sectionseparator';
+    const rule = document.createElement('hr');
+    rule.className = 'c-section-separator section-separator';
+    separator.append(rule);
+    (box.closest('.text') || box.closest('.c-rich-text-editor')).replaceWith(separator);
+  });
+}
+
+/**
+ * In review (product pages, staging build; run from the import's preprocess, on the source
  * layout): the space stryker.com shows below each band (.c-full-bleed-panel) before the next
  * text, image, box or band, in px (data-std-space-after). A band on EDS meets the next
  * section, so that space becomes a spacer section, the nearest step (long-page-detail-corp-
