@@ -338,6 +338,25 @@ pages). The backend's `pages` action reads both (the previewed sheet: edit it in
   can't publish; package parameter `REVIEW_ADMIN_KEY`, expires 9 Dec 2027). The AOE team's
   browsers still hand over what they read through Sidekick (Status page, review page).
 
+## The std-layer: 1:1, Standardised and their breadcrumbs (branch std-layer-v3, Stage only)
+
+Against the **Stage backend only** (`std-layer.js`, `ON`), the migrated side offers three pages
+(the strip above it, `?layer=`):
+
+- **Migrated**: the page at its final path, as the review always showed it.
+- **1:1**: its 1:1 reference (`/rs/…`), the import's exact copy of the source page, drawn by its
+  own frozen renderer (`rs-code/`).
+- **Standardised**: its standardised copy (`/us/en/drafts/std/…`), made from the 1:1 page by the
+  standardisation pass (`tools/std-pass/`). The right panel's **Standardised here** box lists what
+  the pass changed that can show (snapped, moved, dropped, no rule yet), with the rule and
+  before → after; the page has a numbered pin at each element found; a click on either highlights
+  it. Breadcrumbs: `tools/review/std/breadcrumbs/<page>.json` (the page's and its fragments',
+  written by the pass in its `review/` output).
+
+So a difference between the source and the 1:1 page is the migration's; one between the 1:1 page
+and the standardised copy is the standardisation's, and its breadcrumb gives the rule. With the
+Production backend none of it shows. Test: `backend/test/std-layer-tool.test.mjs`.
+
 ## Live: the source page, rendered now
 
 **Live** (next to Source) shows a **live copy of the stryker.com page**, rendered on request by

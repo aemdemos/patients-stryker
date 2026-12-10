@@ -691,3 +691,20 @@ body.mode-opacity :is(.rv-live, .rv-real) { pointer-events: none; }
 /* one pane (Flip, Overlay): the migrated page's buttons at its left, the source's at its right */
 .rv-sb-one .rv-sb-std { justify-content: flex-start; }
 .rv-sb-one .rv-sb-cmp { justify-content: flex-end; }
+
+/* the std-layer (std-layer.js, Stage only): which page the migrated side shows, and the
+   standardised copy's breadcrumbs */
+.rv-layers .rv-btn[aria-pressed="true"] { background: #6e2bd9; border-color: #6e2bd9; color: #fff; }
+.rv-panel-right .rv-stdbox { padding: 10px 12px; border-top: 4px solid #6e2bd9; }
+.rv-stdbox[hidden] { display: none; }
+.rv-stdbox h3 { margin: 0 0 4px; font-size: var(--fs-s); }
+.rv-std-help { margin: 0 0 8px; color: var(--c-ink-2); font-size: var(--fs-xs); }
+.rv-std-list { display: flex; flex-direction: column; gap: 4px; max-block-size: 40vh; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.rv-std-item { display: flex; gap: 8px; align-items: flex-start; padding: 6px 8px; border: 1px solid var(--c-line); border-radius: var(--r-s); background: var(--c-surface); font-size: var(--fs-xs); cursor: pointer; }
+.rv-std-item:hover, .rv-std-item.rv-std-sel { border-color: #6e2bd9; background: #f3edfd; }
+.rv-std-n { flex: none; display: grid; place-items: center; min-inline-size: 20px; block-size: 20px; border-radius: 10px; background: #6e2bd9; color: #fff; font-weight: 700; }
+.rv-std-text { overflow-wrap: anywhere; }
+.rv-std-meta { display: block; margin-top: 2px; color: var(--c-ink-3); }
+.rv-std-moved .rv-std-n { background: #b42318; }
+.rv-std-dropped .rv-std-n { background: #6b7280; }
+.rv-std-none { color: var(--c-ink-2); font-size: var(--fs-xs); }

@@ -44,7 +44,8 @@ export async function loadEager(doc) {
   // panels' previews only (body.std-draft), so no other page changes until it is approved —
   // the Text style markers and the Columns rules for class names real pages already carry
   // review pages: the drafts and tools folders, and the site's review folder /us/en/drafts/
-  if (/^\/(drafts|tools|us\/en\/drafts)\//.test(window.location.pathname)) doc.body.classList.add('std-draft');
+  // (also on the workspace preview, which serves the documents under /content: std-layer)
+  if (/^\/(content\/)?(drafts|tools|us\/en\/drafts)\//.test(window.location.pathname)) doc.body.classList.add('std-draft');
   // stryker.com procedure pages (template: procedure-detail-corp, e.g. Complex Instability) are
   // laid out as the product pages: they share the product template's rules (body.product-detail,
   // templates/procedure-detail-corp)

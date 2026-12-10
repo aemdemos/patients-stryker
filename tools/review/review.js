@@ -42,6 +42,9 @@ import {
 import {
   ABOUT, NOTE, installed, latest, stateText, steps, downloadButton,
 } from './pilot.js';
+import {
+  ON as STD_LAYERS, LAYERS, layerOf, prefixOf, labelOf, breadcrumbsOf, showCrumbs, hideCrumbs,
+} from './std-layer.js';
 
 // the design panel (variants, widths, backgrounds, text sets, groups) and the switcher it needs:
 // REVIEW.designPanel, else REVIEW.design (the standard review keeps design: true for the summary
@@ -75,7 +78,11 @@ const state = {
   show: ['rs', 'cmp'].includes(params.get('show')) ? 'cmp' : 'std',
   opacity: Number.isFinite(Number(params.get('op'))) && params.get('op') !== null ? Number(params.get('op')) : 50,
   sync: true,
+  // the migrated side's layer (std-layer.js: Migrated, 1:1, Standardised; Stage only)
+  layer: layerOf(params.get('layer')),
 };
+// the migrated side's page on its layer
+const pageBase = () => prefixOf(state.layer, BASE, CONTENT);
 
 const $ = (sel) => document.querySelector(sel);
 const stage = $('.rv-stage');
@@ -178,6 +185,7 @@ function writeUrl() {
   if (state.cmp !== REVIEW.compare[0]) p.set('cmp', state.cmp);
   if (state.mode === 'flip' && state.show === 'cmp') p.set('show', 'cmp');
   if (state.mode === 'opacity') p.set('op', state.opacity);
+  if (state.layer !== 'migrated') p.set('layer', state.layer);
   window.history.replaceState(null, '', `${window.location.pathname}?${p}`);
 }
 
@@ -2551,7 +2559,7 @@ function positioned(m, keys) {
 }
 
 /** the block keys of a page's document */
-const keysOf = (page) => fetch(`${BASE}${page}.plain.html`)
+const keysOf = (page) => fetch(`${pageBase()}${page}.plain.html`)
   .then((r) => (r.ok ? r.text() : ''))
   .then((html) => keysOfHtml(html))
   .catch(() => ({ byId: {}, byKey: {} }));
@@ -2565,6 +2573,11 @@ let early = null;
  */
 function showPublished(page, fresh = null) {
   const tag = panes.std.querySelector('.rv-tag');
+  // (the 1:1 and standardised copies: their layer's name; they are previews, not published)
+  if (state.layer !== 'migrated') {
+    tag.textContent = labelOf(state.layer);
+    return;
+  }
   const p = fresh || store.publishedOf(page);
   const t = (iso) => new Date(iso).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
   if (!p) {
@@ -2582,7 +2595,7 @@ function loadPage() {
   ready.rs = false;
   anchors = [];
   // (?review loads the design switcher in the standard page)
-  frames.std.src = `${BASE}${state.page}${PANEL ? '?review=1' : ''}`;
+  frames.std.src = `${pageBase()}${state.page}${PANEL ? '?review=1' : ''}`;
   if (REVIEW.compare.includes('rs')) frames.rs.src = `${CONTENT}/rs${state.page}`;
   const i = pages.findIndex((p) => p.path === state.page);
   const page = pages[i];
@@ -2590,7 +2603,7 @@ function loadPage() {
   $('.rv-count').textContent = i >= 0 ? `${i + 1} / ${pages.length}` : `– / ${pages.length}`;
   picker?.setOrg(orgLines(orgOf.get(state.page)));
   document.title = `Review: ${page ? page.title : state.page}`;
-  $('.rv-open-link[data-open="eds"]').href = `${BASE}${state.page}`;
+  $('.rv-open-link[data-open="eds"]').href = `${pageBase()}${state.page}`;
   // (the source: from the shot, else the scope's row, published or not)
   if (!SOURCE[state.page] && sourceOf(state.page)) SOURCE[state.page] = sourceOf(state.page);
   $('.rv-open-link[data-open="src"]').href = SOURCE[state.page] || 'https://www.stryker.com/';
@@ -2651,6 +2664,45 @@ function loadPage() {
     }
   });
   writeUrl();
+}
+
+/* ---------- the std-layer (std-layer.js, Stage only) ---------- */
+
+// (the right panel's box of the standardised copy's breadcrumbs)
+let stdBox = null;
+function mountLayers() {
+  const group = el('div', { class: 'rv-group rv-layers', role: 'group', 'aria-label': 'Which page' }, ...LAYERS.map((l) => {
+    const b = el('button', {
+      type: 'button', class: 'rv-btn', 'data-layer': l.id, title: l.title, 'aria-pressed': String(state.layer === l.id),
+    }, l.label);
+    b.addEventListener('click', () => {
+      if (state.layer === l.id) return;
+      state.layer = l.id;
+      group.querySelectorAll('[data-layer]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.layer === state.layer)));
+      writeUrl();
+      loadPage();
+    });
+    return b;
+  }));
+  $('.rv-sb-links-std').before(group);
+  stdBox = el(
+    'section',
+    { class: 'rv-stdbox', hidden: '' },
+    el('h3', {}, 'Standardised here ', el('span', { class: 'rv-std-count' })),
+    el('p', { class: 'rv-std-help' }, 'What the standardisation changed on this page, by rule. A click shows it on the page.'),
+    el('ol', { class: 'rv-std-list' }),
+  );
+  $('.rv-panel-right .rv-panel-body').prepend(stdBox);
+}
+async function stdLayerShown(d) {
+  if (!stdBox) return;
+  if (state.layer !== 'std') { hideCrumbs(stdBox, d); return; }
+  const { page } = state;
+  const crumbs = await breadcrumbsOf(page);
+  // (late content, fragments, moves things: pinned once it has settled)
+  window.setTimeout(() => {
+    if (state.layer === 'std' && state.page === page) showCrumbs(stdBox, d, crumbs, el);
+  }, 2500);
 }
 
 /** what the page's entries say, to tell whether a refresh brought anything new */
@@ -2767,6 +2819,7 @@ async function onFrameLoad(side) {
   new ResizeObserver(scheduleRebuild).observe(d.body);
   ready[side] = true;
   rebuildAnchors();
+  if (side === 'std') stdLayerShown(d);
   // late content (fragments, lazy images) moves things: rebuild once more
   window.setTimeout(rebuildAnchors, 2500);
   if (side !== 'std') return;
@@ -3063,6 +3116,7 @@ function setUpShell() {
   const link = (open, text, title, extra = '') => el('a', {
     class: `rv-open-link${extra}`, 'data-open': open, target: '_blank', rel: 'noopener', title,
   }, text);
+  if (STD_LAYERS) mountLayers();
   $('.rv-sb-links-std').replaceChildren(
     link('eds', 'EDS ↗', `The ${BASE_WORD} page (EDS) in a new tab`),
     link('da', 'DA ↗', 'Edit the page\'s document in Document Authoring (a new tab)', ' rv-aoe-only'),

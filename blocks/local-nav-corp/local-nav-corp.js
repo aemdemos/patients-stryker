@@ -85,7 +85,7 @@ export default function decorate(block) {
   // the current page's link (stryker.com: black in the bar); on draft pages a review copy of a
   // page (/drafts/…/connected-or-operating-system-v5) is that page: its name without -vN
   const here = pagePath(window.location.href);
-  const draft = /^\/(drafts|us\/en\/drafts)\//.test(here);
+  const draft = /^\/(content\/)?(drafts|us\/en\/drafts)\//.test(here);
   const lastName = (path) => path.split('/').pop().replace(/-v\d+$/, '');
   const isCurrent = (link) => pagePath(link.href) === here
     || (draft && lastName(pagePath(link.href)) === lastName(here));

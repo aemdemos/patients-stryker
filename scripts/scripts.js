@@ -791,6 +791,7 @@ async function loadPage() {
 }
 
 // the 1:1 reference pages (/rs/…, the std-layer): drawn by their own frozen renderer in /rs-code/
-// (rs-code/boot.js), not by this code
-if (/^\/rs\//.test(window.location.pathname)) import('../rs-code/boot.js');
+// (rs-code/boot.js), not by this code; also on the workspace preview, which serves them
+// under /content
+if (/^\/(content\/)?rs\//.test(window.location.pathname)) import('../rs-code/boot.js');
 else loadPage();

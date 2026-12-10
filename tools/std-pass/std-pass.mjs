@@ -91,7 +91,14 @@ function standardise(path, html, fragments) {
   let si = 0;
   [...main.children].forEach((section) => {
     si += 1;
-    const sectionText = () => section.textContent.replace(/:[a-z][a-z0-9-]*:/gi, '').replace(/\s+/g, ' ').trim().slice(0, 70) || '(section)';
+    // (a section by its first line that shows: a heading or paragraph that isn't only a
+    // fragment's link, which the page replaces by the fragment; else the section's text)
+    const strip = (t) => t.replace(/:[a-z][a-z0-9-]*:/gi, '').replace(/\s+/g, ' ').trim();
+    const sectionText = () => {
+      const line = [...section.querySelectorAll('h1, h2, h3, h4, h5, h6, p, li')]
+        .find((e) => strip(e.textContent) && !/^\/(rs|us)\//.test(strip(e.textContent)));
+      return (line ? strip(line.textContent) : strip(section.textContent)).slice(0, 70) || '(section)';
+    };
     const add = (c) => crumbs.push({ section: si, ...c, where: c.where || sectionText() });
     const rows = takeMetadata(section);
     const out = {};
@@ -266,6 +273,15 @@ function standardise(path, html, fragments) {
     blocks.forEach((b) => {
       const name = b.className.split(' ')[0];
       if (name === 'section-metadata') return;
+      // the product page hero: the image on the right, text below on phones → Page intro
+      // (before the options: image-right is part of this layout, not an option of its own)
+      if (name === 'hero-corp' && b.classList.contains('image-right')) {
+        b.classList.remove('image-slide', 'image-right');
+        b.classList.add('page-hero');
+        add({
+          block: 'hero-corp', property: 'layout', before: 'image-slide, image-right', after: 'page-hero (Page intro)', rule: 'block-option', change: 'renamed',
+        });
+      }
       b.className.split(/\s+/).slice(1).filter(Boolean).forEach((token) => {
         const r = blockOption(name, token, known);
         if (r.change === 'same') return;
@@ -275,14 +291,6 @@ function standardise(path, html, fragments) {
           block: name, property: 'block option', before: token, after: r.after, rule: 'block-option', change: r.change,
         });
       });
-      // the product page hero: the image on the right, text below on phones → Page intro
-      if (name === 'hero-corp' && b.classList.contains('image-right')) {
-        b.classList.remove('image-slide', 'image-right');
-        b.classList.add('page-hero');
-        add({
-          block: 'hero-corp', property: 'layout', before: 'image-slide, image-right', after: 'page-hero (Page intro)', rule: 'block-option', change: 'renamed',
-        });
-      }
     });
     // linked images: the 1:1 form writes them as a link whose title is the image address; the
     // standard writes the image on its line and the link alone on the next one, and the Columns
@@ -394,6 +402,7 @@ function standardise(path, html, fragments) {
 /* ---------- run ---------- */
 if (OUT && PAGES.length) {
   const todo = [...PAGES];
+  const uses = new Map();
   const done = new Set();
   const summary = [];
   while (todo.length) {
@@ -413,10 +422,27 @@ if (OUT && PAGES.length) {
       page: path, std: `${STD_ROOT}${path}`, reference: `/rs${path}`, made: new Date().toISOString(), breadcrumbs: crumbs,
     }, null, 1));
     fragments.forEach((f) => todo.push(f));
+    uses.set(path, { crumbs, fragments: [...fragments] });
     const by = crumbs.reduce((m, c) => { m[c.change] = (m[c.change] || 0) + 1; return m; }, {});
     summary.push({ path, ...by });
     console.log(`${path}: ${crumbs.length} breadcrumbs ${JSON.stringify(by)}`);
   }
+  // for the review: per page its breadcrumbs and those of every fragment it uses (tagged with the
+  // fragment), <out>/review<page>.json (tools/review/std/breadcrumbs/ on the branch)
+  PAGES.forEach((page) => {
+    const all = [];
+    const seen = new Set();
+    const visit = (p, doc) => {
+      if (seen.has(p) || !uses.has(p)) return;
+      seen.add(p);
+      uses.get(p).crumbs.forEach((c) => all.push(doc ? { ...c, fragment: p } : c));
+      uses.get(p).fragments.forEach((f) => visit(f, true));
+    };
+    visit(page, false);
+    const file = join(OUT, 'review', `${page}.json`);
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, JSON.stringify({ page, std: `${STD_ROOT}${page}`, reference: `/rs${page}`, breadcrumbs: all }));
+  });
   mkdirSync(OUT, { recursive: true });
   writeFileSync(join(OUT, 'summary.json'), JSON.stringify(summary, null, 1));
 }
