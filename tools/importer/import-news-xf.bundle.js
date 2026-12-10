@@ -148,6 +148,21 @@ var CustomImportScript = (() => {
   }
 
   // tools/importer/parsers/cards-corp-teaser.js
+  var SOURCE_HOST = "www.stryker.com";
+  function pagePath(item) {
+    const a = item.querySelector("h3 a[href]") || item.querySelector("a.action-link[href]");
+    if (!a) return null;
+    let url;
+    try {
+      url = new URL(a.getAttribute("href"), `https://${SOURCE_HOST}/`);
+    } catch (e) {
+      return null;
+    }
+    if (url.hostname !== SOURCE_HOST || !url.pathname.startsWith("/us/")) return null;
+    if (/^\/content\/dam\//.test(url.pathname) || /\.(pdf|jpe?g|png|gif|zip|docx?|xlsx?|pptx?|mp4)$/i.test(url.pathname)) return null;
+    const path = url.pathname.replace(/\.html?$/i, "").split("/").map((seg) => seg.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")).join("/");
+    return path.replace(/(^|\/)index$/, "$1");
+  }
   function clean2(text3) {
     return (text3 || "").replace(/ /g, " ").replace(/\s+/g, " ").trim();
   }
@@ -195,10 +210,19 @@ var CustomImportScript = (() => {
     }
     return body;
   }
-  function parse2(element, { document }) {
+  function parse2(element, { document, linkOnly = false }) {
     const items = [...element.querySelectorAll(".item")].filter((item) => item.querySelector("img, h3"));
     if (!items.length) return;
-    const cells = items.map((item) => [imageCell(item, document), textCell(item, document)]);
+    const cells = items.map((item) => {
+      const path = linkOnly && pagePath(item);
+      if (path) {
+        const a = document.createElement("a");
+        a.setAttribute("href", path);
+        a.textContent = path;
+        return [a];
+      }
+      return [imageCell(item, document), textCell(item, document)];
+    });
     const cols = items[0].className;
     let variant = "";
     if (/\bcol-sm-4\b/.test(cols)) variant = ", three-up";
@@ -6174,7 +6198,8 @@ var CustomImportScript = (() => {
   var parsers = {
     "hero-image-slide": parse,
     video: parse3,
-    "cards-corp-teaser": parse2
+    // related cards as page links, filled from the query index (cards-corp-teaser.js)
+    "cards-corp-teaser": (element, options) => parse2(element, __spreadProps(__spreadValues({}, options), { linkOnly: true }))
   };
   var transformers = [
     transform,
@@ -6217,7 +6242,7 @@ var CustomImportScript = (() => {
   }
   var import_news_xf_default = {
     transform: (payload) => {
-      var _a, _b, _c, _d, _e, _f;
+      var _a, _b, _c, _d, _e, _f, _g, _h;
       const { document, url, params } = payload;
       const main = document.body;
       const published = publishedDate(document);
@@ -6278,6 +6303,16 @@ var CustomImportScript = (() => {
         main.removeAttribute("data-news-theme");
       }
       dropMeta.forEach((name) => delete meta[name]);
+      if (!((_h = (_g = document.querySelector('meta[name="description" i]')) == null ? void 0 : _g.getAttribute("content")) == null ? void 0 : _h.trim())) {
+        const ordered = {};
+        Object.entries(meta).forEach(([k, v]) => {
+          ordered[k] = v;
+          if (k === "Title") ordered.Description = "";
+        });
+        if (!("Description" in ordered)) ordered.Description = "";
+        Object.keys(meta).forEach((k) => delete meta[k]);
+        Object.assign(meta, ordered);
+      }
       main.append(WebImporter.Blocks.getMetadataBlock(document, meta));
       WebImporter.rules.transformBackgroundImages(main, document);
       WebImporter.rules.adjustImageUrls(main, url, params.originalURL);

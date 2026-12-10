@@ -86,7 +86,8 @@ const PAGE_TEMPLATE = {
 const parsers = {
   'hero-image-slide': heroImageSlideParser,
   video: videoParser,
-  'cards-corp-teaser': cardsCorpTeaserParser,
+  // related cards as page links, filled from the query index (cards-corp-teaser.js)
+  'cards-corp-teaser': (element, options) => cardsCorpTeaserParser(element, { ...options, linkOnly: true }),
   'cards-corp-resources': cardsCorpResourcesParser,
 };
 
@@ -233,6 +234,19 @@ export default {
     }
     const xf = main.getAttribute('data-news-xf');
     if (xf) main.removeAttribute('data-news-xf');
+    // a page the source gives no description (no <meta name="description">, e.g. "A humbling
+    // exchange") gets an empty Description row, so the page index (title, description, image of
+    // the related cards and news lists) does not fill it with the page's first paragraph
+    if (!document.querySelector('meta[name="description" i]')?.getAttribute('content')?.trim()) {
+      const ordered = {};
+      Object.entries(meta).forEach(([k, v]) => {
+        ordered[k] = v;
+        if (k === 'Title') ordered.Description = '';
+      });
+      if (!('Description' in ordered)) ordered.Description = '';
+      Object.keys(meta).forEach((k) => delete meta[k]);
+      Object.assign(meta, ordered);
+    }
     main.append(WebImporter.Blocks.getMetadataBlock(document, meta));
     WebImporter.rules.transformBackgroundImages(main, document);
     WebImporter.rules.adjustImageUrls(main, url, params.originalURL);
