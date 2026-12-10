@@ -276,6 +276,13 @@ keeps the invitation, later visits need no link.
   (**Show**, on their side only) with its chat. It counts as done, not open (a page approved after
   it counts as resolved). The rules: `threads.js` (`isWithdrawn`, `withdrawnOf`, `isDeletedNote`,
   `firstText`), used by the backend, the tool, the summary page and the AOE summary.
+- **A QA note's category** (10 Dec 2026, the team's list): Content, Images & Assets, Layout &
+  Presentation, Responsive Behavior, Links, CTAs & Functionality, Performance Score,
+  Accessibility, Other (`CATEGORIES` in `notes.js`; the same list in `summary-page.js` and
+  `summary.js`). A note keeps a short key (`cat`); the earlier ones kept theirs and show the new
+  names: `text` → Content, `image` → Images & Assets, `layout` → Layout & Presentation, `link` →
+  Links, `other` → Other. New keys: `responsive`, `cta`, `performance`, `accessibility`. A new
+  note starts on Content.
 
 ## The status page (customer and AOE team)
 

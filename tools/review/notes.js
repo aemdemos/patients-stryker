@@ -26,7 +26,15 @@
 import { TEXT, keyOf, findKey } from './sync.js';
 
 export const CATEGORIES = {
-  text: 'Text', layout: 'Layout', image: 'Image', link: 'Link', other: 'Other',
+  text: 'Content',
+  image: 'Images & Assets',
+  layout: 'Layout & Presentation',
+  responsive: 'Responsive Behavior',
+  link: 'Links',
+  cta: 'CTAs & Functionality',
+  performance: 'Performance Score',
+  accessibility: 'Accessibility',
+  other: 'Other',
 };
 
 const STYLE = `

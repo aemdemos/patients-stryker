@@ -66,7 +66,15 @@ const NAMES = {
   fragment: 'Fragment',
 };
 const CATEGORIES = {
-  text: 'Text', layout: 'Layout', image: 'Image', link: 'Link', other: 'Other',
+  text: 'Content',
+  image: 'Images & Assets',
+  layout: 'Layout & Presentation',
+  responsive: 'Responsive Behavior',
+  link: 'Links',
+  cta: 'CTAs & Functionality',
+  performance: 'Performance Score',
+  accessibility: 'Accessibility',
+  other: 'Other',
 };
 const CHOICE_KINDS = ['variant', 'width', 'background', 'text'];
 const BACKGROUNDS = ['grey-band', 'gold-box', 'purple-band', 'blue-band'];
