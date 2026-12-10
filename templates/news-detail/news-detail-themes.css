@@ -118,7 +118,7 @@ body.news-detail.full-width.basic main > .section:not(.disclaimer) > .default-co
    stryker.com) */
 body.news-detail.body-l main > .section:not(.disclaimer, .p-1) > .default-content-wrapper :is(p, li) {
   font-size: var(--body-font-size-l);
-  line-height: var(--paragraph-line-height);
+  line-height: var(--heading-line-height-ml);
 }
 
 /* body-l: a heading 2 authored in italic (the Egyptienne subheads, e.g. "iSPIES: Minimally
@@ -328,8 +328,9 @@ body.news-detail:is(.full-width, .mix-width) main > .section.separator > div:fir
   /* an image in a grid-column section style (image-1-3 / image-1-2 / image-2-3) sits at the
      start of the full-width section, as on the source (the additive manufacturing lead
      image), not centred like the template's article-column images; `center` centres it
-     (styles/styles-corp.css) */
-  body.news-detail.full-width main > .section:is(.image-1-3, .image-1-2, .image-2-3):not(.center) > .default-content-wrapper picture {
+     (styles/styles-corp.css), and so does a `col-10` section (the rule above: e.g. the
+     photos of "Protect your patients … and your OR staff", 396px from x 442 at 1280px) */
+  body.news-detail.full-width main > .section:is(.image-1-3, .image-1-2, .image-2-3):not(.center, .col-10) > .default-content-wrapper picture {
     margin-inline: 0 auto;
   }
 
@@ -537,6 +538,12 @@ body.news-detail.app-blog main li > :is(ul, ol) {
   margin-bottom: 0;
 }
 
+/* the videos have no frame (stryker.com c-standalone-video hide-border, e.g. the mild®
+   patient education video under Key Resources) */
+body.news-detail.app-blog main .dm-video {
+  border: none;
+}
+
 @media (width >= 600px) {
   body.news-detail.app-blog {
     --app-blog-gap: var(--space-section);
@@ -648,7 +655,7 @@ body.news-detail.news-video-quote main > .section.video-text.light-gray > .video
   font-weight: inherit;
 }
 
-body.news-detail.news-video-quote main > .section.video-text > .video-wrapper + .default-content-wrapper > :where(h3 + p + p + p, p:first-child:not(.button-wrapper) + p + p, p.button-wrapper:first-child + p + p + p, h3 + p + p + p + p, p:first-child:not(.button-wrapper) + p + p + p, p.button-wrapper:first-child + p + p + p + p) {
+body.news-detail.news-video-quote main > .section.video-text > .video-wrapper + .default-content-wrapper > :where(h3 + p + p + p, p:first-child:not(.button-wrapper, .lead-plain *) + p + p, p.button-wrapper:first-child + p + p + p, h3 + p + p + p + p, p:first-child:not(.button-wrapper, .lead-plain *) + p + p + p, p.button-wrapper:first-child + p + p + p + p, h2:first-child + p + p + p + p, h2:first-child + p + p + p + p + p, p:first-child:is(.lead-plain *) + p + p + p, p:first-child:is(.lead-plain *) + p + p + p + p) {
   font-size: var(--news-video-copy-size);
   line-height: var(--news-video-copy-line-height);
 }
@@ -656,39 +663,39 @@ body.news-detail.news-video-quote main > .section.video-text > .video-wrapper + 
 /* the quote, its bold in Futura; a quote opening the column (no grey intro, e.g. Carolyn's
    row of "When Stryker employees and their family members become patients") one empty
    Large Headline line below its top, as on the source */
-body.news-detail.news-video-quote main > .section.video-text > .video-wrapper + .default-content-wrapper > :where(h3 + p, p:first-child:not(.button-wrapper), p.button-wrapper:first-child + p) {
+body.news-detail.news-video-quote main > .section.video-text > .video-wrapper + .default-content-wrapper > :where(h3 + p, p:first-child:not(.button-wrapper, .lead-plain *), p.button-wrapper:first-child + p, h2:first-child + p + p, p:first-child:is(.lead-plain *) + p) {
   font-size: var(--body-font-size-xl);
   line-height: var(--paragraph-line-height);
 }
 
-body.news-detail.news-video-quote main > .section.video-text > .video-wrapper + .default-content-wrapper > :where(p:first-child:not(.button-wrapper), p.button-wrapper:first-child + p) {
+body.news-detail.news-video-quote main > .section.video-text > .video-wrapper + .default-content-wrapper > :where(p:first-child:not(.button-wrapper, .lead-plain *), p.button-wrapper:first-child + p) {
   padding-top: var(--news-video-line);
 }
 
-body.news-detail.news-video-quote main > .section.video-text > .video-wrapper + .default-content-wrapper > :where(h3 + p, p:first-child:not(.button-wrapper), p.button-wrapper:first-child + p) strong {
+body.news-detail.news-video-quote main > .section.video-text > .video-wrapper + .default-content-wrapper > :where(h3 + p, p:first-child:not(.button-wrapper, .lead-plain *), p.button-wrapper:first-child + p, h2:first-child + p + p, p:first-child:is(.lead-plain *) + p) strong {
   font-family: var(--display-font-family);
 }
 
 /* the rule line, the name (Futura bold) and the caption */
-body.news-detail.news-video-quote main > .section.video-text > .video-wrapper + .default-content-wrapper > :where(h3 + p + p, p:first-child:not(.button-wrapper) + p, p.button-wrapper:first-child + p + p) {
+body.news-detail.news-video-quote main > .section.video-text > .video-wrapper + .default-content-wrapper > :where(h3 + p + p, p:first-child:not(.button-wrapper, .lead-plain *) + p, p.button-wrapper:first-child + p + p, h2:first-child + p + p + p, p:first-child:is(.lead-plain *) + p + p) {
   font-size: var(--news-video-rule-size);
   line-height: var(--paragraph-line-height);
 }
 
-body.news-detail.news-video-quote main > .section.video-text > .video-wrapper + .default-content-wrapper > :where(h3 + p + p + p, p:first-child:not(.button-wrapper) + p + p, p.button-wrapper:first-child + p + p + p) {
+body.news-detail.news-video-quote main > .section.video-text > .video-wrapper + .default-content-wrapper > :where(h3 + p + p + p, p:first-child:not(.button-wrapper, .lead-plain *) + p + p, p.button-wrapper:first-child + p + p + p, h2:first-child + p + p + p + p, p:first-child:is(.lead-plain *) + p + p + p) {
   margin-top: var(--news-video-rule-line);
   font-family: var(--body-font-family);
   font-size: var(--news-video-name-strut);
   line-height: var(--news-video-name-line-height);
 }
 
-body.news-detail.news-video-quote main > .section.video-text > .video-wrapper + .default-content-wrapper > :where(h3 + p + p + p, p:first-child:not(.button-wrapper) + p + p, p.button-wrapper:first-child + p + p + p) > strong {
+body.news-detail.news-video-quote main > .section.video-text > .video-wrapper + .default-content-wrapper > :where(h3 + p + p + p, p:first-child:not(.button-wrapper, .lead-plain *) + p + p, p.button-wrapper:first-child + p + p + p, h2:first-child + p + p + p + p, p:first-child:is(.lead-plain *) + p + p + p) > strong {
   font-family: var(--display-font-family);
   font-size: var(--news-video-copy-size);
   line-height: var(--news-video-name-line-height);
 }
 
-body.news-detail.news-video-quote main > .section.video-text > .video-wrapper + .default-content-wrapper > :where(h3 + p + p + p + p, p:first-child:not(.button-wrapper) + p + p + p, p.button-wrapper:first-child + p + p + p + p) {
+body.news-detail.news-video-quote main > .section.video-text > .video-wrapper + .default-content-wrapper > :where(h3 + p + p + p + p, p:first-child:not(.button-wrapper, .lead-plain *) + p + p + p, p.button-wrapper:first-child + p + p + p + p, h2:first-child + p + p + p + p + p, p:first-child:is(.lead-plain *) + p + p + p + p) {
   margin-top: var(--news-video-caption-gap);
   line-height: var(--news-video-name-line-height);
 }
@@ -696,7 +703,7 @@ body.news-detail.news-video-quote main > .section.video-text > .video-wrapper + 
 /* a button after the sign-off (e.g. Esley's "Watch more survivor stories") is the source's
    separate button component: a section gap below the name or caption (20px, 30px from 600px,
    plus the caption's 3px below 900px) */
-body.news-detail.news-video-quote main > .section.video-text > .video-wrapper + .default-content-wrapper > :where(h3 + p ~ p.button-wrapper, p:first-child:not(.button-wrapper) ~ p.button-wrapper, p.button-wrapper:first-child + p ~ p.button-wrapper) {
+body.news-detail.news-video-quote main > .section.video-text > .video-wrapper + .default-content-wrapper > :where(h3 + p ~ p.button-wrapper, p:first-child:not(.button-wrapper, .lead-plain *) ~ p.button-wrapper, p.button-wrapper:first-child + p ~ p.button-wrapper, h2:first-child + p + p ~ p.button-wrapper, p:first-child:is(.lead-plain *) + p ~ p.button-wrapper) {
   margin-top: calc(var(--news-video-gap) + var(--news-video-caption-gap));
 }
 
@@ -934,16 +941,19 @@ body.news-detail.news-video main > .section.video-text.headline-1-5vw.quote-1-5v
    30px from 600px) below the text above; the quote in white light serif at the column's
    statement size (4vw, from 900px 2vw, capped at 28px) on the column's lines (at least 25px
    below 900px, 1.35 from 900px); the name (the gold
-   tag, Bold) in Futura bold on a line of its own, an empty line below the quote: 21px,
+   Bold + Italic) in Futura bold on a line of its own, an empty line below the quote: 21px,
    from 900px 1vw capped at 14px. Authored as one paragraph: the quote, a line break, the
-   name */
+   name in Bold + Italic; the empty line above the name comes from here (a line break that
+   opens the Bold + Italic run is dropped when the page is published) */
 body.news-detail.news-video main > .section.video-text.headline-1-5vw.quote-blue {
   --news-quote-gap: var(--space-block-l);
   --news-quote-name-size: var(--body-font-size-xl);
   --news-quote-name-line-height: normal; /* the source line span's 21px/normal strut */
+  --news-quote-name-gap: 34px; /* measured: the source's empty line above the 21px Futura name (quote to name 79px at 390px) */
+  --news-quote-name-below: 2px; /* measured: the source name line ends 22px above the box's bottom edge, 2px into the 20px padding */
 }
 
-body.news-detail.news-video main > .section.video-text.headline-1-5vw.quote-blue > .video-wrapper + .default-content-wrapper > p:has(> span.color-gold) {
+body.news-detail.news-video main > .section.video-text.headline-1-5vw.quote-blue > .video-wrapper + .default-content-wrapper > p:has(> em > strong):nth-child(n) {
   margin-top: var(--news-quote-gap);
   padding: var(--space-block-l);
   background-color: var(--color-navy-bright);
@@ -952,14 +962,16 @@ body.news-detail.news-video main > .section.video-text.headline-1-5vw.quote-blue
   line-height: var(--news-video-copy-line-height);
 }
 
-body.news-detail.news-video main > .section.video-text.headline-1-5vw.quote-blue > .video-wrapper + .default-content-wrapper > p:has(> span.color-gold) > span.color-gold {
+body.news-detail.news-video main > .section.video-text.headline-1-5vw.quote-blue > .video-wrapper + .default-content-wrapper > p:has(> em > strong) > em {
   display: block;
-  margin-top: 1lh;
+  margin-top: var(--news-quote-name-gap);
+  padding-bottom: var(--news-quote-name-below);
   font-size: var(--news-quote-name-size);
+  font-style: normal;
   line-height: var(--news-quote-name-line-height);
 }
 
-body.news-detail.news-video main > .section.video-text.headline-1-5vw.quote-blue > .video-wrapper + .default-content-wrapper > p:has(> span.color-gold) > span.color-gold strong {
+body.news-detail.news-video main > .section.video-text.headline-1-5vw.quote-blue > .video-wrapper + .default-content-wrapper > p:has(> em > strong) > em strong {
   font-family: var(--display-font-family);
   font-weight: var(--font-weight-bold);
 }
@@ -974,7 +986,15 @@ body.news-detail.news-video main > .section.video-text.headline-1-5vw.quote-blue
   body.news-detail.news-video main > .section.video-text.headline-1-5vw.quote-blue {
     --news-quote-name-size: min(var(--body-font-size-m), 1vw);
     --news-quote-name-line-height: var(--heading-line-height-hero);
+    --news-quote-name-gap: calc(1lh + 3px); /* measured: quote to name 83px at 1280px, 60px at 900px */
+    --news-quote-name-below: 3px; /* measured: the name line ends 22px above the box's bottom edge */
   }
+}
+
+/* the quote opening with its gold Bold + Italic mark (e.g. Derrick's "What I took away…",
+   Katherine's "In life there are hard things…"): its bold in Futura bold, as on the source */
+body.news-detail.news-video main > .section.video-text.headline-1-5vw > .video-wrapper + .default-content-wrapper > p:has(> em:first-child > strong:first-child) strong {
+  font-family: var(--display-font-family);
 }
 
 /* section style `lead-title`: the grey box holds a Large Headline title (a Heading 2, e.g.
@@ -985,13 +1005,13 @@ body.news-detail.news-video main > .section.video-text.headline-1-5vw.quote-blue
    regular), at least the column's 25px line below 900px; one empty column line between
    title and intro; the intro at the column's own size (21px on 30px lines below 900px,
    from 900px 1vw capped at 14px on 1.35 lines) */
-body.news-detail.news-video main > .section.video-text.headline-1-5vw.lead-title {
+body.news-detail:is(.news-video, .news-video-quote) main > .section.video-text.headline-1-5vw.lead-title {
   --news-video-intro-line-height: 30px; /* measured: a source Large Headline second line below 840px */
   --news-video-intro-gap: 30px;
 }
 
 @media (width >= 900px) {
-  body.news-detail.news-video main > .section.video-text.headline-1-5vw.lead-title {
+  body.news-detail:is(.news-video, .news-video-quote) main > .section.video-text.headline-1-5vw.lead-title {
     --news-video-intro-line-height: var(--heading-line-height-hero);
     --news-video-intro-gap: calc(var(--news-video-rule-size) * var(--heading-line-height-hero));
   }
@@ -999,28 +1019,28 @@ body.news-detail.news-video main > .section.video-text.headline-1-5vw.lead-title
 
 /* a title alone in the box (e.g. the StrykerTalks Rosales intro, set at the title size)
    keeps the box's bottom padding; a title with an intro after it hands it to the intro */
-body.news-detail.news-video main > .section.video-text.light-gray.headline-1-5vw.lead-title > .video-wrapper + .default-content-wrapper > h2:first-child {
+body.news-detail:is(.news-video, .news-video-quote) main > .section.video-text.light-gray.headline-1-5vw.lead-title > .video-wrapper + .default-content-wrapper > h2:first-child {
   font-weight: var(--font-weight-regular);
   line-height: max(var(--news-video-line), calc(var(--heading-line-height-hero) * 1em));
 }
 
-body.news-detail.news-video main > .section.video-text.light-gray.headline-1-5vw.lead-title > .video-wrapper + .default-content-wrapper > h2:first-child:has(+ p) {
+body.news-detail:is(.news-video, .news-video-quote) main > .section.video-text.light-gray.headline-1-5vw.lead-title > .video-wrapper + .default-content-wrapper > h2:first-child:has(+ p) {
   margin-bottom: 0;
   padding-bottom: 0;
 }
 
 /* a title opening with its Bold Italic (Futura) line sits as high as on the source where its
    lines are raised to 25px */
-body.news-detail.news-video main > .section.video-text.light-gray.headline-1-5vw.lead-title > .video-wrapper + .default-content-wrapper > h2:first-child:has(> :is(em, strong):first-child) {
+body.news-detail:is(.news-video, .news-video-quote) main > .section.video-text.light-gray.headline-1-5vw.lead-title > .video-wrapper + .default-content-wrapper > h2:first-child:has(> :is(em, strong):first-child) {
   padding-top: calc(var(--space-block-l) - max(0px, (var(--news-video-line) - var(--heading-line-height-hero) * 1em) / 2));
 }
 
-body.news-detail.news-video main > .section.video-text.light-gray.headline-1-5vw.lead-title > .video-wrapper + .default-content-wrapper > h2:first-child :is(em, strong) {
+body.news-detail:is(.news-video, .news-video-quote) main > .section.video-text.light-gray.headline-1-5vw.lead-title > .video-wrapper + .default-content-wrapper > h2:first-child :is(em, strong) {
   font-size: inherit;
   line-height: inherit;
 }
 
-body.news-detail.news-video main > .section.video-text.light-gray.headline-1-5vw.lead-title > .video-wrapper + .default-content-wrapper > h2:first-child + p {
+body.news-detail:is(.news-video, .news-video-quote) main > .section.video-text.light-gray.headline-1-5vw.lead-title > .video-wrapper + .default-content-wrapper > h2:first-child + p {
   margin: 0 0 calc(var(--news-video-gap) + var(--news-video-line));
   padding: var(--news-video-intro-gap) var(--space-block-l) var(--space-block-l);
   background-color: var(--color-surface);
@@ -1029,13 +1049,33 @@ body.news-detail.news-video main > .section.video-text.light-gray.headline-1-5vw
 }
 
 @media (width >= 900px) {
-  body.news-detail.news-video main > .section.video-text.light-gray.headline-1-5vw.lead-title > .video-wrapper + .default-content-wrapper > h2:first-child {
+  body.news-detail:is(.news-video, .news-video-quote) main > .section.video-text.light-gray.headline-1-5vw.lead-title > .video-wrapper + .default-content-wrapper > h2:first-child {
     line-height: var(--heading-line-height-hero);
   }
 
-  body.news-detail.news-video main > .section.video-text.light-gray.headline-1-5vw.lead-title > .video-wrapper + .default-content-wrapper > h2:first-child:has(> :is(em, strong):first-child) {
+  body.news-detail:is(.news-video, .news-video-quote) main > .section.video-text.light-gray.headline-1-5vw.lead-title > .video-wrapper + .default-content-wrapper > h2:first-child:has(> :is(em, strong):first-child) {
     padding-top: var(--space-block-l);
   }
+}
+
+/* `lead-title` on a news-video-quote page (e.g. Derrick's sudden cardiac arrest story, set as
+   Carolyn's Mako hip story: `video-right` on the news-video-quote theme): the paragraph under
+   the title at the grey-box size of the other quote pages (Carolyn's Heading 3: 3vw, from 900px
+   1.5vw capped at 21px) on their lines; the quote, the rule line, the name and the caption
+   below it as on the other quote pages */
+body.news-detail.news-video-quote main > .section.video-text.light-gray.headline-1-5vw.lead-title > .video-wrapper + .default-content-wrapper > h2:first-child + p {
+  font-size: var(--news-video-copy-size);
+  line-height: var(--news-video-copy-line-height);
+}
+
+/* `lead-plain` on a news-video-quote page (e.g. Katherine's catastrophic stroke story): the
+   grey intro paragraph opening the column at the same size as Derrick's `lead-title`
+   paragraph (3vw, from 900px 1.5vw capped at 21px) on the copy lines, a section gap and one
+   empty Large Headline line above the quote, as the Heading 3 box */
+body.news-detail.news-video-quote main > .section.video-text.light-gray.headline-1-5vw.lead-plain > .video-wrapper + .default-content-wrapper > p:first-child:not(.button-wrapper) {
+  margin-bottom: calc(var(--news-video-gap) + var(--news-video-line));
+  font-size: var(--news-video-copy-size);
+  line-height: var(--news-video-copy-line-height);
 }
 
 /* both: stacked below 900px (source col-sm-8 / col-sm-4 below 840px): the text starts a section

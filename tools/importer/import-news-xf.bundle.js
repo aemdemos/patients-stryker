@@ -4129,6 +4129,97 @@ var CustomImportScript = (() => {
     paras.forEach((p) => p.remove());
     ol.after(WebImporter.Blocks.createBlock(doc, { name: "Section Metadata", cells: { style: "disclaimer" } }));
   }
+  var APP_BROCHURE = "https://media-assets.stryker.com/is/image/stryker/mild_PatientBrochure_040925_XL_rev?$max_width_1410$";
+  function appBlogMatches(el, start) {
+    if (start.startsWith("img:")) {
+      const file = start.slice(4);
+      return [...el.querySelectorAll("a[href], img[src]"), el].some((x) => (x.getAttribute && (x.getAttribute("href") || x.getAttribute("src")) || "").split("?")[0].endsWith(`/${file}`));
+    }
+    if (start.startsWith("block:")) return el.tagName === "TABLE" && txt(el.querySelector("th, td")).toLowerCase().startsWith(start.slice(6));
+    return el.tagName !== "TABLE" && txt(el).startsWith(start);
+  }
+  function appBlogSections(m, d, plan) {
+    [...m.children].filter((el) => el.tagName === "HR" || isSectionMetadata(el)).forEach((el) => el.remove());
+    const top = [...m.children];
+    let from = 0;
+    const anchors = plan.map(([start]) => {
+      if (start === null) return null;
+      const i = top.findIndex((el, k) => k >= from && appBlogMatches(el, start));
+      if (i < 0) {
+        console.error(`APP blog: no section start "${start}"`);
+        return void 0;
+      }
+      from = i + 1;
+      return i;
+    });
+    const sections = [];
+    plan.forEach(([, value], n) => {
+      if (anchors[n] === void 0) return;
+      const begin = anchors[n];
+      let end = top.length;
+      if (begin !== null) {
+        const next = anchors.slice(n + 1).find((a) => a !== null && a !== void 0);
+        if (next !== void 0) end = next;
+      }
+      sections.push({ nodes: begin === null ? [] : top.slice(begin, end), value });
+    });
+    const lead = anchors.find((a) => a !== null && a !== void 0);
+    if (lead > 0 && sections.length) sections[0].nodes.unshift(...top.slice(0, lead));
+    m.replaceChildren();
+    sections.forEach(({ nodes, value }, n) => {
+      if (n) m.append(d.createElement("hr"));
+      m.append(...nodes);
+      if (value) m.append(WebImporter.Blocks.createBlock(d, { name: "Section Metadata", cells: { style: value } }));
+    });
+  }
+  function appBlog(m, d, plan) {
+    m.setAttribute("data-meta-theme", "full-width, app-blog");
+    const para = (...nodes) => {
+      const el = d.createElement("p");
+      el.append(...nodes);
+      return el;
+    };
+    const byline = [...m.querySelectorAll("h1")].find((h) => /^(Written by|Publish date):/.test(txt(h)));
+    const title = [...m.querySelectorAll("h1")].find((h) => h !== byline);
+    if (byline && title) {
+      const p = para();
+      txt(byline).split(/(Written by:|Publish date:)/).filter((x) => x.trim()).forEach((part, i, all) => {
+        if (/:$/.test(part)) {
+          if (p.childNodes.length) p.append(d.createElement("br"));
+          const b = d.createElement("strong");
+          b.textContent = part;
+          p.append(b);
+        } else p.append(`${all[i - 1] === "Publish date:" ? "\xA0" : " "}${part.trim()}`);
+      });
+      title.after(p);
+      byline.remove();
+    }
+    const key = find(m, "h3", "Key Resources");
+    const video = blockTable(m, "video");
+    const brochureCaption = find(m, "p", "mild\xAE patient brochure");
+    const videoCaption2 = find(m, "p", "mild\xAE patient education video");
+    if (key && video && brochureCaption && videoCaption2) {
+      const videoLink2 = video.querySelector("a");
+      const brochure = d.createElement("a");
+      brochure.href = APP_BROCHURE;
+      brochure.textContent = "mild\xAE patient brochure";
+      const learnMore = d.createElement("a");
+      learnMore.setAttribute("href", "LEARN MORE");
+      learnMore.textContent = "LEARN MORE";
+      const em = d.createElement("em");
+      const b = d.createElement("strong");
+      b.append(learnMore);
+      em.append(b);
+      key.after(WebImporter.Blocks.createBlock(d, { name: "Columns (columns-50-50)", cells: [[[para(brochure), brochureCaption, para(em)], [para(videoLink2), videoCaption2]]] }));
+      video.remove();
+    }
+    appBlogSections(m, d, plan);
+    [...m.querySelectorAll("table")].filter(isSectionMetadata).forEach((t) => {
+      const row = [...t.querySelectorAll("tr")].find((tr) => txt(tr.cells[0]).toLowerCase() === "style");
+      const v = row ? txt(row.cells[1]).split(",").map((x) => x.trim()).filter(Boolean) : [];
+      if (v.some((x) => /^p-1(-\d+)?$/.test(x)) && !v.includes("bold-body")) row.cells[1].textContent = [...v, "bold-body"].join(", ");
+    });
+  }
   var CORRECTIONS2 = __spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues({
     // text-only news pages (import-text-only.js): the edits authors made in DA after the
     // import, so a re-import gives the reviewed page; `tags` is the DA metadata row
@@ -4911,6 +5002,279 @@ var CustomImportScript = (() => {
           cImg.replaceWith(block);
         }
         tags(m, "stryker:content-type/news, stryker:content-type/news/sage, stryker:content-type/news/sage/2");
+      }
+    ],
+    // survivor-jim-valenti (video story)
+    "https://www.stryker.com/us/en/emergency-care/news/video/survivor-jim-valenti.html": [
+      (m, d) => {
+        m.setAttribute("data-meta-theme", "full-width");
+        [...m.querySelectorAll("h2")].filter((h) => txt(h) !== "Related").forEach((h) => {
+          h.querySelectorAll("em").forEach((em) => em.replaceWith(...em.childNodes));
+          boldAll(m, d, h);
+        });
+      }
+    ],
+    // insights-into-imaging-review (APP blog): the layout as reviewed in DA (2026-11-05), its
+    // styles as section styles and formatting (no text tags): the gold Futura headings Bold +
+    // Italic in h2-1-25 / h3-1-25 sections, the Humanist bold lines in bold-body sections
+    "https://www.stryker.com/us/en/interventional-spine/advanced-practice-providers/blogs/insights-into-imaging-review.html": [
+      (m, d) => {
+        m.setAttribute("data-meta-theme", "full-width, app-blog");
+        const p = (...nodes) => {
+          const el = d.createElement("p");
+          el.append(...nodes);
+          return el;
+        };
+        const bold = (text3) => {
+          const el = d.createElement("strong");
+          el.textContent = text3;
+          return el;
+        };
+        const styleOf = (el) => {
+          const t = sectionOf(m, el).find(isSectionMetadata);
+          const row = t && [...t.querySelectorAll("tr")].find((tr) => txt(tr.cells[0]).toLowerCase() === "style");
+          return row ? txt(row.cells[1]).split(",").map((x) => x.trim()).filter(Boolean) : [];
+        };
+        const removeSection = (el) => {
+          const sec = sectionOf(m, el);
+          const hr = sec[sec.length - 1].nextElementSibling;
+          sec.forEach((n) => n.remove());
+          if (hr && hr.tagName === "HR") hr.remove();
+        };
+        const byline = [...m.querySelectorAll("h1")].find((h) => txt(h).startsWith("Written by:"));
+        const title = [...m.querySelectorAll("h1")].find((h) => h !== byline);
+        if (byline && title) {
+          const [who, when] = txt(byline).replace(/^Written by:\s*/, "").split(/\s*Publish date:\s*/);
+          removeSection(byline);
+          mergeWithPrevious(m, title);
+          title.after(p(bold("Written by:"), ` ${who}`, d.createElement("br"), bold("Publish date:"), ` ${when}`));
+          style(m, d, title, "h1-1-25, h2-1-25, p-1-5");
+        }
+        const steps = [...m.querySelectorAll("h3")].filter((h) => /^(Getting started|\d\.)/.test(txt(h)));
+        steps.forEach((h) => {
+          const before = prevOf(topOf(m, h));
+          if (before && before.tagName !== "HR") {
+            const value = styleOf(before).filter((x) => x !== "h3-1-25").join(", ");
+            breakBefore(m, d, h, "p-1-25, h3-1-25");
+            style(m, d, before, value || "p-1-25");
+          } else style(m, d, h, "p-1-25, h3-1-25");
+          spacerBefore(m, d, h, "spacer");
+        });
+        [...m.querySelectorAll("p")].filter((x) => txt(x).startsWith("Photo Courtesy of")).forEach((x) => mergeWithPrevious(m, x));
+        const quickStart = find(m, "p", "If you would like a mild");
+        if (quickStart && prevOf(quickStart) && prevOf(quickStart).tagName !== "HR") {
+          breakBefore(m, d, quickStart, "p-1-25");
+        }
+        const whiteBox = (el) => {
+          const v = el ? styleOf(el) : [];
+          if (el && !v.includes("bg-white")) style(m, d, el, [...v, "bg-white"].join(", "));
+        };
+        ["My specific area of interest", "In the small white area", "By moving our image up", "In the sagittal view", "Here, the measurement clearly", "An ideal mild", "About James Lynch"].forEach((start) => {
+          const el = find(m, "p", start);
+          whiteBox(el);
+          const sec = el && sectionOf(m, el);
+          const hr = sec && sec[sec.length - 1].nextElementSibling;
+          const next = hr && hr.tagName === "HR" && hr.nextElementSibling;
+          if (next && styleOf(next).includes("join")) whiteBox(next);
+        });
+        const key = find(m, "h3", "Key Resources");
+        const video = blockTable(m, "video");
+        const brochureCaption = find(m, "p", "mild\xAE patient brochure");
+        const videoCaption2 = find(m, "p", "mild\xAE patient education video");
+        if (key && video && brochureCaption && videoCaption2) {
+          const videoLink2 = video.querySelector("a");
+          const brochure = d.createElement("a");
+          brochure.href = "https://media-assets.stryker.com/is/image/stryker/mild_PatientBrochure_040925_XL_rev?$max_width_1410$";
+          brochure.textContent = "mild\xAE patient brochure";
+          const cells = [[[p(brochure), brochureCaption], [p(videoLink2), videoCaption2]]];
+          [brochureCaption, videoCaption2].forEach((c) => removeSection(c));
+          removeSection(video);
+          const block = WebImporter.Blocks.createBlock(d, { name: "Columns (columns-50-50)", cells });
+          key.after(block);
+          style(m, d, key, "h3-1-25, bold-body, curated-cta");
+          spacerBefore(m, d, key, "spacer, large");
+        }
+        [...m.querySelectorAll("table")].filter(isSectionMetadata).forEach((t) => {
+          const row = [...t.querySelectorAll("tr")].find((tr) => txt(tr.cells[0]).toLowerCase() === "style");
+          const v = row ? txt(row.cells[1]).split(",").map((x) => x.trim()).filter(Boolean) : [];
+          if (v.some((x) => /^p-1(-\d+)?$/.test(x)) && !v.includes("bold-body")) row.cells[1].textContent = [...v, "bold-body"].join(", ");
+        });
+        const slug = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, "").replace(/\s/g, "-");
+        const toc = [...m.querySelectorAll('a[href^="#"]')].filter((a) => !/^#fn-/.test(a.getAttribute("href")));
+        toc.forEach((a, i) => {
+          if (steps[i]) a.setAttribute("href", `#${slug(txt(steps[i]))}`);
+        });
+      }
+    ],
+    // downside-of-repeat-epidural-steroid-injection-treatments-for-lum (APP blog)
+    "https://www.stryker.com/us/en/interventional-spine/advanced-practice-providers/blogs/downside-of-repeat-epidural-steroid-injection-treatments-for-lum.html": [
+      (m, d) => {
+        const move = [...m.querySelectorAll("strong")].find((b) => txt(b).startsWith("Move past injections"));
+        if (move) {
+          while (move.firstChild && (move.firstChild.nodeName === "BR" || move.firstChild.nodeType === 3 && !move.firstChild.textContent.trim())) move.before(move.firstChild);
+          if (move.nextSibling && move.nextSibling.nodeName !== "BR") move.after(d.createElement("br"));
+        }
+      },
+      (m, d) => appBlog(m, d, [
+        [null, "spacer"],
+        ["APP Guidance", "h1-1-25, h2-1-25, p-1-5"],
+        ["Many providers are moving", "p-1-25"],
+        ["img:mild-patient-study_rev", "image-1-2"],
+        ["What is LSS?", "p-1-25"],
+        ["img:mild_healthy-aging-spine-rev", "image-1-2"],
+        ["In addition to epidural steroid", "p-1-25"],
+        ["Avoiding repeat ESIs", "p-1-25"],
+        ["img:mild_evidence", "image-1-2"],
+        ["Minimally invasive lumbar decompression", "p-1-25"],
+        ["Move to mild", "p-1-25"],
+        ["The mild\xAE difference", "p-1-25"],
+        ["img:mild_function-improvement-rev-1", "image-1-2"],
+        ["Possible risks of the mild", "p-1-25"],
+        ["Please refer to the IFU", "join"],
+        ["Pain relief", "p-1-25"],
+        ["Long-term durability", "p-1-25"],
+        ["About Dr. Anjum Bux", "p-1-25"],
+        ["If you would like a", "p-1-25"],
+        [null, "spacer, large"],
+        ["Key Resources", "h3-1-25, bold-body, curated-cta"],
+        ["All-payer claims analysis", "disclaimer"]
+      ])
+    ],
+    // identifying-and-educating-mild-patients (APP blog)
+    "https://www.stryker.com/us/en/interventional-spine/advanced-practice-providers/blogs/identifying-and-educating-mild-patients.html": [
+      (m, d) => {
+        const pair = blockTable(m, "columns");
+        if (pair && !/media-pair/.test(txt(pair.querySelector("th, td")))) pair.querySelector("th, td").textContent = "Columns (media-pair)";
+        appBlog(m, d, [
+          [null, "spacer"],
+          ["APP Guidance", "h1-1-25, h2-1-25, p-1-5"],
+          ["Does your practice offer the", "p-1-25, h3-1-25"],
+          ["img:mild_shopping-cart-syndrome-rev", "image-1-2"],
+          ["LSS with NC patients may present", "p-1-25, pull-up"],
+          ["2. Possible signs and symptoms", "p-1-25, h3-1-25"],
+          ["img:mild_HLF-rev", "image-1-2"],
+          ["Typical patient presentation", "p-1-25, pull-up"],
+          ["*mild device kit", "p-1, join"],
+          ["Need additional help establishing", "p-1-25, join"],
+          ["\u2020Please refer to the IFU", "p-1, join"],
+          ["Confirm coverage", "p-1-25, join"],
+          ["3. Educate patients", "p-1-25, h3-1-25"],
+          ["block:columns", ""],
+          ["Establish appropriate outcomes", "p-1-25, pull-up"],
+          ["img:mild_function-improvement-rev-2", "image-1-2"],
+          ["Postoperative patient management", "p-1-25, pull-up"],
+          ["img:mild_quick-recovery-time-rev", "image-1-2"],
+          ["At-home reconditioning walking", "p-1-25, pull-up"],
+          [null, "spacer, xlarge"],
+          ["Key Resources", "h3-1-25, bold-body, curated-cta"],
+          // the source's gap between the Key Resources row and the references (measured:
+          // 165px from the last caption on phones, 184px at 1280px): an xxlarge spacer and a
+          // spacer, 168px / 167px
+          [null, "spacer, xxlarge"],
+          [null, "spacer"],
+          ["References", "disclaimer"]
+        ]);
+      }
+    ],
+    // understanding-lumbar-spinal-stenosis-with-neurogenic-claudicatio (APP blog)
+    "https://www.stryker.com/us/en/interventional-spine/advanced-practice-providers/blogs/understanding-lumbar-spinal-stenosis-with-neurogenic-claudicatio.html": [
+      (m, d) => appBlog(m, d, [
+        [null, "spacer"],
+        ["APP Guidance", "h1-1-25, h2-1-25, p-1-5"],
+        ["What is lumbar spinal stenosis?", "p-1-25"],
+        ["img:mild_neurogenic-claudication-rev", "image-1-2"],
+        ["mild\xAE is a treatment with a safety", "p-1-25"],
+        ["What is neurogenic claudication?", "p-1-25, bold-body, join"],
+        ["img:mild_icons-rev", "image-1-2"],
+        ["Neurogenic claudication (NC) is", "p-1-25"],
+        ["What are the symptoms of lumbar", "p-1-25"],
+        ["img:mild_symptom-descriptions-rev1", "image-1-2"],
+        ["How is lumbar spinal stenosis with", "p-1-25"],
+        ["What is the difference between an epidural", "p-1-25"],
+        ["The mild\xAE procedure \u2013 Minimally", "p-1-25"],
+        ["How does mild\xAE procedure treat", "p-1-25"],
+        ["img:mild_before-after-rev", "image-1-2"],
+        ["What should patients with LSS", "p-1-25"],
+        ["Is the mild\xAE procedure an effective", "p-1-25"],
+        ["img:mild_function-improvement-rev", "image-1-2"],
+        ["If you would like a", "p-1-25"],
+        [null, "spacer, large"],
+        ["Key Resources", "h3-1-25, bold-body, curated-cta"],
+        ["Wu L, Munakomi S", "disclaimer"]
+      ])
+    ],
+    // from-behind-the-scenes-to-the-front-line (XF article): as in DA, the article (its XF,
+    // .../from_behind_the_scen/text---from-behind-the-scenes-to-the-front-line/master) is a
+    // fragment document and the page holds a Fragment block, the "Learn more" line and the
+    // small print; no text tags
+    "https://www.stryker.com/us/en/about/news/features/from-behind-the-scenes-to-the-front-line.html": [
+      (m, d) => {
+        var _a;
+        m.querySelectorAll("h1, h2").forEach((h) => {
+          const t = txt(h);
+          if (!t.startsWith("[[rule-gold]")) return;
+          const strong = d.createElement("strong");
+          const u = d.createElement("u");
+          u.textContent = t.replace(/^\[\[rule-gold\]/, "").replace(/\]$/, "");
+          strong.append(u);
+          h.replaceChildren(strong);
+        });
+        const title = m.querySelector("h1");
+        style(m, d, title, "h1-1-25, h1-2-5");
+        const second = find(m, "p", "In response, medical technol");
+        style(m, d, second, null);
+        const first = find(m, "h2", "Morgan Goldsmith");
+        if (first && ((_a = prevOf(topOf(m, first))) == null ? void 0 : _a.tagName) !== "HR") breakBefore(m, d, first, null);
+        spacerBefore(m, d, first, "spacer");
+        [...m.querySelectorAll("p")].filter((p) => txt(p).startsWith("[[text-1-25]")).forEach((p) => {
+          const walker = d.createTreeWalker(p, 4);
+          const texts = [];
+          while (walker.nextNode()) texts.push(walker.currentNode);
+          if (texts.length) texts[0].textContent = texts[0].textContent.replace(/^\s*\[\[text-1-25\]/, "");
+          const last = texts.reverse().find((n) => n.textContent.includes("]"));
+          if (last) last.textContent = last.textContent.replace(/\]\s*$/, "");
+        });
+        blocks(m, /^columns/).forEach((t) => setVariants(t, ["columns-75-25", "caption-serif"]));
+        const more = find(m, "p", "Learn more about our COVID-19");
+        const link2 = more && more.querySelector("a");
+        if (link2) {
+          const plain = d.createElement("a");
+          plain.setAttribute("href", link2.getAttribute("href"));
+          plain.textContent = txt(link2).toUpperCase();
+          (link2.closest("strong") || link2).replaceWith(" ", plain);
+          more.normalize();
+          more.childNodes.forEach((n) => {
+            if (n.nodeType === 3) n.textContent = n.textContent.replace(/\s+/g, " ");
+          });
+        }
+        const lastRow = blocks(m, /^columns/).pop();
+        if (title && lastRow) {
+          const kids = [...m.children];
+          const start = kids.indexOf(topOf(m, title));
+          const lastSection = sectionOf(m, lastRow);
+          const end = kids.indexOf(lastSection[lastSection.length - 1]);
+          const part = d.createElement("div");
+          part.setAttribute("data-fragment-document", "/us/en/fragments/stryker/corporate/en/about/news/features/from-behind-the-scenes-to-the-front-line/master");
+          kids[start].before(part);
+          part.append(...kids.slice(start, end + 1));
+          part.before(WebImporter.Blocks.createBlock(d, { name: "Section Metadata", cells: { style: "spacer" } }), d.createElement("hr"));
+        }
+      }
+    ],
+    // technology-helps-improve-colonoscopy-safety-and-efficiency (article body: its shared XF
+    // fragment .../technology-helps-imp/body-copy/master)
+    "https://www.stryker.com/us/en/surgical-technologies/news/technology-helps-improve-colonoscopy-safety-and-efficiency.html": [
+      (m, d) => {
+        var _a;
+        m.setAttribute("data-meta-theme", "full-width");
+        const h1 = m.querySelector("h1");
+        if (h1 && !h1.querySelector("strong")) boldAll(m, d, h1);
+        if (h1 && !isSectionMetadata((_a = prevOf(topOf(m, h1))) == null ? void 0 : _a.previousElementSibling)) {
+          const first = sectionOf(m, h1)[0];
+          first.before(WebImporter.Blocks.createBlock(d, { name: "Section Metadata", cells: { style: "spacer" } }), d.createElement("hr"));
+        }
+        const hero = blocks(m, /^hero[ -]corp/)[0];
+        if (hero) addVariants(hero, "text-alone");
       }
     ],
     // why-powered-fleet-is-key-ems-fire-departments
@@ -6153,6 +6517,39 @@ var CustomImportScript = (() => {
     else if (part && part !== ".") parts.push(part);
     return parts;
   }, []).join("/");
+  var NEWS_VIDEO_THEMES = {
+    "about/news/2023/features/carolyn-s-mako-total-hip-surgery-story": "full-width, news-video-quote",
+    "about/news/2023/features/restoring-form--function-and-hope---emily-s-jaw-replacement": "full-width, news-video-quote",
+    "about/news/2022/features/springing-into-action---andy-s-sudden-cardiac-arrest-story": "full-width, news-video-quote",
+    "about/news/2023/features/celebrating-four-years-jordans-sudden-cardiac-arrest-story": "full-width, news-video",
+    "about/news/features/committed-to-advancing-care-for-sarcoma": "full-width, news-video",
+    "about/news/2023/features/knowing-the-warning-signs-of-sudden-cardiac-arrest-helped-saved-": "full-width, news-video-quote",
+    "about/news/2023/features/defying-the-odds": "full-width, news-video",
+    "about/news/2023/features/katherine-s-catastrophic-stroke-survivor-story": "full-width, news-video-quote",
+    "about/news/2023/features/taking-action": "full-width, news-video"
+  };
+  Object.entries(NEWS_VIDEO_THEMES).forEach(([path, theme]) => {
+    const url = `${SRC}${path}.html`;
+    CORRECTIONS2[url] = [...CORRECTIONS2[url] || [], (m) => {
+      m.setAttribute("data-meta-theme", theme);
+      m.setAttribute("data-news-theme", theme);
+    }];
+  });
+  CORRECTIONS2[`${SRC}about/news/features/committed-to-advancing-care-for-sarcoma.html`].push((m) => {
+    const t = [...m.querySelectorAll("table")].filter(isSectionMetadata).find((x) => txt(x).includes("video-text"));
+    const row = t && [...t.querySelectorAll("tr")].find((tr) => txt(tr.cells[0]).toLowerCase() === "style");
+    if (row && !txt(row.cells[1]).includes("quote-blue")) row.cells[1].textContent = `${txt(row.cells[1])}, quote-blue`;
+  });
+  CORRECTIONS2[`${SRC}about/news/2023/features/carolyn-s-mako-total-hip-surgery-story.html`].push((m, d) => {
+    const t = [...m.querySelectorAll("table")].filter(isSectionMetadata).find((x) => /disclaimer/.test(txt(x)));
+    const row = t && [...t.querySelectorAll("tr")].find((tr) => txt(tr.cells[0]).toLowerCase() === "style");
+    if (row && !/bold-body/.test(txt(row.cells[1]))) row.cells[1].textContent = `${txt(row.cells[1])}, bold-body`;
+  });
+  CORRECTIONS2[`${SRC}about/news/2022/features/springing-into-action---andy-s-sudden-cardiac-arrest-story.html`].push((m) => {
+    const t = [...m.querySelectorAll("table")].filter(isSectionMetadata).find((x) => /spacer/.test(txt(x)));
+    const row = t && [...t.querySelectorAll("tr")].find((tr) => txt(tr.cells[0]).toLowerCase() === "style");
+    if (row && txt(row.cells[1]) === "spacer") t.before(WebImporter.Blocks.createBlock(m.ownerDocument, { name: "Section Metadata", cells: { style: "spacer, large" } }), m.ownerDocument.createElement("hr"));
+  });
   function applyCorrections(element, payload, pageCorrections, fragmentCorrections) {
     const { document, params } = payload || {};
     if (!document || !params) return;
@@ -6318,15 +6715,26 @@ var CustomImportScript = (() => {
       WebImporter.rules.adjustImageUrls(main, url, params.originalURL);
       const rawPath = new URL(params.originalURL).pathname.replace(/\/$/, "").replace(/\.html?$/, "");
       const path = WebImporter.FileUtils.sanitizePath(rawPath === "" ? "/index" : rawPath);
+      const fragments = [...main.querySelectorAll(":scope > div[data-fragment-document]")].map((part) => {
+        const fragmentPath = part.getAttribute("data-fragment-document");
+        const element = document.createElement("div");
+        element.append(...part.childNodes);
+        const link2 = document.createElement("a");
+        link2.setAttribute("href", fragmentPath);
+        link2.textContent = fragmentPath;
+        part.replaceWith(WebImporter.Blocks.createBlock(document, { name: "Fragment", cells: [[link2]] }));
+        return { element, path: WebImporter.FileUtils.sanitizePath(fragmentPath) };
+      });
       return [{
         element: main,
         path,
         report: {
           title: document.title,
           template: PAGE_TEMPLATE.name,
-          blocks: pageBlocks.map((b) => b.name)
+          blocks: pageBlocks.map((b) => b.name),
+          fragments: fragments.map((f) => f.path).join(", ")
         }
-      }];
+      }, ...fragments];
     }
   };
   return __toCommonJS(import_news_xf_exports);

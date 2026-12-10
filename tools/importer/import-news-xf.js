@@ -209,6 +209,21 @@ export default {
       .replace(/\.html?$/, '');
     const path = WebImporter.FileUtils.sanitizePath(rawPath === '' ? '/index' : rawPath);
 
+    // a page correction can give part of the page a fragment document of its own
+    // (corp-page-corrections.js: a `div[data-fragment-document]` holding that part, e.g. an
+    // article body XF that DA keeps as a fragment): the part becomes that document (no
+    // metadata) and a Fragment block, in the div's place, includes it in the page
+    const fragments = [...main.querySelectorAll(':scope > div[data-fragment-document]')].map((part) => {
+      const fragmentPath = part.getAttribute('data-fragment-document');
+      const element = document.createElement('div');
+      element.append(...part.childNodes);
+      const link = document.createElement('a');
+      link.setAttribute('href', fragmentPath);
+      link.textContent = fragmentPath;
+      part.replaceWith(WebImporter.Blocks.createBlock(document, { name: 'Fragment', cells: [[link]] }));
+      return { element, path: WebImporter.FileUtils.sanitizePath(fragmentPath) };
+    });
+
     return [{
       element: main,
       path,
@@ -216,7 +231,8 @@ export default {
         title: document.title,
         template: PAGE_TEMPLATE.name,
         blocks: pageBlocks.map((b) => b.name),
+        fragments: fragments.map((f) => f.path).join(', '),
       },
-    }];
+    }, ...fragments];
   },
 };
