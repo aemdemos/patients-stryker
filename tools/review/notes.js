@@ -30,9 +30,7 @@ export const CATEGORIES = {
   image: 'Images & Assets',
   layout: 'Layout & Presentation',
   responsive: 'Responsive Behavior',
-  link: 'Links',
-  cta: 'CTAs & Functionality',
-  performance: 'Performance Score',
+  link: 'Links, CTAs & Functionality',
   accessibility: 'Accessibility',
   other: 'Other',
 };
