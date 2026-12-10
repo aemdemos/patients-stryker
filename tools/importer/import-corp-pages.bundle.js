@@ -1,4 +1,3 @@
-/* eslint-disable */
 var CustomImportScript = (() => {
   var __defProp = Object.defineProperty;
   var __defProps = Object.defineProperties;
@@ -3403,7 +3402,7 @@ var CustomImportScript = (() => {
         copy.push(p);
       });
       element.replaceWith(WebImporter.Blocks.createBlock(document, {
-        name: "Hero Corp (page-hero, no-rule)",
+        name: "Hero Corp (page-hero, no-rule, mobile-below)",
         cells: [[copy], [copyImage(desktop || first, document)]]
       }));
       return;

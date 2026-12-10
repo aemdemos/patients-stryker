@@ -734,9 +734,18 @@ body.corp.std-draft .cards-corp.text .cards-corp-card-body :is(h2, h3, h4, h5, h
   text-decoration: none;
 }
 
-/* resources: 2 per row on phones, as on stryker.com (col-xs-6); 4 from 600px, 6 from 900px */
+/* resources: 1 per row on phones (stryker.com under 480px: the col-xs-6 cards full width), 4
+   from 600px, 6 from 900px; each PDF cover at most 238px tall at its own width, at the left
+   (stryker.com .c-resourcesanddownload img) */
 body.corp.std-draft .cards-corp.resources > ul {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
+}
+
+body.corp.std-draft .cards-corp.resources .cards-corp-card-image img {
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: var(--corp-resource-cover-height);
 }
 
 @media (width >= 600px) {

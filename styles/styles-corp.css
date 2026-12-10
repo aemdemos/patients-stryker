@@ -201,7 +201,11 @@
   --corp-blank-line: calc(var(--body-font-size-m) * var(--paragraph-line-height) + var(--space-block));
   --corp-social-icon-size: 32px;
   --corp-social-icon-size-l: 48px;
-  --corp-row-icon-size: 35px; /* source social icons in a contact aside on phones (48px from 600px) */
+
+  /* source social icons in a contact aside on phones: a sixth of the width less two gutters, as
+     stryker.com's col-xs-2 (35px at 390, 48px at 470; 48px from 600px) */
+  --corp-row-icon-size: calc(100vw / 6 - 2 * var(--container-gutter));
+  --corp-resource-cover-height: 238px; /* source .c-resourcesanddownload img max-height */
   --corp-contact-button-width: 98px; /* source contact-aside .btn-teal (LinkedIn / X / YouTube) */
   --corp-contact-button-width-l: 130px; /* source contact-aside .btn-teal, Endoscopy (MOLLI): 3 per row */
   --corp-chevron-glyph: "\e250"; /* strykericons right chevron (source .standalone-link a::after) */

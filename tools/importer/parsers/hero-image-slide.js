@@ -302,9 +302,10 @@ export default function parse(element, context) {
       p.append(strong);
       copy.push(p);
     });
-    // no rule under it on stryker.com (the slide's bottom edge only)
+    // no rule under it on stryker.com (the slide's bottom edge only); on phones the slide image
+    // first, its text under it (mobile-below)
     element.replaceWith(WebImporter.Blocks.createBlock(document, {
-      name: 'Hero Corp (page-hero, no-rule)',
+      name: 'Hero Corp (page-hero, no-rule, mobile-below)',
       cells: [[copy], [copyImage(desktop || first, document)]],
     }));
     return;

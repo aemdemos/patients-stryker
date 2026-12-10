@@ -651,3 +651,15 @@ body.corp.std-draft .hero-corp.page-hero > div:has(> .hero-corp-image-mobile) > 
     display: none;
   }
 }
+
+/* mobile-below ("Text below the image", as on the image slide): on phones the image comes first
+   (stryker.com's product intros: the slide image, then its text); from 600px beside the text */
+body.corp.std-draft .hero-corp.page-hero.mobile-below > .hero-corp-copy {
+  order: 1;
+}
+
+@media (width >= 600px) {
+  body.corp.std-draft .hero-corp.page-hero.mobile-below > .hero-corp-copy {
+    order: 0;
+  }
+}

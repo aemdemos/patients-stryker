@@ -186,6 +186,7 @@ export const BLOCK_OPTIONS = {
           ['no-image', 'No image', { hint: 'The title, subhead and copy alone, full width' }],
           ['no-rule', 'No grey rule', { hint: 'No line under the intro' }],
           ['title-black', 'Black title', { needs: ['text'], hint: 'The title in black instead of gold' }],
+          ['mobile-below', 'Text below the image on phones', { hint: 'On phones the image first, the text under it (stryker.com product intros)' }],
         ],
       },
     ],

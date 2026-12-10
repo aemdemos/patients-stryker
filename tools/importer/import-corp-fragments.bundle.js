@@ -1,4 +1,3 @@
-/* eslint-disable */
 var CustomImportScript = (() => {
   var __defProp = Object.defineProperty;
   var __defProps = Object.defineProperties;
@@ -9721,7 +9720,7 @@ var CustomImportScript = (() => {
       if (/\/contact_information\/(header|contact)\/master$/.test(key)) {
         const isHeader = /\/header\/master$/.test(key);
         const widths = STD_DRAFT_IMPORT && productXf && !isHeader ? [...src.querySelectorAll("a.btn")].map((a) => a.getBoundingClientRect().width).filter((w) => w > 0) : [];
-        const wide = widths.length && widths.every((w) => w >= 120);
+        const wide = widths.length && widths.every((w) => w >= 114);
         const nodes = isHeader ? buildConnect(document, src) : buildContact(document, src);
         main.replaceChildren(...nodes, sectionMetadata(document, isHeader ? "connect-band" : `contact-aside${wide ? ", buttons-3" : ""}`));
       } else if (!STD_DRAFT_IMPORT && F07.test(key) && statisticsF07(document, src)) {
