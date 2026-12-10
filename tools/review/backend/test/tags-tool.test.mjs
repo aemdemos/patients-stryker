@@ -29,7 +29,14 @@ const check = (label, ok, detail = '') => {
 const ORG = ['batch', 'group', 'representative'];
 const used = new Set((await admin({ op: 'export' })).rows.filter((r) => !ORG.includes(r.kind)).map((r) => r.page));
 const live = await (await fetch('https://main--stryker-com--strykerenterprise.aem.live/us/en/query-index.json?limit=2000')).json();
-const [A, B] = live.data.map((p) => p.path).filter((p) => !used.has(p) && /\/news\/2021\//.test(p)).sort();
+// (two pages nobody used, in one folder: a search for the folder shows them both; any section,
+// since people try tags on Stage too, e.g. every news page tagged on 7 Dec 2026)
+const unused = live.data.map((p) => p.path).filter((p) => !used.has(p) && p.split('/').length > 4).sort();
+const folderOf = (path) => path.slice(0, path.lastIndexOf('/'));
+const FOLDER = [...new Set(unused.map(folderOf))]
+  .find((f) => unused.filter((x) => folderOf(x) === f).length >= 2 && live.data.filter((x) => x.path.includes(f)).length < 200);
+const [A, B] = unused.filter((x) => folderOf(x) === FOLDER);
+const SEARCH = FOLDER;
 console.log(`test pages: ${A}, ${B}`);
 const NAME = 'tool test tags ui';
 const rev = await testPerson(admin, { name: NAME, paths: ['/'], space: SPACE });
@@ -48,7 +55,7 @@ try {
   await p.goto(`${base}/tools/review/status.html#session=${encodeURIComponent(rev.token)}`);
   await ready();
   // (the two test pages in view: searched for)
-  await p.fill('.st-search', 'news/2021');
+  await p.fill('.st-search', SEARCH);
   await p.waitForTimeout(800);
 
   // the table
@@ -60,7 +67,7 @@ try {
   await p.click('.st-table thead th.st-col-page .st-sort');
   await p.waitForTimeout(300);
   const up = await paths();
-  check('a click on Page: ordered by path, A to Z', up.length > 2 && up.every((x, i) => i === 0 || up[i - 1].localeCompare(x, undefined, { numeric: true }) <= 0), JSON.stringify(up));
+  check('a click on Page: ordered by path, A to Z', up.length >= 2 && up.every((x, i) => i === 0 || up[i - 1].localeCompare(x, undefined, { numeric: true }) <= 0), JSON.stringify(up));
   await p.click('.st-table thead th.st-col-page .st-sort');
   await p.waitForTimeout(300);
   const down = await paths();
@@ -83,7 +90,7 @@ try {
   check('… and the order by Page (Z to A) too', sortKept === 'descending', sortKept);
 
   // a tag in a row
-  await p.fill('.st-search', 'news/2021');
+  await p.fill('.st-search', SEARCH);
   await p.waitForTimeout(800);
   await p.click(`${row(A)} .ui-tags-btn`);
   await p.click('.ui-tag-menu .ui-tag-item:nth-child(2)');
@@ -98,16 +105,17 @@ try {
   await p.waitForTimeout(800);
   check('the colour\'s name in the row', /tool test: hero to check/.test(await tagsOf(A)), await tagsOf(A));
   const opts = await p.$$eval('.st-tag option', (o) => o.map((x) => x.textContent));
-  check('… and in the Tag filter', opts.some((t) => /tool test: hero to check \(1\)/.test(t)), JSON.stringify(opts));
+  // (other pages may carry the colour already: people try tags on Stage too)
+  check('… and in the Tag filter', opts.some((t) => /tool test: hero to check \(\d+\)/.test(t)), JSON.stringify(opts));
   // the filter
   await p.fill('.st-search', '');
   await p.selectOption('.st-tag', 'red');
   await p.waitForTimeout(800);
   const only = await p.$$eval('.st-table tbody tr small.rs-muted', (s) => s.map((x) => x.textContent));
-  check('the Tag filter: only the tagged page', only.length === 1 && only[0] === A, JSON.stringify(only));
+  check('the Tag filter: the tagged page, not the other one', only.includes(A) && !only.includes(B), JSON.stringify(only));
   await p.selectOption('.st-tag', '');
   // the selection bar: both pages, then the tag off again
-  await p.fill('.st-search', 'news/2021');
+  await p.fill('.st-search', SEARCH);
   await p.waitForTimeout(800);
   await p.check(`${row(A)} input[type=checkbox]`);
   await p.check(`${row(B)} input[type=checkbox]`);
