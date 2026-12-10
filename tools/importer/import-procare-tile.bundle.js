@@ -654,10 +654,7 @@ var CustomImportScript = (() => {
   };
 
   // tools/importer/transformers/long-page-detail-corp-sections.js
-  var XF_PAGES = Object.values(long_page_detail_corp_xf_default).flat().reduce((counts, xf) => {
-    counts[xf] = (counts[xf] || 0) + 1;
-    return counts;
-  }, {});
+  var MAPPED_XFS = new Set(Object.values(long_page_detail_corp_xf_default).flat());
   function edsLinkPaths(main) {
     main.querySelectorAll('a[href^="/"]').forEach((a) => {
       const href = a.getAttribute("href");

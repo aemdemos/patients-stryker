@@ -5,14 +5,15 @@
  * scope row: { source: https://www.stryker.com/….html, eds: /us/en/…, template }
  */
 import crypto from 'crypto';
-import { SPACES } from './core.mjs';
+import { SPACES, siteToken } from './core.mjs';
 
 /*
  * The backend's copy of the scope table (27 Nov 2026: the site login on the previews answers the
  * backend's read with 401): <space>/scope-copy.json { at, by, hash, data: [{ source, eds,
- * template }] }, written by the admin op scope-copy and by the AOE team's Status page (it reads
- * the table through the site login and hands it over when it differs); used when the table
- * itself can't be read.
+ * template }] }, written by the admin op scope-copy, by the AOE team's Status page (it reads
+ * the table through the site login and hands it over when it differs) and, since 9 Dec 2026, by
+ * the backend itself whenever it reads the table with the site token (core.mjs siteToken); used
+ * when the table itself can't be read.
  */
 const copyFile = (space) => `${space === 'std' ? '' : `${space}/`}scope-copy.json`;
 /** the table's rows as the copy keeps them, and their hash (the Status page hashes the same way) */
@@ -38,6 +39,17 @@ export async function writeScopeCopy(files, space, data, by) {
   await files.write(copyFile(space), JSON.stringify(copy));
   return { at: copy.at, rows: rows.length, hash: copy.hash };
 }
+// (9 Dec 2026: the backend reads the table itself, with the site token, and keeps the copy in
+// step, so it stands in with the last table if the token stops working; the hash last seen per
+// space, so the copy is read once per container and change)
+const copied = new Map();
+async function keepCopy(files, space, data) {
+  const hash = scopeHash(scopeRows(data));
+  if (copied.get(space) === hash) return;
+  const kept = await readScopeCopy(files, space);
+  if (kept?.hash !== hash) await writeScopeCopy(files, space, data, { name: 'the backend (site token)' });
+  copied.set(space, hash);
+}
 
 const clean = (seg) => seg.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 /** the importer's EDS path of a source URL (renamed pages differ from it: shown, allowed) */
@@ -48,8 +60,13 @@ export function edsOf(source) {
 }
 const SOURCE = /^https:\/\/www\.stryker\.com\/[^?#]+\.html$/;
 
+// the site's own addresses (its previews and live pages): the only ones the site token goes to
+const SITE = /^https:\/\/[a-z0-9-]+--stryker-com--strykerenterprise\.aem\.(page|live)\//;
 async function json(url) {
-  const resp = await fetch(`${url}?limit=20000`, { headers: { 'cache-control': 'no-cache' } });
+  const token = SITE.test(url) ? siteToken() : '';
+  const resp = await fetch(`${url}?limit=20000`, {
+    headers: { 'cache-control': 'no-cache', ...(token ? { authorization: `token ${token}` } : {}) },
+  });
   if (!resp.ok) throw new Error(`${url}: ${resp.status}`);
   return resp.json();
 }
@@ -65,6 +82,7 @@ export async function loadScope(space, files = null) {
   let copy = null;
   try {
     data = (await json(url)).data || [];
+    if (files) await keepCopy(files, space, data);
   } catch (e) {
     const kept = files ? await readScopeCopy(files, space) : null;
     if (!kept?.data?.length) throw e;

@@ -568,6 +568,11 @@ export function decorateLayout(main) {
  */
 export function decorateSections(main) {
   if (document.body.classList.contains('std-draft')) buildTabPanelSections(main);
+  // a fragment's sections (decorated before the Fragment block shows them, outside the page):
+  // `fragment-section`, so a page theme can leave a shared fragment's text in its own sizes
+  if (!main.isConnected) {
+    main.querySelectorAll(':scope > .section').forEach((s) => s.classList.add('fragment-section'));
+  }
   buildAccordionSections(main);
   decorateImageLinks(main);
   decorateFlexSections(main);

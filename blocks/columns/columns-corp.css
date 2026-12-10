@@ -12,6 +12,26 @@
  * Rules are ordered rows, then cells, then single cells, so specificity only rises.
  */
 
+/* gray-labels: a label that opens with plain words before its Bold words: the plain words light
+   grey, the whole label Futura bold at the row's copy size (stryker.com iSuite room design
+   "Step 1:" #b2b4ae before "Review of drawings"); centred with centre-names */
+:where(body.corp .columns.gray-labels.block > div > div p:has(> strong:last-child):not(.columns-bold)) {
+  color: var(--color-surface-muted);
+  font-family: var(--display-font-family);
+  font-size: var(--columns-corp-copy-size, var(--body-font-size-m));
+  font-weight: var(--font-weight-bold);
+  line-height: var(--paragraph-line-height);
+}
+
+:where(body.corp .columns.gray-labels.centre-names.block > div > div p:has(> strong:last-child):not(.columns-bold)) {
+  text-align: center;
+}
+
+:where(body.corp .columns.gray-labels.block > div > div p:has(> strong:last-child):not(.columns-bold) strong) {
+  color: var(--text-color);
+}
+
+
 /* media-text in a stack: a Bold "• " product link line under "View more information" is the
    source's small print link, the bullet and link 11.2px on 13.66px lines (stryker.com TEACH
    talks "• STAR", "• RSA", "• ReUnion RFX": 0.8em) */
@@ -48,6 +68,54 @@ body.corp .columns.course-boxes > div > div > :where(p) {
 
 
 
+/* ---- pillars: the three corporate responsibility pillars (stryker.com XF "our corporate
+   responsibility commitments", .has-background.bg-purple / -teal / -blue, measured at 390 /
+   1000 / 1440): a colour per cell, purple, teal, blue.
+   A photo cell: the text under the photo in its colour box, 7% in, white: the Bold title
+   Futura bold 21px, the text Egyptienne light 21px (lines 1.06); the photo 9px above the box
+   on phones, 21px from 600px, 17px from 1200px.
+   A list cell: its first heading the colour title bar (5% in, 1% below the text, white Futura
+   bold 17.5px, lines 1.15), the list right under it in a light grey box 10px in (14px Humanist
+   on 20px lines) ---- */
+body.corp .columns.pillars > div > :where(div:nth-child(3n + 1)) { --columns-corp-pillar: var(--color-purple); }
+body.corp .columns.pillars > div > :where(div:nth-child(3n + 2)) { --columns-corp-pillar: var(--color-primary); }
+body.corp .columns.pillars > div > :where(div:nth-child(3n + 3)) { --columns-corp-pillar: var(--color-navy-bright); }
+
+body.corp .columns.pillars > div > div:has(> p > picture) > :where(p:not(:has(picture))) {
+  margin: 0;
+  padding: 7% 7% calc(7% + var(--space-block));
+  background: var(--columns-corp-pillar);
+  color: var(--color-white);
+  font-family: var(--heading-font-family);
+  font-size: var(--heading-font-size-l);
+  line-height: var(--heading-line-height);
+}
+
+body.corp .columns.pillars > div > div > :where(:is(h2, h3, h4):first-child) {
+  margin: 0;
+  padding: 5% 5% calc(1% + var(--space-block));
+  background: var(--columns-corp-pillar);
+  color: var(--color-white);
+  font-family: var(--display-font-family);
+  font-size: var(--heading-font-size-m);
+  line-height: var(--corp-pillar-bar-line-height);
+}
+
+body.corp .columns.pillars > div > div > :where(:is(h2, h3, h4):first-child :is(strong, em)) {
+  color: var(--color-white);
+}
+
+body.corp .columns.pillars > div > div > :where(:is(h2, h3, h4):first-child + ul) {
+  margin: 0;
+  padding: var(--space-block-s) var(--space-block-s) calc(var(--space-block-s) + var(--space-block))
+    calc(var(--space-block-s) + var(--corp-pillar-list-indent));
+  background: var(--color-surface);
+  font-family: var(--body-font-family);
+  font-size: var(--body-font-size-m);
+  line-height: var(--corp-pillar-list-line-height);
+}
+
+
 /* ---- corp text: the corp body style instead of the patients 17.5px column copy ---- */
 
 body.corp .columns p,
@@ -55,6 +123,11 @@ body.corp .columns ul,
 body.corp .columns li {
   font-size: var(--body-font-size-m);
   line-height: var(--paragraph-line-height);
+}
+
+/* pillars: the lists in the grey boxes on the source's 20px lines */
+body.corp .columns:where(.pillars) li {
+  line-height: var(--corp-pillar-list-line-height);
 }
 
 /* <strong> is Futura bold on corp (labels such as "Explore"); <b> keeps the body font */
@@ -70,11 +143,35 @@ body.corp .columns:is(.plain-bold, .faculty, .chapter-labels, .gray-cards, .prod
   font-family: inherit;
 }
 
+/* DA editor (Experience Workspace) twins of the two rules below: the editor wraps each paragraph
+   in its own .prosemirror-editor box, so the paragraph under an image is in the box after the
+   image's (inert on the published page) */
+body.corp .columns:where(:not(.large-serif-copy)) :where(.prosemirror-editor:has(.columns-img-col) + .prosemirror-editor) p:not(.columns-bold) strong:not(:where(em > strong, :has(> em))) {
+  font-family: var(--body-font-family);
+}
+
+body.corp .columns.pillars :where(.prosemirror-editor:has(.columns-img-col) + .prosemirror-editor) p strong {
+  display: inline-block;
+  margin-bottom: var(--corp-pillar-title-gap);
+  color: var(--color-white);
+  font-family: var(--display-font-family);
+}
+
 /* …except a Bold lead-in of the text right under an image (a paragraph not Bold as a
    whole, columns.js .columns-bold), which keeps the body font (stryker.com <b> in the
-   iSuite product tiles: "Surgical tables at Stryker are designed…") */
-body.corp .columns .columns-img-col + p:not(.columns-bold) strong:not(:where(em > strong, :has(> em))) {
+   iSuite product tiles: "Surgical tables at Stryker are designed…"); not in `large-serif-copy`
+   cells, whose Bold words are Futura bold under their icon (stryker.com CR key commitments) */
+body.corp .columns:where(:not(.large-serif-copy)) .columns-img-col + p:not(.columns-bold) strong:not(:where(em > strong, :has(> em))) {
   font-family: var(--body-font-family);
+}
+
+/* pillars: the Bold title in the colour box under the photo is Futura bold, white, on a line of
+   its own, the text 35px below it as on the source */
+body.corp .columns.pillars .columns-img-col + p strong {
+  display: inline-block;
+  margin-bottom: var(--corp-pillar-title-gap);
+  color: var(--color-white);
+  font-family: var(--display-font-family);
 }
 
 /* label-bold: a line's first Bold before another Bold is a Futura bold label, the Bold after
@@ -146,11 +243,29 @@ body.corp .columns:is(.serif, .large-serif-copy, .xlarge-serif-copy, .headline-s
   line-height: var(--body-line-height-l);
 }
 
+/* …xlarge-serif-copy keeps the 21px copy's 1.06 lines (stryker.com .fontsize-1-5em Egyptienne:
+   22–23px apart on 1788 general surgery "Experience a more consistent…" and iSuite room design
+   "Today's healthcare environment…"), not the 14px serif copy's */
+body.corp .columns.xlarge-serif-copy p {
+  line-height: var(--heading-line-height);
+}
+
 /* a standalone link (bold + underline) in those cells stays the 14px Futura bold action link
    (stryker.com: bunion "PATIENTS.STRYKER.COM ▸" under 17.5px Egyptienne copy) */
 body.corp .columns:is(.large-copy, .large-serif-copy, .course-cards, .gold-lead-copy, .xlarge-copy, .xlarge-serif-copy, .serif, .headline-serif-copy, .product-intro) a.link-strong:any-link {
   font-family: var(--display-font-family);
   font-size: var(--body-font-size-m);
+}
+
+/* spaced-rows (see below): that link is 17.5px, underlined, in sentence case, no arrow */
+body.corp .columns.spaced-rows a.link-strong:any-link {
+  font-size: var(--body-font-size-l);
+  text-transform: none;
+  text-decoration: underline;
+}
+
+body.corp .columns.spaced-rows a.link-strong:any-link::after {
+  content: none;
 }
 
 /* image caption (a fully Bold paragraph right under an image): its text; the image's
@@ -169,6 +284,16 @@ body.corp .columns.product-names .columns-img-col + p.columns-bold {
   font-size: var(--columns-corp-copy-size, var(--body-font-size-m));
   line-height: var(--paragraph-line-height);
   text-align: start;
+}
+
+/* centre-names: the product names centred under their images (stryker.com iSuite room design
+   "Step 1: Review of drawings", urology "Level 0 (Off)") */
+body.corp .columns.product-names.centre-names :where(.prosemirror-editor:has(.columns-img-col) + .prosemirror-editor) p.columns-bold {
+  text-align: center;
+}
+
+body.corp .columns.product-names.centre-names .columns-img-col + p.columns-bold {
+  text-align: center;
 }
 
 /* labels and questions: a fully Bold paragraph (columns.js .columns-bold) that follows
@@ -307,6 +432,13 @@ body.corp .columns:where(.lowered-text, .lowered-text-m, .lowered-text-s) {
   --col-5050-inset: var(--space-block);
 }
 
+/* no-text-inset: a 50-50 row's text keeps its full column width beside the image, no 49px inset
+   (stryker.com 1788 Platform general surgery "Clear, consistent fluorescence imaging": the text
+   675px wide at 1440) */
+body.corp .columns:where(.no-text-inset) {
+  --col-5050-inset: var(--space-block);
+}
+
 body.corp .columns.lowered-text > div > div:not(:has(img, picture, video, iframe)) > :is(:first-child:not(.columns-box), .columns-box:first-child + *) {
   margin-top: 20%;
 }
@@ -323,6 +455,49 @@ body.corp .columns.lowered-text-s > div > div:not(:has(img, picture, video, ifra
    "Step-by-step playbook", "Best practices", "Peer-to-peer education") */
 body.corp .columns.gray-titles.block > div > div :is(h2, h3, h4) {
   color: var(--color-secondary);
+}
+
+/* navy-titles: the cells' headings in navy (stryker.com #1c5687 Futura bold: iSuite ProCare
+   "Optimize efficiency", "Maximize value", "Consistent performance") */
+body.corp .columns.navy-titles.block > div > div :is(h2, h3, h4) {
+  color: var(--color-navy-bright);
+}
+
+/* spaced-rows: image-and-text product rows with roomy text (stryker.com Mako SmartRobotics
+   overview "Mako Total Knee" … "Mako Shoulder", the Mako 4 text): the text 8% of its column below
+   the row top, 7% in from the left and 5% from the right and bottom; 26.25px titles (a heading
+   opening the cell); an empty 14px line
+   between title, text and link (49px apart); the link 17.5px underlined sentence case with no
+   arrow; rows 40px apart on phones, 60px from 600px (the images 90px apart) */
+body.corp .columns:where(.spaced-rows) > div + div {
+  margin-top: calc(2 * var(--space-block-l));
+}
+
+body.corp .columns.spaced-rows > div > div:not(:has(img, picture, video, iframe)) > * {
+  margin-inline: 7% 5%;
+}
+
+body.corp .columns.spaced-rows > div > div:not(:has(img, picture, video, iframe)) > :first-child {
+  margin-top: 8%;
+}
+
+body.corp .columns.spaced-rows > div > div:not(:has(img, picture, video, iframe)) > * + * {
+  margin-top: calc(var(--body-font-size-m) * var(--paragraph-line-height) + 2 * var(--space-block));
+}
+
+body.corp .columns.spaced-rows > div > div:not(:has(img, picture, video, iframe)) > :last-child {
+  margin-bottom: calc(var(--space-block) + 5%);
+}
+
+body.corp .columns.spaced-rows > div > div > :is(h2, h3):first-child {
+  font-size: var(--heading-font-size-l-scaled);
+  line-height: var(--corp-heading-line-height-s);
+}
+
+@media (width >= 600px) {
+  body.corp .columns:where(.spaced-rows) > div + div {
+    margin-top: calc(2 * var(--space-section));
+  }
 }
 
 body.corp .columns.large-headline p > em:only-child {
@@ -442,6 +617,12 @@ body.corp .columns:not(.large-headline) > div > div h2.columns-bold {
   line-height: var(--heading-line-height);
 }
 
+/* large-titles: a fully gold Heading 2 (Bold + Italic) is the variant's 28px title as well, not
+   the 35px display line (stryker.com ThermaClear "Clarity in every procedure", .fontsize-2em) */
+body.corp .columns:is(.large-titles, .course-cards):not(.large-headline) > div > div h2.columns-bold.columns-gold {
+  font-size: var(--heading-font-size-xxl);
+}
+
 /* a Bold Heading 2 with a gold marker (columns.js .columns-bold-gold: Bold words and a Bold +
    Italic part, no plain words) is the 24.5px Futura bold heading, not a display line
    (stryker.com ASC operating room "A. Mako": .fontsize-1-75em .futura-bold, 24.5px at
@@ -484,6 +665,18 @@ body.corp .columns > div > div h1.columns-number > :first-child {
 /* a fully Bold Heading 1 is a stat number (stryker.com .fontsize-6vw) */
 body.corp .columns > div > div h1.columns-bold {
   font-size: max(var(--body-font-size-xs), min(calc(6 * var(--body-font-size-m)), calc(6 * var(--columns-corp-vw))));
+}
+
+/* large-numbers: that stat number at 8vw, its label right under it (stryker.com Connected OR
+   counters "10.8 / 8.3 / 5.9": 112px at 1440, 62.4px at 390, "minutes" 7px under the line) */
+body.corp .columns.large-numbers > div > div h1.columns-bold {
+  margin-bottom: 0;
+  font-family: var(--display-font-family);
+  font-size: max(var(--body-font-size-xs), min(calc(8 * var(--body-font-size-m)), calc(8 * var(--columns-corp-vw))));
+}
+
+body.corp .columns.large-numbers > div > div h1.columns-bold :is(em, strong) {
+  line-height: inherit;
 }
 
 /* large-headline, title: a fully Bold Heading 1 is the 4vw Futura bold page title, not a stat
@@ -544,10 +737,51 @@ body.corp .columns.large-headline .columns-img-col {
   margin-bottom: var(--space-section);
 }
 
+/* pillars: the photo 9px above its colour box on phones, 21px from 600px, 17px from 1200px */
+body.corp .columns.pillars .columns-img-col {
+  margin-bottom: var(--corp-pillar-photo-gap-s);
+}
+
+@media (width >= 600px) {
+  body.corp .columns.pillars .columns-img-col {
+    margin-bottom: var(--corp-pillar-photo-gap-m);
+  }
+}
+
+@media (width >= 1200px) {
+  body.corp .columns.pillars .columns-img-col {
+    margin-bottom: var(--corp-pillar-photo-gap-l);
+  }
+}
+
+/* pillars: from 900px the grey list boxes of a row end on one line (the source pads the
+   shorter lists with empty lines to the same height) */
+@media (width >= 900px) {
+  body.corp .columns.pillars > div:has(> div > :is(h2, h3, h4):first-child + ul) {
+    align-items: stretch;
+  }
+
+  body.corp .columns.pillars > div > div:has(> :is(h2, h3, h4):first-child + ul) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  body.corp .columns.pillars > div > div > :is(h2, h3, h4):first-child + ul,
+  body.corp .columns.pillars > div > div > :where(.prosemirror-editor:first-child + .prosemirror-editor:has(ul)) {
+    flex-grow: 1;
+  }
+}
+
 /* media-pair: images (each a link when a link line follows it, columns.js) one per row
    on mobile, two per row from 600px, 20px apart on mobile and 30px from 600px */
 body.corp .columns.media-pair .columns-img-col {
   margin-bottom: var(--space-block-l);
+}
+
+/* icon-labels: the text right under its icon, no gap (stryker.com CR key commitments: each
+   commitment 3px under its 151px icon at 1440) */
+body.corp .columns.icon-labels .columns-img-col {
+  margin-bottom: 0;
 }
 
 /* image-captions: a line right under an image is its caption, with no gap between them
@@ -606,6 +840,27 @@ body.corp .columns:not(.stack) .columns-img-col:has(+ p.columns-bold) {
 body.corp .columns .columns-img-col img,
 body.corp .columns .columns-img-col video {
   width: 100%;
+}
+
+/* feature-copy: a feature band's text (stryker.com 1788 Platform thoracic "1788 Platform now
+   featuring:"): the paragraph that starts Bold is the 4vw Futura bold title (56px at 1440, its
+   Bold + Italic words gold, the rest light), the other paragraphs 28px Egyptienne light grey at
+   every width, an empty line apart as on stryker.com */
+body.corp .columns.feature-copy > div > div p:has(> strong:first-child) {
+  color: var(--color-surface);
+  font-family: var(--display-font-family);
+  font-size: max(var(--body-font-size-xs), min(calc(4 * var(--body-font-size-m)), calc(4 * var(--columns-corp-vw))));
+  font-weight: var(--font-weight-bold);
+  line-height: var(--heading-line-height-hero);
+}
+
+body.corp .columns.feature-copy > div > div p:not(:has(> strong:first-child), .columns-img-col) {
+  margin-bottom: calc(var(--space-block) + var(--heading-line-height-xl-nested));
+  color: var(--color-surface-dim);
+  font-family: var(--heading-font-family);
+  font-size: calc(2 * var(--body-font-size-m));
+  font-weight: var(--font-weight-regular);
+  line-height: var(--heading-line-height-xl-nested);
 }
 
 /* large-headline: a Bold + Underline link on its own line (link-strong CTA) stays at the 14px corp size */
@@ -1037,7 +1292,8 @@ body.corp .columns.purple-last {
   --columns-corp-box-color: var(--color-white);
 }
 
-body.corp .columns.boxed-all {
+body.corp .columns.boxed-all,
+body.corp .columns.boxed-items {
   --columns-corp-box-bg: var(--color-white);
   --columns-corp-box-shadow: var(--shadow-soft);
 }
@@ -1206,6 +1462,50 @@ body.corp.std-draft .columns > div > div > hr {
   }
 }
 
+/* boxed-items: one white shadow box per heading and its text (columns.js; stryker.com Mako
+   SmartRobotics overview Q Guidance features: 7% of the column in from the left and above,
+   5% below, 5% padding, the text's own 15px under it); a heading alone above an image is a
+   title box, as is a box alone in its cell (the "Mako SmartRobotics™ Global statistics" title
+   over the statistics): 5% below the cell top, 10px in, padded 6% / 15% / 3% / 6%, a lone title 24.5px on
+   29.4px lines and two lines tall, so side-by-side title boxes line up ("Mako Spine with
+   Copilot's…", "MICS 3"); the text under the image is 5% in at both sides, 5% lower */
+body.corp .columns.boxed-items.block .columns-box {
+  margin: 7% var(--space-block-s) 5% 7%;
+  padding: 5%;
+}
+
+body.corp .columns.boxed-items.block .columns-box + .columns-box {
+  margin-top: 12%;
+}
+
+body.corp .columns.boxed-items.block .columns-box > :last-child {
+  margin-bottom: var(--space-block);
+}
+
+body.corp .columns.boxed-items.block .columns-box:is(:has(> :only-child), :only-child) {
+  margin: 5% var(--space-block-s) var(--space-block-s);
+  padding: 6% 15% 3% 6%;
+}
+
+/* …the box alone in its cell has 10% above and below it (stryker.com 67.5px at 1440) */
+body.corp .columns.boxed-items.block .columns-box:only-child {
+  margin-block: 10%;
+}
+
+body.corp .columns.boxed-items.block .columns-box > :only-child:is(h1, h2, h3, h4, h5, h6) {
+  min-height: 2lh;
+  font-size: var(--heading-font-size-xl);
+  line-height: var(--corp-heading-line-height-s);
+}
+
+body.corp .columns.boxed-items.block .columns-img-col ~ :not(.columns-box, .columns-img-col) {
+  margin-inline: 5%;
+}
+
+body.corp .columns.boxed-items.block .columns-img-col + :not(.columns-box, .columns-img-col) {
+  margin-top: calc(var(--space-section) + 5%);
+}
+
 /* an empty cell (a source column left empty: the jr45 episodes' four-column video rows) takes
    no place on phones, where the cells stack and each would add a row gap; from 600px it keeps
    its column */
@@ -1238,7 +1538,7 @@ body.corp .columns > div > :where(div:empty) {
   }
 
   /* the name 58px below the row's tallest image (stryker.com: the image row's margins) */
-  body.corp .columns.stack:not(.media-pair) .columns-img-col {
+  body.corp .columns.stack:not(.media-pair, .icon-labels) .columns-img-col {
     margin-bottom: calc(2 * var(--space-block) + var(--space-section));
   }
 
@@ -1931,6 +2231,51 @@ body.corp.std-draft .columns.label-right > div > :where(div:first-child) {
   text-align: right;
 }
 
+/* callout-row: an image | text call-out on stryker.com's 12-column grid (Stryker's Training
+   Academy call-out on Mako SmartRobotics overview): from 600px the image 5 columns wide (557px
+   at 1440), the text box 5 columns after a 1-column gap, its text 10% of the box below its top
+   and 5% in at the sides; a second row's text cell (the button) sits under both, 1 column further
+   in (852px at 1440). On phones the image 8 of 12 columns, centred (229px at 390), the text box
+   and the button 1 column in. The image keeps its own 30px (20px on phones) below it */
+body.corp .columns.callout-row.block > div > :first-child {
+  margin-inline: 16.667%;
+}
+
+body.corp .columns.callout-row.block > div > :last-child {
+  margin-inline-start: 8.333%;
+}
+
+body.corp .columns.callout-row.block > :first-child > :last-child > * {
+  margin-inline: 5%;
+}
+
+body.corp .columns.callout-row.block > :first-child > :last-child > :first-child {
+  margin-top: 10%;
+}
+
+body.corp .columns.callout-row.block > :first-child > :last-child > :last-child {
+  margin-bottom: calc(var(--space-block) + 5%);
+}
+
+body.corp .columns.callout-row.block > :nth-child(n + 2) {
+  margin-top: 0;
+}
+
+@media (width >= 600px) {
+  body.corp .columns.callout-row.block > div > :first-child {
+    flex: 0 0 41.667%;
+    margin-inline: 0;
+  }
+
+  body.corp .columns.callout-row.block > div > :last-child {
+    flex: 0 0 41.667%;
+  }
+
+  body.corp .columns.callout-row.block > :nth-child(n + 2) > :last-child p {
+    margin-inline-start: calc((100% + 2 * var(--space-block)) / 5);
+  }
+}
+
 /* ---- in review, draft pages only (body.std-draft, scripts/corp.js): real pages use these
    class names today, so their rules wait for approval ---- */
 
@@ -2274,4 +2619,28 @@ body.corp main .columns.large-box-copy.block > div > div > .columns-box > :is(p,
    above "On-demand learning" at 390px) */
 body.corp main .columns.large-box-copy.block > div > :where(div:has(> .columns-box)) {
   padding-block: 0;
+}
+
+/* accent-titles: each cell's heading in its stryker.com colour by its place in the row: purple,
+   teal, navy (Connected OR "Safe / Efficient / Scalable", "A Connected Ecosystem / Data
+   Analytics & reporting / Advanced imaging & visualization") */
+body.corp .columns.accent-titles > div > div:nth-child(3n + 1) :is(h2, h2 strong) {
+  color: var(--color-purple);
+}
+
+body.corp .columns.accent-titles > div > div:nth-child(3n + 2) :is(h2, h2 strong) {
+  color: var(--color-primary);
+}
+
+body.corp .columns.accent-titles > div > div:nth-child(3n + 3) :is(h2, h2 strong) {
+  color: var(--color-navy-bright);
+}
+
+/* footnote-last: a cell's last paragraph after its copy is small print at the corp 14px on 19.25px
+   lines (stryker.com Mako SmartRobotics overview "*Mako Spine and Copilot's automatic depth stop
+   are features…" under the 17.5px text); a lone paragraph under an image keeps the copy size */
+body.corp .columns.footnote-last.block > div > div > p:not(.columns-img-col) + :last-child:is(p),
+body.corp .columns.footnote-last.block > div > div > .prosemirror-editor:has(p:not(.columns-img-col)) + .prosemirror-editor:last-child :is(p) {
+  font-size: var(--body-font-size-m);
+  line-height: var(--paragraph-line-height);
 }

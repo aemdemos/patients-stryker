@@ -99,6 +99,19 @@
   display: none;
 }
 
+/* `rule-above`: a 1px grey rule across the content width above the bar (stryker.com
+   .rule-separator.grey-hr between the healthcare professionals line and the local nav: iSuite
+   room design, ProCare): on phones 50px under the header, the card 16px under it; from 600px
+   the bar's title 18px under it */
+.local-nav-corp.rule-above {
+  margin-top: var(--space-section-l);
+  border-top: 1px solid var(--color-surface-muted);
+}
+
+.local-nav-corp.rule-above .local-nav-corp-nav {
+  margin-top: var(--space-block);
+}
+
 @media (width >= 600px) {
   /* the bar's text near its top, as on stryker.com (3px down, the rule 17px below it) */
   .local-nav-corp .local-nav-corp-nav {
@@ -112,6 +125,15 @@
 
   .local-nav-corp.border .local-nav-corp-nav {
     border-bottom: 1px solid var(--color-surface-muted);
+  }
+
+  .local-nav-corp.rule-above {
+    margin-top: 0;
+    padding-top: var(--space-block);
+  }
+
+  .local-nav-corp.rule-above .local-nav-corp-nav {
+    margin-top: 0;
   }
 
   .local-nav-corp .local-nav-corp-toggle,

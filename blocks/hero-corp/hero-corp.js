@@ -124,10 +124,16 @@ function setupHero(block) {
     && title.firstElementChild.matches('strong')
     && !title.firstElementChild.querySelector(':scope > :not(br)')
     && title.textContent.trim() === title.firstElementChild.textContent.trim();
-  if (bold && !rest.length && subtitle && subtitle.matches('p')
+  // …or, with a `sub-N` size option, the line under any Heading 1 / 2 title (stryker.com 1788
+  // Platform "The future, in your hands" 2.5vw under the two-tone "1788 Platform for Urology")
+  const sized = [...block.classList].some((name) => /^sub-\d/.test(name))
+    && title && title.matches('h1, h2');
+  if ((bold || sized) && !rest.length && subtitle && subtitle.matches('p')
     && ![...subtitle.children].some((el) => !el.matches('sup, sub'))
     && subtitle.textContent.trim()) {
     subtitle.classList.add('hero-corp-subtitle');
+    // its own size (`sub-N`): the template's 14px hero copy rule leaves it alone
+    if ([...block.classList].some((name) => /^sub-\d/.test(name))) subtitle.classList.add('hero-corp-subtitle-sized');
   }
 
   block.replaceChildren(imageDiv, contentDiv);

@@ -13,7 +13,13 @@
  *   invites                                 every invitation (no tokens)
  *   forget-test-invites                     removes revoked test invitations (tool test …, zz-test-…, backend test …)
  *   schedule { cron, enabled }              the capture action every 15 minutes (cron), the live
- *                                           warm-up, the daily backup (or all off)
+ *                                           warm-up, the times every 10 minutes, the daily backup
+ *                                           (or all off)
+ *   scope-copy { data? }                    the backend's copy of the scope table (set it, or read it
+ *                                           and whether the table itself is read: read)
+ *   published { pages? }                    the pages' publish and preview times (set them, or read)
+ *   published-refresh                       the times read now from Adobe's admin service (the
+ *                                           Admin API key; scheduled every 10 minutes)
  *   backup                                  every key of both reviews to Files (backups/<day>), dated,
  *                                           kept
  *   backups                                 the days with a backup
@@ -34,6 +40,7 @@
  *   changes-scope { pages? }                the change check's pages (set them: [{ page, source, template }])
  *   changes-page { page } / changes-site    a page's change record / the check's runs
  *   schedule { only: ['check'], enabled }    the change check's own schedule (on or off) alone
+ *   schedule { only: ['times'], enabled }    the times' own schedule (every 10 minutes) alone
  *   (invitations: lib/invites.mjs, shared with the AOE team's web action invites)
  *   export                                  every entry, as rows (summary, apply, tests)
  *   status { rows: [{ page, item, kind, value }] }  AOE statuses (kind status:<kind>), signed AOE
@@ -76,7 +83,7 @@ import {
   templateSlug, groupTemplate, groupNumber, nextGroupId, PAGE_STATES, STATES_BY_ROLE,
 } from '../../threads.js';
 import { entriesOf } from '../lib/dbstate.mjs';
-import { readPublished, writePublished } from '../lib/published.mjs';
+import { readPublished, writePublished, refreshPublished } from '../lib/published.mjs';
 import {
   listPeople, putPerson, removePerson, personProblem, issueSession, getPerson, cleanEmail,
   isProduction,
@@ -170,13 +177,22 @@ async function run(params) {
       // the pages' last publish and preview times (lib/published.mjs): written with pages, else read
       if (params.pages && typeof params.pages === 'object') return ok(await writePublished(files, space, params.pages, { name: 'developers (admin)' }));
       const data = await readPublished(files, space, { fresh: true });
-      return ok({ at: data.at || null, pages: Object.keys(data.pages || {}).length });
+      return ok({ at: data.at, by: data.by, pages: Object.keys(data.pages || {}).length });
+    }
+    if (op === 'published-refresh') {
+      // (scheduled every 10 minutes: the times read from Adobe's admin service by the backend)
+      const { pages: scopePages } = await pageList(space, { files });
+      return ok(await refreshPublished(files, space, scopePages.map((p) => p.path)));
     }
     if (op === 'scope-copy') {
       // the backend's copy of the scope table (lib/scope.mjs): written with data, else read
       if (Array.isArray(params.data)) return ok(await writeScopeCopy(files, space, params.data, { name: 'developers (admin)' }));
       const kept = await readScopeCopy(files, space);
-      return ok(kept ? { at: kept.at, by: kept.by, hash: kept.hash, rows: kept.data.length } : { none: true });
+      // (and whether the backend reads the table itself now: the site token, 9 Dec 2026)
+      const read = await pageList(space, { fresh: true, files }).then((l) => (l.copy ? `the copy (${l.copy.why})` : 'the table')).catch((e) => `nothing: ${e.message}`);
+      return ok(kept ? {
+        at: kept.at, by: kept.by, hash: kept.hash, rows: kept.data.length, read,
+      } : { none: true, read });
     }
     if (op === 'changes-scope') {
       if (Array.isArray(params.pages)) {

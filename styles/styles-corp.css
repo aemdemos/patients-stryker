@@ -107,6 +107,7 @@
   --corp-back-arrow-half-height: 6px;
   --corp-focus-ring: 2px; /* keyboard focus outline width (drawn inside the control) */
   --corp-color-marketo-text: #333; /* Marketo forms2 theme text colour */
+  --corp-form-submit-gap: 55px; /* measured: stryker.com Connected OR contact form, last field → Submit button (inline button in a 95px row) */
   --corp-icon-font-family: strykericons;
   --corp-heading-line-height-compact-nested: 1.68; /* 0.8em Futura span in a source h3: 23.55px lines @14px, 28.25px @16.8px */
   --corp-shadow-card: 0 0 10px var(--color-surface-muted); /* source .c-high-level-cta-link (category tiles) */
@@ -160,6 +161,18 @@
   --corp-local-nav-arrow-top: 16px; /* the up arrow's top below the card's top */
   --corp-gold-gradient: linear-gradient(90deg, var(--color-accent-link-hover), var(--color-accent) 20%); /* source .bg-golden-gradient */
   --corp-dark-purple-gradient: linear-gradient(90deg, var(--color-secondary), #594b61); /* source .bg-dark-purple-gradient */
+  --corp-dark-blue-gradient: linear-gradient(-90deg, var(--color-secondary), #425361); /* source .bg-dark-blue-gradient */
+  --corp-pillar-photo-gap-s: 9px; /* measured: stryker.com CR commitments pillar tile, photo → colour box, on phones */
+  --corp-pillar-photo-gap-m: 21px; /* the same at 1000px */
+  --corp-pillar-photo-gap-l: 17px; /* the same at 1440px */
+  --corp-pillar-title-gap: 7px; /* measured: the commitments tiles, the text 35px below the Bold title (glyph to glyph) */
+  --corp-pillar-bar-line-height: 23px; /* measured: the pillar list title bars, 17.5px Futura on a 23px line */
+  --corp-pillar-list-indent: 17px; /* measured: the pillar lists' bullets, 17px in from the grey box padding */
+  --corp-pillar-list-line-height: 20px; /* measured: that fragment's pillar lists, 14px Humanist on 20px lines */
+  --corp-stat-figure-line-height: 40px; /* measured: the Mako global statistics, figure line to label line 36px, */
+  --corp-stat-label-line-height: 32px; /* label to description 28px and figure to description 32px (centre to centre) */
+  --corp-stat-desc-gap: 2px;
+  --corp-stat-row-gap: 27px; /* measured: the Mako global statistics, the space between the two rows at 1440px */
   --corp-hotspot-size: 56px; /* measured: stryker.com interactive image hotspot icon (ImageMapEffect_icon1_light_up_touch), 56 x 56px at every width */
   --corp-hotspot-opacity: 0.51; /* measured: that icon (white at 85%) at its 60% opacity, drawn with the full-white /icons/hotspot.svg: 0.85 x 0.6 */
   --corp-hotspot-opacity-hover: 0.6; /* measured: the hover icon (full white, ImageMapEffect_icon1_light_over_touch) at the same 60% opacity */
@@ -859,7 +872,8 @@ body.corp main > .section.disclaimer:has(+ .last-modified-section, + .section:em
 
 :where(body.corp) main > .section.p-1-25 > div :is(p, li),
 :where(body.corp) .tabs-panel > .section.p-1-25 > div :is(p, li),
-:where(body.corp) .accordion-item-body > .section.p-1-25 > div :is(p, li) {
+:where(body.corp) .accordion-item-body > .section.p-1-25 > div :is(p, li),
+:where(body.corp) main .section.contact-aside.p-1-25 > div :is(p, li) {
   font-size: var(--body-font-size-l);
   line-height: var(--paragraph-line-height-l-nested);
 }

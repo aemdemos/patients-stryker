@@ -4,9 +4,9 @@
  * The page HTML renders an XF inline without its path, so the path comes from the
  * customer's "long-page-detail-paired.csv" export (Address → XF Path), received
  * 2026-10-28 (issue #469). Key: the source page path; value: its XF paths (no .html),
- * each once, in export order. An XF listed on 2 or more pages is a shared fragment
- * (Fragment block, at the common xf-fragment-path.js path); any other XF is imported inline
- * (long-page-detail-corp-sections.js → sharedFragmentPath). The template keeps its own list
+ * each once, in export order. Every live XF is a fragment document (Fragment block, at the
+ * xf-fragment-path.js path; long-page-detail-corp-sections.js → fragmentPath); the 2 XFs
+ * stryker.com no longer publishes are imported inline. The template keeps its own list
  * instead of xf-fragment-map.js, so it doesn't conflict with other templates' entries.
  */
 export default {

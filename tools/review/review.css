@@ -237,12 +237,16 @@ body.rv-resizing iframe { pointer-events: none; }
 /* the pages on a dark backdrop, a margin all around: the tool's parts are never taken for the page */
 /* (its own stacking context, 3 Dec 2026: the strip and the note layer stay above the pages, never
    above the bars' dropdowns: the page list, Filter) */
-.rv-stage { position: relative; isolation: isolate; order: 1; flex: 1 1 auto; overflow: hidden; background: #3a3936; }
+/* (overflow: clip, 9 Dec 2026, here and on the frames: hidden still lets the browser scroll them;
+   a page calling scrollIntoView on something it can't scroll far enough itself, near its end,
+   then scrolled the frame, which holds the page at full size before it is scaled down, and the
+   page jumped up by up to a pane's height a moment after loading; clip can't be scrolled) */
+.rv-stage { position: relative; isolation: isolate; order: 1; flex: 1 1 auto; overflow: clip; background: #3a3936; }
 
 .rv-frame {
   position: absolute;
   top: 0;
-  overflow: hidden;
+  overflow: clip;
   background: #fff;
   border-radius: 4px;
   box-shadow: 0 0 0 1px rgb(0 0 0 / 40%), 0 8px 24px rgb(0 0 0 / 35%);

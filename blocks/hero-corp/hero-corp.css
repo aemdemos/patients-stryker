@@ -307,7 +307,7 @@
   text-align: left;
 }
 
-/* ---- medium / large / xlarge: the title (Heading 1) in the stryker.com Large Headline sizes, 3vw / 4vw / 5.5vw
+/* ---- medium / large / title-5vw / xlarge: the title (Heading 1) in the stryker.com Large Headline sizes, 3vw / 4vw / 5vw / 5.5vw
    (span.fontsize-4vw, -5-5-vw: N% of the content width, 56px / 77px at 1440, twice the % below
    600px: 30px / 41.25px at 375), lines 1.35 apart. Plain words are Egyptienne light, Bold
    words Futura bold (measured: ASC pre-operative, operating room, spine events) ---- */
@@ -321,6 +321,10 @@
 .hero-corp.medium { --hero-corp-title-size: 3; }
 .hero-corp.large { --hero-corp-title-size: 4; }
 .hero-corp.xlarge { --hero-corp-title-size: 5.5; }
+
+/* title-5vw: 5vw (64px at 1280, 70px at 1440: stryker.com h1 .fontsize-5vw, iSuite ProCare
+   "ProCare Service Advantage") */
+.hero-corp.title-5vw { --hero-corp-title-size: 5; }
 
 /* serif-gold-title: 3.5vw (49px at 1440, 27.3px at 390) with the gold words (Bold + Italic) in
    Egyptienne light, not Futura bold (stryker.com CR hub "Corporate responsibility" over
@@ -339,7 +343,7 @@
   --hero-corp-title-line-height: var(--heading-line-height);
 }
 
-.hero-corp:is(.medium, .large, .xlarge, .serif-gold-title, .fixed-xlarge-title) > div:last-child :is(h1, h2) {
+.hero-corp:is(.medium, .large, .xlarge, .title-5vw, .serif-gold-title, .fixed-xlarge-title) > div:last-child :is(h1, h2) {
   font-family: var(--heading-font-family);
   font-size: calc(var(--hero-corp-title-size) * var(--hero-corp-title-unit));
   font-weight: var(--font-weight-regular);
@@ -392,13 +396,51 @@
   line-height: var(--hero-corp-title-line-height);
 }
 
+/* …on phones headline-serif-copy keeps the Large Headline's 21px line box: its lines 28.35px
+   apart, the text 11.7px; from 600px 1.35x its size again (stryker.com iSuite room design / ProCare "The Meta Quest 3,
+   together with ByDesign AR…" .line2 .fontsize-1-5-vw) */
+.hero-corp.headline-serif-copy > div:last-child :is(p:not(.button-wrapper), li) {
+  line-height: calc(var(--body-font-size-xl) * var(--hero-corp-title-line-height));
+}
+
+/* …and on phones its banner is the stryker.com full-width image hero: the text 30px in from the
+   edges under a 20px top gap, the image 15px in, 28px under the text (room design, ProCare) */
+.hero-corp.banner.headline-serif-copy > div:last-child {
+  padding: var(--space-block-l) calc(2 * var(--space-block)) var(--space-inset-m);
+}
+
+.hero-corp.banner.headline-serif-copy > div:first-child {
+  margin-inline: var(--space-block);
+}
+
+/* from 600px the banner's own spacing again (text 15px in; over the image from 900px) */
+@media (width >= 600px) {
+  .hero-corp.headline-serif-copy > div:last-child :is(p:not(.button-wrapper), li) {
+    line-height: var(--hero-corp-title-line-height);
+  }
+
+  .hero-corp.banner.headline-serif-copy > div:last-child {
+    padding: 0 var(--space-block);
+  }
+
+  .hero-corp.banner.headline-serif-copy > div:first-child {
+    margin-inline: 0;
+  }
+}
+
+@media (width >= 900px) {
+  .hero-corp.banner.headline-serif-copy > div:last-child {
+    padding-block: var(--space-block-l);
+  }
+}
+
 /* subtitle (hero-corp.js .hero-corp-subtitle: one plain line under a fully Bold title): the
    light serif at 3/5 of the title size (stryker.com 3vw Egyptienne under the 5vw title,
    e.g. "Look inside Stryker's iSuite": 36px at 1200px, 23.5px at 390px), or at its own
    `sub-N` size (N vw from 600px, 2N vw on phones, capped at N x 14px; e.g. sub-1-5 for the
    1.5vw line under the 2vw title of "Stryker's Journey to Zero harm continues with
    Neptune S"); gold-box keeps its own 2/3 */
-:where(body:not(.std-draft)) .hero-corp.image-slide > div:last-child > p.hero-corp-subtitle {
+:where(body:not(.std-draft)) .hero-corp.image-slide > div:last-child p.hero-corp-subtitle {
   font-family: var(--heading-font-family);
   font-size: calc(var(--hero-slide-subtitle) * 2vw);
   font-weight: var(--font-weight-regular);
@@ -460,12 +502,12 @@
   margin-bottom: var(--space-block);
 }
 
-:where(body:not(.std-draft)) .hero-corp.image-slide.gold-box > div:last-child > h1:has(> strong) {
+:where(body:not(.std-draft)) .hero-corp.image-slide.gold-box > div:last-child h1:has(> strong) {
   font-size: var(--heading-font-size-xxl);
   line-height: var(--heading-line-height);
 }
 
-:where(body:not(.std-draft)) .hero-corp.image-slide.gold-box > div:last-child > h1 > strong {
+:where(body:not(.std-draft)) .hero-corp.image-slide.gold-box > div:last-child h1 > strong {
   font-size: calc(var(--hero-slide-text-size) * 2vw);
   line-height: var(--heading-line-height-hero);
 }
@@ -502,7 +544,7 @@
     font-size: min(calc(var(--hero-slide-text-size) * 1vw), calc(var(--hero-slide-text-size) * var(--body-font-size-m)));
   }
 
-  :where(body:not(.std-draft)) .hero-corp.image-slide > div:last-child > p.hero-corp-subtitle {
+  :where(body:not(.std-draft)) .hero-corp.image-slide > div:last-child p.hero-corp-subtitle {
     font-size: min(calc(var(--hero-slide-subtitle) * 1vw), calc(var(--hero-slide-subtitle) * var(--body-font-size-m)));
   }
 
@@ -563,7 +605,7 @@
     font-size: min(calc(var(--hero-slide-text-size) * 1vw), calc(var(--hero-slide-text-size) * var(--body-font-size-m)));
   }
 
-  :where(body:not(.std-draft)) .hero-corp.image-slide.gold-box > div:last-child > h1 > strong {
+  :where(body:not(.std-draft)) .hero-corp.image-slide.gold-box > div:last-child h1 > strong {
     font-size: min(calc(var(--hero-slide-text-size) * 1vw), calc(var(--hero-slide-text-size) * var(--body-font-size-m)));
   }
 }
@@ -619,8 +661,10 @@
   display: none;
 }
 
+/* (the same specificity as the rule above, or it keeps the video hidden from 600px when the
+   slide has a phone image: CR overview, environmental programs) */
 @media (width >= 600px) {
-  .hero-corp.image-slide .hero-video {
+  .hero-corp.image-slide:not(.video-on-phones) .hero-video {
     display: block;
   }
 }

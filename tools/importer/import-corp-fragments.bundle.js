@@ -6371,12 +6371,13 @@ var CustomImportScript = (() => {
   var SOURCE_REDIRECTS = {
     "/us/en/surgical-technologies/products/surgicount-safety-sponge-system/surgicount-index/badge-request---contact-us.html": "/us/en/surgical-technologies/products/surgicount-safety-sponge-system.html"
   };
-  var XF_PAGES = Object.values(long_page_detail_corp_xf_default).flat().reduce((counts, xf) => {
-    counts[xf] = (counts[xf] || 0) + 1;
-    return counts;
-  }, {});
-  function sharedFragmentPath(xf) {
-    return XF_PAGES[xf] > 1 ? xfToFragmentPath(xf) : null;
+  var UNPUBLISHED_XFS = /* @__PURE__ */ new Set([
+    "/content/experience-fragments/stryker/endoscopy/en/systems/connected_or/surgical-workflow/master",
+    "/content/experience-fragments/stryker/corporate/en/training_and_educati/wright_meded_vlc/upper_extremities/clinical-corner-series---dr--jay-keener/master"
+  ]);
+  var MAPPED_XFS = new Set(Object.values(long_page_detail_corp_xf_default).flat());
+  function fragmentPath(xf) {
+    return MAPPED_XFS.has(xf) && !UNPUBLISHED_XFS.has(xf) ? xfToFragmentPath(xf) : null;
   }
   function keepHeadlineBlankLines(document) {
     const blank = (node) => !(node.textContent || "").replace(/\u00a0/g, " ").trim() && !(node.nodeType === 1 && node.querySelector("img, picture, iframe"));
@@ -6495,20 +6496,86 @@ var CustomImportScript = (() => {
     });
     return true;
   }
+  function buildingBlockRows(main, doc) {
+    const width = (el) => Number((el.className.match(/\baem-GridColumn--default--(\d+)\b/) || [])[1]) || 12;
+    const isBlock = (el) => el && el.nodeType === 1 && el.matches(".buildingblock");
+    const parents = new Set([...main.querySelectorAll(".buildingblock")].map((b) => b.parentElement));
+    parents.forEach((parent) => {
+      const kids = [...parent.children];
+      let i = 0;
+      while (i < kids.length) {
+        let j = i;
+        let sum = 0;
+        const run = [];
+        while (j < kids.length && isBlock(kids[j]) && width(kids[j]) < 12 && sum + width(kids[j]) <= 12) {
+          sum += width(kids[j]);
+          run.push(kids[j]);
+          j += 1;
+        }
+        if (run.length > 1) {
+          const cols = doc.createElement("div");
+          cols.className = `cols${run.length}`;
+          const colctrl = doc.createElement("div");
+          colctrl.className = "colctrl";
+          const row = doc.createElement("div");
+          row.className = "row";
+          run.forEach((b) => {
+            const col = doc.createElement("div");
+            col.className = `col-xs-12 col-sm-${width(b)}`;
+            col.append(...b.childNodes);
+            row.append(col);
+          });
+          colctrl.append(row);
+          cols.append(colctrl);
+          run[0].replaceWith(cols);
+          run.slice(1).forEach((b) => b.remove());
+        }
+        i = j > i ? j : i + 1;
+      }
+    });
+  }
+  function missingXfs(main, doc, xfs, matched) {
+    const missing = xfs.filter((xf) => !matched.has(xf) && fragmentPath(xf));
+    if (!missing.length) return;
+    const form = main.querySelector(".c-marketo-form");
+    const row = form && form.closest(".colctrl");
+    const wrapper = row && row.parentElement && /\bcols/.test(row.parentElement.className) ? row.parentElement : row;
+    missing.forEach((xf) => {
+      const isBand = /\/contact_information\/header\/master$/.test(xf);
+      const isAside = /\/contact_information\/contact\/master$/.test(xf);
+      if (!wrapper || !isBand && !isAside) {
+        main.ownerDocument.body.setAttribute("data-xf-unresolved", String(xfs.length));
+        return;
+      }
+      const block = fragmentBlock(doc, fragmentPath(xf));
+      block.setAttribute("data-keep", "section");
+      if (isAside) {
+        wrapper.after(block);
+        return;
+      }
+      const title = wrapper.previousElementSibling;
+      (title && text3(title) ? title : wrapper).before(block);
+    });
+  }
   function experienceFragments(main, doc, xfs, slots) {
     const filled = [...main.querySelectorAll(".experiencefragment")].filter((slot) => !slot.parentElement.closest(".experiencefragment")).filter((slot) => {
       if (text3(slot) || slot.querySelector("img, [data-asset-path], iframe")) return true;
       slot.remove();
       return false;
     });
-    if (!filled.length) return;
+    if (!filled.length) {
+      missingXfs(main, doc, xfs, /* @__PURE__ */ new Set());
+      return;
+    }
     const seen = /* @__PURE__ */ new Set();
+    const matched = /* @__PURE__ */ new Set();
     filled.forEach((slot) => {
       let xf = xfs.length === 1 ? xfs[0] : null;
       if (!xf && slots) {
         const signature = slotSignature(slot);
-        xf = Object.keys(slots).find((key) => slots[key] === signature) || null;
+        xf = Object.keys(slots).find((key) => slots[key] === signature && !matched.has(key)) || Object.keys(slots).find((key) => slots[key] === signature) || null;
       }
+      if (xf) matched.add(xf);
       if (!xf) {
         main.ownerDocument.body.setAttribute("data-xf-unresolved", String(xfs.length));
         return;
@@ -6518,12 +6585,13 @@ var CustomImportScript = (() => {
         return;
       }
       seen.add(xf);
-      const path = sharedFragmentPath(xf);
+      const path = fragmentPath(xf);
       if (!path) return;
       const block = fragmentBlock(doc, path);
       block.setAttribute("data-keep", "section");
       slot.replaceWith(block);
     });
+    missingXfs(main, doc, xfs, matched);
   }
   function sectionTitles(main, doc) {
     main.querySelectorAll(".c-section-title, .c-title").forEach((title) => {
@@ -7970,6 +8038,21 @@ var CustomImportScript = (() => {
       }
     }
   }
+  function formsWithAside(main) {
+    [...main.querySelectorAll("table")].forEach((table) => {
+      const head = table.querySelector("tr");
+      const name = text3(head);
+      if (!/^marketo form\b/i.test(name)) return;
+      let next = table.nextElementSibling;
+      while (next && next.tagName !== "TABLE" && next.tagName !== "HR" && !text3(next)) next = next.nextElementSibling;
+      const link = next && next.tagName === "TABLE" && /^fragment$/i.test(text3(next.querySelector("tr"))) && next.querySelector("a[href]");
+      if (!link || !/\/contact-information\/contact\/master$/.test(link.getAttribute("href"))) return;
+      const m = name.match(/^([^(]+?)\s*(?:\((.*)\))?$/);
+      const list = (m[2] || "").split(",").map((v) => v.trim()).filter(Boolean);
+      if (!list.includes("with-aside")) list.push("with-aside");
+      head.firstElementChild.textContent = `${m[1]} (${list.join(", ")})`;
+    });
+  }
   function transform2(hookName, element, payload) {
     if (hookName !== "beforeTransform") return;
     if (STD_DRAFT_IMPORT) {
@@ -8027,7 +8110,8 @@ var CustomImportScript = (() => {
     if (STD_DRAFT_IMPORT) dataTables(main, doc);
     const hasTitle = productXf || !!(main.querySelector(".h1-title h1") && text3(main.querySelector(".h1-title h1"))) || !!main.querySelector(".fullWidthImageHero h1, .c-autocarousel h1") || main.hasAttribute("data-banner-title");
     main.removeAttribute("data-banner-title");
-    let firstTitle = !hasTitle && [...main.querySelectorAll(".c-largeheadline, .c-rich-text-editor :is(h1, h2, h3, h4, h5, h6)")].find((el) => text3(el) && !el.closest(".h1-title"));
+    const isFragment = payload.template.name === "long-page-detail-corp-fragments";
+    let firstTitle = !hasTitle && !isFragment && [...main.querySelectorAll(".c-largeheadline, .c-rich-text-editor :is(h1, h2, h3, h4, h5, h6)")].find((el) => text3(el) && !el.closest(".h1-title"));
     const firstHeadline = firstTitle && firstTitle.matches(".c-largeheadline") ? firstTitle : null;
     if (firstTitle && !firstHeadline) firstTitle = titleFromHeading(firstTitle, doc);
     const slideTitle = stdProductPage(doc) ? [...main.querySelectorAll(".c-autocarousel .c-rich-text-editor h1")].find((x) => text3(x) && !x.closest(".slick-cloned")) : null;
@@ -8076,6 +8160,7 @@ var CustomImportScript = (() => {
         doc.documentElement.setAttribute("data-std-media-slides", [done, pair[0]].filter(Boolean).join("|"));
       });
     }
+    if (isFragment && !STD_DRAFT_IMPORT) buildingBlockRows(main, doc);
     convertBeforeRows(main, doc, helpers);
     markRowEnds(main);
     if (stdProductPage(doc)) {
@@ -8107,6 +8192,7 @@ var CustomImportScript = (() => {
       stdText: STD_DRAFT_IMPORT && payload.template.name === "long-page-detail-corp-fragments"
     });
     if (icons && icons.size) iconBlocks(element, icons, doc);
+    if (!STD_DRAFT_IMPORT) formsWithAside(element);
     if (nav) element.prepend(nav, doc.createElement("hr"));
   }
 
@@ -9471,6 +9557,137 @@ var CustomImportScript = (() => {
     });
     return out;
   }
+  var VLC_POSTER_WIDTH = 1144;
+  function videoSize(asset) {
+    try {
+      const xhr = new XMLHttpRequest();
+      xhr.open("GET", `https://media-assets.stryker.com/is/image/${asset}?req=set,json`, false);
+      xhr.send();
+      if (xhr.status !== 200) return null;
+      const body = xhr.responseText;
+      const json = body.slice(body.indexOf("(") + 1, body.lastIndexOf(")")).replace(/,\s*"[^"]*"\s*$/, "");
+      const { item } = JSON.parse(json).set;
+      const first = (Array.isArray(item) ? item : [item]).find((i) => i.v && Number(i.v.dx) && Number(i.v.dy));
+      return first ? { width: Number(first.v.dx), height: Number(first.v.dy) } : null;
+    } catch (e) {
+      return null;
+    }
+  }
+  function vlcPosters(main) {
+    main.querySelectorAll('a[href*="poster="]').forEach((a) => {
+      const href = a.getAttribute("href");
+      const m = href.match(/poster=https:\/\/media-assets\.stryker\.com\/is\/image\/([^?]+)\?[^&]*&wid=909&hei=511/);
+      if (!m) return;
+      const size = videoSize(m[1]);
+      if (!size) return;
+      const height = Math.round(VLC_POSTER_WIDTH * size.height / size.width);
+      a.setAttribute("href", href.replace("&wid=909&hei=511", `&wid=${VLC_POSTER_WIDTH}&hei=${height}`));
+    });
+  }
+  var F03 = /\/corporate_responsibi\/overview\/our-corporate-responsibility-commitments\/master$/;
+  var F07 = /\/mako_smartrobotics_o\/global-statistics\/master$/;
+  var headOf = (table) => table.querySelector("tr");
+  var blockName2 = (table) => text4(headOf(table)).toLowerCase();
+  function renameBlock(table, name) {
+    headOf(table).firstElementChild.textContent = name;
+  }
+  function sectionMetadataOf(el) {
+    for (let n = el.nextElementSibling; n && n.tagName !== "HR"; n = n.nextElementSibling) {
+      if (n.tagName === "TABLE" && blockName2(n) === "section metadata") return n;
+    }
+    return null;
+  }
+  function correctF03(main, document) {
+    [...main.querySelectorAll("table")].forEach((t) => {
+      const name = blockName2(t);
+      if (!/^columns\b/.test(name)) return;
+      const pillars = /^(stronger people|healthier planet|good business)/;
+      const cells = [...t.querySelectorAll("tr:nth-child(2) > td")];
+      if (cells.length === 3 && cells.every((c) => pillars.test(text4(c).toLowerCase()) || pillars.test(text4(c.querySelector("p:last-child, h2, h3, h4") || c).toLowerCase()))) {
+        renameBlock(t, "Columns (pillars)");
+        cells.forEach((c) => {
+          const h2 = c.querySelector(":scope > h2:first-child");
+          if (!h2) return;
+          const h4 = document.createElement("h4");
+          h4.append(...h2.childNodes);
+          h2.replaceWith(h4);
+        });
+      }
+    });
+    [...main.querySelectorAll("p")].filter((p) => text4(p) === "Creating a better, healthier world").forEach((p) => {
+      const h3 = document.createElement("h3");
+      const strong = document.createElement("strong");
+      strong.textContent = text4(p);
+      h3.append(strong);
+      p.replaceWith(h3);
+      const meta = sectionMetadataOf(h3);
+      if (meta) {
+        const cell = meta.querySelector("tr:nth-child(2) > td:last-child");
+        if (cell) cell.textContent = "headline-box, center, gold-titles";
+      } else {
+        h3.after(WebImporter.Blocks.createBlock(document, { name: "Section Metadata", cells: { style: "headline-box, center, gold-titles" } }));
+      }
+    });
+    const LEADS = /^(At Stryker, corporate responsibility is connected|Our corporate responsibility objective|Therefore, our approach to corporate responsibility)/;
+    [...main.querySelectorAll("p")].filter((p) => !p.closest("table") && LEADS.test(text4(p))).forEach((p) => {
+      const h4 = document.createElement("h4");
+      h4.append(...p.childNodes);
+      [...h4.childNodes].forEach((n) => {
+        if (n.nodeType !== 3 || !n.textContent.trim()) return;
+        const em = document.createElement("em");
+        n.before(em);
+        em.append(n);
+      });
+      p.replaceWith(h4);
+    });
+  }
+  var STAT_COLOURS2 = {
+    "#4c7d7a": "teal",
+    "#1c5687": "navy",
+    "#85458a": "purple",
+    "#ffb500": "gold",
+    "#af6d04": "dark-gold"
+  };
+  function hexColour(value) {
+    const v = (value || "").trim().toLowerCase();
+    const m = v.match(/^rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)$/);
+    return m ? `#${m.slice(1).map((n) => Number(n).toString(16).padStart(2, "0")).join("")}` : v;
+  }
+  function statisticsF07(document, src) {
+    const rows = [];
+    src.querySelectorAll(".buildingblock").forEach((b) => {
+      const img = b.querySelector("img");
+      const p = b.querySelector(".c-rich-text-editor p");
+      const figureSpan = p && p.querySelector(".fontsize-2-5em");
+      if (!img || !figureSpan || !text4(figureSpan)) return;
+      const coloured = [...figureSpan.querySelectorAll('[style*="color"]')].filter((el) => text4(el)).pop() || figureSpan.closest('[style*="color"]');
+      const colour = STAT_COLOURS2[hexColour(coloured && coloured.style.color)] || "teal";
+      const labelSpan = [...p.querySelectorAll(".fontsize-1-75em")].find((el) => text4(el));
+      const descSpan = p.querySelector(".urw-egyptienne");
+      const value = document.createElement("div");
+      const first = document.createElement("p");
+      first.textContent = text4(figureSpan);
+      value.append(first);
+      if (labelSpan) {
+        const em = document.createElement("em");
+        em.textContent = text4(labelSpan);
+        if (figureSpan.querySelector("br")) {
+          const second = document.createElement("p");
+          second.append(em);
+          value.append(second);
+        } else {
+          first.append(document.createTextNode(" "), em);
+        }
+      }
+      const desc = document.createElement("p");
+      desc.textContent = text4(descSpan);
+      const a = document.createElement("a");
+      a.href = img.getAttribute("src");
+      a.textContent = img.getAttribute("alt") || img.getAttribute("src");
+      rows.push([colour, value, desc, a]);
+    });
+    return rows.length ? WebImporter.Blocks.createBlock(document, { name: "Statistics (icons)", cells: rows }) : null;
+  }
   function findBlocksOnPage(document, template) {
     const pageBlocks = [];
     template.blocks.forEach((blockDef) => {
@@ -9507,6 +9724,8 @@ var CustomImportScript = (() => {
         const wide = widths.length && widths.every((w) => w >= 120);
         const nodes = isHeader ? buildConnect(document, src) : buildContact(document, src);
         main.replaceChildren(...nodes, sectionMetadata(document, isHeader ? "connect-band" : `contact-aside${wide ? ", buttons-3" : ""}`));
+      } else if (!STD_DRAFT_IMPORT && F07.test(key) && statisticsF07(document, src)) {
+        main.replaceChildren(statisticsF07(document, src));
       } else {
         executeTransformers("beforeTransform", main, payload);
         findBlocksOnPage(document, PAGE_TEMPLATE).forEach((block) => {
@@ -9518,6 +9737,8 @@ var CustomImportScript = (() => {
           }
         });
         executeTransformers("afterTransform", main, payload);
+        if (!STD_DRAFT_IMPORT && /\/wright_meded_vlc\//.test(key)) vlcPosters(main);
+        if (!STD_DRAFT_IMPORT && F03.test(key)) correctF03(main, document);
       }
       edsLinkPaths(main);
       WebImporter.rules.adjustImageUrls(main, url, params.originalURL);
