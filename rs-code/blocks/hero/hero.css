@@ -1,0 +1,723 @@
+.hero-container .hero-wrapper {
+  max-width: unset;
+  padding: 0;
+}
+
+.hero {
+  position: relative;
+  padding: 40px 24px;
+  min-height: 300px;
+}
+
+.hero h1 {
+  max-width: 1200px;
+  margin-left: auto;
+  margin-right: auto;
+  color: var(--background-color);
+}
+
+.hero picture {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  object-fit: cover;
+  box-sizing: border-box;
+}
+
+.hero img {
+  object-fit: cover;
+  width: 100%;
+  height: 100%;
+}
+
+.hero.fullbleed {
+  display: grid;
+  grid-template-columns: 1fr;
+  position: static;
+  padding: 0;
+  min-height: 0;
+}
+
+/* stack the image row and the text row in the same grid cell */
+.hero.fullbleed > div,
+.hero.band > div {
+  grid-area: 1 / 1;
+}
+
+.hero.fullbleed picture {
+  position: static;
+  inset: auto;
+  z-index: auto;
+  display: block;
+  width: 100%;
+}
+
+.hero.fullbleed img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+}
+
+/* text overlay — sits above the image (z-index). Modest top inset so the copy
+   sits near the top on mobile (matches the source; a larger inset pushed it
+   toward the middle). */
+.hero.fullbleed > div:last-child {
+  z-index: 1;
+  box-sizing: border-box;
+  align-self: start;
+  padding: 12% 8% 0;
+}
+
+.hero.fullbleed h1,
+.hero.fullbleed p {
+  max-width: none;
+  margin-left: 0;
+  margin-right: 0;
+  color: var(--text-color);
+  text-align: left;
+}
+
+/* overflow-wrap: never split a headline word mid-word. Editable text in the
+   authoring canvas inherits break-word + break-spaces (a space before a <br>
+   then takes up width), which otherwise breaks "Understanding" in two. */
+.hero.fullbleed h1 {
+  margin-bottom: var(--space-block);
+  font-family: var(--heading-font-family);
+  font-weight: var(--font-weight-medium);
+  font-size: 7vw;
+  line-height: 1.35;
+  overflow-wrap: normal;
+}
+
+/* second sentence of the headline — Futura bold (see hero.js) */
+.hero.fullbleed h1 .hero-headline-accent {
+  font-family: var(--display-font-family);
+  font-weight: var(--font-weight-bold);
+}
+
+.hero.fullbleed p {
+  margin-bottom: 0;
+  font-family: var(--heading-font-family);
+  font-size: 3vw;
+  line-height: 1.35;
+}
+
+/* no-image fallback: dark copy */
+.hero.fullbleed.no-image * {
+  color: var(--text-color);
+}
+
+/* ===== Banner variant: copy stacked below the image on mobile, overlaid on desktop ===== */
+
+/* contained drop-shadowed card — restore content containment. The inline gutter
+   keeps the banner off the viewport edges at every width (source insets the hero
+   image ~15px), and box-sizing keeps the max-width cap correct with that padding. */
+.hero-container .hero-wrapper:has(.hero.banner) {
+  box-sizing: border-box;
+  max-width: var(--container-max);
+  margin-inline: auto;
+  padding-inline: var(--container-gutter);
+  margin-top: 20px;
+  margin-bottom: 20px;
+}
+
+
+.hero.banner {
+  display: block;
+  position: static;
+  padding: 0;
+  min-height: 0;
+  box-shadow: var(--shadow-soft);
+  overflow: clip;
+}
+
+/* stroke-awareness landing hero: copy stacked ABOVE the banner image on
+   mobile/tablet (the block outputs [image][content], so column-reverse lifts
+   the copy on top); switches to a left-side overlay at 900px (see below) */
+.hero-stroke.section .hero.banner {
+  display: flex;
+  flex-direction: column-reverse;
+  box-shadow: none;
+}
+
+/* the stroke hero runs edge to edge like the source — no side gutter on its
+   wrapper (still capped at --container-max on very wide screens); the copy keeps
+   its own inset. */
+.hero-stroke.section .hero-wrapper:has(.hero.banner) {
+  padding-inline: 0;
+}
+
+.hero.banner picture {
+  position: static;
+  inset: auto;
+  z-index: auto;
+  display: block;
+  width: 100%;
+}
+
+.hero.banner img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: cover;
+}
+
+/* copy block — stacked below the image on mobile (15px side gutter). The extra
+   30px left inset applies to the whole copy column so the title and CTA line up
+   whether or not the CTA keeps its runtime .button-wrapper class (EW reverts it). */
+.hero.banner > div:last-child {
+  box-sizing: border-box;
+  padding-top: 4%;
+  padding-bottom: 4%;
+}
+
+.hero.banner h1,
+.hero.banner h2 {
+  max-width: none;
+  margin-inline: 0;
+  text-align: left;
+}
+
+/* headline — light serif base; bold → Futura, bold+italic → gold (see styles.css) */
+.hero.banner h1 {
+  margin-bottom: var(--space-block);
+  color: var(--text-color);
+  font-family: var(--heading-font-family);
+  font-weight: var(--font-weight-medium);
+  font-size: 6vw;
+  line-height: 1.15;
+  padding-left: var(--hero-banner-text-inset);
+}
+
+/* subheading — dark serif, 21px on phones then 24.5px from 600px up; starts on the
+   same edge as the h1 (as on the source) */
+.hero.banner h2 {
+  margin-bottom: var(--space-block);
+  padding-left: var(--hero-banner-text-inset);
+  color: var(--text-color);
+  font-family: var(--heading-font-family);
+  font-weight: var(--font-weight-medium);
+  font-size: var(--heading-font-size-l);
+  line-height: var(--heading-line-height);
+}
+
+/* CTA sits 35px below the subheading (collapses with its 15px bottom margin) */
+.hero.banner .button-wrapper {
+  margin-block: var(--space-inset-l) var(--space-block);
+  padding-left: 40px;
+}
+
+/* multiple CTAs (e.g. the poster hero's two language buttons) sit inline with a 10px gap */
+.hero.banner .button-wrapper:has(+ .button-wrapper),
+.hero.banner .button-wrapper + .button-wrapper {
+  display: inline-block;
+  vertical-align: top;
+}
+
+.hero.banner .button-wrapper + .button-wrapper {
+  margin-block: calc(var(--space-block-l) + var(--space-block)) var(--space-block);
+  margin-inline-start: 10px;
+}
+
+/* DA/EW canvas: decorateButtons' .button.accent class is stripped when the editor
+   re-renders the field, so the authored <em><strong><a> language links show as
+   plain bold-italic text. Restyle them to match .button.accent (gold), and lay
+   the two language fields out inline like the decorated button-wrappers. Matches
+   only in the canvas — published unwraps the <em>/<strong>. */
+.hero.banner p em a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-accent-dark);
+  border-radius: var(--radius-none);
+  padding: 9px 12px;
+  background-color: var(--color-accent);
+  color: var(--color-black);
+  font-family: var(--display-font-family);
+  font-size: var(--body-font-size-m);
+  font-weight: var(--font-weight-regular);
+  font-style: normal;   /* cancel the authored <em> italic */
+  line-height: 1.3;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+
+/* band variant — compact gradient bar with the World Stroke Day logo baked
+   into the authored image; a gold headline is overlaid on the left, vertically
+   centered. Reuses the fullbleed image-stacking (see .hero.fullbleed above). */
+.hero.band {
+  display: grid;
+  grid-template-columns: 1fr;
+  position: static;
+  padding: 0;
+  min-height: 0;
+}
+
+.hero.band picture {
+  position: static;
+  inset: auto;
+  z-index: auto;
+  display: block;
+  width: 100%;
+}
+
+/* the image (gradient + logo) drives the bar height */
+.hero.band img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: cover;
+}
+
+/* text overlay — gold headline on the left, vertically centered over the bar.
+   Source insets the copy 5% on mobile, 12% on desktop. */
+.hero.band > div:last-child {
+  z-index: 1;
+  box-sizing: border-box;
+  align-self: center;
+  padding-inline: 5%;
+}
+
+/* lay the two language fields out inline (the canvas renders each field as its
+   own block; published makes them inline-block button-wrappers). Placed after the
+   base .hero.*>div:last-child rules so specificity ascends in file order; scoped
+   to .hero-stroke, where the language buttons live. */
+.hero-stroke .hero.banner > div > div:has(p em a) {
+  display: inline-block;
+  vertical-align: top;
+}
+
+/* the language buttons share one fixed width (source: 164px each) rather than
+   hugging their labels — published buttons and the canvas fallback alike */
+.hero-stroke.section .hero.banner .button-wrapper .button,
+.hero-stroke .hero.banner p em a {
+  box-sizing: border-box;
+  width: var(--hero-language-button-width);
+}
+
+/* colour + bold come from authoring (bold+italic → gold) and global styles;
+   only layout and the responsive size are set here. */
+.hero.band h1 {
+  max-width: none;
+  margin: 0;
+  text-align: left;
+  font-size: 8vw;
+  line-height: 1.2;
+}
+
+/* ===== Poster modifier — full-bleed banner photo with dark serif copy overlaid
+   directly on the image (as on the stroke-awareness landing page). The image fills the
+   band via object-fit: cover rather than sitting in a white side panel. Placed
+   after the band/banner rules so its higher specificity descends cleanly. ===== */
+.hero.fullbleed.poster img {
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+}
+
+/* overlay the copy on the image — top-aligned and inset 5% on mobile (source) */
+.hero.fullbleed.poster > div:last-child {
+  align-self: start;
+  max-width: none;
+  padding: 5% 5% 0;
+}
+
+.hero.fullbleed.poster h1,
+.hero.fullbleed.poster p {
+  color: var(--text-color);
+  font-family: var(--heading-font-family);
+  font-weight: var(--font-weight-medium);
+}
+
+/* headline scales fluidly with the viewport (source: 10vw, capped 70px);
+   reuse the measured hero line-height token */
+.hero.fullbleed.poster h1 {
+  font-size: 10vw;
+  line-height: var(--heading-line-height-hero);
+}
+
+/* supporting copy scales fluidly (source: 3vw, capped 21px) */
+.hero.fullbleed.poster p {
+  margin-top: var(--space-block);
+  font-size: 3vw;
+  line-height: var(--heading-line-height-hero);
+}
+
+
+/* ===== Section styles — opt-in via section metadata `Style`. Their tablet /
+   desktop rules live in the shared breakpoint blocks below. ===== */
+
+/* hero-campaign (campaign landing): fullbleed with a gold Futura headline over
+   a square mobile / cover-filled desktop image; plain fullbleed is unchanged */
+.hero-campaign.section .hero.fullbleed > div:last-child {
+  padding: 4% 8% 0 10%;
+}
+
+.hero-campaign.section .hero.fullbleed img {
+  aspect-ratio: 1 / 1;
+}
+
+.hero-campaign.section .hero.fullbleed h1 {
+  font-family: var(--display-font-family);
+  font-weight: var(--font-weight-bold);
+  font-size: 10vw;
+  color: var(--color-accent);
+}
+
+/* hero-stroke headline (source: 8vw on phones, 40.96px at 1024px rising to a
+   56px cap at 1440px; mapped to 900/1200) */
+.hero-stroke.section .hero.banner h1 {
+  font-size: 8vw;
+}
+
+/* hero-facts (IVS "Get the facts"): Futura headline (7vw → 3.5vw, capped 49px),
+   half-width copy on desktop; no wrapper margin (spacer sections provide it) */
+.hero-facts.section .hero-wrapper:has(.hero.banner) {
+  margin-block: 0;
+}
+
+/* single font avoids inflated line boxes */
+.hero-facts.section .hero.banner h1 {
+  font-family: var(--display-font-family);
+  font-size: 7vw;
+}
+
+/* ===== Tablet and up (600px) — all variants ===== */
+@media (width >= 600px) {
+  .hero {
+    padding: 40px 32px;
+  }
+
+  /* banner — copy overlays the image, vertically centered */
+  .hero.banner {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  /* stroke-awareness landing stays STACKED (text above image) until 900px, so
+     keep it flex here and override the base banner grid above */
+  .hero-stroke.section .hero.banner {
+    display: flex;
+    flex-direction: column-reverse;
+  }
+
+  .hero.banner h2 {
+    font-size: var(--heading-font-size-xl);
+  }
+
+  /* poster — wide 3:1 crop with the copy overlaid on the image. Source top-aligns
+     the block ~4% down and insets it 10vw from the left. */
+  .hero.fullbleed.poster img {
+    aspect-ratio: 3 / 1;
+    object-fit: cover;
+  }
+
+  /* left inset via margin (outside the width box) so the 42%-wide text area
+     matches the source and the copy stays on one line at wide viewports */
+  .hero.fullbleed.poster > div:last-child {
+    align-self: start;
+    max-width: 42%;
+    margin-inline-start: 10vw;
+    padding: 4% 0 0;
+  }
+
+  .hero.fullbleed.poster h1 {
+    font-size: 5vw;
+  }
+
+  .hero.fullbleed.poster p {
+    font-size: 1.5vw;
+  }
+
+  /* stroke-awareness copy is stacked (not overlaid) below 900px, so keep it
+     full-width with the standard gutter padding */
+  .hero-stroke.section .hero.banner > div:last-child {
+    align-self: auto;
+    max-width: none;
+    padding: var(--space-section) var(--container-gutter) var(--space-block-l);
+  }
+
+  /* hero-campaign: desktop crop from 600px, cover-filling a min-height box */
+  .hero-campaign.section .hero.fullbleed {
+    min-height: calc(5 * var(--space-section-l));
+  }
+
+  .hero-campaign.section .hero.fullbleed picture.hero-image-desktop {
+    display: block;
+    height: 100%;
+  }
+
+  .hero-campaign.section .hero.fullbleed picture.hero-image-mobile {
+    display: none;
+  }
+
+  .hero-campaign.section .hero.fullbleed img {
+    height: 100%;
+    aspect-ratio: auto;
+    object-fit: cover;
+  }
+
+  .hero-campaign.section .hero.fullbleed > div:last-child {
+    max-width: 45%;
+    padding: 4% 0 0 10%;
+  }
+
+  .hero-campaign.section .hero.fullbleed p {
+    font-size: clamp(var(--body-font-size-m), 1.5vw, var(--heading-font-size-l));
+  }
+
+  .hero-campaign.section .hero.fullbleed h1 {
+    font-size: 5vw;
+  }
+}
+
+.hero picture.hero-image-desktop {
+  display: none;
+}
+
+.hero picture.hero-image-mobile {
+  display: block;
+}
+
+.hero-stroke.section .hero.banner picture.hero-image-desktop {
+  display: block;
+}
+
+.hero-stroke.section .hero.banner picture.hero-image-mobile {
+  display: none;
+}
+
+/* source puts the soft drop shadow on the image box itself (not the whole
+   banner), which reads as the thin line above the photo where it meets the
+   copy. Target every picture so it works whether one image (unclassed) or the
+   desktop/mobile pair is authored. */
+.hero-stroke.section .hero.banner picture {
+  box-shadow: var(--shadow-soft);
+}
+
+/* the copy lays out in wrapping rows: headline and subhead take full rows, the
+   language buttons share a row exactly 10px apart and, on screens too narrow for
+   both, wrap flush-left 10px below each other (as on the source) */
+.hero-stroke.section .hero.banner > div:last-child {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-block-s);
+  max-width: none;
+  padding-block: var(--space-section) var(--space-block-l);
+  padding-top: 50px;
+  padding-left: var(--container-gutter); /* stacked stroke hero: flush, no 30px banner inset */
+}
+
+.hero-stroke.section .hero.banner > div:last-child > :not(.button-wrapper, div:has(p em a)) {
+  flex: 0 0 100%;
+  padding-left: 0;
+}
+
+/* the 35px gap above the buttons sits on the subhead (below), so a wrapped second
+   button is only 10px under the first; 10px below the last button (source) */
+.hero-stroke.section .hero.banner .button-wrapper,
+.hero-stroke.section .hero.banner .button-wrapper + .button-wrapper {
+  margin: 0 0 var(--space-block-s);
+  padding-left:0;
+}
+
+/* "Select language" — source renders it at 21px with a tight line-height (not
+   the base banner's 24.5px h2), which keeps the gap down to the buttons compact */
+.hero-stroke.section .hero.banner h2 {
+  margin-bottom: calc(var(--space-block) + var(--space-block-l) + var(--space-block));
+  font-size: var(--heading-font-size-l);
+  line-height: var(--heading-line-height);
+  padding-top: 7px;
+}
+
+/* "Select language" is authored bold+italic (gold); keep it at the subhead's 21px
+   at every width like the source, not the global compact h2 em/strong sizes
+   (16.8px, 19.9px from 600px) */
+.hero-stroke.section .hero.banner h2 :is(em, strong) {
+  font-size: inherit;
+}
+
+/* ===== Desktop (900px) — fullbleed switches to a side-column overlay on a
+   wide-crop image. Below this the fullbleed copy keeps its mobile treatment
+   (full-width overlay, 7vw/3vw text on the portrait image), so 600–900px
+   matches the <600px view. ===== */
+@media (width >= 900px) {
+  /* stack the image row and the copy row in the same grid cell */
+  .hero.banner > div {
+    grid-area: 1 / 1;
+  }
+
+  /* keep the centred block balanced top and bottom */
+  .hero.banner .button-wrapper:last-child {
+    margin-bottom: 15px;
+  }
+
+  /* copy overlays the image, bottom-aligned */
+  .hero.banner > div:last-child {
+    z-index: 1;
+    align-self: end;
+    max-width: 50%;
+    padding-top: 20px;
+    padding-bottom: 20px;
+    margin-bottom: 20px;
+  }
+
+  /* band — the 12% inset, 4vw headline and desktop image all switch at 900px.
+     Below that the band keeps its mobile treatment (5% inset, 8vw headline);
+     widening the inset any earlier wraps the headline. */
+  .hero.band > div:last-child {
+    padding-inline: 12%;
+  }
+
+  /* top-align the copy near the top of the image (matches the source, which
+     insets it ~5% of the band height), rather than vertically centering it */
+  .hero.fullbleed > div:last-child {
+    align-self: start;
+    max-width: 45%;
+    padding: 5% 0 0 5vw;
+  }
+
+  /* wide crop — let the asset's own ratio drive the height */
+  .hero.fullbleed img {
+    aspect-ratio: auto;
+    object-fit: contain;
+  }
+
+  .hero.fullbleed h1 {
+    font-size: 3.5vw;
+  }
+
+  .hero.fullbleed p {
+    margin-top: 8px;
+    font-size: 1.5vw;
+    line-height: 1.35;
+  }
+
+  .hero.banner h1 {
+    font-size: 3vw;
+  }
+
+  .hero picture.hero-image-desktop {
+    display: block;
+  }
+
+  .hero picture.hero-image-mobile {
+    display: none;
+  }
+
+  /* desktop overlay — copy sits over the image, so the shadow goes back on the
+     whole banner card (as the base banner variant) rather than the picture.
+     Below 900px the copy stays stacked above the image. */
+  .hero-stroke.section .hero.banner {
+    display: grid;
+    grid-template-columns: 1fr;
+    box-shadow: var(--shadow-soft);
+  }
+
+  .hero-stroke.section .hero.banner picture {
+    box-shadow: none;
+  }
+
+  .hero-stroke.section .hero.banner > div {
+    grid-area: 1 / 1;
+  }
+
+  /* top-align the copy in the overlay, rather than vertically centering it.
+     Up to 1199px the banner is short, so a tight fluid top inset keeps the
+     language buttons clear of the "World Stroke Day" band along the image's
+     bottom edge (the source's ~65px inset lets them overlap it); 1200px+
+     restores the source's ~65px inset. */
+  .hero-stroke.section .hero.banner > div:last-child {
+    z-index: 1;
+    align-self: start;
+    padding-block: calc(var(--space-block) + 1.5vw) 0;
+  }
+
+  /* desktop: the buttons' own 20px top padding spaces them from the subhead */
+  .hero-stroke.section .hero.banner h2 {
+    margin-bottom: var(--space-block);
+  }
+
+  .hero-stroke.section .hero.banner .button-wrapper,
+  .hero-stroke.section .hero.banner .button-wrapper + .button-wrapper {
+    margin-block: 0 var(--space-block);
+    padding-top: 20px;
+  }
+
+  /* band headline — 8vw below 900px, 4vw from here, capped at 56px */
+  .hero.band h1 {
+    font-size: min(4vw, 56px);
+  }
+
+  .hero-stroke.section .hero.banner h1 {
+    font-size: calc(-4.16px + 5.0133vw);
+  }
+
+  .hero-facts.section .hero.banner h1 {
+    font-size: min(3.5vw, var(--heading-font-size-hero-xl));
+  }
+
+  .hero-facts.section .hero.banner > div:last-child {
+    max-width: 50%;
+    padding-right: 0;
+  }
+}
+
+/* ===== Large desktop (1200px) — cap the fluid headline/copy sizes (vw × 1200)
+   so text stops growing past this width ===== */
+@media (width >= 1200px) {
+  .hero.banner h1 {
+    font-size: 42px;
+    line-height: 1.06;
+  }
+
+  .hero.fullbleed.poster h1 {
+    font-size: 60px;
+  }
+
+  .hero.fullbleed.poster p {
+    font-size: 18px;
+  }
+
+  .hero-campaign.section .hero.fullbleed h1 {
+    font-size: 70px;
+  }
+
+  .hero-stroke.section .hero.banner h1 {
+    font-size: 56px;
+  }
+
+  /* source's ~65px top inset (there's room above the image band from here up) */
+  .hero-stroke.section .hero.banner > div:last-child {
+    padding-top: calc(var(--space-section-l) + var(--space-block));
+  }
+}
+
+@media (width >= 1400px) {
+  .hero.fullbleed h1 {
+    font-size: 49px;
+  }
+
+  .hero.fullbleed p {
+    font-size: 21px;
+  }
+}
+
+/* banner subtitle authored as a plain paragraph (not a button), e.g. spinejack —
+   styled like the h2 subheading: same edge as the h1, dark serif, 21px → 24.5px */
+.hero.banner > div:last-child > p:not(.button-wrapper) {
+  margin-bottom: var(--space-block);
+  padding-left: var(--hero-banner-text-inset);
+  color: var(--text-color);
+  font-family: var(--heading-font-family);
+  font-weight: var(--font-weight-medium);
+  font-size: var(--heading-font-size-l);
+  line-height: var(--heading-line-height);
+}
+
+@media (width >= 600px) {
+  .hero.banner > div:last-child > p:not(.button-wrapper) {
+    font-size: var(--heading-font-size-xl);
+  }
+}

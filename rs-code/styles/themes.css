@@ -1,0 +1,2319 @@
+/* stylelint-disable no-descending-specificity -- each theme below is an
+   independently-owned block of rules (with its own media queries at the end), so
+   selector specificity is not monotonic across the file; ordering is by theme,
+   not by specificity. Matches the pattern used in blocks/columns/columns.css. */
+
+/* Theme styles.
+   This file holds CSS for pages that opt in via page metadata `theme: <name>`,
+   which adds `body.<name>` via decorateTemplateAndTheme() (aem.js). scripts.js
+   loads THIS file lazily only when a page actually declares a `theme` — so it
+   stays out of the critical styles.css and the shared block CSS, and never ships
+   to pages that don't use a theme.
+
+   Every rule here MUST be scoped under its `body.<theme>` selector so a theme's
+   styling can never leak onto other pages. Theme names have single-owner
+   governance (unlike ad-hoc block Style / page Theme names that collide across
+   authors), so one theme = one clearly-owned block of rules below.
+
+   Layout: base (mobile) rules per theme come first, then the responsive
+   overrides are grouped into ONE @media block per breakpoint (600 / 900 / 1200),
+   each containing every theme's rules for that breakpoint. Because themes are
+   scoped to mutually-exclusive body classes they never conflict across themes;
+   within a theme the source order stays ascending (base → 600 → 900 → 1200) so
+   the cascade is unchanged. */
+
+/* =====================================================================
+   Theme: website-accessibility
+   ===================================================================== */
+
+body.website-accessibility p {
+  font-size: var(--body-font-size-l);
+  line-height: var(--body-line-height-l);
+}
+
+/* =====================================================================
+   Theme: cookie-disclaimer
+   ===================================================================== */
+
+body.cookie-disclaimer main .section h2 {
+  font-size: var(--heading-font-size-l);
+}
+
+/* =====================================================================
+   Theme: search (ENT static search page — h1/h2 stack directly, the
+   no-results message reads as one block of lines above an indented list)
+   ===================================================================== */
+
+body.search main .section h1 {
+  margin-bottom: 0;
+}
+
+/* the corp search page title stays Egyptienne Light from 600px too (stryker.com search
+   h1.component-subheading); other corp page titles turn Futura bold there (styles-corp.css) */
+@media (width >= 600px) {
+  body.corp.search main > .section > .default-content-wrapper > h1 {
+    font-family: var(--heading-font-family);
+    font-weight: var(--font-weight-medium);
+  }
+}
+
+body.search main .section h2 {
+  font-family: var(--heading-font-family);
+  font-weight: var(--font-weight-medium);
+}
+
+body.search main .section p {
+  margin-bottom: 0;
+  line-height: var(--body-line-height);
+}
+
+body.search main .section ul {
+  padding-left: var(--list-indent-l);
+}
+
+/* =====================================================================
+   Theme: sa-resources — Stroke-Awareness Resources page
+   ===================================================================== */
+
+/* ----- Page-level: section rhythm + default-content typography ----- */
+
+:root {
+  --headline-font-size: 26.25px;
+  --condition-headline-font-size: 26.25px;
+}
+
+/* intro: welcome copy is the source's fontsize-1-5em URW-Egyptienne serif (21px),
+   not the 14px body default. Scoped to the flex intro's left default-content
+   column (the panel keeps its own body sizing, below). */
+body.sa-resources .section.flex > .default-content-wrapper p {
+  font-family: var(--heading-font-family);
+  font-size: var(--heading-font-size-l);
+  line-height: var(--heading-line-height);
+}
+
+/* intro columns sit flush with the section edges (no side gutter) */
+body.sa-resources main > .section.flex > div {
+  padding-inline: 0;
+}
+
+/* inter-section vertical rhythm — the source separates each zone by ~50px of
+   whitespace (plus the divider rule where present). The base sections carry
+   margin:0, so add a top gap to each zone after the hero. */
+body.sa-resources .section.flex,
+body.sa-resources .section.cards-container,
+body.sa-resources .section.light-gray,
+body.sa-resources .section.compact {
+  margin-top: var(--space-section-l);
+  padding-inline: var(--container-gutter);
+}
+
+/* the light-gray related-links band is a full-bleed colour zone: give it interior
+   breathing room (source pads the gray panel top and bottom) and remove the extra
+   top margin so the gray fill butts against the preceding section like the source. */
+body.sa-resources .section.light-gray {
+  margin-top: 0;
+  padding-block: var(--space-section-l);
+}
+
+/* the Social-media divider section: the source leaves a generous band of
+   whitespace ABOVE the rule (below the downloads cards) and below the banners
+   before the gray related-links band. The divider rule is drawn by ::before pinned
+   to the section's top edge, so margin-top pushes the rule down away from the
+   cards; the section's own 50px padding-top keeps the "Social media" heading clear
+   below the rule; padding-bottom adds the gap before the next band. */
+body.sa-resources .section.divider {
+  margin-top: var(--space-section-l);
+  padding-bottom: var(--space-section-l);
+}
+
+/* extra gap between the "Social media" heading and the banner row (source ~38px) */
+body.sa-resources .section.divider > .default-content-wrapper h2 {
+  margin-bottom: var(--space-section);
+}
+
+/* "Social media" heading — a default-content h2 that titles the social card group.
+   The source renders it in the same light serif ~43px as the card titles, not the
+   Futura-bold default h2. */
+body.sa-resources .section.cards-container > .default-content-wrapper h2 {
+  margin: 2% 0 3%;
+  font-family: var(--heading-font-family);
+  font-weight: var(--font-weight-medium);
+  font-size: var(--heading-font-size-xxxl);
+  line-height: var(--heading-line-height);
+}
+
+/* h2s (card titles + "Social media") step down below 600px */
+body.sa-resources main h2,
+body.sa-resources .section.cards-container > .default-content-wrapper h2,
+body.sa-resources .cards.brochure .cards-card-body h2 {
+  font-size: var(--heading-font-size-xxxl-s);
+}
+
+@media (width >= 600px) {
+  body.sa-resources main h2,
+  body.sa-resources .section.cards-container > .default-content-wrapper h2,
+  body.sa-resources .cards.brochure .cards-card-body h2 {
+    font-size: var(--heading-font-size-xxxl);
+  }
+}
+
+/* card images aren't links here, so drop the cards block's pointer cursor */
+body.sa-resources .cards .cards-card-image {
+  cursor: auto;
+}
+
+/* ----- Panel block (intro availability box, `panel light`) ----- */
+
+/* single-item panel: one column at all widths (override the panel 2-up grid) */
+body.sa-resources .section.flex .panel.light > ul,
+body.sa-resources .section.flex .panel.light.panel-authoring {
+  grid-template-columns: 1fr;
+}
+
+/* source renders the body copy in the URW Egyptienne heading serif
+   (.urw-egyptienne) at 21px, regular weight — NOT the HumanistSlab body face or
+   the 17.5px cta size. */
+body.sa-resources .panel.light .panel-body p {
+  font-family: var(--heading-font-family);
+  font-size: var(--panel-body-size-s);
+}
+
+/* inset the panel body copy from the panel edges (source), overriding the shared
+   flat 10px margin in blocks/panel/panel.css — a theme-specific delta. */
+body.sa-resources .panel.cta .panel-body,
+body.sa-resources .panel.light .panel-body,
+body.sa-resources .panel.colored-border .panel-body {
+  margin: 10px 5% 5%;
+  padding: 5%;
+}
+
+/* the last two covers of the first brochure grid are borderless on the source */
+body.sa-resources main > .section:not(.section:has(.cards.brochure) ~ .section)
+  .cards.brochure > ul > li:nth-last-child(-n + 2) img {
+  border: 0;
+}
+
+
+/* NOTE: the related-links fragment's own styling (gold Futura labels, "Learn more"
+   chevron CTAs, airy column rhythm) is NOT here — it's a reusable columns block
+   variant (.columns.related-links) in blocks/columns/columns.css, since the same
+   fragment is reused with the same look on other pages. Only theme-specific
+   deltas would live here; there are none. */
+
+/* =====================================================================
+   Theme: campaign-landing — Stroke-Awareness campaign landing page
+   ===================================================================== */
+
+/* Hero: its look comes from the `hero-campaign` section style (blocks/hero);
+   only the theme's section spacing is reset here. */
+body.campaign-landing main > .section.hero-container {
+  padding-top: 0;
+  margin-top: 0;
+}
+
+body.campaign-landing main .section {
+  margin-top: 70px;
+}
+
+body.stroke-awareness-landing main .section.compact {
+  margin-top: 60px;
+}
+
+body.campaign-landing main .section.sticky-nav-container {
+  margin-top: 0;
+}
+
+/* Sticky-nav: centre the four-item list within the five-item-wide reserved cluster. */
+body.campaign-landing main .sticky-nav .sticky-nav-list {
+  justify-content: center;
+}
+
+/* Section headings → gold Futura bold, matching the icon-list sections. */
+body.campaign-landing main .section .columns h3,
+body.campaign-landing main .section .columns h2 {
+  font-family: var(--display-font-family);
+  font-weight: var(--font-weight-bold);
+  font-size: var(--icon-list-title-size);
+  color: var(--color-accent);
+}
+
+/* Tabs section heading ("Hear from stroke survivors") → centred gold Futura bold,
+   same size as the other section headings: 26.25px below 600px, 31.5px above
+   (source: 1.5em span on the h3). Styled on the heading itself so it doesn't
+   depend on authored bold+italic markup, which EW editing can drop. */
+body.campaign-landing main > .section.tabs-container > .default-content-wrapper :is(h2, h3) {
+  margin-bottom: var(--space-section);
+  font-family: var(--display-font-family);
+  font-size: var(--icon-list-title-size-s);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-accent);
+  text-align: center;
+}
+
+@media (width >= 600px) {
+  body.campaign-landing main > .section.tabs-container > .default-content-wrapper :is(h2, h3) {
+    font-size: var(--icon-list-title-size);
+  }
+}
+
+body.campaign-landing > main > div.serif.light-gray.section.columns-container {
+  padding-top: 0;
+  margin-bottom: 30px;
+}
+
+body.campaign-landing main .section .columns.related-links h3 {
+  font-size: var(--heading-font-size-xl);
+}
+
+/* Columns body copy → 14px body-serif, not the columns variants' heading-serif. */
+body.campaign-landing main .section .columns p,
+body.campaign-landing main .section .columns li {
+  font: var(--body-font-size-m)/var(--paragraph-line-height) var(--body-font-family);
+}
+
+/* All default body copy → 14px body-serif, out-weighing the global 12px shrink;
+   excludes .compact and icon-list sections (the block styles its own intro copy). */
+body.campaign-landing main > .section.hero-container:has(.hero.fullbleed) ~ .section:not(.compact, .icon-list-container) > div:not(:has(> .block)) p {
+  font: var(--font-weight-regular) var(--body-font-size-m)/var(--paragraph-line-height) var(--body-font-family);
+  color: var(--color-text);
+}
+
+/* Bottom disclaimer → 11.2px small print (same selector shape to win over 12px). */
+body.campaign-landing main > .section.hero-container:has(.hero.fullbleed) ~ .section.compact > div:not(:has(> .block)) p {
+  font: var(--footnote-font-size)/var(--paragraph-line-height) var(--body-font-family);
+}
+
+/* Body-copy sizes matched to the source: not a uniform 14px, each context has its own size. */
+
+/* Serif 50/50 columns ("What is a stroke?", "Stroke is treatable") → 21px URW. */
+body.campaign-landing main .section.serif .columns :is(p, li, a) {
+  font-family: var(--heading-font-family);
+  font-size: var(--heading-font-size-l);
+  line-height: var(--paragraph-line-height-serif-l);
+}
+
+/* Video copy: source applies a 1.5em light-serif span inside this text region. */
+body.campaign-landing main > .section.hero-container:has(.hero.fullbleed) ~ .section.video-container > div:not(.video-wrapper) p {
+  font-family: var(--heading-font-family);
+  font-size: var(--heading-font-size-l);
+  line-height: var(--heading-line-height);
+}
+
+/* Fragment (related-links) descriptions + regional links → 17.5px URW serif. */
+body.campaign-landing main .section .columns.related-links :is(p, a) {
+  font-family: var(--heading-font-family);
+  font-size: var(--body-font-size-l);
+  line-height: var(--body-line-height-l);
+}
+
+/* CTA links (the link-only paragraph following descriptive copy) → 17.5px Futura bold uppercase. */
+body.campaign-landing main .section .columns.related-links p:not(:has(a)) + p:has(> a:only-child) > a {
+  font-family: var(--display-font-family);
+  font-size: var(--body-font-size-l);
+  font-weight: var(--font-weight-bold);
+  text-transform: uppercase;
+}
+
+/* Horizontal inset — MOBILE BASE: ~45px from the screen edge, not the 15px default; >=600px reverts to the shared gutter. */
+body.campaign-landing main > .section.columns-container > .columns-wrapper,
+body.campaign-landing main > .section.columns-container > div:not(.columns-wrapper),
+body.campaign-landing main > .section.icon-list-container > div:not(.icon-list-wrapper),
+body.campaign-landing main > .section.icon-list-container > .icon-list-wrapper,
+body.campaign-landing main > .section.fragment-container > .fragment-wrapper,
+body.campaign-landing main > .section.compact > div {
+  padding-inline: var(--space-section);
+}
+
+/* Serif 50/50 columns — MOBILE BASE: keep them STACKED (text then image) through tablet; the shared block splits 50/50 from 600px. */
+body.campaign-landing main > .section.serif.columns-container > .columns-wrapper {
+  padding-inline: var(--container-gutter);
+}
+
+body.campaign-landing main > .section.serif .columns.columns-50-50 > div {
+  flex-flow: column nowrap;
+  row-gap: 0;
+  align-items: stretch;
+}
+
+body.campaign-landing main > .section.serif .columns.columns-50-50 > div > div {
+  flex: 0 0 auto;
+  width: 100%;
+  margin-bottom: 35px;
+  max-width: 100%;
+}
+
+body.campaign-landing main > .section.serif .columns.columns-50-50 > div > div:nth-child(1):not(:has(img)) {
+  padding: 15% 10% 10%;
+}
+
+body.campaign-landing main > .section.serif .columns.columns-50-50 > div > div:nth-child(2):not(:has(img)) {
+  margin-bottom: 5%;
+  padding: 7% 10% 0;
+}
+
+body.campaign-landing > main > div.section.video-container > div:not(.video-wrapper) {
+  padding: 20% 10% 5%;
+}
+
+body.campaign-landing > main > div.light-gray.section.icon-list-container > div:not(.icon-list-wrapper) h3 {
+  padding-top: 5%;
+}
+
+/* Stacked text→image gap — MOBILE BASE: ~88px gap above the image when it follows text; image-first rows stay snug. */
+body.campaign-landing main > .section.serif .columns.columns-50-50 > div > .columns-img-col:not(:first-child) {
+  margin-top: 88px;
+}
+
+body.campaign-landing > main > div.light-gray.section.icon-list-container > div:not(.icon-list-wrapper) {
+  padding-top: 35px;
+}
+
+body.campaign-landing > main > div.light-gray.section.icon-list-container {
+  padding-bottom: 70px;
+}
+
+/* Theme: search-results — IVS and Zip Skin Closure find-a-doctor results pages. */
+body.search-results main h1 {
+  font-size: var(--heading-font-size-xxl-l);
+  line-height: var(--heading-line-height);
+  margin-bottom: 3%;
+  margin-top: 10px;
+}
+
+body.search-results > main > .section:first-child > .default-content-wrapper:has(h1 strong) {
+  margin-bottom: 30px;
+  padding-bottom: 0;
+}
+ 
+body.search-results > main > .section.compact > div > p {
+  font-family: var(--body-font-family);
+}
+
+body.search-results main h1:has(strong) {
+  font-size: var(--heading-zip-search-results-m);
+  padding-top: 4%;
+  line-height: var(--heading-line-height-zip-search-results);
+  margin-bottom: 0;
+}
+
+body.search-results main h1:has(strong) + p {
+  font-size: var(--heading-zip-search-results);
+  line-height: var(--body-line-height);
+  font-family: var(--heading-font-family);
+  margin-bottom: 0;
+}
+
+/* =====================================================================
+   Responsive overrides — one @media block per breakpoint, all themes.
+   ===================================================================== */
+
+/* ----- Tablet (>=600px) ----- */
+@media (width >= 600px) {
+  /* Theme: campaign-landing */
+  body.campaign-landing main > .section.columns-container > .columns-wrapper,
+  body.campaign-landing main > .section.columns-container > div:not(.columns-wrapper),
+  body.campaign-landing main > .section.icon-list-container > div:not(.icon-list-wrapper),
+  body.campaign-landing main > .section.icon-list-container > .icon-list-wrapper,
+  body.campaign-landing main > .section.fragment-container > .fragment-wrapper,
+  body.campaign-landing main > .section.compact > div {
+    padding-inline: var(--container-gutter);
+  }
+
+  /* The source's 840px editorial breakpoint maps to the local 600px tablet breakpoint. */
+  body.campaign-landing main > .section.serif .columns.columns-50-50 > div {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  body.campaign-landing main > .section.serif .columns.columns-50-50 > div > div {
+    box-sizing: border-box;
+    float: none;
+    min-width: 0;
+    width: auto;
+    max-width: none;
+  }
+
+  body.campaign-landing main > .section.serif .columns.columns-50-50 > div > .columns-img-col:not(:first-child) {
+    margin-top: 0;
+  }
+
+  body.campaign-landing main > .section.sticky-nav-container + .section.serif .columns.columns-50-50 div:nth-child(2) {
+    padding-top: calc(2 * var(--space-block-l));
+  }
+
+  body.campaign-landing main > .section.video-container[data-anchor]:has(.video) {
+    column-gap: 7%;                 /* ~98/1380 gap between video and copy, as source */
+    max-width: var(--container-max);
+    margin-inline: auto;
+    padding-inline: var(--container-gutter);
+  }
+
+  /* video ≈ 675/1380 of the content width, left-aligned (matches the source). */
+  body.campaign-landing main > .section.video-container[data-anchor] > .video-wrapper {
+    flex: 0 0 49%;
+    box-sizing: border-box;
+    max-width: 49%;
+    margin: 0;
+    padding-inline: 0;
+  }
+
+  /* copy ≈ 540/1380 ≈ 39%, left of the gap — not flush to the container edge. */
+  body.campaign-landing main > .section.video-container[data-anchor] > div:not(.video-wrapper) {
+    flex: 0 0 39%;
+    box-sizing: border-box;
+    max-width: 39%;
+    margin: 0;
+    padding: 0;
+  }
+
+  body.campaign-landing main > .section.video-container[data-anchor] > div:not(.video-wrapper) p {
+    padding-block: 20% 5%;
+  }
+
+  body.campaign-landing main > .section.hero-container:has(.hero.fullbleed) ~ .section > .default-content-wrapper {
+    margin-top: 0;
+  }
+}
+
+body.procedure-detail .cards .cards-card-body ul > li > p {
+  margin: 0;
+}
+
+
+/* ----- Desktop (>=900px) ----- */
+@media (width >= 900px) {
+  /* Theme: sa-resources */
+
+  /* intro: the availability panel is TOP-aligned with the welcome text (source),
+     not vertically centred as the shared .section.flex default does. */
+  body.sa-resources .section.flex {
+    align-items: start;
+  }
+
+  /* the intro availability box is a single-item panel sitting in its own flex
+     column, so it fills that column rather than splitting into the 2-up grid the
+     multi-item light panels use. */
+  body.sa-resources .panel.light > ul {
+    grid-template-columns: 1fr;
+  }
+
+  body.search-results main h1:has(strong) {
+    font-size: var(--heading-zip-search-results-s);
+  }
+
+  body.search-results main h1:has(strong) + p {
+    font-size: var(--heading-zip-search-results-xs);
+  }
+}
+
+/* =====================================================================
+   Theme: discography — /ivs/treatments/discography
+    ===================================================================== */
+body.discography {
+  --procedure-hero-h1-size: 28px;      /* source hero headline (vs shared 42px) */
+  --procedure-hero-foot: 55px;         /* whitespace below the hero button */
+  --procedure-zone-gap: 120px;        
+  --procedure-resources-card-gap: 71px; /* Resources heading → brochure card */
+  --procedure-body-copy-size: 1.25em;    /* default-content paragraph size (source: 14px) */
+  --procedure-body-copy-line-height: 1.375; /* source body copy 19.25px / 14px */
+  --discography-how-gap-top: 42px;     /* dark band → "How it works" box (source < 480px) */
+  --discography-how-gap-top-l: 82px;   /* same gap from tablet up */
+  --discography-how-gap-bottom: 61px;  /* "How it works" box → gold band (source < 480px) */
+  --discography-how-gap-bottom-l: 91px; /* same gap from tablet up */
+
+  /* "Potential risks" section top margin; the 30px spacer section above it adds
+     to this, giving the source's 99 / 136px gap below the LEARN MORE button */
+  --discography-risks-gap-top: 69px;   /* source mobile */
+  --discography-risks-gap-top-l: 106px; /* source >= 841px (EDS 600) */
+  --discography-risks-gap-bottom: 41px; /* risks box → disclaimer (source < 480px) */
+  --discography-risks-gap-bottom-l: 61px; /* same gap from tablet up */
+}
+
+body.discography main > .section.flex > .default-content-wrapper p {
+    font-size: var(--body-font-size-l);
+    line-height: var(--body-line-height-l);
+}
+
+body.discography main #how-it-works + p {
+    font-size: var(--body-font-size-l);
+    line-height: var(--paragraph-line-height-l-nested); /* source: 21.25px lines */
+}
+
+body.discography a:any-link {
+    text-decoration: none;
+}
+
+/* default-content typography — match the content wrapper with a descendant
+   combinator so the copy is styled wherever it sits inside the wrapper. Block
+   copy is excluded because blocks live in their own `*-wrapper` divs, never in
+   `.default-content-wrapper`; `:not(li p)` keeps list items on their own
+   rhythm rather than picking up paragraph styling. */
+body.discography main .section.flex > .default-content-wrapper h3 {
+  font-size: var(--heading-font-size-ml); /* source mobile: 21.875px / 25.16px */
+  line-height: var(--heading-line-height-ml);
+}
+
+/* the source pads the intro copy's box by 3% of the column width at the top.
+   Percent padding on the heading resolves against the column, so it tracks the
+   source at every width. */
+body.discography main .section.flex > .default-content-wrapper > h3:first-child {
+  padding-top: 3%;
+}
+
+/* ----- Mobile text sizes (source < 480px, EDS < 600px) -----
+   The source drops these headings a step on phones; the larger sizes are
+   restored in the (width >= 600px) block below. */
+body.discography main .section.light-gray h3 {
+  font-size: var(--heading-font-size-m);
+  line-height: var(--body-line-height-l);
+}
+
+body.discography main .section.light-gray h4 {
+  font-size: var(--heading-font-size-xs);
+  line-height: var(--body-line-height); /* source mixed-font line: 20.1px @14px, 25.1px @17.5px */
+}
+
+body.discography main > .section.flex.panel-container > .panel-wrapper, 
+body.discography main > .section.flex.panel-container > .panel.cta {
+  margin-top: 55px;
+}
+
+body.discography main > .section.hero-container:first-child {
+  margin-top: var(--space-section-l);
+}
+
+body.discography main > .section.flex,
+body.discography main > .section.dark,
+body.discography main > .section.light-gray,
+body.discography main > .section.marketo-form-container,
+body.discography main > .section.cards-container,
+body.discography main > .section.compact,
+body.discography main > .section.panel-container:not(.flex, .dark) {
+  margin-top: 75px;
+}
+
+body.discography main > .section.cards-container + .section.light-gray {
+  margin-top: var(--procedure-zone-gap);
+}
+
+body.discography main > .section.dark + .section.light-gray {
+  margin-top: var(--discography-how-gap-top);
+}
+
+body.discography main > .section.dark + .section.light-gray + .section.panel-container {
+  margin-top: var(--discography-how-gap-bottom);
+}
+
+body.discography main > .section.spacer + .section.light-gray {
+  margin-top: var(--discography-risks-gap-top);
+}
+
+body.discography main > .section.spacer + .section.light-gray + .section.compact {
+  margin-top: var(--discography-risks-gap-bottom);
+}
+
+body.discography main .section.light-gray {
+  background: none;
+}
+
+/* drop the emptied (consumed section-metadata) wrapper so it can't paint a
+   stray gray box above the real content. */
+body.discography main .section.light-gray > div:empty {
+  display: none;
+}
+
+/* paint the gray fill on the section's content wrapper. Target the generic
+   direct-child div (not just `.default-content-wrapper`) so it also matches the
+   Universal Editor, whose section content is not always wrapped in a
+   `.default-content-wrapper`; `:not(:empty)` skips the consumed metadata div.
+   The source pads these boxes by 2% of the box's own width on every side.
+   Percent padding resolves against the section, so derive the box width
+   (section minus gutters, capped at the container max) and take 2% of that. */
+body.discography main .section.light-gray > div:not(:empty) {
+  box-sizing: border-box;
+  width: calc(100% - 2 * var(--container-gutter));
+  max-width: calc(var(--container-max) - 2 * var(--container-gutter));
+  margin-inline: auto;
+  padding: calc((min(100%, var(--container-max)) - 2 * var(--container-gutter)) * 0.02);
+  background-color: var(--color-surface);
+}
+
+body.discography main .section.cards-container + .section.light-gray > div:not(:empty) p {
+  font-size: var(--body-font-size-m);
+  line-height: var(--procedure-body-copy-line-height);
+}
+
+body.discography main .section.cards-container > .default-content-wrapper h2 {
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--color-surface-muted);
+}
+
+body.discography main > .section.cards-container > .cards-wrapper {
+  margin-top: var(--procedure-resources-card-gap);
+}
+
+body.discography main > .section.dark .panel.dark .panel-body h2 {
+  max-width: none;
+  margin: 0 0 var(--space-block);
+  font-family: var(--heading-font-family);
+  font-size: var(--heading-font-size-l);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-white);
+}
+
+/* source sizes the evidence band with fluid insets at every width: 4% / 2%
+   padding plus a 2% block margin, so the band scales with the viewport. */
+body.discography main > .section.dark .panel.dark .panel-body {
+  margin: 2% 0;
+  padding: 4% 2%;
+}
+
+body.discography main > .section > .default-content-wrapper h2 {
+    margin-bottom: 75px;
+    padding-bottom: 7px;
+    border-bottom: 1px solid var(--color-surface-muted);
+    font-size: var(--heading-font-size-l); /* source mobile: 21px */
+}
+
+/* source grows the statement from 21px (mobile) to 24.5px from tablet up */
+@media (width >= 600px) {
+  body.discography main > .section.dark .panel.dark .panel-body h2 {
+    font-size: var(--heading-font-size-xl);
+  }
+
+  body.discography main .section.flex > .default-content-wrapper h3 {
+    font-size: var(--headline-font-size);
+    line-height: var(--body-line-height-l);
+  }
+
+  body.discography main .section.light-gray h3 {
+    font-size: var(--heading-font-size-ml); /* source: 21.875px / 25.16px */
+    line-height: var(--heading-line-height-ml);
+  }
+
+  body.discography main .section.light-gray h4 {
+    font-size: var(--heading-font-size-m);
+  }
+
+  body.discography main > .section > .default-content-wrapper h2 {
+    font-size: var(--heading-font-size-xl);
+  }
+
+  body.discography main > .section.dark + .section.light-gray {
+    margin-top: var(--discography-how-gap-top-l);
+  }
+
+  body.discography main > .section.dark + .section.light-gray + .section.panel-container {
+    margin-top: var(--discography-how-gap-bottom-l);
+  }
+
+  body.discography main > .section.spacer + .section.light-gray {
+    margin-top: var(--discography-risks-gap-top-l);
+  }
+
+  body.discography main > .section.spacer + .section.light-gray + .section.compact {
+    margin-top: var(--discography-risks-gap-bottom-l);
+  }
+}
+
+/* the overview box (panel cta wide) is styled by blocks/panel/panel.css only */
+body.discography main .panel:not(.cta.wide) .panel-body p:last-child {
+  margin: 10px 0;
+}
+
+/* source gold band keeps a fixed 10px side inset at every width (the shared
+   panel uses 3% on all sides); the 3% / 2% block padding already matches. */
+body.discography main .panel.gold .panel-body {
+  padding-inline: var(--space-block-s);
+}
+
+/* ----- Gold CTA panel copy -----
+   The "Tired of living in pain?" gold band renders its paragraph as HumanistSlab
+   body copy (14px) in the source, but the shared gold variant applies the 21px
+   light serif. Restore the body font/size here as a theme delta. */
+
+body.discography main .panel.gold .panel-body p {
+  font-size: 1.5em;
+  line-height: var(--heading-line-height); /* source: 22.26px at every width */
+}
+
+body.discography main .panel.gold .panel-body p a:any-link {
+  font-family: var(--display-font-family-bold);
+  font-size: var(--heading-font-size-l);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.06;
+  text-decoration: none;
+}
+
+/* ----- Disclaimer paragraphs (compact section) -----
+   The source sets the fine-print disclaimer paragraphs at line-height 1.375;
+   only the numbered citation list keeps the tighter 1.2. Target the direct
+   paragraphs so the <ol> citations retain their compact rhythm. */
+body.discography main > .section.compact > .default-content-wrapper p:not(li p) {
+  line-height: var(--paragraph-line-height);
+}
+
+/* ----- Large desktop (>=1200px) ----- */
+@media (width >= 1200px) {
+   body.discography .hero.banner h1 {
+    font-size: 42px;
+  }
+}
+
+/* =====================================================================
+   Theme: patient-information — Neurovascular Patient Information page
+   =====================================================================
+   A standalone page (it shares no layout with any sibling), so all of its
+   styling lives here as a theme scoped under `body.patient-information` rather
+   than in a per-page template folder. Every zone (title bar, intro, patient-guide
+   cards, CTA band, resources footer, disclaimer) is one of the project's EXISTING
+   blocks (hero, cards, columns, fragment) or default content — those blocks are
+   left EXACTLY as approved; the body-class prefix simply adds specificity so these
+   rules win the cascade for this page only. Design tokens only, no hardcoded
+   values, no new blocks. */
+
+/* Stryker icon font — the source's proprietary glyph set (self-hosted exactly as
+   the reference site does). Only the standalone-link arrow (U+E250) is used here.
+   A @font-face registers globally wherever it's declared; keeping it in this
+   theme block keeps the page's dependency self-contained. The woff is the source's
+   own file (fonts/strykericons.woff, 2.4KB) — the origin ships woff/ttf only, so
+   no woff2 variant exists to add. */
+@font-face {
+  font-family: strykericons;
+  font-style: normal;
+  font-weight: var(--font-weight-regular);
+  font-display: swap;
+  src: url('/fonts/strykericons.woff') format('woff');
+}
+
+/* ── "Stryker's Neurovascular portfolio" eyebrow link ─────────────────────────
+   Sits above the title bar as a right-aligned teal standalone link (the project's
+   default link colour already matches the source teal). It's authored as the
+   page's FIRST section (a lone link paragraph), so right-align that section's
+   default content. Tight vertical rhythm so it reads as an eyebrow, not a block. */
+body.patient-information main > .section:first-child > .default-content-wrapper {
+  text-align: right;
+
+  /* the global default-content-wrapper adds a 30px bottom padding; drop it so the
+     only space below the eyebrow is the paragraph's own 15px bottom margin, as on
+     the source (which sits the link ~15px above the banner bar). */
+  padding-block: 0;
+}
+
+/* zero the section's own vertical padding too — otherwise it stacks with the
+   paragraph margin and pushes the banner ~60px down instead of the source's 15px. */
+body.patient-information main > .section:first-child {
+  margin-block: 0;
+  padding-block: 0;
+}
+
+/* Source renders the standalone link as Futura bold, uppercase, teal (its
+   .standalone-link treatment: Futura LT W01 700, 14px). The project's default
+   link colour already matches the source teal; override the family/weight. */
+body.patient-information main > .section:first-child a {
+  font-family: var(--display-font-family);
+  font-weight: var(--font-weight-bold);
+  text-transform: uppercase;
+  text-decoration: none;
+}
+
+/* Trailing arrow — the exact source glyph (strykericons U+E250), reproduced with
+   the reference site's own .standalone-link::after rule: 0.85em icon, 0.5em left
+   pad, nudged down 2px to sit on the text baseline. Inherits the link's teal. */
+body.patient-information main > .section:first-child a::after {
+  content: "\e250";
+  display: inline-block;
+
+  /* icon font: no generic fallback applies (the glyph exists only here) */
+  /* stylelint-disable-next-line font-family-no-missing-generic-family-keyword */
+  font-family: strykericons;
+  font-size: 0.85em;
+  padding-left: 0.5em;
+  transform: translate(0, 2px);
+}
+
+/* ── Intro line ──────────────────────────────────────────────────────────────
+   "Learn more about brain aneurysm…" is authored as an <h2>. The source renders
+   it in the LIGHT SERIF face (URW Egyptienne, weight 500), not the Futura-bold
+   the global h2 rule applies. Re-map the leading default-content h2 to the
+   heading serif.
+
+   Spacing: the source's spacing scales with width. Top gap (banner → h2) = the
+   banner's fixed bottom margin (20px mobile, 30px from the source's 480px
+   breakpoint → our 600px) + the rich-text's 2% top margin — measured 26.9px @375,
+   41.4px @600, 53.4px @1200, 57.6px @1440. Both % resolve against the same
+   container width here, so `fixed + 2%` reproduces it at every width. Bottom gap
+   (h2 → first cover) is matched by a 4% bottom margin. Size: the source steps the
+   h2 down to 21px on mobile (24.5px from its 480px breakpoint → our 600px).
+   Page-scoped — a global h2 change would move every other h2 (e.g. card titles). */
+body.patient-information main > .section > .default-content-wrapper h2 {
+  font-family: var(--heading-font-family);
+  font-weight: var(--font-weight-medium);
+  font-size: var(--heading-font-size-l);
+  margin-top: calc(var(--space-block-l) + 2%);
+  margin-bottom: 4%;
+}
+
+@media (width >= 600px) {
+  body.patient-information main > .section > .default-content-wrapper h2 {
+    font-size: var(--heading-font-size-xl);
+    margin-top: calc(var(--space-section) + 2%);
+  }
+}
+
+/* ── Gold "for more information" CTA band ─────────────────────────────────────
+   The source's .c-full-bleed-panel.bg-golden-gradient bar: a left-to-right gold
+   gradient (measured: #af6d04 → #ffb500 at 20%) with centered dark text, ~71px
+   tall at 1280px (≈25px above + one 17.5px line + ≈25px below).
+
+   Height is applied as SECTION PADDING, not margin on the copy: a child <p>'s
+   vertical margins collapse straight through the padding-less section and escape
+   the gold background (leaving a ~20px squished band), whereas padding always
+   expands the box and is contained. The source's spacing resolves to a FIXED
+   25px top/bottom (its 2% is against a capped ~1250px container, not the full
+   viewport — so a raw 2% here over-pads on wide screens). Match with 25px so the
+   band is ~71px (25 + 21px line + 25) at every width. The global
+   default-content-wrapper padding is zeroed so it doesn't add to this. */
+body.patient-information main > .section.gold {
+  background-image: linear-gradient(90deg, var(--color-accent-link-hover), var(--color-accent) 20%);
+  color: var(--text-color);
+  text-align: center;
+  padding-block: 25px;
+}
+
+body.patient-information main > .section.gold > .default-content-wrapper {
+  padding-block: 0;
+}
+
+/* lead copy: light serif (URW Egyptienne) at 17.5px (source fontsize-1-25em =
+   1.25 × 14). Zero the <p>'s own margin so only the section padding sets height. */
+body.patient-information main > .section.gold p {
+  margin-block: 0;
+  font-family: var(--heading-font-family);
+  font-size: var(--body-font-size-l);
+}
+
+/* the "PATIENTINFO.STRYKER.COM" link: Futura bold, uppercase, teal, no underline,
+   with the same strykericons arrow as the eyebrow link (source .standalone-link).
+   NOTE: the source resets the link back to 14px (its fontsize-1em wrapper) even
+   though the lead copy is 17.5px — so the link is SMALLER than the lead text. */
+body.patient-information main > .section.gold p a {
+  font-family: var(--display-font-family);
+  font-weight: var(--font-weight-bold);
+  font-size: var(--body-font-size-m);
+  text-transform: uppercase;
+  text-decoration: none;
+}
+
+body.patient-information main > .section.gold p a::after {
+  content: "\e250";
+  display: inline-block;
+
+  /* icon font: no generic fallback applies (the glyph exists only here) */
+  /* stylelint-disable-next-line font-family-no-missing-generic-family-keyword */
+  font-family: strykericons;
+  font-size: 0.85em;
+  padding-left: 0.5em;
+  transform: translate(0, 2px);
+}
+
+/* ── Resources columns band ───────────────────────────────────────────────────
+   No page CSS: the band is a `columns (related-links)` block whose look (gold
+   labels, CTA links, plain regional links, 3-up/2-up layout) comes from the block
+   variant, and whose gray full-bleed band comes from the section metadata
+   (`light-gray, full-bleed`). */
+
+/* AP number (own compact section): top up the 40px gap to the source's 50/60px */
+body.patient-information main > .section.compact + .section.compact {
+  padding-top: var(--space-block-s);
+}
+
+/* ----- Tablet (>=600px) ----- */
+@media (width >= 600px) {
+  body.patient-information main > .section.compact + .section.compact {
+    padding-top: var(--space-block-l);
+  }
+}
+
+
+/* =====================================================================
+   Theme: zip-skin-closure — Zip Skin Closure product page
+   All rules moved here from styles/styles.css, blocks/columns/columns.css and
+   blocks/panel/panel.css; each stays scoped under .zip-skin-closure so it never
+   leaks to other pages, and themes.css ships only to pages declaring this theme.
+   ===================================================================== */
+
+/* ----- Page-level: section rhythm + default-content typography (from styles.css) ----- */
+
+/* gold accent band beneath the zip hero — the source renders a decorative
+   full-bleed gold strip (.c-full-bleed-panel.bg-gold, 34px) between the hero and
+   the first callout panel. It carries no authored content, so it's reproduced as
+   a pseudo-element on the hero section. The section is already full-viewport width,
+   so the band is inherently edge-to-edge. */
+body.zip-skin-closure main > .section.full-bleed.columns-container:first-child::after {
+  content: "";
+  display: block;
+  height: 34px;
+  background-color: var(--color-accent);
+}
+
+.zip-skin-closure main > .section.light-gray {
+  padding: 4% 15% 3%;
+  margin-bottom: 100px;
+  margin-top: 100px;
+}
+
+/* separate the find-a-doctor band from the References block that follows it,
+   matching the source's ~30px gap below the locator (sections default to
+   margin: 0). */
+.zip-skin-closure main > .section:has(.find-a-doctor) {
+  margin-bottom: var(--space-section);
+  margin-top: 30px;
+}
+
+/* the source renders the locator as a full-bleed band, edge-to-edge across the
+   whole viewport (its .c-full-bleed-panel), NOT capped inside the centered
+   content container. The section's inner > div is capped at --container-max with
+   15px gutters (styles.css); drop that cap and padding for this band so the image
+   and gray panel span the full width like the source. */
+.zip-skin-closure main > .section:has(.find-a-doctor) > .find-a-doctor-wrapper {
+  max-width: none;
+  padding-inline: 0;
+}
+
+/* add breathing room above the References block that follows the locator band,
+   matching the source's gap before "References". */
+.zip-skin-closure main > .section:has(.find-a-doctor) + .section {
+  padding-top: var(--space-section);
+}
+
+
+/* "How Zip works" intro paragraph — the source renders it at 24.5px (its
+   .fontsize-1-75em), not the 14px default body size. Body slab face, as authored.
+   Scoped to the zip page's "How Zip works" heading + its following paragraph so
+   no other intro paragraph is affected. Same size at all widths, matching source. */
+
+/* Published wraps default content in `.default-content-wrapper`; the UE canvas
+   instead puts `richtext-container` ON the section and renders the h2/p directly
+   inside it (no default-content-wrapper). Each default-content rule below carries
+   a twin `.section.richtext-container` selector so it matches in both. The UE-only
+   class never matches on the live site, so there is no published-render change. */
+.zip-skin-closure main > .section > .default-content-wrapper h2 + p,
+.zip-skin-closure main > .section.richtext-container h2 + p {
+  font-size: var(--heading-font-size-xl);
+  line-height: var(--heading-line-height);
+  margin-bottom: var(--space-section); /* 30px gap before the images row below */
+}
+
+/* "Zip can help create a better patient experience." — the source renders this
+   light-gray band headline at 35px in Futura bold (its .fontsize-2-5em), not the
+   24.5px h2 default. Scoped to the zip light-gray section headline. */
+.zip-skin-closure main > .section.light-gray h2 {
+  font-family: var(--display-font-family-bold);
+  font-size: var(--panel-heading-size);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--heading-line-height);
+  text-align: center;
+}
+
+/* "How Zip works" section heading — Futura bold at 35px on the source (its
+   .fontsize-2-5em), at every width, not the 24.5px serif h2 the zip page defaults
+   to. The heading is the only columns-section h2 authored with a <strong>. */
+.zip-skin-closure main > .section.columns-container > .default-content-wrapper h2:has(strong),
+.zip-skin-closure main > .section.richtext-container.columns-container h2:has(strong) {
+  font-family: var(--display-font-family-bold);
+  font-size: var(--panel-heading-size);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--heading-line-height);
+}
+
+/* "How Zip works" — the source centres both the heading and its intro paragraph
+   above the two-image row. It's the only columns section whose h2 carries a
+   <strong>, so centre that wrapper's default content. */
+.zip-skin-closure main > .section.columns-container > .default-content-wrapper:has(h2 strong),
+.zip-skin-closure main > .section.richtext-container.columns-container:has(h2 strong) {
+  text-align: center;
+}
+
+.zip-skin-closure main > .section.columns-container > .default-content-wrapper h2:has(strong) strong,
+.zip-skin-closure main > .section.richtext-container.columns-container h2:has(strong) strong {
+  font-weight: var(--font-weight-bold);
+}
+
+/* "Benefits of Zip" section heading — Futura bold at 28px on the source (its h2
+   default), at every width. Scoped to the icon-grid section's heading. */
+.zip-skin-closure main > .section.columns-container:has(.columns-icon-grid) > .default-content-wrapper h2,
+.zip-skin-closure main > .section.richtext-container.columns-container:has(.columns-icon-grid) h2 {
+  font-family: var(--display-font-family-bold);
+  font-size: var(--heading-font-size-xxl);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--heading-line-height);
+}
+
+.zip-skin-closure main > .section:not(.columns-container, .light-gray) > .default-content-wrapper h2,
+.zip-skin-closure main > .section.richtext-container:not(.columns-container, .light-gray) h2 {
+  font-family: var(--display-font-family-bold);
+  font-size: var(--heading-font-size-m);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--heading-line-height-ml);
+}
+
+/* ----- Columns block (from blocks/columns/columns.css) ----- */
+
+/* not the columns-hero band — its type and spacing come from blocks/columns */
+.zip-skin-closure .columns-container:not(.columns-hero) .columns-wrapper .columns.columns-50-50.block.columns-2-cols p {
+  padding-bottom: 30px;
+  padding-top: 15px;
+}
+
+.zip-skin-closure h2 {
+  font-family: var(--heading-font-family);
+  font-weight: var(--font-weight-medium);
+}
+
+.zip-skin-closure .section.columns-container:not(.full-bleed) .default-content-wrapper h2,
+.zip-skin-closure .section.richtext-container.columns-container:not(.full-bleed) h2 {
+  padding-top: 80px;
+}
+
+/* ----- Panel block (from blocks/panel/panel.css) ----- */
+
+.zip-skin-closure .panel-container {
+  padding-top: 30px;
+}
+
+/* the blue callout band ("Allowing for movement" / "Isolating the incision") sits
+   flush against the sections above and below on the source — drop the full-bleed
+   section's vertical padding and the panel-container's top padding for it. */
+.zip-skin-closure main > .section.blue.full-bleed:has(.panel.blue) {
+  padding-block: 0;
+}
+
+.zip-skin-closure main > .section.blue.full-bleed:has(.panel.blue) .panel-container {
+  padding-top: 0;
+}
+
+
+.zip-skin-closure .panel .panel-body > p:first-child:has(strong) strong,
+.zip-skin-closure .panel .panel-body > p:nth-child(2):has(strong) strong {
+  font-weight: var(--font-weight-bold);
+}
+
+body.zip-skin-closure .columns.columns-50-50 .button-wrapper {
+  display: none;
+}
+
+/* the alternating image / text rows already space themselves through their cell
+   padding: keep them flush (opts out of the Columns default row spacing) */
+body.zip-skin-closure .columns.columns-50-50 > div + div {
+  margin-top: 0;
+}
+
+
+ body.procedure-detail main > .section.panel-container:has(.panel.gold) {
+  margin-top: var(--space-section-xl);
+}
+
+/* ----- Tablet (>=600px) ----- */
+@media (width >= 600px) {
+  /* "Benefits of Zip" — the source spaces the icon-grid rows further apart than
+     the shared 30px default; widen the inter-row gap to match. */
+  .zip-skin-closure main > .section.columns-container .columns.columns-icon-grid > div {
+    row-gap: var(--space-section-l);
+    margin-top: 20px;
+  }
+
+  body.zip-skin-closure .columns.columns-50-50 > div:has(picture) > div:not(:has(picture)) {
+    padding-top: 3%;
+  }
+
+  body.zip-skin-closure .columns.columns-50-50 .button-wrapper {
+  display: block;
+}
+}
+
+/* ----- Desktop (>=900px) ----- */
+@media (width >= 900px) {
+  .zip-skin-closure main > .section:not(.columns-container, .light-gray) > .default-content-wrapper h2,
+  .zip-skin-closure main > .section.richtext-container:not(.columns-container, .light-gray) h2 {
+    font-size: var(--heading-font-size-xl);
+  }
+
+  body.discography main > .section.flex.panel-container > .panel-wrapper,
+  body.discography main > .section.flex.panel-container > .panel.cta {
+  margin-top: unset;
+  }
+
+}
+
+/* =====================================================================
+   Theme: resources — IVS Patient Resources page (brochure download index)
+   =====================================================================
+ */
+body.resources main .section.no-cta + .section.no-cta {
+  margin-top: calc(var(--space-section) * 2);
+}
+
+body.resources main .section.no-cta > .fragment-wrapper {
+  margin-top: var(--space-section);
+}
+
+body.resources main {
+  padding-top: 40px;
+}
+
+body.resources main:has(> .page-back) {
+  padding-top: 0;
+}
+
+body.resources main > .page-back {
+  margin-block-end: calc(2 * var(--space-block-l));
+}
+
+body.resources main .section.no-cta h1 {
+  margin-top: 0;
+  margin-bottom: 40px;
+}
+
+body.resources main .section.compact {
+  margin-top: calc(var(--space-section) * 2);
+}
+
+body.resources main > .section.compact > div :is(p, ol, ul, li) {
+  margin-bottom: 0;
+}
+
+body.resources .section.compact {
+  margin-bottom: 0;
+}
+
+/* Theme: ivs-home */
+body.ivs-home main > .section.flex,
+body.ivs-home main > .section.cards-container,
+body.ivs-home main > .section.statistics-container,
+body.ivs-home main > .section.panel-container,
+body.ivs-home main > .section.marketo-form-container,
+body.ivs-home main > .section.compact {
+  margin-top: var(--space-section-xl);
+}
+
+body.ivs-home main > .section.sticky-nav-container {
+  margin-top: var(--space-block-l);
+}
+
+/* phones: the floating "⋮" section menu (built by the sticky-nav block, hidden by default),
+   as on the source IVS home — hidden again from 600px, where the bar shows */
+body.ivs-home .sticky-nav-mobile {
+  display: block;
+}
+
+body.ivs-home main > .section.hero-container {
+  margin-top: var(--space-ivs-home-hero);
+}
+
+body.ivs-home main #resources {
+  font-size: var(--heading-font-size-l);
+}
+
+body.ivs-home .hero.banner h1,
+body.ivs-home .hero.banner h2 {
+  box-sizing: border-box;
+}
+
+body.ivs-home main > .section.flex[data-anchor="overview"] {
+  margin-top: var(--space-ivs-home-intro);
+}
+
+body.ivs-home main > .section.dark {
+  margin-block: var(--space-ivs-home-band) 0;
+  padding-block: var(--space-section-l);
+}
+
+body.ivs-home main > .section.dark > .columns-wrapper + .columns-wrapper {
+  padding-top: var(--space-section-xl);
+}
+
+/* text + video stay stacked until 600px (the source's 841px tablet grid
+   breakpoint, mapped to the EDS 600px breakpoint) */
+body.ivs-home .columns > div {
+  flex-flow: column;
+  align-items: stretch;
+}
+
+body.ivs-home .columns > div > div {
+  flex: none;
+}
+
+body.ivs-home .columns > div > div + div {
+  margin-top: var(--space-block);
+}
+
+/* source's Scene7 player has no frame and fills its 16:9 box */
+body.ivs-home .dm-video {
+  border: 0;
+  object-fit: cover;
+}
+
+body.ivs-home main > .section.cards-container {
+  margin-top: var(--space-section);
+}
+
+/* stats band: source has 40px from the cards to the rule, ~20px rule→numbers */
+body.ivs-home main > .section.divider {
+  margin-top: var(--space-block-s);
+  padding-top: var(--space-block-l);
+}
+
+body.ivs-home main > .section.compact > div > ol {
+  margin-bottom: var(--space-section);
+}
+
+/* the source's panels sit flush in their section (shared panel.css keeps a
+   10px margin for the other pages) */
+body.ivs-home .panel .panel-body {
+  margin: 0;
+}
+
+body.ivs-home .panel.gold .panel-body {
+  padding-top: 3%;
+  padding-bottom: 2%;
+}
+
+/* source's mobile banner type (<600px): 26.25px heading, 17.5px subheading */
+body.ivs-home .panel.gold .panel-body h2 {
+  margin-bottom: var(--space-inset-m);
+  font-size: calc(var(--heading-font-size-l) * 1.25);
+  line-height: var(--heading-line-height-h4);
+}
+
+body.ivs-home .panel.gold .panel-body h4 {
+  font-family: var(--heading-font-family);
+  font-size: var(--heading-font-size-m);
+}
+
+/* source numbers sit in a ~1.6x line box, leaving a gap above the description
+   (statistics.css resets the value's margin from 600px, so re-apply it here) */
+body.ivs-home .statistics {
+  --statistics-number-gap: 0.3em;
+}
+
+body.ivs-home .statistics .statistics-value {
+  margin-bottom: var(--statistics-number-gap);
+}
+
+body.ivs-home .columns.columns-2-cols h3 {
+  font-size: var(--heading-font-size-ml);
+}
+
+body.ivs-home .panel.cta.wide .panel-body p {
+  font-family: var(--body-font-family);
+  font-size: var(--panel-cta-body-size);
+}
+
+body.ivs-home .panel.cta .panel-body h3 {
+  font-size: var(--heading-font-size-ml);
+  line-height: var(--heading-line-height-ml);
+}
+
+@media (width >= 600px) {
+  body.ivs-home .sticky-nav-mobile {
+    display: none;
+  }
+
+  body.ivs-home .panel.gold .panel-body h2 {
+    font-size: calc(var(--heading-font-size-xl) * 1.25);
+  }
+
+  body.ivs-home .panel.gold .panel-body h4 {
+    font-size: var(--heading-font-size-ml);
+  }
+
+  body.ivs-home main > .section.flex[data-anchor="overview"] {
+    margin-top: var(--space-ivs-home-intro-m);
+  }
+
+  body.ivs-home main #resources {
+    font-size: var(--heading-font-size-xl);
+  }
+
+  body.ivs-home .columns.columns-2-cols h3 {
+    font-size: var(--heading-font-size-l-scaled);
+  }
+
+  body.ivs-home .panel.cta .panel-body h3 {
+    font-size: var(--heading-font-size-l-scaled);
+  }
+
+  body.ivs-home main > .section.cards-container {
+    margin-top: var(--space-section-l);
+  }
+
+  body.ivs-home main > .section.divider {
+    margin-top: var(--space-section);
+    padding-top: var(--space-section-l);
+  }
+
+  body.ivs-home .columns > div {
+    flex-flow: row nowrap;
+    align-items: flex-start;
+  }
+
+  body.ivs-home .columns > div > div {
+    flex: 1;
+  }
+
+  body.ivs-home .columns > div > div + div {
+    margin-top: 0;
+  }
+}
+
+@media (width >= 900px) {
+  /* the desktop overlay itself comes from the shared hero.css; the source
+     keeps the copy to the left ~half of the image */
+  body.ivs-home .hero.banner h1,
+  body.ivs-home .hero.banner h2 {
+    max-width: 95%;
+  }
+
+  body.ivs-home main > .section.dark {
+    margin-top: var(--space-section-xl);
+  }
+
+  body.ivs-home main > .section.cards-container {
+    margin-top: calc(var(--space-section) + var(--space-block-s));
+  }
+
+  body.ivs-home main > .section.panel-container[data-anchor="find-a-doctor"] {
+    margin-top: var(--space-ivs-home-find-doctor);
+  }
+}
+
+@media (width >= 1200px) {
+  /* source keeps the 3vw headline, capped at 42px (from ~1400px) */
+  body.ivs-home .hero.banner h1 {
+    font-size: min(3vw, var(--heading-font-size-hero-max));
+  }
+}
+
+/* =====================================================================
+   Theme: ivs-treatment — Interventional Spine treatment page (mild® procedure)
+   ===================================================================== */
+
+/* Display font: use the site's "Futura for Stryker" cut via a token override,
+   scoped to this theme (other pages keep Futura LT W01). */
+body.ivs-treatment {
+  --display-font-family: "Futura for Stryker", futura-for-stryker-fallback, arial, helvetica, sans-serif;
+  --display-font-family-bold: "Futura for Stryker", futura-for-stryker-fallback, "Arial Black", arial, sans-serif;
+}
+
+/* Page-wide type scale (reference wraps everything in a 1.25x span): h3 26.25px,
+   body/li 17.5px, vs the shared defaults. */
+body.ivs-treatment main h3 {
+  font-size: var(--heading-font-size-l-scaled); /* 26.25px */
+}
+
+body.ivs-treatment main :is(p, li) {
+  font-size: var(--body-font-size-l); /* 17.5px */
+}
+
+/* Flex sections: top-align columns (shared rule centres them; reference top-aligns). */
+body.ivs-treatment main > .section.flex {
+  align-items: start;
+}
+
+/* Plain columns sections: ~50px top/bottom margin (dark/full-bleed pad themselves). */
+body.ivs-treatment main > .section.columns-container:not(.dark, .full-bleed) {
+  margin-block: var(--space-section-l); /* 50px */
+}
+
+/* "How it works" (3 text columns): source spacing and text inset (line height stays
+   the site-wide default, consistent with the other treatment pages). The gap to
+   the gold box scales with the viewport on the source, so it's CSS, not a spacer. */
+body.ivs-treatment main > .section.columns-container:has(.columns-text) {
+  margin-bottom: var(--space-section-xl); /* last line → gold box ≈ 105px (source 107px) */
+}
+
+body.ivs-treatment main > .section.columns-container:has(.columns-text) > .columns-wrapper {
+  padding-top: var(--space-block-s); /* heading → step headings ≈ 21px (source 24px); padding, as a margin would collapse into the heading's */
+}
+
+body.ivs-treatment main .columns-text > div > div {
+  padding-inline: var(--space-inset-m); /* 25px text inset (source 25–28px) */
+}
+
+/* the "How it works" heading lines up with the inset column text, as on the source */
+body.ivs-treatment main > .section.columns-container:has(.columns-text) > .default-content-wrapper {
+  padding-inline: var(--space-inset-m);
+}
+
+/* ≥600px */
+@media (width >= 600px) {
+  body.ivs-treatment main > .section.columns-container:has(.columns-text) {
+    margin-bottom: calc(var(--space-section-xl) + 2 * var(--space-block-l)); /* ≈ 145px (source 149px) */
+  }
+
+  body.ivs-treatment main > .section.columns-container:has(.columns-text) > .columns-wrapper {
+    padding-top: var(--space-block-l); /* ≈ 31px (source 31–34px) */
+  }
+
+  /* form SUBMIT → "Resources" title: 33px as on the source (mobile already matches at 23px) */
+  body.ivs-treatment main > .section.cards-container {
+    margin-top: var(--space-block-s);
+  }
+}
+
+/* "What is LSS?" dark 50-50 band — page-level gap to the flex section above it.
+   (The edge-to-edge image-bleed rendering lives in the columns block CSS.) */
+body.ivs-treatment main > .section.dark:has(.columns-50-50) {
+  margin-top: var(--space-section-l);
+}
+
+/* "Before / After mild" dark band (image + heading + text columns): source
+   vertical rhythm — taller band padding, image sits close to its heading. */
+body.ivs-treatment main > .section.dark:not(:has(.columns-50-50)):has(.columns-img-col) {
+  padding-block: var(--space-band-dark) calc(var(--space-band-dark) + var(--space-block-s)); /* 54 / 64px */
+}
+
+body.ivs-treatment main > .section.dark:not(:has(.columns-50-50)) .columns .columns-img-col {
+  margin-bottom: 0; /* image → heading ≈ 12px (source 6–12px); the 3% padding stays */
+}
+
+body.ivs-treatment main > .section.dark:not(:has(.columns-50-50)) .columns h3 {
+  margin-bottom: var(--space-section); /* heading → text ≈ 26px (source 23–26px) */
+}
+
+/* Resources heading — 1px gold underline on the cards-section h2. */
+body.ivs-treatment main > .section.cards-container h2 {
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--color-surface-muted);
+}
+
+/* Potential risks — make the light-gray band content-width (not full-bleed): move
+   the grey fill + padding onto the inner wrapper and add outer margin for spacing. */
+body.ivs-treatment main > .section.light-gray {
+  margin-block: var(--space-section-xl) var(--space-section-l); /* ~90px above, 50px below */
+  background-color: transparent; /* undo the edge-to-edge fill from styles.css */
+}
+
+/* Target only the content wrapper (not the stray empty section div, which would
+   otherwise render as a hollow grey bar). Keep the grey band the width of the
+   centered content column so it aligns with the section above at any viewport. */
+body.ivs-treatment main > .section.light-gray > .default-content-wrapper {
+  width: min(100% - 2 * var(--container-gutter), var(--container-max) - 2 * var(--container-gutter));
+  margin-inline: auto;
+  padding: var(--space-section);
+  background-color: var(--color-surface-dim);
+}
+
+/* Disclaimer band copy renders at the smaller 14px size, not the page-wide 17.5px. */
+body.ivs-treatment main > .section.light-gray :is(p, li) {
+  font-size: var(--body-font-size-m); /* 14px */
+  line-height: var(--paragraph-line-height); /* 1.375 → 19.25px, matches reference */
+}
+
+/* =====================================================================
+   Theme: ivs-get-the-facts — IVS "Get the facts" (VCF) page
+   Standalone (not layered on ivs-treatment). The font tokens, flex alignment
+   and dark 50-50 band margin are deliberate copies of ivs-treatment rules so
+   changes to the mild page never reach this page, and vice versa.
+   ===================================================================== */
+
+/* Display font: the source's "Futura for Stryker" cut (as on the mild page). */
+body.ivs-get-the-facts {
+  --display-font-family: "Futura for Stryker", futura-for-stryker-fallback, arial, helvetica, sans-serif;
+  --display-font-family-bold: "Futura for Stryker", futura-for-stryker-fallback, "Arial Black", arial, sans-serif;
+}
+
+body.ivs-get-the-facts main :is(p, li) {
+  font-size: var(--body-font-size-xl); /* 21px */
+  line-height: var(--paragraph-line-height-xl-nested); /* 23.25px, matches reference */
+}
+
+/* "More about VCFs" panel: list items and heading follow the page type scale
+   (21px / 24.5px), not the panel cta wide Benefits-box sizes. */
+body.ivs-get-the-facts main .panel.cta .panel-body li {
+  font-size: var(--body-font-size-xl); /* 21px */
+  line-height: var(--paragraph-line-height-xl-nested); /* 23.25px */
+}
+
+body.ivs-get-the-facts main .panel.cta .panel-body h2 {
+  font-size: var(--heading-font-size-xl); /* 24.5px */
+  line-height: var(--heading-line-height-xl-nested-s); /* 28px */
+}
+
+/* Panel box: 3% side padding, as the source's .dimensional-box (3% of the
+   column width). The box fills its column so it lines up with the hero. */
+body.ivs-get-the-facts main .panel.cta .panel-body {
+  padding-inline: 3%;
+}
+
+/* Hero copy column: 15px side padding; headline/subhead indented 4% of the column
+   and the CTA 40px from it (gutter + inset), matching the source. */
+body.ivs-get-the-facts .hero-facts.section .hero.banner > div:last-child {
+  padding-inline: var(--container-gutter);
+}
+
+body.ivs-get-the-facts .hero-facts.section .hero.banner > div:last-child > :is(h1, h2) {
+  padding-left: 4%;
+  line-height: var(--heading-line-height-hero);
+}
+
+body.ivs-get-the-facts .hero-facts.section .hero.banner > div:last-child > .button-wrapper {
+  padding-left: var(--space-inset-m);
+}
+
+/* Flex sections: top-align columns (shared rule centres them; reference top-aligns). */
+body.ivs-get-the-facts main > .section.flex {
+  align-items: start;
+}
+
+/* "Why is treatment important?" dark 50-50 band */
+body.ivs-get-the-facts main > .section.dark:has(.columns-50-50) {
+  margin-top: var(--space-section-l);
+  padding-block: var(--space-band-dark);
+}
+
+/* stacked text inset (6% of the row ≈ source 3% margin + 3% padding) */
+body.ivs-get-the-facts main > .section.dark .columns-50-50 > div:has(picture) > div:not(:has(picture)) {
+  padding: 6% calc(var(--container-gutter) + 6%);
+}
+
+body.ivs-get-the-facts main > .section.dark .columns :is(p, li) {
+  font-size: var(--body-font-size-xl); /* 21px */
+  line-height: var(--paragraph-line-height-xl-nested); /* 23.25px, matches reference */
+}
+
+/* h2 box sized like its 21px text on mobile so mixed sizes don't stretch lines */
+body.ivs-get-the-facts main > .section.dark .columns h2 {
+  font-size: var(--heading-font-size-l); /* 21px */
+  line-height: var(--heading-line-height-xl-nested-s); /* 28px */
+}
+
+body.ivs-get-the-facts main > .section.dark .columns h2 em strong {
+  font-size: var(--heading-font-size-l); /* 21px */
+}
+
+/* "Don't just manage the pain" divider section spacing */
+body.ivs-get-the-facts main > .section.divider {
+  padding-top: calc(2 * var(--space-block-l) + 3%); /* 20 + 20 + 3% */
+  padding-bottom: var(--space-section); /* 10px button inset + 20px spacer block */
+}
+
+body.ivs-get-the-facts main > .section.divider .button-wrapper {
+  margin-top: calc(var(--space-block) + 1%);
+}
+
+/* source text column keeps a 3% right gap (the button is unaffected) */
+body.ivs-get-the-facts main > .section.divider .default-content-wrapper > :is(h1, p:not(.button-wrapper)) {
+  padding-right: 3%;
+}
+
+/* "Tired of living in pain?" gold band: full content width */
+body.ivs-get-the-facts .panel.gold .panel-body {
+  margin-inline: 0;
+  padding: 3% var(--space-block-s) 2%;
+}
+
+body.ivs-get-the-facts .panel.gold .panel-body p {
+  font-size: var(--panel-body-size); /* 24.5px */
+}
+
+/* link text follows the 24.5px / 25.97px paragraph (panel.css sets the <u> to 21px) */
+body.ivs-get-the-facts .panel.gold .panel-body strong > a:any-link:has(> u),
+body.ivs-get-the-facts .panel.gold .panel-body strong > a:any-link:has(> u) u {
+  font-size: inherit;
+  line-height: inherit;
+}
+
+@media (width >= 600px) {
+  body.ivs-get-the-facts main .panel.cta .panel-body h2 {
+    line-height: var(--heading-line-height-xl-nested); /* 34px */
+  }
+
+  body.ivs-get-the-facts main > .section.dark .columns h2 {
+    font-size: var(--heading-font-size-xl); /* 24.5px */
+    line-height: var(--heading-line-height-xl-nested); /* 34px */
+  }
+
+  body.ivs-get-the-facts main > .section.dark .columns h2 em strong {
+    font-size: var(--heading-font-size-xl); /* 24.5px */
+  }
+
+  /* dark band stays stacked on tablet */
+  body.ivs-get-the-facts main > .section.dark .columns-50-50 > div > div {
+    flex-basis: 100%;
+  }
+
+  body.ivs-get-the-facts main > .section.divider {
+    padding-top: calc(var(--space-section-l) + var(--space-section) + 3%); /* 50 + 30 + 3% */
+    padding-bottom: calc(var(--space-section) + var(--space-block-l)); /* 10 + 30 + ~10 */
+  }
+}
+
+@media (width >= 900px) {
+  body.ivs-get-the-facts main > .section.dark .columns-50-50 > div > div {
+    flex-basis: 50%;
+  }
+
+  /* half-width column: 3% of the row ≈ source 3% + 3% of the column */
+  body.ivs-get-the-facts main > .section.dark .columns-50-50 > div:has(picture) > div:not(:has(picture)) {
+    padding: 3% calc(var(--container-gutter) + 3%);
+  }
+}
+
+/* =====================================================================
+   Theme: bvn-ablation — Basivertebral nerve ablation IVS treatment page
+   Singleton (NOT the procedure-detail template). Rules that look like the
+   procedure-detail template's are deliberate copies so template changes never
+   reach this page. Breakpoints follow the source grid: 841px (col-sm) and
+   1024px (col-md); media blocks sit at the end of this theme.
+   ===================================================================== */
+
+/* Display font: the source's "Futura for Stryker" cut (as on the mild page). */
+body.bvn-ablation {
+  --display-font-family: "Futura for Stryker", futura-for-stryker-fallback, arial, helvetica, sans-serif;
+  --display-font-family-bold: "Futura for Stryker", futura-for-stryker-fallback, "Arial Black", arial, sans-serif;
+}
+
+/* ----- Page-wide type: the source wraps its copy in a 1.25x span ----- */
+body.bvn-ablation main > .section:is(.flex, .columns-container) :is(p, li),
+body.bvn-ablation main .statistics .statistics-desc,
+body.bvn-ablation main .statistics .statistics-desc p {
+  font-size: var(--body-font-size-l); /* 17.5px */
+  line-height: var(--body-line-height-l-nested);
+}
+
+body.bvn-ablation main > .section > .default-content-wrapper h3 {
+  font-size: var(--heading-font-size-ml); /* 21.875px on mobile */
+  line-height: var(--heading-line-height-ml);
+}
+
+body.bvn-ablation main > .section.columns-container > .default-content-wrapper h3 {
+  margin-bottom: var(--space-block);
+}
+
+/* ----- Footnote markers -----
+   The "*" and "†" markers are authored as placeholder links (href="/") purely to
+   carry the symbol — they are not navigable, so they must not read as links.
+   Scoped to this theme so genuine home links elsewhere keep their underline. */
+body.bvn-ablation main a[href="/"] {
+  text-decoration: none;
+}
+
+/* ----- Hero: gap under the header; on mobile a sage rule closes the hero
+   (the source's empty border-bottom-gold column, shown at its smallest size) ----- */
+body.bvn-ablation main > .section.hero-container {
+  margin-top: var(--space-section-xl);
+  border-bottom: 1px solid var(--color-surface-muted);
+}
+
+/* ----- Intro + Benefits (flex) ----- */
+body.bvn-ablation main > .section.flex:not(.dark) {
+  margin-block: calc(var(--space-section-l) - var(--space-block) / 2) 0; /* ~42px under the hero rule */
+}
+
+body.bvn-ablation main > .section.flex:not(.dark) > .panel-wrapper {
+  padding-top: var(--space-block);
+}
+
+/* ----- Dark band: default text beside the video block (flex, dark) ----- */
+body.bvn-ablation main > .section.flex.dark {
+  margin-top: calc(var(--space-section-l) - var(--space-block)); /* ~35px */
+  padding-bottom: var(--space-section-l);
+}
+
+body.bvn-ablation main > .section.flex.dark > .default-content-wrapper {
+  padding: var(--space-inset-m) var(--container-gutter);
+}
+
+body.bvn-ablation main > .section.flex.dark > .default-content-wrapper p {
+  color: var(--color-white);
+}
+
+/* stacked: the video sits under the text with a 15px side inset */
+body.bvn-ablation main > .section.flex.dark > .video-wrapper {
+  padding: 0 var(--container-gutter);
+}
+
+/* ----- Stats + symptoms (divider section: full-width rule above) ----- */
+
+/* the divider rule sits on the band's bottom edge, then the counters */
+body.bvn-ablation main > .section.statistics-container {
+  margin-top: 0;
+  padding-top: var(--space-section);
+}
+
+body.bvn-ablation main .statistics {
+  --statistics-number-size: min(var(--statistics-number-size-fluid), var(--statistics-number-size-l));
+  --statistics-number-gap: 0.25em; /* source counter line box is ~1.6x its size */
+  --statistics-item-gap: var(--space-block);
+}
+
+body.bvn-ablation main .statistics .statistics-value,
+body.bvn-ablation main .statistics .statistics-value p {
+  line-height: var(--heading-line-height-hero);
+}
+
+/* source stacks the two counters until its 841px grid (block goes 2-up at 600) */
+body.bvn-ablation main .statistics ul.statistics-list {
+  grid-template-columns: 1fr;
+}
+
+body.bvn-ablation main > .section.statistics-container > .panel-wrapper {
+  margin-top: calc(var(--space-section) * 2);
+}
+
+body.bvn-ablation main .panel.gray .panel-body h4 {
+  font-size: var(--heading-font-size-m); /* 17.5px on mobile */
+  line-height: var(--heading-line-height-h4);
+}
+
+body.bvn-ablation main .panel.gray .panel-body li {
+  font-size: var(--body-font-size-l);
+  line-height: var(--body-line-height-l-nested);
+}
+
+/* ----- How it works: 4 steps, library "Columns – Steps (4 up)" -----
+   (the columns block itself lays them out 1-up → 2 x 2 → four across) */
+body.bvn-ablation main > .section.columns-container:not(.divider) {
+  margin-top: var(--space-section);
+}
+
+/* ----- What you can expect: 3 text columns (1-up → 2-up → 3-up) ----- */
+body.bvn-ablation main > .section.columns-container.divider {
+  margin-top: var(--space-section);
+  padding-top: var(--space-section);
+}
+
+/* the source's rich-text inset (~12px) inside each 15px-gutter column */
+body.bvn-ablation main > .section.columns-container.divider .columns > div > div {
+  margin-bottom: var(--space-block);
+  padding: var(--space-block) var(--space-inset-m);
+}
+
+/* ----- Gold CTA: black serif question + teal Futura-bold link, centered ----- */
+body.bvn-ablation main > .section.panel-container:has(.panel.gold) {
+  margin-top: var(--space-section);
+}
+
+body.bvn-ablation main .panel.gold .panel-body {
+  margin: 0;
+  padding: 3% var(--space-block) 2%; /* source inset scales with the box: 37.5/25px at desktop */
+}
+
+/* "Tired of living in pain?" — the panel's own serif, but black and 21px */
+body.bvn-ablation main .panel.gold .panel-body p {
+  margin: 0 0 var(--space-block);
+  font-family: var(--heading-font-family);
+  font-size: var(--heading-font-size-l); /* 21px */
+  font-weight: var(--font-weight-regular);
+  line-height: var(--heading-line-height);
+  color: var(--text-color);
+}
+
+/* "Let's find a doctor who can help." — Futura bold teal, plain text link:
+   undo the global strong-link → button styling */
+body.bvn-ablation main .panel.gold .panel-body strong,
+body.bvn-ablation main .panel.gold .panel-body a:any-link {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--display-font-family);
+  font-size: inherit;
+  font-weight: var(--font-weight-bold);
+  line-height: inherit;
+  text-transform: none;
+  text-decoration: none;
+  color: var(--link-color);
+}
+
+/* the form and Resources sections sit ~30px below the section above */
+body.bvn-ablation main > .section:is(.marketo-form-container, .tabs-container) {
+  margin-top: var(--space-section);
+}
+
+/* ----- Potential risks: contained deeper-gray box (not full-bleed) ----- */
+body.bvn-ablation main > .section.light-gray {
+  margin-block: calc(var(--space-section-xl) + var(--space-section-l)) calc(var(--space-section) * 2);
+  background-color: transparent;
+}
+
+body.bvn-ablation main > .section.light-gray > .default-content-wrapper {
+  width: min(100% - 2 * var(--container-gutter), var(--container-max) - 2 * var(--container-gutter));
+  margin-inline: auto;
+  padding: 2%; /* the source's rich-text inset scales with the box */
+  background-color: var(--color-surface-dim);
+}
+
+body.bvn-ablation main > .section > .default-content-wrapper #resources {
+  border-bottom: 1px solid var(--color-surface-muted);
+  padding-bottom: 7px;
+  font-size: var(--heading-font-size-l); /* 21px on mobile */
+  line-height: var(--heading-line-height);
+}
+
+
+body.bvn-ablation main > .section.light-gray :is(p, li) {
+  font-size: var(--body-font-size-m);
+  line-height: var(--paragraph-line-height);
+}
+
+body.bvn-ablation main > .section.light-gray h4 {
+  font-size: var(--body-font-size-m); /* 14px on mobile */
+  line-height: var(--heading-line-height-h4);
+}
+
+/* ----- Footnotes: paragraphs use the looser 1.375 leading (the list keeps 1.2) ----- */
+body.bvn-ablation main > .section.compact > .default-content-wrapper > p {
+  line-height: var(--paragraph-line-height);
+}
+
+/* `#disclaimer` reference markers — teal, no underline. */
+body.bvn-ablation main a[href="#disclaimer"]:any-link {
+  color: var(--link-color);
+  text-decoration: none;
+}
+
+/* ----- Responsive (bvn-ablation) ----- */
+
+@media (width >= 600px) {
+  body.bvn-ablation main > .section.hero-container {
+    margin-top: var(--space-nav-hero-gap);
+    border-bottom: 0;
+  }
+
+  body.bvn-ablation main > .section > .default-content-wrapper #resources {
+    font-size: var(--heading-font-size-xl); /* 24.5px */
+  }
+
+  body.bvn-ablation main > .section.light-gray h4 {
+    font-size: var(--heading-font-size-m); /* 17.5px */
+  }
+  
+  body.bvn-ablation main > .section > .default-content-wrapper h3 {
+    font-size: var(--heading-font-size-l-scaled); /* 26.25px */
+  }
+
+  /* desktop vertical rhythm (measured at 1280px) */
+  body.bvn-ablation main > .section.columns-container > .default-content-wrapper h3 {
+    margin-bottom: calc(var(--space-block) * 2);
+  }
+
+  body.bvn-ablation main > .section.flex:not(.dark) {
+    margin-top: calc(var(--space-section-l) + var(--space-section)); /* ~80px */
+  }
+
+  body.bvn-ablation main > .section.statistics-container {
+    padding-top: calc(var(--space-section-l) + var(--space-block-l)); /* ~70px */
+  }
+
+  body.bvn-ablation main > .section.statistics-container > .panel-wrapper {
+    margin-top: calc(var(--space-section-l) + var(--space-section)); /* ~80px */
+  }
+
+  body.bvn-ablation main > .section.columns-container:not(.divider) {
+    margin-top: calc(var(--space-section) + var(--space-block));
+  }
+
+  body.bvn-ablation main > .section.columns-container.divider {
+    margin-top: calc(var(--space-section-l) + var(--space-block));
+    padding-top: calc(var(--space-section-l) + var(--space-block));
+  }
+
+  body.bvn-ablation main > .section.panel-container:has(.panel.gold) {
+    margin-top: var(--space-section-l);
+  }
+
+  /* dark band: side-by-side from the source's 841px grid (shared flex rule
+     starts at 900); its background stays full-bleed and its content is held
+     to the container width on wide screens (the padding resolves to 0 below
+     it). The intro + Benefits section stacks until 900px like the other
+     treatment pages (see the >= 900px block). */
+  body.bvn-ablation main > .section.flex.dark {
+    display: flex;
+    align-items: flex-start;
+    gap: 0;
+    box-sizing: border-box;
+    max-width: none;
+    margin-top: calc(var(--space-section) * 2);
+    margin-inline: auto;
+    padding: 0 calc((100vw - var(--container-max)) / 2);
+  }
+
+  /* exact halves (flex-basis 0 would let the padded text column grow wider) */
+  body.bvn-ablation main > .section.flex.dark > div {
+    flex: 0 0 50%;
+    min-width: 0;
+    max-width: none;
+    padding: 1% 0 0;
+  }
+
+  /* the leftover empty section div (shared rule only hides it from 900px) */
+  body.bvn-ablation main > .section.flex > div:empty {
+    display: none;
+  }
+
+  body.bvn-ablation main > .section.flex.dark > .default-content-wrapper {
+    margin-right: 0%;
+    margin-top: 0%;
+    padding: 2% 3% 3% 2%;
+  }
+
+  body.bvn-ablation main > .section.flex.dark > .video-wrapper {
+    padding: 0 var(--container-gutter);
+  }
+
+  body.bvn-ablation main .statistics {
+    --statistics-number-size: var(--statistics-number-size-l);
+  }
+
+  body.bvn-ablation main .statistics ul.statistics-list {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  body.bvn-ablation main .panel.gray .panel-body h4 {
+    font-size: var(--heading-font-size-ml); /* 21.875px */
+    line-height: var(--heading-line-height-ml);
+  }
+
+  body.bvn-ablation main > .section.columns-container.divider .columns > div {
+    flex-flow: row wrap;
+  }
+
+  body.bvn-ablation main > .section.columns-container.divider .columns > div > div {
+    flex: 0 0 50%;
+  }
+}
+
+/* ----- Desktop (>=900px) ----- */
+@media (width >= 900px) {
+  body.bvn-ablation .hero.banner > div:last-child {
+      max-width: 33%;
+  }
+
+  /* intro + Benefits side by side (shared flex rule); 1% top inset per column */
+  body.bvn-ablation main > .section.flex:not(.dark) > div {
+    padding: 1% 0 0;
+  }
+
+  /* intro copy starts ~20px below the benefits card top (rich-text inset) */
+  body.bvn-ablation main > .section.flex:not(.dark) > .default-content-wrapper {
+    padding-top: var(--space-block-l);
+  }
+
+  body.bvn-ablation main > .section.flex:not(.dark) > .panel-wrapper {
+    padding-top: 0;
+  }
+
+  body.bvn-ablation main > .section.columns-container.divider .columns > div {
+    flex-wrap: nowrap;
+  }
+
+  body.bvn-ablation main > .section.columns-container.divider .columns > div > div {
+    flex: 1 1 0;
+  }
+}
+
+/* =====================================================================
+   Theme: ivs-contact — Interventional Spine "Contact us" page
+   ===================================================================== */
+
+/* Page title: the source wraps the bold H1 in a 1.5x size span (28px → 42px). */
+body.ivs-contact main h1 {
+  font-size: var(--heading-font-size-xxl-scaled); /* 42px */
+}
+
+/* Subheading: light serif (Egyptienne), not the shared Futura bold h2. */
+body.ivs-contact main h2 {
+  font-family: var(--heading-font-family);
+  font-size: var(--heading-font-size-l); /* 21px */
+  font-weight: var(--font-weight-medium);
+  line-height: var(--paragraph-line-height); /* 1.375 */
+}
+
+/* Intro copy: the source wraps it in a 1.5x size span (14px → 21px), tight leading. */
+body.ivs-contact main > .section:has(h1) p {
+  font-size: var(--body-font-size-xl); /* 21px */
+  line-height: var(--heading-line-height); /* 1.06 */
+}
+
+/* FIND A DOCTOR sits ~50px below the intro (source spacer paragraph + button margin). */
+body.ivs-contact main > .section:has(h1) .button-wrapper {
+  margin-top: var(--space-section-l); /* 50px */
+}
+
+/* Contact form section: the divider line sits ~20px above the form on phones
+   (~50px from 600px); the block's own top padding would add another 30px. */
+body.ivs-contact main > .section.divider {
+  padding-top: var(--space-block-l); /* 20px */
+}
+
+/* The Submit → disclaimer gap is set here alone (30px phones, 40px from 600px):
+   the block pads the bottom, and Marketo's own form padding/margin — which loads
+   differently per environment — is zeroed so it can't add to it. */
+body.ivs-contact main > .section.divider .marketo-form {
+  padding-block: 0 var(--space-section); /* 30px */
+}
+
+/* Form layout matched to the source .c-stryker-form (this page only): no Marketo
+   inset on phones (fields span the content width), source label leading (taller
+   label box → 76px row pitch) and tighter checkbox rows. The .mkto* class names
+   are Marketo's own runtime markup (not renamable), so the kebab-case rule is
+   relaxed for these rules only — same as blocks/marketo-form. */
+/* stylelint-disable selector-class-pattern */
+body.ivs-contact main > .section.divider .marketo-form form.mktoForm {
+  padding: 0;
+  margin-bottom: 0;
+}
+
+body.ivs-contact main > .section.divider .marketo-form .mktoForm .mktoLabel {
+  padding-top: var(--space-block-xs); /* source ~4px above each label */
+}
+
+body.ivs-contact main > .section.divider .marketo-form .mktoForm .mktoCheckboxList label::after {
+  height: var(--space-block-xs); /* source ~23px checkbox row pitch */
+}
+
+/* stylelint-enable selector-class-pattern */
+
+/* Document reference number (last disclaimer line) sits in its own source
+   container: ~20px below the trademarks on phones, ~30px from 600px. */
+body.ivs-contact main > .section.compact .default-content-wrapper > p:last-of-type {
+  margin-top: var(--space-block-l); /* 20px */
+}
+
+@media (width >= 600px) {
+  body.ivs-contact main > .section.compact .default-content-wrapper > p:last-of-type {
+    margin-top: var(--space-section); /* 30px */
+  }
+
+  body.ivs-contact main h2 {
+    font-size: var(--heading-font-size-xl); /* 24.5px */
+  }
+
+  body.ivs-contact main > .section.divider {
+    padding-top: var(--space-section-l); /* 50px */
+  }
+
+  body.ivs-contact main > .section.divider .marketo-form {
+    padding-bottom: calc(2 * var(--space-block-l)); /* 40px */
+  }
+
+  /* Two-up rows: fixed 420px columns 10px apart (source), not stretched columns. */
+  /* stylelint-disable selector-class-pattern -- Marketo's own class names (see above) */
+  body.ivs-contact main > .section.divider .marketo-form .mktoForm .mktoFormRow {
+    column-gap: var(--space-block-s); /* 10px */
+  }
+
+  body.ivs-contact main > .section.divider .marketo-form .mktoForm .mktoFormCol {
+    flex: 0 1 var(--form-field-max-width);
+  }
+}
+  
+  /* stylelint-enable selector-class-pattern */
+@media (width >=1200px) {
+  body.search-results main h1:has(strong) {
+    font-size: var(--find-a-doctor-control-height);
+  }
+
+  body.search-results main h1:has(strong) + p {
+    font-size: var(--panel-heading-size);
+  }
+
+  body.search-results > main > .section:first-child > .default-content-wrapper:has(h1 strong) {
+    margin-bottom: var(--space-section-l);
+  }
+}
+
+/* =====================================================================
+   Theme: doctor-request — IVS physician-locator sign-up (singleton).
+   Source: a `.c-largeheadline` (gold Futura title over a light-serif
+   subhead, both vw-scaled) above a full-width rule and the Marketo form.
+   The source drops to its smaller vw sizes at 840px, mirrored here at
+   900px; min() reproduces its px caps at ≥1439px without a breakpoint.
+   ===================================================================== */
+
+/* theme-scoped type tokens (source .fontsize-2-5-vw / .fontsize-1-5-vw) */
+body.doctor-request {
+  --large-headline-size-s: 5vw;           /* title <900px (source <840px) */
+  --large-headline-size: 2.5vw;           /* title ≥900px */
+  --large-headline-size-max: 35px;        /* title cap (source ≥1439px) */
+  --large-headline-subhead-size-s: 3vw;   /* subhead <900px (source <840px) */
+  --large-headline-subhead-size: 1.5vw;   /* subhead ≥900px; caps at --body-font-size-xl */
+}
+
+/* intro: source content sits ~50px below the header on mobile and ~72px
+   (10px header margin + an empty spacer row) from 600px, where the headline
+   box also insets its text by 20px top and bottom */
+body.doctor-request main > .section:first-child {
+  padding-top: calc(var(--space-section) + var(--space-block-l));
+  padding-bottom: var(--space-block-l);
+}
+
+body.doctor-request main > .section:first-child > .default-content-wrapper {
+  padding: 0 calc(var(--space-block) + var(--space-block-l));
+}
+
+body.doctor-request main > .section:first-child h1 {
+  margin: 0 0 var(--space-block);
+  font-family: var(--display-font-family);
+  font-size: var(--large-headline-size-s);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--heading-line-height-hero);
+  color: var(--color-accent);
+}
+
+/* subhead: the source authors both sentences in one h2 split by <br><br>,
+   so the gap between the two paragraphs is one blank line */
+body.doctor-request main > .section:first-child p {
+  margin: 0;
+  font-family: var(--heading-font-family);
+  font-size: var(--large-headline-subhead-size-s);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--heading-line-height-hero);
+}
+
+body.doctor-request main > .section:first-child p + p {
+  margin-top: calc(var(--heading-line-height-hero) * 1em);
+}
+
+body.doctor-request main > .section:first-child p:last-child {
+  margin-bottom: var(--space-block);
+}
+
+/* form: full-width grey rule above it (source .section-separator), with the
+   gap below the rule owned by the section rather than the block */
+body.doctor-request main > .section.marketo-form-container {
+  padding-top: var(--space-block-l);
+  border-top: 1px solid var(--color-surface-muted);
+}
+
+body.doctor-request .marketo-form {
+  padding-top: 0;
+}
+
+@media (width >= 600px) {
+  body.doctor-request main > .section:first-child {
+    padding-top: calc(2 * var(--space-section) + var(--space-block-s));
+    padding-bottom: var(--space-section);
+  }
+
+  body.doctor-request main > .section:first-child > .default-content-wrapper {
+    padding-block: var(--space-block-l);
+  }
+
+  body.doctor-request main > .section.marketo-form-container {
+    padding-top: var(--space-section-l);
+  }
+}
+
+/* the source switches to its smaller desktop vw scale at 840px */
+@media (width >= 900px) {
+  body.doctor-request main > .section:first-child h1 {
+    font-size: min(var(--large-headline-size), var(--large-headline-size-max));
+  }
+
+  body.doctor-request main > .section:first-child p {
+    font-size: min(var(--large-headline-subhead-size), var(--body-font-size-xl));
+  }
+}
+
+/* =====================================================================
+   Theme: zip-doctor-request — Zip Skin Closure physician-locator sign-up
+   (singleton). Source: a `.c-largeheadline` — gold Futura title (21px,
+   24.5px from 480px) over a light-serif subhead (21px; 1vw from 840px,
+   capped at 14px from 1439px) — then a full-width rule (shared `divider`
+   section style) and the Marketo form. The source's 840px type jump maps
+   to 900px. The subhead is held at 14px from there: the source's 1vw would
+   render 8-14px text between 840px and 1439px.
+   ===================================================================== */
+
+/* intro: source text sits ~30px below the header (40px from 600px, 60px from
+   900px), inset 20px inside the content column */
+body.zip-doctor-request main > .section:first-child {
+  padding-top: var(--space-section);
+  padding-bottom: var(--space-block-l);
+}
+
+body.zip-doctor-request main > .section:first-child > .default-content-wrapper {
+  padding: 0 calc(var(--space-block) + var(--space-block-l));
+}
+
+/* gold title: the source's gold span inside a serif h2 renders a ~1.35 line box */
+body.zip-doctor-request main > .section:first-child h1 {
+  margin: 0 0 var(--space-block);
+  font-family: var(--display-font-family);
+  font-size: var(--heading-font-size-l);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--heading-line-height-hero);
+  color: var(--color-accent);
+}
+
+/* subhead: the source authors both sentences in one span split by <br><br>,
+   so the gap between the two paragraphs is one blank line */
+body.zip-doctor-request main > .section:first-child p {
+  margin: 0;
+  font-family: var(--heading-font-family);
+  font-size: var(--body-font-size-xl);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--body-line-height);
+}
+
+body.zip-doctor-request main > .section:first-child p + p {
+  margin-top: 1lh;
+}
+
+/* the source's bold run stays in the light serif (the global strong rule
+   switches to Futura, whose taller metrics would also grow those lines) */
+body.zip-doctor-request main > .section:first-child p strong {
+  font-family: inherit;
+  font-weight: var(--font-weight-bold);
+}
+
+/* form: the divider section owns the gap below the rule (20px on mobile) */
+body.zip-doctor-request main > .section.divider {
+  padding-top: var(--space-block-l);
+}
+
+body.zip-doctor-request .marketo-form {
+  padding-top: 0;
+}
+
+@media (width >= 600px) {
+  body.zip-doctor-request main > .section:first-child {
+    padding-top: calc(var(--space-section) + var(--space-block-s));
+    padding-bottom: var(--space-section);
+  }
+
+  body.zip-doctor-request main > .section:first-child h1 {
+    font-size: var(--heading-font-size-xl);
+  }
+
+  body.zip-doctor-request main > .section.divider {
+    padding-top: var(--space-section-l);
+  }
+}
+
+/* the source switches the subhead to its smaller desktop scale at 840px
+   (1vw, capped at 14px); a 14px minimum makes that a fixed 14px */
+@media (width >= 900px) {
+  body.zip-doctor-request main > .section:first-child {
+    padding-top: calc(2 * var(--space-section));
+    padding-bottom: var(--space-section-l);
+  }
+
+  body.zip-doctor-request main > .section:first-child p {
+    font-size: var(--body-font-size-m);
+    line-height: var(--heading-line-height-hero);
+  }
+}
+
+/* =====================================================================
+   Theme: pd-spinejack-system on top of the procedure-detail template.
+   ===================================================================== */
+
+body.procedure-detail.pd-spinejack-system main > .section > .default-content-wrapper h3 {
+  font-weight: var(--font-weight-bold);
+}

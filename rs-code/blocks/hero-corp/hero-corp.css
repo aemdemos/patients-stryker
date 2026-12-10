@@ -1,0 +1,396 @@
+/*
+ * Corp image-slide hero, isolated from the patients hero block.
+ * The image-slide variant uses authored top/bottom/left/right/size/copy-size options and text-below /
+ * text-above to position its headline like the source slide (news carousel slides) or the
+ * source fullWidthImageHero text box.
+ */
+
+.hero-corp-container .hero-corp-wrapper {
+  max-width: unset;
+  padding: 0;
+}
+
+.hero-corp.image-slide {
+  --hero-slide-top: 15%;
+  --hero-slide-bottom: auto;
+  --hero-slide-left: 5%;
+  --hero-slide-right: 50%;
+  --hero-slide-text-size: 2;
+
+  display: block;
+  position: relative;
+  padding: 0;
+  min-height: 0;
+}
+
+/* contained: the banner sits in the page container (the source fullWidthImageHero's
+   .pDiv.container), within the gutters at every width; full bleed otherwise */
+.hero-corp.image-slide.contained {
+  width: calc(min(100%, var(--container-max)) - 2 * var(--container-gutter));
+  margin-inline: auto;
+}
+
+.hero-corp.image-slide picture {
+  display: block;
+  position: static;
+  inset: auto;
+  z-index: auto;
+  width: 100%;
+}
+
+.hero-corp.image-slide img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.hero-corp.image-slide .hero-image-desktop {
+  display: none;
+}
+
+/* video slide (its fragment holds a video): a muted, looping background video in the live
+   3:1 crop (stryker.com inspace / 1788-platform hero: 1464 x 488 at 1440px, cover) */
+.hero-corp.image-slide .dm-video-background {
+  display: block;
+}
+
+/* … unless it is the desktop media of a slide with its own phone image: hidden below 600px as
+   a desktop picture is (home carousel: the 125px video sat under the 453px phone image) */
+.hero-corp.image-slide:has(.hero-image-mobile) .dm-video-background.hero-image-desktop {
+  display: none;
+}
+
+.hero-corp.image-slide .dm-video-background .dm-video {
+  aspect-ratio: 3 / 1;
+  object-fit: cover;
+  border: 0;
+}
+
+.hero-corp.image-slide > div:last-child {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  padding: 5%;
+  background-color: var(--hero-box-bg, transparent);
+}
+
+.hero-corp.image-slide.text-below > div:last-child {
+  position: static;
+  padding: var(--space-block) var(--space-block-l) 0;
+}
+
+/* on phones the copy sits under the image on the page background: stryker.com sets it black
+   there (mobile_Bottom mobile-text-black, smart-care slides "Your partner in digital
+   transformation"), so white text tags read as black until the box is over the image; gold
+   stays gold (smart-care "Smart Care", sage "Address the #1 CAUTI risk factor") */
+.hero-corp.image-slide.text-below:not([class*="box-"]) > div:last-child span.color-white {
+  --span-color: var(--color-black);
+}
+
+/* bottom-<n> (the source .bottom-text box): on phones its copy comes under the image, as on
+   stryker.com below 600px (multigen2, optablate-bvn, spinejack: the heading 13px under the
+   image, 28px in, with the box's own 4% padding) */
+.hero-corp.image-slide[data-slide-anchor="bottom"] > div:last-child {
+  position: static;
+  padding: 0 var(--space-block) var(--space-block-l);
+}
+
+/* no-phone-image: a slide whose phone version was never published shows only its copy below
+   600px, as stryker.com does below 841px (1788-platform) */
+.hero-corp.image-slide.no-phone-image > div:first-child {
+  display: none;
+}
+
+.hero-corp.image-slide.no-phone-image > div:last-child {
+  position: static;
+  padding: 0 var(--space-block);
+}
+
+/* shadow: the source banner card (.pDiv.bg-shadow), a 10px shadow at 30% around it */
+.hero-corp.shadow {
+  box-shadow: var(--shadow-soft);
+}
+
+/* dark-box: the headline in a dark grey box with 20px padding — on phones alone, 20px in
+   from the edges, and from 600px over the image at the authored top/left/right
+   (stryker.com .c-largeheadline.bg-dark-gray, e.g. the "Nurses: A key driver in advancing
+   global health" feature) */
+.hero-corp.image-slide.dark-box > div:last-child {
+  position: static;
+  margin: 0 var(--space-block-l) calc(2 * var(--space-section));
+  padding: var(--space-block-l);
+  background-color: var(--color-secondary);
+}
+
+/* …on phones the source shows the title box alone, without the image */
+.hero-corp.image-slide.dark-box > div:first-child {
+  display: none;
+}
+
+.hero-corp.image-slide > div:last-child > * {
+  max-width: none;
+  margin: 0;
+  color: var(--text-color);
+  text-align: left;
+}
+
+/* the source's 15px under every heading of a slide box, and under every line of the product
+   hero's rich text (image-right; stryker.com p / h margin 0 0 15px; a Large Headline line has
+   none: .c-largeheadline p). The full-width image hero (text-above) and the bottom-anchored
+   box keep their own gaps below */
+.hero-corp.image-slide:not(.text-above, [data-slide-anchor="bottom"]) > div:last-child > :is(h1, h2, h3, h4, h5, h6),
+.hero-corp.image-slide.image-right:not(.text-above, [data-slide-anchor="bottom"]) > div:last-child > :is(p, ul, ol) {
+  margin-bottom: var(--space-block);
+}
+
+/* the headline's vw size (size-<n>); a hero without size-<n> keeps the page type, its lines in
+   a vw size carry it as a [[size-<n>vw]] tag (scripts/corp-type.js), as on live */
+.hero-corp.image-slide[data-text-size] > div:last-child > * {
+  font-size: calc(var(--hero-slide-text-size) * 2vw);
+  line-height: var(--heading-line-height-hero);
+}
+
+/* text-above: the source fullWidthImageHero 'col-sm-N pull-left' text box. It comes before
+   the image and is static on phones (copy above the image, 20px gap); from 600px it is the
+   overlay, at the image top-left by default, with the source box padding (20px / 15px). */
+.hero-corp.image-slide.text-above {
+  --hero-slide-top: 0%;
+  --hero-slide-left: 0%;
+
+  display: flex;
+  flex-direction: column;
+}
+
+.hero-corp.image-slide.text-above > div:last-child {
+  order: -1;
+  position: static;
+  padding: 0 var(--space-block-l) var(--space-block-l);
+}
+
+/* text boxes with several lines (fullWidthImageHero): ~10px between the lines, 35px above
+   the button (source h2 15px margin + 20px largeheadline margin) */
+.hero-corp.image-slide:is(.text-above, [data-slide-anchor="bottom"]) > div:last-child > * + * {
+  margin-top: var(--space-block-s);
+}
+
+.hero-corp.image-slide:is(.text-above, [data-slide-anchor="bottom"]) > div:last-child > * + .button-wrapper {
+  margin-top: calc(var(--space-block) + var(--space-block-l));
+}
+
+/* copy-size-<n> in any text box: the lines after the headline are its copy, in Egyptienne at
+   their own vw size (stryker.com Large Headline line2: lifepak-15 1.5vw, 1788-platform 2.5vw) */
+.hero-corp.image-slide[data-copy-size] > div:last-child > * + :not(.button-wrapper, h1, h2, h3, h4, h5, h6) {
+  font-family: var(--heading-font-family);
+  font-weight: var(--font-weight-medium);
+  font-size: calc(var(--hero-slide-copy-size) * 2vw);
+}
+
+/* size-<n> sizes the headline only: the lines after it are the source Large Headline
+   copy (line2) at its default font and size - Egyptienne Light, 21px below 600px
+   (source <840px), 1vw up to 14px from 600px (measured: instability.html line2) */
+.hero-corp.image-slide:is(.text-above, [data-slide-anchor="bottom"]) > div:last-child > * + :not(.button-wrapper, h1, h2, h3, h4, h5, h6) {
+  font-family: var(--heading-font-family);
+  font-weight: var(--font-weight-medium);
+  font-size: var(--body-font-size-xl);
+}
+
+/* copy-size-<n>: copy with its own vw size (source fontsize-<n>-vw on line2), scaled like size-<n> */
+.hero-corp.image-slide[data-copy-size]:is(.text-above, [data-slide-anchor="bottom"]) > div:last-child > * + :not(.button-wrapper, h1, h2, h3, h4, h5, h6) {
+  font-size: calc(var(--hero-slide-copy-size) * 2vw);
+}
+
+/* image-right: the product hero (stryker.com slide image at grid offset 6 / width 6). Below
+   600px a slide without a mobile image shows its text only, as live; from 600px the image
+   fills the right half and the text box sits over the left half (below) */
+.hero-corp.image-slide.image-right > div:first-child:not(:has(.hero-image-mobile)) {
+  display: none;
+}
+
+/* the button is its own component on the source (curated CTA): the copy above it ends its
+   component (its 15px + the 20px / 30px component gap); a product hero with a bottom margin
+   has that margin there instead (--hero-copy-gap, a % of the box width: hero-corp.js) */
+.hero-corp.image-slide:not(.text-above, [data-slide-anchor="bottom"]) > div:last-child > :not(.button-wrapper) + .button-wrapper {
+  margin-top: var(--hero-copy-gap, var(--corp-component-gap-after-text));
+}
+
+/* that text-only slide: the source overlay has no top padding (its h1 at the slide top) and
+   its button follows the copy inside the overlay, no component gap (arise-1000-ex at 375px:
+   h1 at the hero top, hero 241px) */
+.hero-corp.image-slide.image-right.text-below:not(:has(.hero-image-mobile)) > div:last-child {
+  padding-top: 0;
+}
+
+.hero-corp.image-slide.image-right.text-below:not(:has(.hero-image-mobile)) > div:last-child > :not(.button-wrapper) + .button-wrapper {
+  margin-top: var(--hero-copy-gap, 0);
+}
+
+/* image-right copy without size-<n> (stryker.com product hero rich text): h1 and h2 at the
+   corp heading sizes (h2 21px / 24.5px from 600px, sage-barrier-cream-cloths), the copy at
+   the section's copy style (p-*, serif) */
+
+.hero-corp.image-slide.image-right:not([data-text-size]) > div:last-child > :is(h1, h2) {
+  line-height: var(--heading-line-height);
+}
+
+/* the subtitle's lines: 35.2px at 24.5px on the source (a 1.25x span in the plain h2, whose own
+   font still sets the line; measured on 6 product heroes) */
+.hero-corp.image-slide.image-right:not([data-text-size]) > div:last-child > h2 {
+  font-size: var(--heading-font-size-l);
+  line-height: calc(var(--corp-hero-heading-line-height) * 1em);
+}
+
+/* a serif section's copy is Egyptienne in every slide layout (stryker.com span.urw-egyptienne:
+   procuity-icu, mcgrath-mac-ems positioned text boxes) */
+.section.serif .hero-corp.image-slide > div:last-child > p {
+  font-family: var(--heading-font-family);
+}
+
+@media (width >= 600px) {
+  .hero-corp.image-slide:not(.text-below) .hero-image-desktop,
+  .hero-corp.image-slide:not(.text-below):has(.hero-image-mobile) .dm-video-background.hero-image-desktop {
+    display: block;
+  }
+
+  .hero-corp.image-slide:not(.text-below) .hero-image-mobile {
+    display: none;
+  }
+
+  .hero-corp.image-slide:not(.text-below) > div:last-child,
+  .hero-corp.image-slide.text-above > div:last-child {
+    position: absolute;
+    inset: var(--hero-slide-top) var(--hero-slide-right) var(--hero-slide-bottom) var(--hero-slide-left);
+    padding: var(--hero-box-padding, 0);
+  }
+
+  .hero-corp.image-slide.text-above > div:last-child {
+    padding: var(--space-block-l) var(--space-block);
+  }
+
+  /* bottom-<n>: the source .bottom-text box ends 55px below its button (20px box padding,
+     20px column margin, 15px button margin) */
+  .hero-corp.image-slide.no-phone-image > div:first-child {
+    display: block;
+  }
+
+  .hero-corp.image-slide.no-phone-image > div:last-child {
+    position: absolute;
+    padding: var(--hero-box-padding, 0);
+  }
+
+  .hero-corp.image-slide[data-slide-anchor="bottom"] > div:last-child {
+    /* (the overlay again, after the phones' static box) */
+    position: absolute;
+    padding: var(--hero-box-padding, 0);
+    padding-bottom: calc(2 * var(--space-block-l) + var(--space-block));
+  }
+
+  .hero-corp.image-slide[data-text-size] > div:last-child > * {
+    font-size: min(calc(var(--hero-slide-text-size) * 1vw), calc(var(--hero-slide-text-size) * var(--body-font-size-m)));
+  }
+
+  .hero-corp.image-slide.dark-box > div:first-child {
+    display: block;
+  }
+
+  .hero-corp.image-slide.dark-box > div:last-child {
+    position: absolute;
+    inset: var(--hero-slide-top) var(--hero-slide-right) auto var(--hero-slide-left);
+    margin: 0;
+    padding: var(--space-block-l);
+  }
+
+  .hero-corp.image-slide[data-copy-size] > div:last-child > * + :not(.button-wrapper, h1, h2, h3, h4, h5, h6) {
+    font-size: min(calc(var(--hero-slide-copy-size) * 1vw), calc(var(--hero-slide-copy-size) * var(--body-font-size-m)));
+  }
+
+  .hero-corp.image-slide:is(.text-above, [data-slide-anchor="bottom"]) > div:last-child > * + :not(.button-wrapper, h1, h2, h3, h4, h5, h6) {
+    font-size: min(1vw, var(--body-font-size-m));
+  }
+
+  .hero-corp.image-slide[data-copy-size]:is(.text-above, [data-slide-anchor="bottom"]) > div:last-child > * + :not(.button-wrapper, h1, h2, h3, h4, h5, h6) {
+    font-size: min(calc(var(--hero-slide-copy-size) * 1vw), calc(var(--hero-slide-copy-size) * var(--body-font-size-m)));
+  }
+
+  /* a product hero (image-right, text-below): from 600px (source 841px) the desktop layout,
+     the desktop image in the right half at the slide top and the text box at its inset over
+     the left half; fitBox keeps the box at its inset and grows the slide when the text runs
+     past the image (arise-1000-ex at 860px: live image x430 y0 h249, h1 at x69 / 45px down,
+     361px wide; procuity: the desktop slide too, not its mobile image) */
+  .hero-corp.image-slide.image-right.text-below .hero-image-desktop {
+    display: block;
+  }
+
+  .hero-corp.image-slide.image-right.text-below .hero-image-mobile {
+    display: none;
+  }
+
+  .hero-corp.image-slide.image-right.text-below > div:first-child {
+    display: block;
+    width: 50%;
+    margin-left: 50%;
+  }
+
+  .hero-corp.image-slide.image-right.text-below > div:last-child {
+    position: absolute;
+    inset: var(--hero-slide-top) var(--hero-slide-right) var(--hero-slide-bottom) var(--hero-slide-left);
+    padding: var(--hero-box-padding, 0);
+  }
+
+  .hero-corp.image-slide.image-right.text-below:not(:has(.hero-image-mobile)) > div:last-child > :not(.button-wrapper) + .button-wrapper {
+    margin-top: var(--hero-copy-gap, var(--corp-component-gap-after-text));
+  }
+
+  .hero-corp.image-slide.image-right:not(.text-below) > div:first-child {
+    width: 50%;
+    margin-left: 50%;
+  }
+
+  .hero-corp.image-slide.image-right:not(.text-below) > div:first-child:not(:has(.hero-image-mobile)) {
+    display: block;
+  }
+
+  .hero-corp.image-slide.image-right:not([data-text-size]) > div:last-child > h2 {
+    font-size: var(--heading-font-size-xl);
+  }
+
+}
+
+/* other text-below slides (the source mobile_Bottom: text under the image below 841px) keep
+   the phone layout up to 900px. From 900px: the desktop image and the box over it / beside it */
+@media (width >= 900px) {
+  .hero-corp.image-slide.text-below .hero-image-desktop {
+    display: block;
+  }
+
+  .hero-corp.image-slide.text-below .hero-image-mobile {
+    display: none;
+  }
+
+  .hero-corp.image-slide.text-below > div:last-child {
+    position: absolute;
+    inset: var(--hero-slide-top) var(--hero-slide-right) var(--hero-slide-bottom) var(--hero-slide-left);
+    padding: var(--hero-box-padding, 0);
+  }
+
+  .hero-corp.image-slide.text-below:not([class*="box-"]) > div:last-child span.color-white {
+    --span-color: var(--color-white);
+  }
+
+  .hero-corp.image-slide.image-right.text-below > div:first-child {
+    width: 50%;
+    margin-left: 50%;
+  }
+
+  .hero-corp.image-slide.image-right.text-below > div:first-child:not(:has(.hero-image-mobile)) {
+    display: block;
+  }
+}
+
+/* box-<colour>: the coloured box behind the slide / banner text (stryker.com Large Headline
+   .has-background in the overlay, 20px padding; e.g. environmental-programs: white) */
+.hero-corp[class*="box-"] { --hero-box-padding: var(--space-block-l); }
+.hero-corp.box-white { --hero-box-bg: var(--color-white); }
+.hero-corp.box-gold { --hero-box-bg: var(--color-accent); }
+.hero-corp.box-light-gray { --hero-box-bg: var(--color-surface); }
+.hero-corp.box-dark-gray { --hero-box-bg: var(--color-secondary); }
+.hero-corp.box-blue { --hero-box-bg: var(--color-navy-bright); }

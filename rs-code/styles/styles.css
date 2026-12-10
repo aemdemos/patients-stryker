@@ -1,0 +1,1227 @@
+/*
+ * Copyright 2020 Adobe. All rights reserved.
+ * This file is licensed to you under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License. You may obtain a copy
+ * of the License at http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software distributed under
+ * the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR REPRESENTATIONS
+ * OF ANY KIND, either express or implied. See the License for the specific language
+ * governing permissions and limitations under the License.
+ */
+
+/*
+ * Design tokens extracted from patients.stryker.com — see .migration/design-system-audit.md
+ * Licensed Monotype W01 fonts are referenced first with their documented system fallbacks.
+ */
+
+:root {
+  /* brand colors */
+  --color-primary: #4c7d7a;
+  --color-primary-dark: #426d6b;
+  --color-primary-hover: #395d5b;
+  --color-primary-active: #2b4745;
+  --color-primary-pressed: #2f4d4c;
+  --color-accent: #ffb500;
+  --color-accent-dark: #e6a300;
+  --color-accent-hover: #cc9100;
+  --color-accent-active: #a87700;
+  --color-accent-link-hover: #af6d04;
+  --color-secondary: #545857;
+  --color-navy: #27455c;
+  --color-navy-bright: #1c5687;
+  --color-field-focus: #007aff; /* form field border on focus (source doctor finder) */
+  --color-purple: #85458a;
+  --color-success: #32ae88;
+  --color-youtube: #f00; /* YouTube play-button red (video block facade) */
+
+  /* neutrals & surfaces */
+  --color-white: #fff;
+  --color-black: #000;
+  --color-surface: #edeeec;
+  --color-surface-alt: #f8f8f8;
+  --color-surface-dim: #dfe1de; /* deeper neutral grey band (e.g. disclaimer panel) */
+  --color-surface-muted: #b2b4ae;
+  --color-border: #ddd;
+  --color-text-muted: #555;
+  --color-disabled-bg: #b2b4ae;
+  --color-disabled-text: #545857;
+  --color-required: #bf0000; /* form required asterisk */
+  --color-error: #b83c27; /* form validation error border (source .mktoErrorMsg / .mktoInvalid) */
+  --overlay-scrim: rgb(0 0 0 / 50%);
+  --shadow-soft: 0 0 10px rgb(0 0 0 / 30%);
+
+  /* boilerplate color aliases (consumed by blocks) */
+  --background-color: var(--color-white);
+  --light-color: var(--color-surface-alt);
+  --dark-color: var(--color-secondary);
+  --text-color: var(--color-black);
+  --link-color: var(--color-primary);
+  --link-hover-color: var(--color-primary-hover);
+
+  /* fonts */
+  --body-font-family: "Humanist 712 for Stryker", cambria, palatino,serif;
+  --heading-font-family: "Egyptienne for Stryker Light", rockwell, georgia, times, serif;
+  --display-font-family: "Futura for Stryker", "Arial Black", arial, sans-serif;
+  --display-font-family-bold: "Futura for Stryker", "Arial Black", arial, sans-serif;
+  --icon-font-family: strykericons, sans-serif;
+
+  /* plain interface font (an editor-like document view, e.g. blocks/authoring-example) */
+  --ui-font-family: system-ui, -apple-system, "Segoe UI", roboto, arial, sans-serif;
+
+  /* font weights */
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;   /* light serif (Egyptienne) headings */
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  /* body sizes (fixed px — source typography is non-responsive) */
+  --body-font-size-m: 14px;
+  --body-font-size-s: 13px;
+  --body-font-size-xs: 12px;
+  --page-back-font-size: 14.5px;
+
+  /* body sizes (1.25x scale — some blocks enlarge text via an inner span) */
+  --body-font-size-l: 17.5px;       /* 1.25 x 14 */
+  --body-font-size-xl: 21px;        /* 1.5 x 14 */
+  
+  /* footnote */
+  --footnote-font-size: 11.2px;
+  --footnote-line-height: 1.2;
+
+
+  /* heading sizes */
+  --heading-zip-search-results-m: 8vw; /* zip search results h1 (source fontsize-8-vw) */
+  --heading-zip-search-results: 5vw; /* zip search results h1 (source fontsize-5-vw) */
+  --heading-zip-search-results-s: 4vw; /* zip search results h1 (source fontsize-4-vw) */
+  --heading-zip-search-results-xs: 2.5vw; /* zip search results h1 (source fontsize-2-5-vw) */
+  --heading-font-size-hero-xl: 49px; /* large hero headline cap — source fontsize-3-5-vw at ≥1439px */
+  --heading-font-size-xxxl: 43px;   /* brochure card title — 24.5px x 1.75 (source fontsize-1-75em) */
+  --heading-font-size-xxxl-s: 36.75px; /* brochure card title <600px — 21px x 1.75 */
+  --heading-font-size-xxl: 28px;    /* h1 */
+  --heading-font-size-xxl-scaled: 42px; /* h1 enlarged 1.5x (source fontsize-1-5em) */
+  --heading-font-size-xxl-l: 42px;  /* h1 enlarged 1.5x (source fontsize-1-5em span) */
+  --heading-font-size-xl: 24.5px;   /* h2 */
+  --heading-font-size-l: 21px;      /* h3 */
+  --heading-font-size-l-scaled: 26.25px; /* h3 enlarged 1.25x (fontsize-1-25em) */
+  --heading-font-size-dark-base: 24.5px; /* dark evidence band, non-gold (white serif) heading main text */
+  --heading-font-size-ml: 21.875px; /* h4 enlarged 1.25x */
+  --heading-font-size-m: 17.5px;    /* h4 */
+  --heading-font-size-hero-max: 42px; /* hero banner headline cap (source 3vw → 42px) */
+  --heading-font-size-s: 15px;      /* h5 (estimated) */
+  --heading-font-size-xs: 14px;     /* h6 (estimated) */
+  --heading-font-size-compact: 16.8px;   /* compact section h2 (measured) */
+  --heading-font-size-compact-m: 19.9px; /* compact section h2 ≥480px (measured) */
+
+  /* line heights — measured: body/list 20px (1.4286), paragraphs 19.25px (1.375),
+     headings 1.06, h4 20.125px/17.5px (1.15) */
+  --body-line-height: 1.4286;
+  --body-line-height-l: 1.15;       /* 20.125px / 17.5px */
+  --body-line-height-l-nested: 1.22; /* measured: a 1.25x span inside a 14px/20px source paragraph renders ~21.3px lines */
+  --list-line-height-l-nested: 1.2; /* measured: a 1.25x span inside a 14px/20px source list item renders 21px lines */
+  --related-links-line-height: 1.314; /* measured: 17.5px link inside a 14px/19.25px source paragraph renders 23px lines */
+  --related-links-copy-line-height: 1.2714; /* measured: 17.5px serif copy inside a 14px/19.25px source paragraph renders 22.25px lines */
+  --paragraph-line-height: 1.375;
+  --paragraph-line-height-l-nested: 1.2143; /* measured: a 1.25x span inside a 14px/19.25px source paragraph renders 21.25px lines */
+  --paragraph-line-height-xl-nested: 1.107; /* measured: a 21px span inside a 14px/19.25px source paragraph renders 23.25px lines */
+  --paragraph-line-height-serif-l: 1.25; /* measured: 21px serif span inside a 14px/19.25px source paragraph renders 26.25px lines */
+  --heading-line-height: 1.06;
+  --heading-line-height-h4: 1.15;
+  --heading-line-height-ml: 1.15;   /* 25.156px / 21.875px */
+  --heading-line-height-ml-nested: 1.46; /* measured: 1.25x Futura span inside a 17.5px/1.06 serif source h3 renders 32.15px lines (38.2px @26.25px) */
+  --heading-line-height-hero: 1.35; /* hero banner large headline/subhead (measured) */
+  --heading-line-height-xl-nested-s: 28px; /* measured: a 21px span inside a 21px/1.06 source h2 renders 28px lines */
+  --heading-line-height-xl-nested: 34px; /* measured: a 24.5px span inside a 24.5px/1.06 source h2 renders a 34px line */
+  --heading-line-height-zip-search-results: 1.35; /* zip search results h1 (measured) */
+  --brochure-title-line-height: 1.518; /* measured: 14px Futura title inside a 14px/19.25px serif source paragraph renders 21.25px lines */
+
+  /* spacing — measured from source: block bottom margin 15px, list indent 17px */
+  --space-block-xxs: 3px; /* condition-detail panel (cta) heading → list gap (offsets its nested line height) */
+  --space-block-xs: 5px;
+  --space-block-s: 10px;
+  --space-block: 15px;
+  --space-block-l: 20px; /* measured: hero banner card margin (.pDiv.bg-shadow) */
+  --space-inset-m: 25px; /* measured: source rich-text inset at desktop (dark band copy, text columns, gold CTA) */
+  --space-inset-l: 30px; /* measured: source form error message horizontal inset */
+
+  /* form fields — measured from source `.c-marketo-form .form-control` */
+  --form-field-max-width: 420px;
+  --form-field-min-height: 40px;
+
+  /* embedded Google map (lone maps link, scripts/map-embed.js) — measured: www.stryker.com
+     /us/en/acute-care/contact and /us/en/about/contact map 300px high, 400px from 841px */
+  --map-embed-height: 300px;
+  --map-embed-height-m: 400px;
+  --heading-underline-gap: 7px; /* measured: h2 text → 1px underline (component-subheading) */
+  --list-indent: 17px;
+  --list-indent-l: 40px; /* measured: search page suggestions list (browser-default ul indent) */
+
+  /* section vertical rhythm — measured: .page-section margin-bottom */
+  --space-section: 30px;
+  --space-footer-end: 40px; /* measured: source footer space below the secondary links (≥480px) */
+  --space-section-l: 50px; /* larger stacked gap, e.g. 50-50 image↔text on mobile */
+  --space-section-xl: 90px;
+  --space-brochure-title: 40px; /* measured: brochure title → label (source empty 1.25em line + 15px margin) */
+  --space-band-dark: 54px; /* measured: dark 50-50 band top/bottom (source spacer paragraph 39px + 15px) */
+  --space-nav-hero-gap: 61px; /* measured: nav→hero gap on IVS pages (≥600px) */
+  --space-ivs-home-hero: 60px; /* measured: ivs-home header → hero */
+  --space-ivs-home-intro: 61px; /* measured: ivs-home anchor nav → intro (overview) section, mobile */
+  --space-ivs-home-intro-m: 86px; /* measured: ivs-home anchor nav → intro (overview) section, ≥600px */
+  --space-ivs-home-find-doctor: 85px; /* measured: ivs-home → find-a-doctor panel, ≥900px */
+  --space-ivs-home-band: 68px; /* measured: ivs-home spotlights → dark testimonial band, below 900px */
+  --hero-language-button-width: 164px; /* source: both stroke-landing language buttons share one width */
+  --hero-banner-text-inset: calc(3% + 20px); /* banner hero h1 + h2 left inset (source: title and subtitle share one edge) */
+
+  /* statistics block — measured from source: big number size + surrounding gaps */
+  --statistics-number-size-s: 78.75px; /* source number below its 480px breakpoint → used below 600px */
+  --statistics-number-size-m: 92px; /* source number from 480px (91.875px) → used from 600px */
+  --statistics-item-gap: 40px;
+  --statistics-number-gap: 18px;
+  --statistics-number-size-fluid: 13vw; /* source counter (fontsize-6-5-vw) on mobile */
+  --statistics-number-size-l: 90px; /* counter size from 841px (bvn-ablation) */
+
+  /* icon-list block — measured from source ("Stroke facts") */
+  --icon-list-icon-width: 165px;     /* icon rendered width */
+  --icon-list-icon-gap: 13px;        /* icon → caption gap (mobile); source uses 9px at desktop */
+  --icon-list-title-gap: clamp(25px, 15px + 3.55vw, 75px); /* title → icon-row gap; fluid to track source (≈28px mobile → 67px @1440 → 71px @1600) */
+  --icon-list-item-gap: 54px;        /* vertical gap between stacked items (mobile); matches source rhythm */
+  --icon-list-bg-padding: clamp(23px, 2px + 2.5vw, 48px); /* heading offset into the map band; fluid to track source (≈27px @1000 → 42px @1600) */
+  --icon-list-title-size: 31.5px;    /* heading: source 1.5em x 21px h3 */
+  --icon-list-title-size-s: 26.25px; /* heading below 600px: 1.5em x 17.5px */
+
+  /* icon-list (tile) variant — measured from source ("risk factors of a stroke") */
+  --icon-list-tile-icon-width: 200px; /* icon rendered width (200x170, ratio 20/17) */
+  --icon-list-tile-caption-size: 17.5px; /* caption — source Futura-bold 1.25em (1.25 x 14) */
+  --icon-list-tile-icon-gap: 34px;    /* icon → caption gap (source: spacer paragraph ≈ 34px) */
+  --icon-list-tile-caption-gap: 24px; /* caption → next row gap (source: trailing spacer paragraph) */
+  --icon-list-tile-row-gap: 30px;     /* vertical gap between tile rows */
+  --icon-list-tile-col-gap: 30px;     /* horizontal gap between tiles at every breakpoint */
+  --icon-list-tile-grid-width: 83.333%;        /* 5 tiles span the middle 10 of 12 source columns */
+  --icon-list-tile-grid-width-cols-4: 66.667%; /* 4 tiles span the middle 8 of 12 source columns */
+  --icon-list-tile-title-gap: 15px;   /* heading → intro gap (source margin) */
+  --icon-list-tile-intro-gap: 49px;   /* intro → lead-in and lead-in → grid (source: 15px margin + spacer paragraph) */
+  --icon-list-tile-intro-width: 560px; /* intro + lead-in capped and centred (source) */
+
+  /* icon-list (label) variant — measured from source ("Symptoms of a stroke") */
+  --icon-list-label-icon-width: 151px;  /* portrait icon rendered width (151x166) */
+  --icon-list-label-size: 24.5px;       /* bold label: source .fontsize-1-75em (1.75 x 14) */
+  --icon-list-label-caption-size: 17.5px; /* caption below label — source URWEgyptienne 17.5px */
+  --icon-list-label-caption-gap: 15px;  /* label → caption gap */
+  --icon-list-label-col-gap: 12px;      /* gap between label columns */
+  --icon-list-label-icon-gap: 0px;      /* icon → label gap (source: 0; visual space is baked into the PNG) */
+  --icon-list-label-title-gap: 49px;    /* heading → intro-copy gap (source: 15px margin + spacer paragraph ≈ 49px) */
+
+  /* tabs block — side-by-side panel (copy + video), measured from source ("Hear from stroke survivors") */
+  --tabs-panel-copy-padding: 36px 36px 18px; /* copy above the video on mobile */
+  --tabs-tab-padding-inline: 30px; /* source tab label side padding; the divider sits at this edge */
+
+  /* panel block */
+  --panel-heading-max-width: 600px; /* default panel title width cap (centered) */
+  --panel-cta-heading-size: 26px; /* cta variant h3 */
+  --panel-cta-body-size: 17.5px;    /* cta variant p */
+  --panel-cta-body-line-height: 1.15; /* cta variant p */
+  --panel-heading-size: 35px; /* h3 */
+  --panel-heading-size-s: 21.5px; /* gray variant h3 */
+  --panel-heading-size-xs: 17.5px; /* gray variant h3 on small screens */
+  --panel-body-size: 24.5px; /* p */
+  --panel-body-size-s: 21px;
+  --panel-body-size-ss: 19.5px;
+  --panel-body-size-xs: 17.5px;
+  --panel-body-line-height: 1.06; /* p */
+  --panel-body-line-height-m: 1.15; /* p */
+  --panel-dark-gradient: linear-gradient(90deg, #545857, #3e5245); /* dark variant bg (measured) */
+  --panel-colored-border-width: 20px; /* colored-border variant top accent */
+  --panel-colored-border-width-tablet: 25px; /* colored-border variant top accent on tablet */
+  --panel-colored-border-width-desktop: 10px; /* colored-border variant top accent on desktop */
+  --panel-fragment-font-size: 14px; /* fragment gray variant p */
+  --panel-fragment-line-height: 1.375; /* fragment gray variant p */
+
+  /* radius scale (square-cornered design) */
+  --radius-none: 0;
+  --radius-sm: 2px;
+  --radius-pill: 15px;
+
+  /* back-to-top button (source .c-back-to-top-cta) */
+  --back-to-top-size: 40px; /* black circle */
+  --back-to-top-icon-size: 16px; /* strykericons up arrow (U+E260) */
+  --back-to-top-icon-offset: 2px; /* source arrow sits 2px below the circle's centre */
+  --back-to-top-offset-bottom: 18px;
+  --back-to-top-offset-right: 2%; /* of the viewport width: 29px @1440, 8px @390 */
+  --back-to-top-fade: 0.2s; /* source opacity transition */
+  --back-to-top-z: 100;
+  --back-to-top-focus-ring: 2px; /* keyboard focus outline width + offset */
+
+  /* find-a-doctor locator banner */
+  --find-a-doctor-title-size: 24px; /* source .form-section h2: 24px/32px Futura bold */
+  --find-a-doctor-title-line-height: 1.333; /* 32px / 24px */
+  --find-a-doctor-radius-value-size: 18px; /* source radius dropdown value */
+  --find-a-doctor-raised-label-size: 13.5px; /* source raised floating label (18px scaled 0.75) */
+  --find-a-doctor-control-height: 56px;
+  --find-a-doctor-label-color: #5d5f5f; /* source floating-label gray-green */
+  --find-a-doctor-caret-color: #767979; /* source dropdown arrow (strykericons U+E259) */
+  --find-a-doctor-caret-size: 20px; /* source arrow glyph size */
+  --find-a-doctor-caret-box: 44px; /* source arrow box (glyph centered in it) */
+  --find-a-doctor-caret-line-height: 11.66px; /* source arrow line box */
+  --find-a-doctor-dropdown-shadow: 0 8px 16px rgb(0 0 0 / 20%); /* source .dropdown-content shadow */
+  --find-a-doctor-dropdown-max-height: 171.5px; /* source: ~3.5 options visible, the rest scroll */
+  --find-a-doctor-option-line-height: 24px; /* source option 24px line → 49px row incl. divider */
+  --find-a-doctor-option-divider: #f2f2f2; /* source 1px separator under each option */
+  --find-a-doctor-option-highlight: #f2f2f7; /* source hover / selected option background */
+  --find-a-doctor-bar-gutter: 24px; /* source search-results bar: 24px band inset on every side */
+  --find-a-doctor-bar-gap: 16px; /* source gap between search-bar controls */
+  --find-a-doctor-bar-gap-m: 20px;
+  --find-a-doctor-bar-radius-width: 145px; /* source radius box in the search-bar row */
+  --find-a-doctor-bar-max: 1392px; /* source search-bar form max width (centered) */
+  --find-a-doctor-procedures-bg: #8e8e93; /* source disabled "Procedures" filter dropdown */
+  --find-a-doctor-procedures-width: 224px; /* source filter dropdown width (≥600px) */
+  --find-a-doctor-filters-gap: 32px; /* source gap between the filter dropdown and Filters Selected */
+  --find-a-doctor-selected-title-size: 16px; /* source "Filters Selected:" 16px/21px bold */
+  --find-a-doctor-selected-line-height: 21px; /* source filter title + badge line */
+  --find-a-doctor-badge-remove-size: 24px; /* source badge ✖ hit area */
+
+  /* in-page search field — measured from source .search-header .search-bar */
+  --search-field-width: 305px;
+  --search-field-padding: 8px 11px; /* source: 14px text, 11px inset */
+  --search-icon-size: 24px;
+  --search-icon-inset: 6px; /* source magnifier sits 6px from the field's right edge */
+  --search-icon-offset: 3px; /* glyph sits high in search.svg; matches source glyph position */
+
+  /* video player controls — measured from the source's Dynamic Media (Scene7) VideoViewer */
+  --video-controls-height: 36px;
+  --video-controls-bg: rgb(0 0 0 / 75%);
+  --video-controls-button-size: 28px;
+  --video-controls-button-hover-bg: #666;
+  --video-controls-icon-color: #ddd;
+  --video-controls-icon-shadow: drop-shadow(1px 1px 1px rgb(0 0 0 / 35%));
+  --video-controls-font: 10px/1 arial, helvetica, sans-serif;
+  --video-controls-time-color: #999;
+  --video-controls-track-height: 8px;
+  --video-controls-track-bg: #555;
+  --video-controls-track-loaded: #666;
+  --video-controls-track-played: #999;
+  --video-controls-knob-color: var(--color-white);
+  --video-controls-knob-height: 14px;
+  --video-controls-volume-height: 83px; /* pop-up volume panel above the mute button */
+  --video-controls-bubble-bg: var(--color-black);
+  --video-controls-volume-bg: #ddd;
+  --video-controls-volume-fill: #ababab;
+  --video-controls-fade: 0.3s ease;
+  --video-icon-effect-size: 80px; /* centered play/replay icon over the paused frame */
+  --video-icon-effect-bg: rgb(0 0 0 / 50%);
+
+  /* layout — measured from source: max-width 1410px, auto side margins, 15px gutter */
+  --container-max: 1410px;
+  --container-wide: 900px;
+  --container-narrow: 575px;
+  --container-gutter: 15px;
+
+  /* nav height — white utility bar; gold primary-nav bar adds --nav-bar-height */
+  --nav-height: 90px;
+  --nav-bar-height: 60px;
+  --nav-toggle-icon-size: 16px; /* mobile menu "+" (its 2vw size at 800px) */
+  --nav-brand-offset-mobile: 3.5px; /* measured: source mobile logo sits 21px from the top */
+}
+
+body {
+  display: none;
+  margin: 0;
+  background-color: var(--background-color);
+  color: var(--text-color);
+  font-family: var(--body-font-family);
+  font-size: var(--body-font-size-m);
+  line-height: var(--body-line-height);
+  overflow-x: hidden;
+}
+
+body.appear {
+  display: block;
+}
+
+header {
+  height: var(--nav-height);
+}
+
+
+
+header .header,
+footer .footer {
+  visibility: hidden;
+}
+
+header .header[data-block-status="loaded"],
+footer .footer[data-block-status="loaded"] {
+  visibility: visible;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  margin-top: 0;
+  margin-bottom: var(--space-block);
+  font-family: var(--heading-font-family);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--heading-line-height);
+  scroll-margin: 40px;
+}
+
+h3 { font-size: var(--heading-font-size-l); }
+h4 { font-size: var(--heading-font-size-m); }
+h5 { font-size: var(--heading-font-size-s); }
+h6 { font-size: var(--heading-font-size-xs); }
+
+h2 {
+  font-family: var(--display-font-family);
+  font-size: var(--heading-font-size-xl);
+  font-weight: var(--font-weight-bold);
+}
+
+.section.compact h2 {
+  font-size: var(--heading-font-size-compact);
+  margin-top: 30px;
+}
+
+
+/* h4/h5 — measured from source: Futura Bold, line-height ~1.15 (h4 20.125px/17.5px).
+   h5 shares h4's font-family and line-height; font-sizes stay in the size block above. */
+h4,
+h5 {
+  font-family: var(--display-font-family);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--heading-line-height-h4);
+}
+
+p,
+dl,
+ol,
+ul,
+pre,
+blockquote {
+  margin-top: 0;
+  margin-bottom: var(--space-block);
+}
+
+p {
+  line-height: var(--paragraph-line-height);
+}
+
+main p:has(code) {
+  background-color: var(--color-navy-bright);
+  color: var(--color-white);
+}
+
+main p:has(code) :is(strong em, em strong, b i, i b),
+main p:has(code) :is(strong em code, em strong code, b i code, i b code) {
+  color: var(--color-accent);
+}
+
+/* bold inline text — Futura, matching the source's dominant span.futura-bold treatment  */
+strong,
+b {
+  font-weight: var(--font-weight-bold);
+  font-family: var(--display-font-family);
+}
+
+/* gold section label */
+main strong em,
+main em strong,
+main b i,
+main i b {
+  color: var(--color-accent);
+  font-family: var(--display-font-family);
+  font-style: normal;
+}
+
+/* Keep bold text inside headings in the display font. */
+h1 :is(strong, b),
+h2 :is(strong, b),
+h3 :is(strong, b) {
+  font-family: var(--display-font-family);
+}
+
+/* Normalize heading gold markers and apply the accent color. */
+h1 :is(strong, em),
+h2 :is(strong, em),
+h3 :is(strong, em) {
+  font-style: normal;
+}
+
+h1 strong em,
+h1 em strong,
+h2 strong em,
+h2 em strong,
+h3 strong em,
+h3 em strong {
+  color: var(--color-accent);
+}
+
+/* coloured text — authored as [[color-blue]text] (scripts/span-tags.js) */
+span.color-gold { --span-color: var(--color-accent); }
+span.color-blue { --span-color: var(--color-navy-bright); }
+span.color-purple { --span-color: var(--color-purple); }
+span.color-teal { --span-color: var(--color-primary); }
+span.color-navy { --span-color: var(--color-navy); }
+span.color-grey { --span-color: var(--color-secondary); }
+span.color-white { --span-color: var(--color-white); }
+
+/* the colour also wins over formatting inside the brackets (e.g. the bold + italic gold) */
+span:is(.color-gold, .color-blue, .color-purple, .color-teal, .color-navy, .color-grey, .color-white),
+span:is(.color-gold, .color-blue, .color-purple, .color-teal, .color-navy, .color-grey, .color-white)
+  :is(strong, b, em, i, a:any-link) {
+  --link-color: var(--span-color);
+
+  color: var(--span-color);
+}
+
+/* lists — measured source indent (padding-left 17px) */
+ol,
+ul {
+  padding-left: var(--list-indent);
+}
+
+/* citation superscripts  */
+sup {
+  position: relative;
+  top: -0.4em;
+  font-size: 75%;
+  line-height: 0;
+  vertical-align: baseline;
+}
+
+/* EW -remove paragraph trailing margin in list items */
+:is(ul, ol) > li > p {
+  margin-bottom: 0;
+}
+
+/* footnotes / disclaimer list */
+main li[id^="fn-"],
+main .footnote-anchor[id^="fn-"] {
+  scroll-margin-top: calc(var(--nav-height) + 10px);
+}
+
+/* Compact sections use small-print typography. */
+main > .section.compact > div :is(p, ol, ul, li) {
+  font-size: var(--footnote-font-size);
+  line-height: var(--footnote-line-height);
+}
+
+.section.compact p {
+  font-size: var(--footnote-font-size);
+}
+
+main > .section.video-text p {
+  font-size: var(--body-font-size-l);
+}
+
+main > .section.compact > div > p {
+ line-height: var(--paragraph-line-height);
+}
+
+
+/* compact section typography — smaller gold headings and dense heading/body rhythm */
+h2 em strong,
+h2 strong em {
+  font-size: var(--heading-font-size-compact);
+}
+
+.section.compact {
+  margin-bottom: 40px;
+}
+
+
+.section.compact h1 {
+  margin: 30px 0 10px;
+  line-height: 22.26px;
+}
+
+
+main > .section.compact > div ol li p {
+  margin-bottom: 0;
+}
+
+a:hover,
+a:focus {
+  color: var(--link-hover-color);
+  text-decoration: none;
+}
+
+/* links */
+a:any-link {
+  color: var(--link-color);
+  text-decoration: underline;
+  overflow-wrap: break-word;
+}
+
+/* Imported links that only wrap a citation superscript (e.g. a stray link around
+   `<sup><a href="#fn-1">1</a></sup>`): text colour, like the footnote links below.
+   A link around a plain `<sup>®</sup>` holds no footnote link, so it keeps the
+   link colour. Kept at `a:any-link` specificity, ahead of the bold-link rules. */
+a:any-link:where(:has(> sup > a[href^="#fn-"])) {
+  color: inherit;
+  text-decoration: none;
+}
+
+strong > a:any-link,
+a:any-link > strong {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  border: 1px solid var(--color-primary-dark);
+  border-radius: var(--radius-none);
+  padding: 9px 12px;
+  background-color: var(--color-primary);
+  color: var(--color-white);
+  font-family: var(--display-font-family);
+  font-size: var(--body-font-size-m);
+  font-weight: var(--font-weight-regular);
+  line-height: 1.3;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+
+/* Footnote citation links (from the global decorateFootnotes()) — same colour
+   as the text they follow (white on dark bands, gold in gold headings, body
+   colour elsewhere), no underline; family/weight inherit from context.
+   `#disclaimer` anchors are citation links too (imported from the source). */
+sup a:any-link,
+a[href^="#fn-"]:any-link,
+a[href$="#disclaimer"]:any-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+main > .page-back {
+  box-sizing: border-box;
+  max-width: var(--container-max);
+  margin: var(--space-block-s) auto var(--space-block-l);
+
+  /* source nests the link in a padded column inside the padded container */
+  padding-inline: calc(2 * var(--container-gutter));
+}
+
+/* a following spacer section already provides the gap */
+main > .page-back:has(+ .section.spacer) {
+  margin-block-end: 0;
+}
+
+main > .page-back a {
+  display: block;
+  color: var(--color-primary);
+  font-family: var(--display-font-family);
+  font-size: var(--page-back-font-size);
+  line-height: var(--body-line-height);
+  text-transform: uppercase;
+}
+
+main > .page-back a::before {
+  display: inline-block;
+  font-family: var(--icon-font-family);
+  font-size: var(--body-font-size-s);
+  line-height: 1;
+  content: '\e257';
+  translate: 0 var(--space-block-xxs);
+}
+
+
+
+a:any-link > strong:has(u) {
+  display: inline;
+  max-width: none;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  font-family: var(--display-font-family);
+  font-weight: var(--font-weight-bold);
+  text-transform: uppercase;
+  color: var(--color-primary);
+  text-decoration: none;
+}
+
+/* Keep bold heading reference anchors styled as citations, not CTA buttons. */
+strong > a[href^="#fn-"]:any-link,
+strong > a[href="#disclaimer"]:any-link,
+a[href^="#fn-"]:any-link > strong,
+a[href="#disclaimer"]:any-link > strong {
+  display: inline;
+  max-width: none;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  text-transform: none;
+}
+
+code sup a[href^="#fn-"]:any-link {
+  color: var(--color-white);
+}
+
+main > .section.compact:has(ol > li) p > strong {
+  font-family: var(--body-font-family);
+}
+
+
+code,
+pre {
+  font-size: var(--body-font-size-s);
+}
+
+main p:has(code) code {
+  color: inherit;
+  font-family: inherit;
+  font-weight: inherit;
+  line-height: 1.35;
+}
+
+pre {
+  padding: 16px;
+  border-radius: var(--radius-none);
+  background-color: var(--light-color);
+  overflow-x: auto;
+  white-space: pre;
+}
+
+input,
+textarea,
+select,
+button {
+  font: inherit;
+}
+
+/* DM video control bar is styled in lazy-styles.css; keep its raw buttons and
+   sliders out of the layout until then */
+.dm-video-controls {
+  display: none;
+}
+
+
+
+
+
+/* Remove underline from bold and bold+italic links. */
+strong a:any-link,
+b a:any-link,
+a:any-link:has(strong),
+a:any-link:has(b) {
+  text-decoration: none;
+}
+
+
+
+b a:any-link,
+a:any-link:has(strong),
+a:any-link:has(b) {
+  font-family: var(--display-font-family);
+}
+
+code > sup a:any-link {
+  color: var(--color-white);
+}
+
+/* EW can author strong+underline links without runtime classes. Match that
+   structure directly so they do not inherit the global strong-link button style. */
+strong > a:any-link:has(u) {
+  display: inline;
+  max-width: none;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  font-family: var(--display-font-family);
+  font-style: normal;
+  font-weight: var(--font-weight-bold);
+  text-transform: uppercase;
+  color: var(--color-accent);
+  text-decoration: none;
+  background-color: var(--color-white);
+}
+
+strong > a:any-link:has(u) u,
+a:any-link > strong:has(u) u {
+  text-decoration: none;
+    display: inline;
+  max-width: none;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  color: var(--link-color);
+  font-family: var(--display-font-family);
+  font-size: var(--body-font-size-m);
+  font-weight: var(--font-weight-bold);
+  text-transform: none;
+}
+
+
+
+strong > a:any-link:has(u) u::after {
+  content: "";
+  display: inline-block;
+  margin-inline-start: calc(var(--space-block) * 0.4);
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 6px 0 6px 6px;
+  border-color: transparent transparent transparent currentcolor;
+}
+
+
+
+/* EW canvas keeps the authored <em><strong><a> markup (decorateButtons doesn't
+   run there). decorateButtons turns an em+strong CTA into an accent button
+   (a.button.accent); the strong>a fallback above would otherwise paint it primary
+   (green), so repaint the em+strong structure accent to match the published look.
+   Links wrapping a <sup> are footnote citations (e.g. in gold em+strong headings),
+   not CTAs — excluded so they keep the citation look, including on hover. */
+:is(em, strong) :is(em, strong) > a:any-link:not(:has(u, sup)) {
+  border-color: var(--color-accent-dark);
+  background-color: var(--color-accent);
+  color: var(--color-black);
+}
+
+:is(em, strong) :is(em, strong) > a:any-link:not(:has(u, sup)):hover,
+:is(em, strong) :is(em, strong) > a:any-link:not(:has(u, sup)):focus-visible {
+  border-color: var(--color-accent-active);
+  background-color: var(--color-accent-hover);
+  color: var(--color-black);
+}
+
+
+
+
+
+
+/* bold + underline authored links become flat golden CTAs with a trailing chevron */
+a.link-strong:any-link {
+  display: inline;
+  font-family: var(--display-font-family);
+  font-style: normal;
+  font-weight: var(--font-weight-bold);
+  text-transform: uppercase;
+  text-decoration: none;
+}
+
+a.link-strong:any-link::after {
+  content: "";
+  display: inline-block;
+  margin-inline-start: calc(var(--space-block) * 0.4);
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 6px 0 6px 6px;
+  border-color: transparent transparent transparent currentcolor;
+}
+
+/* compact section links (e.g. reference URLs) are plain, not underlined — matches
+   the source's dense footer. Placed after the base link rules to keep cascade order. */
+.section.compact a:any-link {
+  text-decoration: none;
+}
+
+/* buttons */
+p.button-wrapper {
+  margin: 12px 0;
+}
+
+a.button:any-link,
+button.button {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  margin: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-none);
+  padding: 9px 12px;
+  font-family: var(--display-font-family);
+  font-size: var(--body-font-size-m);
+  font-weight: var(--font-weight-regular);
+  line-height: 1.3;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+a.button[aria-disabled="true"],
+button.button:disabled {
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* primary — teal */
+a.button.primary,
+button.button.primary {
+  border-color: var(--color-primary-dark);
+  background-color: var(--color-primary);
+  color: #fff;
+}
+
+a.button.primary:hover,
+a.button.primary:focus-visible,
+button.button.primary:hover,
+button.button.primary:focus-visible {
+  border-color: var(--color-primary-active);
+  background-color: var(--color-primary-hover);
+  color: #fff;
+}
+
+a.button.primary:active,
+button.button.primary:active {
+  border-color: #121e1d;
+  background-color: var(--color-primary-active);
+}
+
+a.button.primary[aria-disabled="true"],
+a.button.primary[aria-disabled="true"]:hover,
+a.button.primary[aria-disabled="true"]:focus-visible,
+button.button.primary:disabled,
+button.button.primary:disabled:hover,
+button.button.primary:disabled:focus-visible {
+  background-color: var(--color-disabled-bg);
+  border-color: var(--color-disabled-bg);
+  color: var(--color-disabled-text);
+}
+
+/* secondary — gray */
+a.button.secondary,
+button.button.secondary {
+  border-color: var(--color-secondary);
+  background-color: var(--color-secondary);
+  color: #fff;
+}
+
+a.button.secondary:hover,
+a.button.secondary:focus-visible,
+button.button.secondary:hover,
+button.button.secondary:focus-visible {
+  border-color: #3f4241;
+  background-color: #3f4241;
+  color: #fff;
+}
+
+a.button.secondary[aria-disabled="true"],
+a.button.secondary[aria-disabled="true"]:hover,
+a.button.secondary[aria-disabled="true"]:focus-visible,
+button.button.secondary:disabled,
+button.button.secondary:disabled:hover,
+button.button.secondary:disabled:focus-visible {
+  background-color: var(--color-disabled-bg);
+  border-color: var(--color-disabled-bg);
+  color: var(--color-disabled-text);
+}
+
+/* accent — gold high-impact call-to-action */
+a.button.accent,
+button.button.accent {
+  border-color: var(--color-accent-dark);
+  background-color: var(--color-accent);
+  color: #000;
+}
+
+a.button.accent:hover,
+a.button.accent:focus-visible,
+button.button.accent:hover,
+button.button.accent:focus-visible {
+  border-color: var(--color-accent-active);
+  background-color: var(--color-accent-hover);
+  color: #000;
+}
+
+a.button.accent:active,
+button.button.accent:active {
+  background-color: var(--color-accent-active);
+  border-color: var(--color-accent-active);
+}
+
+a.button.accent[aria-disabled="true"],
+a.button.accent[aria-disabled="true"]:hover,
+a.button.accent[aria-disabled="true"]:focus-visible,
+button.button.accent:disabled,
+button.button.accent:disabled:hover,
+button.button.accent:disabled:focus-visible {
+  background-color: var(--color-disabled-bg);
+  border-color: var(--color-disabled-bg);
+  color: var(--color-disabled-text);
+}
+
+main img {
+  max-width: 100%;
+  width: auto;
+  height: auto;
+}
+
+.icon {
+  display: inline-block;
+  height: 24px;
+  width: 24px;
+}
+
+.icon img {
+  height: 100%;
+  width: 100%;
+}
+
+main > .section {
+  margin: 0;
+}
+
+main > .section > div {
+  box-sizing: border-box; 
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding: 0 var(--container-gutter);
+}
+
+main .last-modified {
+  margin: 0;
+  font-size: var(--body-font-size-xs);
+  letter-spacing: 0.02em;
+}
+
+/* section width variants */
+main > .section.narrow > div {
+  max-width: var(--container-narrow);
+}
+
+main > .section.wide > div {
+  max-width: var(--container-wide);
+}
+
+
+/* Divider sections draw a full-viewport top rule and preserve source spacing. */
+main > .section.divider {
+  position: relative;
+  padding-top: var(--space-section-l);
+}
+
+main > .section.divider::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 100vw;
+  margin-left: -50vw; 
+  border-top: 1px solid var(--color-surface-muted);
+}
+
+/* Spacer sections create a fixed vertical gap for hero/title offset spacing. */
+main > .section.spacer {
+  margin: 0;
+  padding: 0;
+  height: var(--space-section);
+}
+
+/* larger spacer variant — 2× the base gap (~60px). Authored as `spacer, large`. */
+main > .section.spacer.large {
+  height: calc(2 * var(--space-section));
+}
+
+main > .section.spacer.xlarge {
+  height: calc(3 * var(--space-section));
+}
+
+main > .section.spacer.xxlarge {
+  height: calc(4 * var(--space-section));
+}
+
+main > .section.spacer > div {
+  display: none;
+}
+
+/* section metadata */
+main .section.light,
+main .section.highlight {
+  background-color: var(--color-surface);
+  margin: 0;
+  padding: var(--space-section) 0;
+}
+
+main > .section.no-cta > .default-content-wrapper h1 {
+  font-size: 42px;
+  margin: 40px 0;
+  font-family: var(--display-font-family-bold);
+}
+
+/* Underlined authored headings render with the source divider treatment. */
+main :is(h1, h2, h3, h4, h5, h6).underline,
+main :is(h1, h2, h3, h4, h5, h6):has(> u, > :is(strong, b, em, i) > u) {
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--color-surface-muted);
+  font-size: var(--heading-font-size-xl);
+}
+
+
+
+/* EW fix: if author underlines h2 text (<u>, also inside bold/italic), remove
+   the text underline so the visual underline is only the h2 border-bottom. */
+main > .section > .default-content-wrapper h2 > u,
+main > .section > .default-content-wrapper h2 > :is(strong, b, em, i) > u {
+  text-decoration: none;
+  color: inherit;
+}
+
+
+/* Full-bleed sections keep edge-to-edge backgrounds with no vertical gap between bands. */
+main > .section.full-bleed {
+  margin-block: 0;
+  padding-block: var(--space-section);
+}
+
+/* section background colour variant  */
+main > .section.light-gray {
+  background-color: var(--color-surface);
+}
+
+/* dark colour variant — gray-to-teal gradient band, white text; pair with .full-bleed. */
+main > .section.dark {
+  background: var(--panel-dark-gradient);
+  color: var(--color-white);
+}
+
+/* blue colour variant  */
+main > .section.blue {
+  background-color: var(--color-navy-bright);
+  color: var(--color-white);
+}
+
+/* divider between the fullbleed hero and the cards section — constrained to content width */
+main > .section.hero-container:has(.hero.fullbleed) + .section > .cards-wrapper {
+  border-top: 1px solid var(--color-surface-muted);
+  padding-top: calc(var(--space-section) * 2);
+}
+
+/* first (title + intro + image) section — sage rule beneath it, matching the
+   source's .c-page-hero-content.border-bottom-gold 1px divider */
+main > .section:first-child > .default-content-wrapper {
+  padding-bottom: var(--space-section);
+}
+
+/* Style the fullbleed-hero audience note with source-matched serif/bold typography. */
+main > .section.hero-container:has(.hero.fullbleed) > .default-content-wrapper p:first-child {
+  margin-top: var(--space-section);
+  margin-bottom: var(--space-block);
+  font-family: var(--heading-font-family);
+  font-size: var(--body-font-size-l);
+  text-align: right;
+}
+
+/* Keep the audience-note bold segment in Futura bold instead of body slab. */
+main > .section.hero-container:has(.hero.fullbleed) > .default-content-wrapper p:first-child :is(strong, b) {
+  font-family: var(--display-font-family);
+  font-weight: var(--font-weight-bold);
+}
+
+/* bottom-of-page disclaimer below cards — source: 11.2px / 15.4px */
+main > .section.hero-container:has(.hero.fullbleed) ~ .section > .default-content-wrapper {
+  margin-top: var(--space-section);
+}
+
+/* icon-list sections style their own intro copy (blocks/icon-list) */
+main > .section.hero-container:has(.hero.fullbleed) ~ .section:not(.icon-list-container) > .default-content-wrapper > p {
+  font-size: var(--footnote-font-size);
+  line-height: var(--paragraph-line-height);
+}
+
+/* page ending in text: 45px before the footer (source spacing, "Last Updated"
+   hidden). Margin so it merges, not stacks; skip emptied metadata wrappers. */
+main > .section:last-child:has(> .default-content-wrapper:nth-last-child(1 of :not(:empty))) {
+  margin-bottom: calc(var(--space-section) + var(--space-block));
+}
+
+/* larger compact gold headings from tablet up (was the 480px tier, remapped to 600px) */
+@media (width >= 600px) {
+  main .section.side-by-side {
+    display: flex;
+  }
+
+  .section.compact h2 {
+    font-size: var(--heading-font-size-compact-m);
+    margin-top: 30px;
+  }
+
+  h2 em strong,
+  h2 strong em {
+    font-size: var(--heading-font-size-compact-m);
+  }
+
+}
+
+
+@media (width >= 900px) {
+    header {
+    height: calc(var(--nav-height) + var(--nav-bar-height));
+  }
+
+  body.nav-single-row header {
+    height: var(--nav-height);
+  }
+
+/* Flex sections lay authored wrappers side by side on desktop and stack below 900px.
+   Same 15px edge as every section and the hero; the columns drop their own inset
+   and sit one source gutter (2 x 15px) apart. */
+  main > .section.flex {
+    display: flex;
+    align-items: flex-start;
+    column-gap: calc(2 * var(--container-gutter));
+    box-sizing: border-box;
+    max-width: var(--container-max);
+    margin-inline: auto;
+    padding-inline: var(--container-gutter);
+  }
+
+  main > .section > div {
+    box-sizing: border-box;
+    max-width: var(--container-max);
+    margin: 0 auto;
+  }
+
+  main > .section.flex > div {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-inline: 0;
+  }
+
+  main > .section.flex > div:empty {
+    display: none; 
+  }
+
+
+  /* video-text section  */
+  main > .section.video-text {
+    display: flex;
+    flex-flow: row wrap;
+    gap: var(--container-gutter);
+    box-sizing: border-box;
+    max-width: var(--container-max);
+    margin-inline: auto;
+    padding-inline: var(--container-gutter);
+  }
+
+  main > .section.video-text > .default-content-wrapper:first-child {
+    flex: 0 0 100%;
+    padding-left:0;
+  }
+
+  main > .section.video-text > .video-wrapper {
+    flex: 0 1 calc(66% - (var(--container-gutter) / 2));
+    min-width: 0;
+    padding-left:0;
+    padding-right:0;
+  }
+
+  main > .section.video-text > .video-wrapper + .default-content-wrapper {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}

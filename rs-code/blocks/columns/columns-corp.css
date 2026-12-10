@@ -1,0 +1,871 @@
+/*
+ * Columns: corp (www.stryker.com) overlay. Loaded on `site: corp` pages only
+ * (CORP_BLOCK_STYLES in scripts/corp.js). Patients columns.css stays as-is; this file
+ * sets the corp text style and the corp layouts measured on the stryker.com article
+ * pages: cells keep the 15px side padding (30px gutter), body copy is 14px Humanist
+ * and every split goes side by side from 600px.
+ *
+ * Variants: columns-50-50, columns-67-33, columns-33-67, columns-75-25, columns-25-25-50
+ * (image row 25% / 25% / 50%), columns-20-80 (icon + text), media-pair (image grid),
+ * large-headline (the stryker.com Large Headline type scale), link-groups (lists of links)
+ * and page-intro (the page hero, its rules last); 3 and 4 cells need no variant.
+ * Rules are ordered rows, then cells, then single cells, so specificity only rises.
+ */
+
+/* ---- corp text: the corp body style instead of the patients 17.5px column copy ---- */
+
+body.corp .columns p,
+body.corp .columns ul,
+body.corp .columns li {
+  font-size: var(--body-font-size-m);
+  line-height: var(--paragraph-line-height);
+}
+
+/* <strong> is Futura bold on corp (labels such as "Explore"); <b> keeps the body font */
+body.corp .columns p strong {
+  font-family: var(--display-font-family);
+}
+
+/* …unless tagged body font (`[[body-font]…]`: the event disclaimer label, live Humanist bold) */
+body.corp .columns p span.body-font :is(strong, b) {
+  font-family: var(--body-font-family);
+}
+
+body.corp .columns > div > div h2 {
+  font-family: var(--display-font-family);
+  font-weight: var(--font-weight-bold);
+}
+
+/* serif section (styles-corp.css): the cells' copy keeps the section's copy size
+   (--corp-copy-size, 14px without a p-* style) instead of the patients 21px serif Columns
+   copy (stryker.com nse footed-attachments: 14px Egyptienne list) */
+body.corp .section.serif .columns :is(p, li) {
+  font-size: var(--corp-copy-size, var(--body-font-size-m));
+}
+
+body.corp .section.serif .columns :is(ul, a) {
+  font-size: inherit;
+}
+
+/* … and no patients stroke-page spacing around its 50-50 rows (30px above and below the
+   block, the image 30px down from 900px): one row follows the next at the component gap, as
+   on the source (xpedition-powered-stair-chair feature rows: 419px apart on live, 533px) */
+body.corp .section.serif .columns.columns-50-50 {
+  margin-block: 0;
+}
+
+/* buttons keep the button type (Futura 14px) in a serif section, which sets every cell link
+   in the serif copy (stryker.com flowtriever-system / artix "CONNECT WITH AN EXPERT") */
+body.corp .section.serif .columns p.button-wrapper a.button:any-link {
+  font-family: var(--display-font-family);
+  font-size: var(--body-font-size-m);
+  line-height: var(--paragraph-line-height);
+}
+
+/* h-serif section style (styles-corp.css): the cells' h2 / h3 in Egyptienne Light, as the
+   source's plain h2 / h3 (inspace "Shorter operative time"); bold parts stay Futura */
+body.corp .section.h-serif .columns > div > div :is(h2, h3) {
+  font-family: var(--heading-font-family);
+  font-weight: var(--font-weight-medium);
+}
+
+/* h4: the corp h4, 14px on phones and 17.5px from 600px (stryker.com 17.5px from 480px,
+   surgical/learn "$1,350,000+ in scholarships") */
+body.corp .columns h4 {
+  font-size: var(--body-font-size-m);
+  line-height: var(--heading-line-height-h4);
+}
+
+@media (width >= 600px) {
+  body.corp .columns h4 {
+    font-size: var(--heading-font-size-m);
+  }
+}
+
+/* icon + text (columns-20-80) titles: stryker.com 14px on phones, 16.8px from 840px */
+body.corp .columns.columns-20-80 h4 {
+  font-size: var(--body-font-size-m);
+}
+
+/* image caption (below, with its gap): the fully Bold paragraph (columns.js .columns-bold;
+   strong:only-child alone also matches a paragraph that only opens in bold, "Surgical tables
+   at Stryker…", which is 14px copy on the source) right under an image */
+body.corp .columns .columns-img-col + p.columns-bold {
+  font-size: var(--footnote-font-size);
+  line-height: var(--body-line-height-l);
+  text-align: center;
+}
+
+/* labels and questions: a fully Bold paragraph (columns.js .columns-bold) that follows
+   text gets a blank line above it, on top of the paragraph gap, like the empty line
+   stryker.com puts there (not a lead-in line right before a button); large-headline
+   keeps its own rhythm */
+body.corp .columns:not(.large-headline) p:not(.columns-img-col, .columns-bold, .button-wrapper) + p.columns-bold:not(:has(+ p.button-wrapper)) {
+  margin-top: calc(1lh + var(--space-block));
+}
+
+/* link-groups: lists of links (stryker.com group list). A bullet list of links renders
+   without bullets as Futura bold 14px teal links with a chevron, on 21px lines 10px
+   apart; a Heading 3 titles a group (Futura bold) */
+body.corp .columns.link-groups h3 {
+  margin-bottom: var(--space-block-s);
+  font-family: var(--display-font-family);
+  font-weight: var(--font-weight-bold);
+}
+
+body.corp .columns.link-groups ul {
+  margin-block: 0;
+  padding-left: 0;
+  list-style: none;
+}
+
+body.corp .columns.link-groups li {
+  margin-bottom: var(--space-block-s);
+  line-height: var(--body-font-size-xl);
+  break-inside: avoid;
+}
+
+body.corp .columns.link-groups li > a:any-link {
+  font-family: var(--display-font-family);
+  font-weight: var(--font-weight-bold);
+  text-decoration: none;
+}
+
+body.corp .columns.link-groups li > a:any-link::after {
+  content: "";
+  display: inline-block;
+  margin-inline-start: var(--space-block-s);
+  border-style: solid;
+  border-width: 5px 0 5px 5px;
+  border-color: transparent transparent transparent currentcolor;
+}
+
+/* large-headline: the stryker.com Large Headline component type scale (ASSH event
+   schedules, the OTA video row).
+   Formatting sets the line: h2 = large Futura bold (gold with Bold + Italic), h3 + Bold =
+   date and time, h4 = light serif title, plain paragraph = serif text, Bold paragraph =
+   Futura bold, Italic paragraph = small grey Futura bold venue. Source lines are 1.35
+   high with no paragraph gap; sizes are the source 1440px ones from 900px, the corp
+   heading scale (nothing under 12px) below */
+body.corp .columns.large-headline {
+  --columns-corp-lh-heading-size: max(var(--body-font-size-xs), min(calc(2 * var(--body-font-size-m)), calc(2 * var(--columns-corp-vw))));
+  --columns-corp-lh-title-size: max(var(--body-font-size-xs), min(calc(2.5 * var(--body-font-size-m)), calc(2.5 * var(--columns-corp-vw))));
+
+  /* plain copy is the source Large Headline line2 at its default size: 21px below 600px
+     (source <840px), 1vw up to 14px from 600px (pinpoint, spy-elite "Published literature…";
+     copy authored in another size keeps its size tag) */
+  --columns-corp-lh-text-size: var(--body-font-size-xl);
+  --columns-corp-lh-small-size: max(var(--body-font-size-xs), min(calc(1 * var(--body-font-size-m)), calc(1 * var(--columns-corp-vw))));
+  --columns-corp-lh-heading-gap: var(--space-block);
+  --columns-corp-lh-gap: var(--space-block-l);
+  --columns-corp-lh-cta-gap: calc(var(--space-section) + var(--space-block-s));
+  --columns-corp-lh-after-cta-gap: var(--space-section);
+}
+
+@media (width >= 600px) {
+  body.corp .columns.large-headline {
+    --columns-corp-lh-text-size: min(1vw, var(--body-font-size-m));
+  }
+}
+
+body.corp .columns.large-headline :is(h2, h4, p) {
+  margin-bottom: 0;
+  line-height: var(--heading-line-height-hero);
+}
+
+/* h2: plain words in the light serif (a statement), Bold words in Futura bold */
+body.corp .columns.large-headline h2 {
+  margin-bottom: var(--columns-corp-lh-heading-gap);
+  font-family: var(--heading-font-family);
+  font-size: var(--columns-corp-lh-heading-size);
+  font-weight: var(--font-weight-regular);
+}
+
+/* each event starts at its date line */
+body.corp .columns.large-headline h3:not(:first-child) {
+  margin-top: var(--columns-corp-lh-gap);
+}
+
+body.corp .columns.large-headline p.button-wrapper {
+  margin-top: var(--columns-corp-lh-cta-gap);
+}
+
+body.corp .columns.large-headline p.button-wrapper + h3 {
+  margin-top: var(--columns-corp-lh-after-cta-gap);
+}
+
+body.corp .columns.large-headline h4 {
+  font-family: var(--heading-font-family);
+  font-size: var(--columns-corp-lh-title-size);
+  font-weight: var(--font-weight-regular);
+}
+
+body.corp .columns.large-headline p {
+  font-family: var(--heading-font-family);
+  font-size: var(--columns-corp-lh-text-size);
+}
+
+/* an Italic paragraph is the small grey venue line; Bold + Italic (the Markdown <em><strong>
+   of a Futura bold quote, when-stryker-employees-and-their-family-members-become-patients)
+   keeps the copy colour and size */
+body.corp .columns.large-headline p:has(> em:only-child):not(:has(> em > strong)) {
+  color: var(--color-surface-muted);
+  font-size: var(--columns-corp-lh-small-size);
+}
+
+body.corp .columns.large-headline p > em:only-child {
+  font-family: var(--display-font-family);
+  font-style: normal;
+  font-weight: var(--font-weight-bold);
+}
+
+/* lists: 17.5px serif items, a blank line apart (stryker.com .fontsize-1-25em
+   urw-egyptienne items ending in two line breaks) */
+body.corp .columns.large-headline li {
+  font-family: var(--heading-font-family);
+  font-size: var(--body-font-size-l);
+  line-height: var(--body-line-height-l);
+}
+
+body.corp .columns.large-headline li + li {
+  margin-top: var(--space-section);
+}
+
+/* gold display heading: a Heading 2 with Bold + Italic words (stryker.com .fontsize-2-5em:
+   Futura 700 gold, 35px below 840px, 43.75px above). Its plain words are the light serif
+   (two-tone, as "We build trust."); the gold marker keeps the heading size (columns.css
+   sizes gold h2 markers). large-headline has its own heading scale. */
+body.corp .columns:not(.large-headline) > div > div h2:has(> em > strong, > strong > em) {
+  font-family: var(--heading-font-family);
+  font-size: var(--columns-corp-display-size);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--heading-line-height);
+}
+
+/* large-headline: an Underlined Heading 2 (title with a rule, stryker.com rich text 2em) stays 28px */
+body.corp .columns.large-headline h2:is(.underline, :has(> u)) {
+  font-size: var(--heading-font-size-xxl);
+}
+
+/* a two-tone display heading's mixed-font lines render 1.33x apart (58px at 43.75px) */
+body.corp .columns:not(.large-headline) > div > div h2:has(> em > strong, > strong > em):not(.columns-gold) {
+  line-height: 1.33;
+}
+
+body.corp .columns h2 :is(em strong, strong em) {
+  font-size: inherit;
+}
+
+/* bold display heading: a fully Bold Heading 2 (columns.js .columns-bold) is 35px black
+   Futura bold at every width (stryker.com .fontsize-2-5em .futura-bold paragraph). In an
+   h-serif section the bold only marks a Futura heading among serif ones (clarifix), so the
+   heading keeps its size. */
+body.corp .section:not(.h-serif) .columns:not(.large-headline) > div > div h2.columns-bold {
+  margin-bottom: var(--space-inset-m);
+  font-size: var(--columns-corp-display-size-s);
+  line-height: var(--heading-line-height);
+}
+
+/* large headline: a Heading 1 in a cell (stryker.com Large Headline .fontsize-4vw: 30px
+   on phones, 40px at 1000px, 56px at 1440px). Plain words are Egyptienne Light; Bold +
+   Italic words are gold Futura bold (global gold marker). Its mixed-font lines render
+   1.66x the font size apart (93px at 56px, 50px at 30px). */
+body.corp .columns > div > div h1 {
+  margin-bottom: var(--columns-corp-headline-gap);
+  font-family: var(--heading-font-family);
+  font-size: var(--columns-corp-headline-size);
+  font-weight: var(--font-weight-regular);
+  line-height: 1.66;
+}
+
+/* a Heading 1 without a vw size (a rich-text h1 in a cell, or a Large Headline line without
+   a size class) is the source's plain h1: 28px, lines 1.06 (epf "Designed for the treatment
+   of plantar fasciosis", the gmrs hero XF "Global Modular Replacement System") */
+body.corp .columns > div > div h1:where(:not(:has(span.corp-vw), .columns-gold, .columns-bold, .columns-number)) {
+  font-size: var(--heading-font-size-xxl);
+  line-height: var(--heading-line-height);
+}
+
+/* a headline in one font per line (fully gold or fully Bold, or a gold number over the
+   text) keeps the source's 1.35 line spacing; a gold number alone on the first line
+   (columns.js .columns-number) is twice the headline size (stryker.com 9vw number over
+   4.5vw text) */
+body.corp .columns > div > div h1:is(.columns-gold, .columns-bold, .columns-number) {
+  line-height: var(--heading-line-height-hero);
+}
+
+body.corp .columns > div > div h1.columns-number {
+  font-size: max(var(--body-font-size-xs), min(calc(4.5 * var(--body-font-size-m)), calc(4.5 * var(--columns-corp-vw))));
+}
+
+body.corp .columns > div > div h1.columns-number > :first-child {
+  font-size: 2em;
+}
+
+/* a fully Bold Heading 1 in a Large Headline block is the source's plain h1: 28px, lines 1.06
+   at every width (exeter "Cementing our place in history", restoration-modular "Rest easy
+   with"). Its vw-sized words (stat numbers, product heroes: ankle-truss-system [[Gold,5vw]])
+   size themselves (span.corp-vw), so the line height stays theirs: at the source's 28px the
+   heading's own line box doesn't add to it (live 95px between two 70px lines; at 6vw it was
+   138px, 104 product heroes) */
+body.corp .columns.large-headline > div > div h1.columns-bold {
+  font-size: var(--heading-font-size-xxl);
+  line-height: var(--heading-line-height);
+}
+
+/* buttons in a row: consecutive button paragraphs sit side by side, 10px apart, and
+   wrap when the cell is too narrow (stryker.com horizontal button group) */
+body.corp .columns p.button-wrapper:has(+ p.button-wrapper),
+body.corp .columns p.button-wrapper + p.button-wrapper {
+  display: inline-flex;
+  margin-inline-end: var(--space-block-s);
+}
+
+/* large-headline: a button after an image follows the text closely (stryker.com puts that
+   CTA straight under its rich text) */
+body.corp .columns.large-headline .columns-img-col ~ p.button-wrapper {
+  margin-top: var(--space-block-s);
+}
+
+/* large-headline: a button right under a video keeps the source's 30px component gap */
+body.corp .columns.large-headline p:has(> .dm-video-wrapper) + p.button-wrapper {
+  margin-top: var(--space-section);
+}
+
+/* image cells: no patients 3% inset or 30px drop; stacked images sit one paragraph
+   space above the text below them */
+body.corp .columns .columns-img-col {
+  margin-bottom: var(--space-block);
+  padding-bottom: 0;
+}
+
+/* a heading caption under an image (name + role, a card title) is the next component on the
+   source: the component gap below the image (20px, 30px from 600px; arise-1000-ex feature
+   cards: 20px at 375px) */
+body.corp .columns .columns-img-col:has(+ h3) {
+  margin-bottom: var(--corp-component-gap);
+}
+
+/* large-headline sets no paragraph gaps: an image keeps a column gutter below it */
+body.corp .columns.large-headline .columns-img-col {
+  margin-bottom: var(--space-section);
+}
+
+/* media-pair: images (each a link when a link line follows it, columns.js) one per row
+   on mobile, two per row from 600px, 20px apart on mobile and 30px from 600px */
+body.corp .columns.media-pair .columns-img-col {
+  margin-bottom: var(--space-block-l);
+}
+
+body.corp .columns .columns-img-col ~ :is(h3, h4, p) {
+  padding-inline: 0;
+}
+
+/* image caption: a fully Bold paragraph right under an image renders as a small,
+   bold, centred caption (stryker.com: Futura 700 11.2px, centred, its text 22px below
+   the image on mobile and 32px from 600px, i.e. a 25px / 35px box gap) */
+body.corp .columns {
+  --columns-corp-caption-gap: var(--space-inset-m);
+  --columns-corp-display-size-s: 35px; /* stryker.com 2.5em / capped 2.5vw display text */
+  --columns-corp-display-size: var(--columns-corp-display-size-s); /* gold display heading, above */
+
+  /* stryker.com Large Headline sizes (.fontsize-Nvw): N vw from 840px (600px here), 2N vw
+     below, capped at N x 14px, and never under 12px here */
+  --columns-corp-vw: 2vw;
+  --columns-corp-headline-size: max(var(--body-font-size-xs), min(calc(4 * var(--body-font-size-m)), calc(4 * var(--columns-corp-vw)))); /* large headline, above */
+  --columns-corp-headline-gap: var(--space-section);
+}
+
+body.corp .columns .columns-img-col:has(+ p.columns-bold) {
+  margin-bottom: var(--columns-corp-caption-gap);
+}
+
+/* images fill the cell but are never enlarged past their own size: stryker.com shows a
+   100px icon at 100px, centred (lifepak-15 product highlights); videos fill the cell.
+   DM images carry no width / height: the 1px box lets a lazy image load (0 x 0 never does) */
+body.corp .columns .columns-img-col img {
+  width: auto;
+  min-width: 1px;
+  min-height: 1px;
+  max-width: 100%;
+}
+
+body.corp .columns .columns-img-col video {
+  width: 100%;
+}
+
+/* large-headline: a Bold + Underline link on its own line (link-strong CTA) stays at the 14px corp size */
+body.corp .columns.large-headline p:has(> a.link-strong:only-child) {
+  font-size: var(--body-font-size-m);
+}
+
+/* gray-lead: the text cell (the one without the video, last or first — a mirrored row
+   puts it first) opens with a light-grey box (stryker.com bg-light-gray Large Headline:
+   20px padding) — its first paragraph, or a Heading 2 / 3 statement
+   (neurovasculars-marucci-shares-how-were-advancing-stroke-care-globally h3); the cell itself
+   starts level with the row (below) */
+body.corp .columns.gray-lead > div > div:not(:has(video, iframe, .dm-video-wrapper, .columns-youtube)) > :is(p, h2, h3):first-child {
+  margin-bottom: var(--space-section-l);
+  padding: var(--space-block-l);
+  background-color: var(--color-surface);
+}
+
+/* link groups (related-links): body copy in the corp body font, and the underlined
+   chevron links (patients related-links CTA) at the corp 14px, one paragraph apart */
+body.corp .columns.related-links :is(p, ul, li) {
+  font-family: var(--body-font-family);
+}
+
+body.corp .columns.related-links :is(h3, p:has(> a:only-child)) + p:has(> a:only-child) {
+  line-height: var(--paragraph-line-height);
+}
+
+/* a linked Heading 4 (the stryker.com featured content grid item title, e.g.
+   /us/en/trauma-and-extremities/c/nailing-portfolio): the heading's own black Futura, not the
+   variant's link colour and serif */
+body.corp .columns.related-links h4 a:any-link {
+  font-family: inherit;
+  color: inherit;
+  text-decoration: none;
+}
+
+body.corp .columns.related-links p a:any-link:has(u) {
+  font-size: var(--body-font-size-m);
+  line-height: var(--paragraph-line-height);
+}
+
+/* a list of plain links (stryker.com curated link list, measured: about/patents,
+   emergency-care/news/2022/8-steps-to-a-successful-aed-safety-program): the body font too */
+body.corp .columns.related-links p > a:any-link:only-child:not(:has(u)) {
+  font-family: var(--body-font-family);
+}
+
+
+/* section style serif with p-1 / p-1-25: 14px or 17.5px serif copy (stryker.com
+   urw-egyptienne at 1em / .fontsize-1-25em); serif alone sets 21px */
+body.corp .section.serif.p-1 .columns :is(p, li, a) {
+  font-size: var(--body-font-size-m);
+  line-height: var(--paragraph-line-height);
+}
+
+body.corp .section.serif.p-1-25 .columns :is(p, li, a) {
+  font-size: var(--body-font-size-l);
+  line-height: var(--body-line-height-l);
+}
+
+/* a label line (bold or bold-italic alone) keeps the section's label size over the serif
+   copy size (trauma-and-extremities "Medical education", "Alliance": 21px, label-1-5) */
+body.corp .section:is(.label-1-5, .label-1-75, .label-2) .columns p:has(> strong:only-child, > em:only-child > strong:only-child, > :where(span:only-child) > em:only-child > strong:only-child, > a.link-strong:only-child) {
+  font-size: var(--corp-label-size);
+  line-height: var(--heading-line-height);
+}
+
+/* ---- rows ---- */
+
+/* 4 cells: two per row on mobile */
+body.corp .columns.columns-4-cols > div {
+  flex-flow: row wrap;
+  row-gap: var(--space-block);
+}
+
+/* grid rows (grid-… options) wrap like the source grid, with no gap between lines */
+body.corp .columns.columns-grid > div {
+  row-gap: 0;
+}
+
+/* ---- cells ---- */
+
+body.corp .columns.columns-4-cols > div > div {
+  flex: 0 0 50%;
+}
+
+/* link groups (related-links): corp cell inset instead of the patients 24px */
+body.corp .columns.related-links > div > div {
+  padding-inline: var(--space-block);
+}
+
+/* large-headline: the source component starts its text 20px below its top (and below a video above it) */
+body.corp .columns.large-headline > div > div:not(:has(video, picture)) {
+  padding-top: var(--space-block-l);
+}
+
+/* boxed-last: the last cell is a white shadow box (stryker.com dimensional box: 30%
+   soft shadow, 22px padding, 10px outside its 15px column gutter) */
+body.corp .columns.boxed-last > div > div:last-child {
+  margin: var(--space-block-s) calc(var(--space-block) + var(--space-block-s));
+  padding: var(--space-block-l);
+  background-color: var(--color-white);
+  box-shadow: var(--shadow-soft);
+}
+
+/* gold-first: the first cell is a gold box (stryker.com bg-gold component: 20px
+   padding inside its 15px column gutter); Bold text in it keeps the text colour, black
+   (measured: neurovascular "Patient impact", crossflow-integrated-arthroscopy-pump, medpor,
+   help-protect-healthcare-staff-from-workplace-violence) */
+body.corp .columns.gold-first > div > div:first-child {
+  margin-inline: var(--space-block);
+  padding: var(--space-block-l);
+  background-color: var(--color-accent);
+}
+
+body.corp .columns.gold-first > div > div:first-child strong {
+  color: inherit;
+}
+
+/* gray-lead: the text cell starts level with the row top, its grey box (above) first */
+body.corp .columns.gray-lead > div > div:not(:has(video, iframe, .dm-video-wrapper, .columns-youtube)) {
+  padding-top: 0;
+}
+
+/* icon + text (columns-20-80): icon centred above the text on mobile, 95px wide as on
+   stryker.com (a third of the row, less the cell gutter) */
+body.corp .columns.columns-20-80 > div > div:first-child {
+  width: 33.333%;
+  margin-inline: auto;
+}
+
+/* link-groups: four lists stack one per row on mobile (stryker.com col-xs-12) */
+body.corp .columns.link-groups.columns-4-cols > div > div {
+  flex-basis: 100%;
+}
+
+/* page-intro: cells keep the 15px column gutter at every width, level with the row top */
+body.corp .columns.columns-50-50.page-intro > div > div {
+  margin-top: 0;
+  padding: 0 var(--space-block);
+}
+
+/* large-headline: a cell that opens with a Heading 1 headline brings its own top inset */
+body.corp .columns.large-headline > div > div:has(> h1:first-child) {
+  padding-top: 0;
+}
+
+/* page-intro: the text before an image too (no patients 50-50 / compact 30px drop or 49px inset) */
+body.corp .columns.columns-50-50.page-intro > div:has(> div:last-child picture) > div:first-child:not(:has(picture)) {
+  margin-top: 0;
+  padding: 0 var(--space-block);
+}
+
+@media (width >= 600px) {
+  /* every split goes side by side from 600px (patients waits until 900px for some) */
+  body.corp .columns > div {
+    flex-wrap: nowrap;
+  }
+
+  body.corp .columns:where(.columns-3-cols, .columns-4-cols):where(:not(.columns-grid, .columns-25-25-50)) > div {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+
+  body.corp .columns > div > div {
+    flex: 1 1 0;
+  }
+
+  /* a 3 or 4 column control (cols3 / cols4) has half-width columns from 841px (EDS 600px) and
+     thirds / quarters from 1024px (EDS 900px): two per row up to 900px (stryker.com
+     col-sm-6 col-md-4 / col-md-3, all 843 in the page cache; arise-1000-ex features at 860px:
+     400px cards, two per row). Not grid rows (their own grid-… options) */
+  body.corp .columns:where(.columns-3-cols, .columns-4-cols):where(:not(.columns-grid, .columns-25-25-50)) > div > div {
+    flex: 0 0 50%;
+  }
+
+  body.corp .columns.columns-50-50 > div > div {
+    flex: 0 0 50%;
+  }
+
+  /* columns-25-25-50: three image columns 25% / 25% / 50% wide, as the stryker.com image row
+     (AEM grid 3 / 3 / 6): two portrait photos and a landscape one come out about the same
+     height, nothing cropped (the SurgiCount+ release) */
+  body.corp .columns.columns-25-25-50 > div > div {
+    flex: 0 0 25%;
+  }
+
+  /* text beside an image starts level with the image, not 30px lower */
+  body.corp .columns.columns-50-50 > div:has(picture) > div:not(:has(picture)) {
+    padding-top: 0;
+  }
+
+  /* columns-25-25-50: the last (landscape) image column is twice as wide */
+  body.corp .columns.columns-25-25-50 > div > div:last-child {
+    flex: 0 0 50%;
+  }
+
+  body.corp .columns.columns-67-33 > div > div:first-child,
+  body.corp .columns.columns-33-67 > div > div:last-child {
+    flex: 0 0 66.666%;
+  }
+
+  body.corp .columns.columns-67-33 > div > div:last-child,
+  body.corp .columns.columns-33-67 > div > div:first-child {
+    flex: 0 0 33.333%;
+  }
+
+  /* boxed-last / gold-first: the box takes what the other cell leaves (its margins
+     sit inside the column) and hugs its content */
+  body.corp .columns.boxed-last > div > div:last-child,
+  body.corp .columns.gold-first > div > div:first-child {
+    flex: 1 1 0;
+    align-self: flex-start;
+  }
+
+  body.corp .columns.columns-75-25 > div > div:first-child {
+    flex: 0 0 75%;
+  }
+
+  body.corp .columns.columns-75-25 > div > div:last-child {
+    flex: 0 0 25%;
+  }
+
+  body.corp .columns.columns-20-80 > div > div:first-child {
+    flex: 0 0 20%;
+    width: auto;
+    margin-inline: 0;
+  }
+
+  body.corp .columns.columns-20-80 > div > div:last-child {
+    flex: 0 0 80%;
+  }
+
+  body.corp .columns.media-pair .columns-img-col {
+    margin-bottom: var(--space-section);
+  }
+
+  body.corp .columns.media-pair .columns-img-col:last-child {
+    margin-bottom: 0;
+  }
+
+  body.corp .columns.columns-20-80 h4 {
+    font-size: var(--heading-font-size-compact);
+  }
+
+  /* link-groups: four lists two per row (one per row on mobile) */
+  body.corp .columns.link-groups.columns-4-cols > div > div {
+    flex-basis: 50%;
+  }
+
+  body.corp .columns {
+    --columns-corp-vw: 1vw;
+    --columns-corp-caption-gap: 35px;
+    --columns-corp-display-size: 43.75px; /* stryker.com 2.5em of a 17.5px h4 */
+  }
+
+  /* related-links: no patients 75px CTA slot (a 2-up float device) on corp */
+  body.corp .columns.related-links p:has(a u) {
+    margin-bottom: var(--space-block);
+  }
+}
+
+@media (width >= 900px) {
+  /* 3 / 4 column controls: all their columns side by side (col-md-4 / col-md-3) */
+  body.corp .columns:where(.columns-3-cols, .columns-4-cols):where(:not(.columns-grid, .columns-25-25-50)) > div {
+    flex-wrap: nowrap;
+    row-gap: 0;
+  }
+
+  body.corp .columns:where(.columns-3-cols):where(:not(.columns-grid, .columns-25-25-50)) > div > div {
+    flex: 1 1 0;
+  }
+
+  body.corp .columns.columns-4-cols:where(:not(.columns-grid)) > div > div {
+    flex: 0 0 25%;
+  }
+
+  body.corp .columns.link-groups.columns-4-cols > div > div {
+    flex-basis: 25%;
+  }
+
+  /* link-groups: in a two-cell block each group's list runs in two columns (stryker.com
+     col-md-6 lists inside col-md-6 groups) */
+  body.corp .columns.link-groups.columns-2-cols ul {
+    column-gap: var(--space-section);
+    columns: 2;
+  }
+
+  /* large-headline: the gaps between the source Large Headline and CTA components */
+  body.corp .columns.large-headline {
+    --columns-corp-lh-heading-gap: var(--space-inset-m);
+    --columns-corp-lh-gap: calc(var(--space-section-l) + var(--space-block-l));
+    --columns-corp-lh-cta-gap: var(--space-section-l);
+    --columns-corp-lh-after-cta-gap: calc(var(--space-section) + var(--space-block-s));
+  }
+
+  body.corp .columns {
+    --columns-corp-headline-gap: var(--space-inset-m);
+  }
+
+  /* the source component insets the headline 20px from its top, which with these line
+     boxes puts its first line 10px lower */
+  body.corp .columns > div > div h1:first-child {
+    margin-top: var(--space-block-s);
+  }
+
+  body.corp .columns.large-headline h3 {
+    margin-bottom: var(--space-block-l);
+  }
+
+  /* a Bold line ends its own source paragraph: a little more air below it */
+  body.corp .columns.large-headline p:has(> strong:only-child) {
+    margin-bottom: var(--space-block-xs);
+  }
+
+  /* image + text rows stay top-aligned in a serif section, as the source's bootstrap columns
+     (the patients serif rows centre the text: xpedition-powered-stair-chair's feature rows,
+     heading 20px under the image top on live, 82px centred) */
+  body.corp .section.serif .columns.columns-50-50 > div {
+    align-items: flex-start;
+  }
+
+  body.corp .section.serif .columns.columns-50-50 .columns-img-col {
+    margin-block: 0;
+  }
+}
+
+/* page-intro: the stryker.com page hero (pagehero, hero, longtexthero components), authored
+   as columns-50-50 page-intro (+ border-bottom for the source's grey rule): a Bold + Italic
+   Heading 1 is the 28px gold Futura title, a plain Heading 1 the black Futura title of the
+   long-text hero, a plain Heading 2 the 24.5px Egyptienne Light subhead and paragraphs the
+   14px body copy | image. With no image the text cell alone takes half the row from 600px
+   (source col-sm-6); the cell gutter is set in the cells section. The rule sits 15px under
+   the text (paragraph gap) or 10px under the image. Placed last so it overrides the corp
+   Large Headline h1 and the patients 50-50 / compact insets whatever the section. */
+body.corp .columns.columns-50-50.page-intro.border-bottom {
+  padding-bottom: 0;
+}
+
+body.corp .columns.columns-50-50.page-intro > div > div.columns-img-col {
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+
+body.corp .columns.columns-50-50.page-intro.border-bottom > div > div.columns-img-col {
+  padding-bottom: var(--space-block-s);
+}
+
+/* the image keeps its rendition width (666px for the source preset_666_392), never wider
+   than the cell, at the cell's start edge */
+body.corp .columns.columns-50-50.page-intro .columns-img-col img {
+  width: auto;
+  margin: 0;
+  padding-bottom: 0;
+}
+
+body.corp .columns.columns-50-50.page-intro > div > div h1 {
+  margin: 0 0 var(--space-block);
+  font-family: var(--display-font-family);
+  font-size: var(--heading-font-size-l);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--heading-line-height);
+}
+
+/* gold title: 28px with 1em above it; below 600px its line box stays the 21px heading's
+   (22.26px lines), as on stryker.com below 840px */
+body.corp .columns.columns-50-50.page-intro > div > div h1.columns-gold {
+  margin: 1em 0 var(--space-block-s);
+  font-size: var(--heading-font-size-xxl);
+  line-height: calc(var(--heading-line-height) * var(--heading-font-size-l));
+}
+
+/* the subhead: a plain Heading 2 (not a gold or bold display heading) */
+body.corp .columns.columns-50-50.page-intro > div > div h2:not(.columns-gold, .columns-bold) {
+  margin: 0 0 var(--space-block);
+  font-family: var(--heading-font-family);
+  font-size: var(--heading-font-size-xl);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--heading-line-height);
+}
+
+/* a Bold + Underline link (long-text hero "About us") stays a bold body-font text link */
+body.corp .columns.columns-50-50.page-intro a.link-strong:any-link {
+  font-family: var(--body-font-family);
+  text-transform: none;
+}
+
+body.corp .columns.columns-50-50.page-intro a.link-strong:any-link::after {
+  content: none;
+}
+
+@media (width >= 600px) {
+  body.corp .columns.columns-50-50.page-intro > div > div h1 {
+    font-size: var(--heading-font-size-xl);
+  }
+
+  body.corp .columns.columns-50-50.page-intro > div > div h1.columns-gold {
+    line-height: var(--heading-line-height);
+  }
+}
+
+/* cell colours: the Columns option cell-<N>-<colour> (the AEM box colour of column N, e.g.
+   insignia's purple / blue / teal key benefit tiles, flowtriever's light gray evidence cards);
+   scripts/corp-spacing.js marks the cell, the box spacing options give the padding */
+body.corp .columns > div > .cell-bg {
+  /* the AEM column gutter (15px each side) plus the box's own side margins: the coloured box
+     sits inside them (insignia: 440px tiles 30px apart at 1440px; flowtriever: 5% margins,
+     290px cards); the box padding is 10px (AEM .has-background) unless the box sets it.
+     The margins and the % padding come from scripts/corp-spacing.js */
+  margin-inline: calc(var(--space-block) + var(--cell-margin-left, 0px)) calc(var(--space-block) + var(--cell-margin-right, 0px));
+  padding: var(--space-block-s);
+  background-color: var(--corp-cell-bg, transparent);
+  background-image: var(--corp-cell-bg-image, none);
+}
+
+/* fixed-width cells (columns-4-cols: flex 0 0 25%) shrink by their margins instead of
+   overflowing the row (same structure as those rules, so this later one applies) */
+body.corp .columns > div > div.cell-bg {
+  flex-shrink: 1;
+}
+
+body.corp .columns > div > .cell-bg-white { --corp-cell-bg: var(--color-white); }
+body.corp .columns > div > .cell-bg-gold { --corp-cell-bg: var(--color-accent); }
+body.corp .columns > div > .cell-bg-light-gray { --corp-cell-bg: var(--color-surface); }
+body.corp .columns > div > .cell-bg-gray { --corp-cell-bg: var(--color-surface-dim); }
+body.corp .columns > div > .cell-bg-blue { --corp-cell-bg: var(--color-navy-bright); }
+body.corp .columns > div > .cell-bg-purple { --corp-cell-bg: var(--color-purple); }
+body.corp .columns > div > .cell-bg-teal { --corp-cell-bg: var(--color-primary); }
+body.corp .columns > div > .cell-bg-silver { --corp-cell-bg: var(--color-surface-muted); }
+body.corp .columns > div > .cell-bg-dark-gold { --corp-cell-bg: var(--color-accent-link-hover); }
+body.corp .columns > div > .cell-bg-golden-gradient { --corp-cell-bg-image: var(--corp-gradient-golden); }
+
+/* dark cells carry light text, as the dark section styles */
+body.corp .columns > div > .cell-bg-dark-gray {
+  --corp-cell-bg: var(--color-secondary);
+
+  color: var(--color-white);
+}
+
+body.corp .columns > div > .cell-bg-dark-purple-gradient {
+  --corp-cell-bg-image: var(--corp-gradient-dark-purple);
+
+  color: var(--color-white);
+}
+
+body.corp .columns > div > .cell-bg-dark-blue-gradient {
+  --corp-cell-bg-image: var(--corp-gradient-dark-blue);
+
+  color: var(--color-white);
+}
+
+body.corp .columns > div > .cell-bg-dark-orange-gradient {
+  --corp-cell-bg-image: var(--corp-gradient-dark-orange);
+
+  color: var(--color-white);
+}
+
+body.corp .columns > div > .cell-dark {
+  --corp-cell-bg-image: var(--panel-dark-gradient);
+
+  color: var(--color-white);
+}
+
+/* contact: the division Contact Us details (stryker.com .c-contactus, measured on
+   /us/en/smart-care/contact, /us/en/acute-care/contact, /us/en/endoscopy/contact): the field
+   labels (h4 "Toll free (USA only):", "Email:") are Humanist bold on phones and Futura bold from
+   600px (source 841px) */
+body.corp .columns.contact h4 {
+  font-family: var(--body-font-family);
+}
+
+@media (width >= 600px) {
+  body.corp .columns.contact h4 {
+    font-family: var(--display-font-family);
+  }
+}

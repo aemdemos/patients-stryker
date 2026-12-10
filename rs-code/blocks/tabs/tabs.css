@@ -1,0 +1,222 @@
+/*
+ * tabs — visual design migrated from patients.stryker.com "Resources" section.
+ * Source tab nav (measured from the live site):
+ *   - labels: Futura LT W01, 14px, uppercase, black, ~12px 30px padding
+ *   - items separated by a 1px #dfe1de right border, wrapping to new rows
+ *   - active label: 1px gold (#ffb500) bottom border under the label text only
+ *     (on the inner <p>, not the button); inactive: transparent
+ * Panels below hold brochure cards (a "cards resources" grid, styled by that
+ * block). Each tab's button + panel stay inside their authored row so the
+ * Universal Editor keeps the label nested under its tab; the visual tab bar is
+ * built with `display: contents` on the row plus flex `order` (buttons first,
+ * active panel full-width below) rather than by relocating DOM nodes.
+ */
+
+.tabs {
+  display: block;
+}
+
+/* row is the tab component's element — collapse its box so the button and panel
+   become flex items of .tabs (keeps label nested under its tab in UE) */
+.tabs .tabs-tab-row {
+  display: block;
+}
+
+/* scroller = [prev chevron][scrollable rail][next chevron]. The chevrons are
+   laid out (not overlaid) so they never cover a tab label; JS toggles `hidden`
+   on them, so they take no space unless the rail actually overflows. */
+.tabs .tabs-scroller {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+}
+
+.tabs .tabs-rail {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
+  min-width: 0;
+  overflow: auto hidden;
+}
+
+/* horizontal scroll cue/control — black triangle pointing in its travel
+   direction, shown only while the rail has somewhere left to scroll */
+.tabs .tabs-scroll {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  margin: 0;
+  border: 0;
+  border-radius: var(--radius-none);
+  padding: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.tabs .tabs-scroll[hidden] {
+  display: none;
+}
+
+.tabs .tabs-scroll::before {
+  content: "";
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 10px 0 10px 12px;
+  border-color: transparent transparent transparent var(--color-black);
+}
+
+.tabs .tabs-scroll-prev::before {
+  border-width: 10px 12px 10px 0;
+  border-color: transparent var(--color-black) transparent transparent;
+}
+
+.tabs .tabs-scroll:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+/* logical tablist for assistive tech: owns the tab buttons via aria-owns, so it
+   need not contain them. Kept in the a11y tree (not display:none) but visually
+   removed from the flex flow. */
+.tabs .tabs-list {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.tabs .tabs-tab {
+  margin: 0;
+  border: 0;
+  border-radius: var(--radius-none);
+  padding: 12px var(--tabs-tab-padding-inline) 7px;
+  background: none;
+  color: var(--color-black);
+  font-family: var(--display-font-family);
+  font-size: var(--body-font-size-m);
+  font-weight: var(--font-weight-regular);
+  line-height: 1.43;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* last tab: no divider and no trailing padding (source: 0 0 0 30px), so the
+   tab bar is only as wide as its labels need */
+.tabs .tabs-tab:last-child {
+  padding-right: 0;
+}
+
+.tabs .tabs-tab p {
+  position: relative;
+  margin: 0;
+  padding: 12px 0 7px;
+}
+
+/* divider between tabs — anchored to the label (not the button) so it always spans
+   just the label's box, like the source's border on the label-height <li>, whatever
+   vertical padding a template gives the button (e.g. condition-detail's 0 30px).
+   Pushed out by the button's side padding to sit at the button's right edge. */
+.tabs .tabs-tab:not(:last-child) p::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  right: calc(-1 * var(--tabs-tab-padding-inline));
+  border-right: 1px solid var(--color-surface-dim);
+}
+
+.tabs .tabs-tab[aria-selected="true"] {
+  cursor: default;
+}
+
+.tabs .tabs-tab[aria-selected="true"] p {
+  border-bottom: 1px solid var(--color-accent);
+  padding-bottom: 7px;
+}
+
+.tabs .tabs-tab:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+.tabs .tabs-panel {
+  width: 100%;
+  margin-top: var(--space-section);
+}
+
+.tabs .tabs-panel[aria-hidden="true"] {
+  display: none;
+}
+
+/* the panel content is one or more "cards resources" fragments; that block owns
+   the brochure grid (portrait cover image over a teal button). Only neutralise
+   the fragment wrapper's default section spacing. */
+.tabs .tabs-panel > .cards {
+  margin: 0;
+}
+
+/* a panel can instead hold a "side-by-side" section (copy + video block) — from
+   a `tabbed` section or a fragment — e.g. stroke-awareness "Hear from stroke
+   survivors". Source: copy is a 21px light-serif lead stacked over the video on
+   mobile; from 900px the copy (~39%) sits left of a ~49% video, mirroring the
+   page's video section. */
+.tabs .tabs-panel:has(> .section.side-by-side) {
+  margin-top: 0;
+}
+
+.tabs .tabs-panel > .section.side-by-side {
+  display: block;
+  margin: 0;
+}
+
+.tabs .tabs-panel > .section.side-by-side > .default-content-wrapper {
+  padding: var(--tabs-panel-copy-padding);
+}
+
+.tabs .tabs-panel > .section.side-by-side p {
+  font-family: var(--heading-font-family);
+  font-size: var(--heading-font-size-l);
+  line-height: var(--body-line-height-l-nested);
+}
+
+@media (width >= 900px) {
+  .tabs .tabs-panel > .section.side-by-side {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+
+  .tabs .tabs-panel > .section.side-by-side > .default-content-wrapper {
+    flex: 0 0 39%;
+    box-sizing: border-box;
+    margin-inline-start: 5%;
+    padding: 5% 0 0;
+  }
+
+  .tabs .tabs-panel > .section.side-by-side > .video-wrapper {
+    flex: 0 0 49%;
+  }
+
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .tabs .tabs-tab-row,
+  .tabs .tabs-rail {
+    display: block;
+  }
+
+  .tabs .tabs-tab {
+    order: 1;
+  }
+
+  .tabs .tabs-panel {
+    order: 2;
+  }
+}

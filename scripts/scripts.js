@@ -790,4 +790,7 @@ async function loadPage() {
   loadDelayed();
 }
 
-loadPage();
+// the 1:1 reference pages (/rs/…, the std-layer): drawn by their own frozen renderer in /rs-code/
+// (rs-code/boot.js), not by this code
+if (/^\/rs\//.test(window.location.pathname)) import('../rs-code/boot.js');
+else loadPage();

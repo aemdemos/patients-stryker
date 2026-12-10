@@ -1,0 +1,327 @@
+/*
+ * Marketo form block. Reproduces the source site's `.c-stryker-form` branding
+ * over Marketo's runtime-injected markup/theme using the project's design tokens,
+ * and neutralises Marketo's fixed inline pixel widths so the form is responsive.
+ * The .mkto* class names are Marketo's, so kebab-case linting is disabled below.
+ */
+
+.marketo-form {
+  max-width: var(--container-wide);
+  margin-inline: auto;
+  padding-block: var(--space-section);
+}
+
+/* stylelint-disable selector-class-pattern */
+
+/* Neutralise Marketo's inline fixed pixel widths and drive the layout ourselves
+   so the form fills the whole block. */
+
+.marketo-form form.mktoForm {
+  width: 100% !important;
+  padding: 0; /* Marketo adds 10px on small screens; source fields sit flush */
+  font-family: var(--body-font-family);
+  font-size: var(--body-font-size-m);
+  color: var(--color-black);
+}
+
+/* Each row is a flex track (overrides Marketo's float-based columns) */
+.marketo-form .mktoForm .mktoFormRow {
+  display: flex;
+  flex-flow: column wrap;
+  gap: 0 20px;
+  width: 100% !important;
+}
+
+.marketo-form .mktoForm .mktoFormCol {
+  flex: 1 1 auto; /* stacked rows size to their content (a textarea keeps its rows) */
+  float: none !important;
+  width: auto !important;
+  min-width: 0;
+  margin-bottom: var(--space-block);
+  box-sizing: border-box;
+}
+
+/* Fill the column with text-like fields; checkboxes/radios keep their 18px size
+   (see choice-group rules below). */
+.marketo-form .mktoForm .mktoFieldWrap,
+.marketo-form .mktoForm input.mktoField:not([type="checkbox"], [type="radio"]),
+.marketo-form .mktoForm select.mktoField,
+.marketo-form .mktoForm textarea.mktoField {
+  width: 100% !important;
+  box-sizing: border-box;
+}
+
+.marketo-form .mktoForm .mktoOffset,
+.marketo-form .mktoForm .mktoGutter {
+  display: none !important;
+}
+
+/* a conditional field's empty placeholder (e.g. State until the country asks for it) and the
+   float clearer are flex items too: hidden, so they don't add a column gap before the field */
+.marketo-form .mktoForm .mktoFormRow > .mktoPlaceholder:empty,
+.marketo-form .mktoForm .mktoFormRow > .mktoClear {
+  display: none;
+}
+
+/* labels — bold, tight bottom gap; width:auto overrides Marketo's inline width */
+.marketo-form .mktoForm .mktoLabel {
+  font-family: var(--body-font-family);
+  font-size: var(--body-font-size-m);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-black);
+  margin: 0 0 5px;
+  padding: 0;
+  width: auto !important;
+}
+
+/* required-field asterisk — source red */
+.marketo-form .mktoForm .mktoAsterix {
+  color: var(--color-required);
+  padding: 0 5px 0 0;
+}
+
+/* text inputs, selects, textareas — gray fill, no border, square corners */
+.marketo-form .mktoForm input[type="text"],
+.marketo-form .mktoForm input[type="email"],
+.marketo-form .mktoForm input[type="tel"],
+.marketo-form .mktoForm input[type="number"],
+.marketo-form .mktoForm input[type="url"],
+.marketo-form .mktoForm select.mktoField,
+.marketo-form .mktoForm textarea.mktoField {
+  font-family: var(--body-font-family);
+  font-size: var(--body-font-size-m);
+  color: var(--color-black);
+  background-color: var(--color-surface);
+  border: 0;
+  border-radius: 0;
+  padding: 9px 12px;
+  max-width: var(--form-field-max-width);
+}
+
+/* source gives inputs/selects a 40px min-height; textareas stay auto-sized */
+.marketo-form .mktoForm input[type="text"],
+.marketo-form .mktoForm input[type="email"],
+.marketo-form .mktoForm input[type="tel"],
+.marketo-form .mktoForm input[type="number"],
+.marketo-form .mktoForm input[type="url"],
+.marketo-form .mktoForm select.mktoField {
+  min-height: var(--form-field-min-height);
+}
+
+/* source suppresses the browser focus ring (`outline:0`) and keeps the grey fill,
+   so a focused field never shows a blue ring over the red invalid border */
+.marketo-form .mktoForm input.mktoField:focus,
+.marketo-form .mktoForm select.mktoField:focus,
+.marketo-form .mktoForm textarea.mktoField:focus {
+  outline: 0;
+  border: 1px solid var(--color-surface);
+  color: var(--color-black);
+}
+
+/* checkboxes/radios — flat 18px gray square before its label (appearance:none,
+   un-floated so box + label flow as one inline row) */
+.marketo-form .mktoForm .mktoCheckboxList input[type="checkbox"],
+.marketo-form .mktoForm .mktoRadioList input[type="radio"] {
+  appearance: none;
+  float: none;
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  margin: 0 6px 0 0;
+  padding: 0;
+  background-color: var(--color-surface);
+  border: 0;
+  border-radius: 0;
+  vertical-align: middle;
+  text-align: center;
+  line-height: 18px;
+  cursor: pointer;
+}
+
+.marketo-form .mktoForm .mktoRadioList input[type="radio"] {
+  border-radius: 50%;
+}
+
+/* checked state — "✔" glyph inside the box; radios show a filled dot */
+.marketo-form .mktoForm .mktoCheckboxList input[type="checkbox"]:checked::before {
+  content: "✔";
+  display: block;
+  font-family: var(--body-font-family);
+  font-size: var(--body-font-size-m);
+  line-height: 18px;
+  color: var(--color-black);
+}
+
+.marketo-form .mktoForm .mktoRadioList input[type="radio"]:checked {
+  background-color: var(--color-primary);
+}
+
+/* Choice-group container: contain the floated inputs so it takes its full height.
+   width:100% overrides Marketo's inline width:580px (mktoHasWidth), which would
+   otherwise force horizontal scroll on viewports narrower than 580px. */
+.marketo-form .mktoForm .mktoCheckboxList,
+.marketo-form .mktoForm .mktoRadioList {
+  display: block;
+  overflow: hidden;
+  width: 100% !important;
+  box-sizing: border-box;
+}
+
+/* choice-option label: inline, bold brand body font; ::after (below) breaks each
+   option onto its own row without float/clear margin-collapsing */
+.marketo-form .mktoForm .mktoCheckboxList label,
+.marketo-form .mktoForm .mktoRadioList label {
+  display: inline;
+  margin: 0 0 8px;
+  font-family: var(--body-font-family);
+  font-size: var(--body-font-size-m);
+  font-weight: var(--font-weight-bold);
+  line-height: 18px;
+  color: var(--color-black); /* source is black; Marketo's theme injects #333 */
+  vertical-align: middle;
+}
+
+.marketo-form .mktoForm .mktoCheckboxList label::after,
+.marketo-form .mktoForm .mktoRadioList label::after {
+  content: "";
+  display: block;
+  height: 8px; /* row gap between options */
+}
+
+/* links inside labels (e.g. "Privacy Policy") — source shows no underline at
+   rest or on hover; hover only darkens the teal */
+.marketo-form .mktoForm label a:any-link {
+  text-decoration: none;
+}
+
+.marketo-form .mktoForm label a:any-link:hover {
+  color: var(--color-primary-pressed);
+}
+
+/* submit — Stryker teal, white uppercase Futura. Matches Marketo's Simple-theme
+   selector specificity (and resets background-image) so the teal overrides its green;
+   forms on the plain theme (mktoNative wrap, e.g. the nurses nomination form) get it too */
+.marketo-form .mktoForm .mktoButtonWrap:is(.mktoSimple, .mktoNative) .mktoButton {
+  font-family: var(--display-font-family);
+  font-size: var(--body-font-size-m);
+  font-weight: var(--font-weight-regular);
+  text-transform: uppercase;
+  color: var(--color-white);
+  background-color: var(--color-primary);
+  background-image: none;
+  border: 1px solid transparent;
+  border-radius: 0;
+  padding: 9px 12px;
+  cursor: pointer;
+}
+
+.marketo-form .mktoForm .mktoButtonWrap:is(.mktoSimple, .mktoNative) .mktoButton:hover,
+.marketo-form .mktoForm .mktoButtonWrap:is(.mktoSimple, .mktoNative) .mktoButton:focus {
+  background-color: var(--color-primary-hover);
+  background-image: none;
+  border: 1px solid transparent;
+  outline: none;
+}
+
+/* the source drops Marketo's left margin on the button row */
+.marketo-form .mktoForm .mktoButtonRow {
+  margin-top: var(--space-block);
+}
+
+/* reset Marketo's Simple-theme button-wrap indent so the button sits flush left */
+.marketo-form .mktoForm .mktoButtonWrap:is(.mktoSimple, .mktoNative) {
+  margin-left: 0 !important;
+}
+
+/* stacked variant: every label above its field and every field the full width of the
+   form, at every width, with 18px field text (stryker.com c-stryker-form .form-control as
+   it renders on phones, e.g. the nurses nomination form: 40px fields, 288px story box) */
+.marketo-form.stacked .mktoForm .mktoLabel {
+  display: block;
+  float: none;
+  padding-top: var(--space-block-xs);
+}
+
+.marketo-form.stacked .mktoForm input[type="text"],
+.marketo-form.stacked .mktoForm input[type="email"],
+.marketo-form.stacked .mktoForm input[type="tel"],
+.marketo-form.stacked .mktoForm input[type="number"],
+.marketo-form.stacked .mktoForm input[type="url"],
+.marketo-form.stacked .mktoForm select.mktoField,
+.marketo-form.stacked .mktoForm textarea.mktoField {
+  float: none;
+  max-width: none;
+  font-size: var(--corp-form-field-font-size-l);
+  line-height: var(--corp-form-field-line-height-l);
+}
+
+/* Altcha captcha widget — give it room above the submit row */
+.marketo-form altcha-widget {
+  display: block;
+  margin-block: var(--space-block);
+}
+
+/* ---- Validation / error state — mirrors the source site's `.c-marketo-form`
+   treatment: the message is taken out of Marketo's absolutely-positioned flyout
+   and flows inline under the field as a white box with a thick red border. ---- */
+
+/* un-float Marketo's absolute tooltip so it stacks below the field it belongs to */
+.marketo-form .mktoForm .mktoError {
+  position: static;
+  float: left;
+  clear: both;
+  width: 100% !important;
+  max-width: var(--form-field-max-width);
+}
+
+/* source hides the pointer arrow entirely (the box is inline, not a flyout) */
+.marketo-form .mktoForm .mktoError .mktoErrorArrowWrap {
+  display: none;
+}
+
+/* the error message box — white fill, black text, 10px red border, no shadow */
+.marketo-form .mktoForm .mktoError .mktoErrorMsg {
+  font-family: var(--body-font-family);
+  font-size: var(--body-font-size-m);
+  font-weight: var(--font-weight-regular);
+  color: var(--color-black);
+  background: var(--color-white);
+  border: var(--space-block-s) solid var(--color-error);
+  border-radius: 0;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box; /* keep the 10px border + 30px inset inside the field width */
+  padding: var(--space-block-s) var(--space-inset-l);
+  margin: var(--space-block-xs) 0 0;
+  box-shadow: none !important; /* kill Marketo's drop shadow + inset highlight */
+  text-shadow: none;
+}
+
+/* the invalid field itself — red border, keep the gray fill */
+.marketo-form .mktoForm .mktoField.mktoInvalid,
+.marketo-form .mktoForm input.mktoInvalid,
+.marketo-form .mktoForm select.mktoInvalid,
+.marketo-form .mktoForm textarea.mktoInvalid {
+  border: 2px solid var(--color-error) !important;
+}
+
+@media (width >= 600px) {
+  .marketo-form .mktoForm .mktoFormCol {
+    flex: 1 1 220px;
+  }
+  
+  .marketo-form .mktoForm .mktoFormRow {
+    flex-direction: row;
+  }
+
+  .marketo-form.stacked .mktoForm .mktoFormRow {
+    flex-direction: column;
+  }
+
+  .marketo-form.stacked .mktoForm .mktoFormCol {
+    flex: 1 1 auto;
+  }
+}
+
+/* stylelint-enable selector-class-pattern */

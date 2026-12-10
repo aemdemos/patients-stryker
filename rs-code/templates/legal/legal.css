@@ -1,0 +1,85 @@
+/* Legal page template styles
+   Activated when page metadata sets `theme: legal`, which adds `body.legal`
+   via decorateTemplateAndTheme() in scripts.js / aem.js. */
+
+:root {
+  --space-title: 45px; /* page-title gap to body — measured from source: heading margin-bottom (15px) + title section margin-bottom (30px) = 45px, kept in one section here */
+}
+
+body.legal main .last-modified {
+  margin-bottom: 30px;
+}
+
+/* Legal page title: style the first-section h1 like the source subheading,
+  including the larger 45px spacing and sage underline. */
+body.legal main .section:first-of-type h1:first-child {
+  font-family: var(--display-font-family);
+  font-size: var(--heading-font-size-l);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text);
+  padding-bottom: 7px;
+  margin-bottom: var(--space-title);
+  margin-top: 10px;
+  border-bottom: 1px solid var(--color-surface-muted);
+}
+
+/* no extra gap under the first section: the global first-section rule in
+   styles.css adds padding there, which pushes legal content away from the title */
+body.legal main > .section:first-child > .default-content-wrapper {
+  padding-bottom: 0;
+}
+
+@media (width >= 600px) {
+  body.legal main .section:first-of-type h1:first-child {
+    font-size: var(--heading-font-size-xl);
+  }
+}
+
+/* Sage underline style for border-bottom-gold headings (including authored ones). */
+body.legal .border-bottom-gold {
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--color-surface-muted);
+}
+
+/* Legal gold sub-section labels: style promoted h2s to match source label
+  typography and spacing. */
+body.legal main .section h2 {
+  font-family: var(--display-font-family-bold);
+  font-size: var(--body-font-size-m);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--paragraph-line-height);
+  color: var(--color-accent);
+  margin-top: 0;
+  margin-bottom: var(--space-block);
+}
+
+/* bold links in legal body use the display (Futura) font family */
+body.legal strong a:any-link {
+  font-family: var(--display-font-family);
+}
+
+/* Legal content links are plain teal text without underline. */
+body.legal main a:any-link {
+  text-decoration: none;
+}
+
+body.legal a.link-strong:any-link {
+  display: inline;
+    font-family: var(--display-font-family);
+    font-weight: var(--font-weight-bold);
+    text-transform: uppercase;
+    color: var(--color-primary);
+    text-decoration: none;
+}
+
+body.legal strong {
+  font-family: var(--body-font-family);
+}
+
+/* DA-authored bold+underline labels (e.g. Effective Date) should keep display
+   typography without showing an underline in publish. */
+body.legal :is(strong, b) > u {
+  font-family: var(--display-font-family);
+  font-weight: var(--font-weight-bold);
+  text-decoration: none;
+}

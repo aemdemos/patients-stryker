@@ -4,3 +4,5 @@ helix-importer-ui
 *.min.js
 tools/deps/
 tools/review/vendor/
+rs-code/*
+!rs-code/boot.js

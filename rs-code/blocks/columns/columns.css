@@ -1,0 +1,926 @@
+/* stylelint-disable no-descending-specificity -- section-variant selectors
+   (compact/serif/icon-grid/light-gray/related-links) are mutually exclusive, so the cross-variant
+   ordering this rule flags can never collide at runtime. */
+
+.columns > div {
+  display: flex;
+  flex-direction: column;
+  margin: 0 -15px;
+}
+
+/* multi-row blocks: default space between rows (only rows 2+, so the block's own
+   top/bottom edges don't move). Kept low in specificity so theme / template /
+   variant row spacing still wins; icon-grid spaces its rows with row-gap. */
+.columns:not(.columns-icon-grid) > div + div {
+  margin-top: var(--space-section);
+}
+
+.columns img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* YouTube player (columns.js decorateYouTube): 16:9 at the full cell width */
+.columns .columns-youtube {
+  margin-bottom: var(--space-block);
+}
+
+.columns .columns-youtube iframe {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border: 0;
+}
+
+/* Google map (scripts/map-embed.js): full cell width, 300px high, 400px from 600px; the
+   address link sits under the frame */
+.columns .map-embed {
+  position: relative;
+  height: var(--map-embed-height);
+  margin-bottom: var(--space-block-s);
+}
+
+.columns .map-embed iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* the address link, under the map; on top while keyboard-focused */
+.columns .map-embed a {
+  position: relative;
+}
+
+.columns .map-embed a:focus-visible {
+  z-index: 1;
+  background-color: var(--background-color);
+}
+
+@media (width >= 600px) {
+  .columns .map-embed {
+    height: var(--map-embed-height-m);
+  }
+}
+
+.columns > div > div {
+  box-sizing: border-box;
+  min-width: 0; 
+  padding: 0 15px;
+}
+
+.columns .columns-img-col {
+  margin-bottom: var(--space-section);
+  padding-bottom: 3%;
+}
+
+.columns .columns-img-col img {
+  display: block;
+  margin: 0 auto; /* centre the image when the stacked column is wider than the capped image */
+}
+
+.columns h4 {
+  font-size: var(--heading-font-size-ml);
+  line-height: var(--heading-line-height-ml);
+}
+
+.columns > div > div h2:not(:has(em, strong)) {
+  font-family: var(--heading-font-family);
+  font-weight: var(--font-weight-medium);
+}
+
+.columns p,
+.columns ul,
+.columns li {
+  font-size: var(--body-font-size-l);
+  line-height: var(--body-line-height-l);
+}
+
+.columns ul ul {
+  margin-bottom: 0;
+  list-style-type: disc;
+}
+
+/* Text-only columns: h4 uses a smaller mobile size and scales up at 600px+. */
+.columns-text h4 {
+  font-size: var(--body-font-size-l);
+  line-height: var(--body-line-height-l);
+}
+
+/* Text after the image gets a 3% horizontal inset. */
+.columns .columns-img-col ~ h3,
+.columns .columns-img-col ~ h4,
+.columns .columns-img-col ~ p {
+  padding-left: 3%;
+  padding-right: 3%;
+}
+
+.section.compact .columns .columns-img-col ~ h3 {
+  padding-left: 0;
+  font-size: var(--heading-font-size-m);
+}
+
+
+/* compact variant — smaller heading + body typography for dense 50/50 rows. */
+.section.compact .columns-img-col {
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+
+.section.compact .columns .columns-img-col img {
+  padding-bottom: 10px;
+}
+
+.section.compact .columns > div > div:has(h1) h2 {
+  font-size: var(--heading-font-size-xl);
+}
+
+.section.compact .columns h2 {
+  font-size: var(--heading-font-size-compact);
+  margin-top: var(--space-block);
+}
+
+.section.compact .columns h2 em strong {
+  font-size: var(--heading-font-size-compact);
+}
+
+.section.compact .columns h3 strong {
+  font-size: var(--heading-font-size-m);
+}
+
+.section.compact .columns h4 {
+  font-size: var(--heading-font-size-m);
+}
+
+/* when a compact columns block also contains an h1, the h2 acts as a subheading
+   and should use the standard xl size rather than the compact size */
+.section.compact .columns:has(h1) h2 {
+  font-size: var(--heading-font-size-xl);
+}
+
+.section.compact .columns li > p {
+  margin-bottom: 0;
+}
+
+
+.section.compact .columns p {
+  font-size: var(--body-font-size-m);
+  font-family: var(--body-font-family);
+  line-height: var(--paragraph-line-height);
+  padding-left: 0;
+  padding-right: 0;
+}
+
+/* inline bold in body copy keeps the body font (bold weight), not the global
+   Futura display face — bold should emphasise, not switch typeface. Compact
+   columns opt back into the display font below. */
+.columns p :is(strong, b) {
+  font-family: var(--body-font-family);
+}
+
+.section.compact .columns p strong {
+  font-family: var(--display-font-family);
+}
+
+.columns.columns-50-50.border-bottom {
+  border-bottom: 1px solid var(--color-surface-muted);
+  padding-bottom: var(--space-section-l);
+}
+
+.section.compact .columns.columns-50-50 > div:has(> div:last-child picture) > div:first-child:not(:has(picture)) {
+  padding-left: 15px;
+  padding-right: 15px;
+  padding-top: 0;
+  margin-top: 30px;
+}
+
+/* Icon-grid variant: centered icon with left-aligned text content. */
+.columns.columns-icon-grid .columns-img-col {
+  margin-bottom: var(--space-section); /* 30px icon-to-subtitle gap */
+  padding-bottom: 0;
+}
+
+.columns.columns-icon-grid .columns-img-col img {
+  width: 150px; /* fixed icon size, as on the reference */
+}
+
+/* 50-50 variant: equal columns with tuned heading sizing. */
+.columns.columns-50-50 h4 {
+  font-size: var(--heading-font-size-l); 
+}
+
+
+/* 21px serif body copy at the source's 26.25px line spacing (not the tight
+   heading line height) */
+.section.serif .columns p,
+.section.serif .columns ul,
+.section.serif .columns li,
+.section.serif .columns a {
+  font-family: var(--heading-font-family);
+  font-size: var(--heading-font-size-l);
+  line-height: var(--paragraph-line-height-serif-l);
+}
+
+/* stroke title — the reference enlarges it 1.5x (21px → 31.5px), Futura bold.
+   Colour/family/weight come from the global bold+italic gold-heading rule. */
+.section.serif .columns h3 {
+  font-size: calc(var(--heading-font-size-l) * 1.5);
+  line-height: var(--heading-line-height);
+}
+
+/* Mobile stacked 50-50 rows use row-gap for image/text spacing. */
+.section.serif .columns.columns-50-50 > div {
+  row-gap: var(--space-section-l);
+}
+
+/* Add top and bottom spacing around serif 50-50 blocks. */
+.section.serif .columns.columns-50-50 {
+  margin-block: var(--space-section);
+}
+
+/* Light-gray serif sections use section padding and remove block margin. */
+.section.light-gray.serif {
+  padding-block: var(--space-section);
+}
+
+.section.light-gray.serif .columns.columns-50-50 {
+  margin-block: 0;
+}
+
+.section.serif .columns.columns-50-50 .columns-img-col {
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+
+.section.serif .columns.columns-50-50 > div > div > :last-child {
+  margin-bottom: 0;
+}
+
+/* dark variant — gold Futura-bold section title (h3). 26px gold. */
+.section.dark .columns h3 {
+  font-family: var(--display-font-family);
+  font-size: var(--heading-font-size-ml); /* 26px */
+  font-weight: var(--font-weight-bold);
+  line-height: var(--heading-line-height-ml);
+  color: var(--color-accent);
+}
+
+/* dark-variant caption (h4) — Egyptienne serif light, white, 21.875px. */
+.section.dark .columns h4 {
+  font-family: var(--heading-font-family);
+  font-size: var(--heading-font-size-ml); /* 21.875px */
+  font-weight: var(--font-weight-medium);
+  line-height: var(--heading-line-height-ml);
+  color: var(--color-white);
+}
+
+.section.dark .columns p,
+.section.dark .columns ul,
+.section.dark .columns li {
+  font-size: var(--panel-cta-body-size);
+  line-height: var(--panel-cta-body-line-height);
+  color: var(--color-white);
+}
+
+/* bullets stay black while the item text is white, as on the reference (there the
+   marker inherits the black <li> and the text lives in a white span) */
+.section.dark .columns li::marker {
+  color: var(--color-black);
+}
+
+/* full-bleed 50-50 with an image: image bleeds the band height, text column keeps the inset */
+.section.full-bleed:has(.columns-50-50 picture) {
+  padding-block: 0;
+}
+
+.section.full-bleed .columns-50-50 .columns-img-col {
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+
+.section.full-bleed .columns-50-50 > div:has(picture) > div:not(:has(picture)) {
+  padding-block: var(--space-section);
+}
+
+/* ===== columns-hero section style — 50-50 hero: big headline, serif subhead and
+   CTA on the left, image on the right (hidden on phones; fills the right half of
+   the viewport on desktop, band height 1/3 of the viewport width). Opt in with
+   section metadata Style `full-bleed, columns-hero`. Tablet/desktop rules live in
+   the 600/900 blocks below. ===== */
+.columns-hero.section.columns-container {
+  padding-block: 0;
+  overflow-x: clip; /* the tablet image column bleeds past the right edge */
+}
+
+.columns-hero.section .columns.columns-50-50 > div > div:not(.columns-img-col) {
+  padding-block: 0;
+  padding-left: var(--space-section);
+}
+
+.columns-hero.section .columns.columns-50-50 h1 {
+  font-family: var(--display-font-family-bold);
+  font-size: 13vw;
+  font-weight: var(--font-weight-bold);
+  line-height: var(--heading-line-height-hero);
+}
+
+.columns-hero.section .columns.columns-50-50 h2 {
+  margin-bottom: var(--space-section);
+  font-family: var(--heading-font-family);
+  font-size: 5vw;
+  font-weight: var(--font-weight-regular);
+  line-height: var(--heading-line-height-hero);
+}
+
+.columns-hero.section .columns.columns-50-50 p {
+  padding-block: var(--space-block) var(--space-section);
+  font-family: var(--heading-font-family);
+  font-size: var(--body-font-size-m);
+  line-height: var(--heading-line-height-hero);
+}
+
+/* phones show the copy only: no image, no CTA button (as on the source) */
+.columns-hero.section .columns.columns-50-50 .columns-img-col,
+.columns-hero.section .columns.columns-50-50 .button-wrapper {
+  display: none;
+}
+
+.columns-hero.section .columns.columns-50-50 .columns-img-col img {
+  width: 100%;
+}
+
+.section.compact .columns p,
+.section.compact .columns ul,
+.section.compact .columns li {
+  font-size: var(--body-font-size-m);
+  font-family: var(--body-font-family);
+  line-height: var(--paragraph-line-height);
+}
+
+/* icon-grid cell text — subtitle (serif), bold Futura heading, then body */
+.columns.columns-icon-grid .columns-img-col ~ p {
+  margin-block: 0 var(--space-block);
+  margin-inline: 12.4%;
+  padding: 0;
+  font-family: var(--heading-font-family);
+  font-size: var(--heading-font-size-xl);
+  line-height: var(--heading-line-height);
+}
+
+.columns.columns-icon-grid .columns-img-col ~ p:has(strong) {
+  font-family: var(--display-font-family);
+  font-size: var(--heading-font-size-l);
+  line-height: var(--heading-line-height);
+}
+
+/* the bold cell heading is Futura like the source — overrides the columns-wide
+   rule that keeps inline bold in the body font */
+.columns.columns-icon-grid .columns-img-col ~ p strong {
+  font-family: var(--display-font-family);
+  font-weight: var(--font-weight-bold);
+}
+
+.columns.columns-icon-grid .columns-img-col ~ p:has(strong) + p {
+  font-family: var(--body-font-family);
+  font-size: var(--body-font-size-l);
+  line-height: var(--body-line-height-l);
+}
+
+/* Keep gold h2 marker text at the intended columns heading size. */
+.columns h2 em strong,
+.columns h2 strong em {
+  font-size: var(--heading-font-size-xl);
+}
+
+ .section.compact .columns p:has(code)  {
+  padding: 20px;
+  padding-bottom:0;
+  margin-bottom: 0;
+  line-height: 24px;
+}
+
+  .columns p:has(code) code  {
+  font-size: 3vw;
+}
+
+  .columns p:has(code) code sup {
+  color: var(--color-white);
+}
+
+ .section.compact .columns p:has(code) + p:has(code) {
+  padding-top: 0;
+  padding-bottom:20px;
+  margin-bottom: 30px;
+  font-family: var(--heading-font-family);
+}
+
+ .columns  p:has(:is(em > strong > code, strong > em > code)) {
+  margin: 0;
+}
+
+.section.compact .columns p:has(code):not(:has(:is(em > strong > code, strong > em > code))) {
+  padding-top: 0;
+  padding-bottom: 20px;
+  margin-bottom: 30px;
+  font-family: var(--heading-font-family);
+}
+
+
+@media (width >= 600px) {
+  .columns-text h4 {
+    font-size: var(--heading-font-size-ml);
+    line-height: var(--heading-line-height-ml);
+  }
+
+  .section.compact .columns h2,
+  .section.compact .columns h2 em strong {
+    font-size: var(--heading-font-size-compact-m);
+  }
+
+  .section.dark .columns h3 {
+  font-size: var(--panel-cta-heading-size); /* 26px */
+  }
+
+  .section.compact .columns:has(p code) h3 strong {
+    font-size: var(--heading-font-size-l);
+  }
+
+  .columns > div {
+    flex-flow: row wrap;
+    align-items: flex-start;
+  }
+
+  .columns > div > div {
+    flex: 0 0 50%;
+  }
+
+  /* icon-grid: 6 cells wrap 2-up into 3 rows; add the reference's inter-row gap */
+  .columns.columns-icon-grid > div {
+    row-gap: var(--space-section);
+  }
+
+  /* 4-up: wrap into an even 2x2 grid on tablet, with an inter-row gap so the two
+     rows don't collide (base flex:0 0 50% already gives the 2-up split) */
+  .columns.columns-4-cols > div {
+    row-gap: var(--space-section);
+  }
+
+  /* restore the hero CTA button once the layout is side-by-side (it's hidden on
+     mobile above, matching the source) */
+  .columns.columns-50-50 .button-wrapper {
+    display: block;
+  }
+
+  /* in an image+text row, the text column sits slightly below the image top, as
+     in the reference. Only applies when the row has a picture (not text+text rows). */
+  .columns.columns-50-50 > div:has(picture) > div:not(:has(picture)) {
+    padding-top: var(--space-section);
+  }
+
+  /* columns-hero: copy spans the row; the image column is overlaid on the right,
+     bleeding slightly past the edge, and sets the band height (1/3 viewport) */
+  .columns-hero.section .columns.columns-50-50 > div {
+    position: relative;
+    min-height: 33.333vw;
+  }
+
+  .columns-hero.section .columns.columns-50-50 > div > div:not(.columns-img-col) {
+    flex: 0 0 100%;
+    padding-top: 8.1%;
+    padding-left: 9.5%;
+  }
+
+  .columns-hero.section .columns.columns-50-50 .button-wrapper {
+    display: block;
+  }
+
+  .columns-hero.section .columns.columns-50-50 .columns-img-col {
+    display: block;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: -45px;
+    width: 51%;
+    margin-bottom: 0;
+    padding: 0;
+    overflow: clip;
+  }
+
+  .columns-hero.section .columns.columns-50-50 .columns-img-col img {
+    height: 100%;
+    object-fit: cover;
+    object-position: top;
+  }
+
+  .columns-hero.section .columns.columns-50-50 h1 {
+    font-size: calc(30.68px + 3.9867vw); /* 54.6px @600 → 66.56px @900 */
+  }
+
+  .columns-hero.section .columns.columns-50-50 h2 {
+    font-size: calc(11.8px + 1.5333vw); /* 21px @600 → 25.6px @900 */
+  }
+
+  /* Use an inset variable to widen the 50-50 image/text gap. */
+  .columns.columns-50-50 {
+    --col-5050-inset: 49px;
+  }
+
+   
+
+  .columns.columns-50-50 > div > div:first-child:has(picture) + div:not(:has(picture)) {
+    padding-left: var(--col-5050-inset);
+  }
+
+  .section.compact .columns.columns-50-50 > div > div:first-child:has(picture) + div:not(:has(picture)) {
+   padding-left: 15px;
+  }
+
+  .section.compact .columns.columns-50-50 > div:has(picture) > div:not(:has(picture)) {
+    padding-top:0;
+  }
+
+  .columns.columns-50-50 > div:has(> div:last-child picture) > div:first-child:not(:has(picture)) {
+    padding-right: var(--col-5050-inset);
+  }
+
+  /* stroke/serif section uses a wider image-to-text gap (~98px vs 64px) */
+  .section.serif .columns.columns-50-50 {
+    --col-5050-inset: 83px;
+  }
+
+  /* serif image-right row: the reference also insets the text column's outer
+     (left) edge, not just the image-facing side, so the text sits further in */
+  .section.serif .columns.columns-50-50 > div:has(> div:last-child picture) > div:first-child:not(:has(picture)) {
+    padding-left: var(--col-5050-inset);
+  }
+
+  /* Keep equal top and bottom spacing around serif 50-50 images. */
+  .section.serif .columns.columns-50-50 .columns-img-col {
+    margin-block: var(--space-section);
+    padding-bottom: 0;
+  }
+}
+
+/* desktop (>= 900px) — all columns line up in a single row */
+@media (width >= 900px) {
+  .columns > div {
+    flex-wrap: nowrap;
+  }
+
+  .columns > div > div {
+    flex: 1;
+  }
+
+  /* icon-grid stays a wrapping 2-up grid on desktop (the base desktop rule above
+     would otherwise force all 6 cells into one nowrap row) */
+  .columns.columns-icon-grid > div {
+    flex-wrap: wrap;
+  }
+
+  /* 50-50 columns  */
+  .columns.columns-50-50 > div > div,
+  .columns.columns-icon-grid > div > div {
+    flex: 0 0 50%;
+  }
+
+  /* 4-up: all four cells in a single row at an exact 25% each. Fixed basis (not the
+     base flex:1 1 0%) so columns with differing content/padding stay equal width. */
+  .columns.columns-4-cols > div {
+    flex-wrap: nowrap;
+    row-gap: 0;
+  }
+
+  .columns.columns-4-cols > div > div {
+    flex: 0 0 25%;
+  }
+
+  /* 70-30 — an uneven two-column split (wide column left). */
+  .columns.columns-70-30 > div > div:first-child {
+    flex: 0 0 70%;
+  }
+
+  .columns.columns-70-30 > div > div:last-child {
+    flex: 0 0 30%;
+  }
+
+  /* serif image+text rows centre the image against the text block only at desktop
+     (equal top/bottom spacing, as the reference does); tablet stays top-aligned */
+  .section.serif .columns.columns-50-50 > div {
+    align-items: center;
+  }
+
+  .section.compact .columns.columns-50-50 > div:has(> div:last-child picture) > div:first-child:not(:has(picture)) {
+    margin-top: 0;
+  }
+
+  .section.compact .columns.columns-50-50:not(:first-child) > div {
+    margin-top:40px;
+    margin-bottom: 30px;
+  }
+
+  .columns p:has(code) code {
+    font-size:1.5vw;
+  }
+
+  /* columns-hero desktop (source): the band spans the whole viewport, the image
+     fills exactly its right half (top-cropped; the source image runs 12px past
+     the half and is clipped, which the +12px reproduces), and the copy sits 15vw
+     in and 1/12 of the viewport width down, with viewport-scaled type. */
+  .columns-hero.section > .columns-wrapper {
+    max-width: none;
+    padding-inline: 0;
+  }
+
+  .columns-hero.section .columns.columns-50-50 > div {
+    margin-inline: 0;
+  }
+
+  .columns-hero.section .columns.columns-50-50 > div > div:not(.columns-img-col) {
+    padding-top: 8.333vw;
+    padding-left: 15vw;
+  }
+
+  .columns-hero.section .columns.columns-50-50 .columns-img-col {
+    left: 50%;
+    right: 0;
+    width: auto;
+  }
+
+  .columns-hero.section .columns.columns-50-50 .columns-img-col img {
+    width: calc(100% + 12px);
+    max-width: none;
+    object-position: left top;
+  }
+
+  .columns-hero.section .columns.columns-50-50 h1 {
+    font-size: min(6.5vw, 91px);
+  }
+
+  /* subhead sits ~0.35em lower than the h1's 15px bottom margin it collapses with */
+  .columns-hero.section .columns.columns-50-50 h2 {
+    margin-top: calc(var(--space-block) + 0.35em);
+    font-size: min(2.5vw, 35px);
+  }
+
+  /* CTA row: viewport-scaled gap above, nothing below, so the band stays 1/3 tall */
+  .columns-hero.section .columns.columns-50-50 p:last-child {
+    margin-bottom: 0;
+    padding-top: 1.6vw;
+    padding-bottom: 0;
+  }
+}
+
+
+/* related-links variant — 3-up resource links (labels, CTA links, regional links).
+   All of its look is keyed on the block variant, NOT the section colour: the gray
+   band and full-bleed spacing come from the section metadata (light-gray,
+   full-bleed), so the block renders the same in any section. */
+
+/* band's own top/bottom inset (source: ~30px above the labels, ~50px below the last
+   link incl. its margin), so the band looks right without a `full-bleed` section.
+   :where() keeps it low-specificity so page themes (e.g. sa-resources) still win. */
+main > .section:has(> div > :where(.columns.related-links)) {
+  padding-block: var(--space-section);
+}
+
+/* column text uses the serif heading font */
+.columns.related-links p,
+.columns.related-links ul,
+.columns.related-links li,
+.columns.related-links a {
+  font-family: var(--heading-font-family);
+}
+
+/* extra inner inset between the columns */
+.columns.related-links > div > div {
+  padding-inline: 24px;
+}
+
+/* Roomier heading-to-body spacing. */
+.columns.related-links p {
+  margin-bottom: var(--space-block);
+}
+
+/* link lists (e.g. Regional information): source 23px line box → 38px rhythm */
+.columns.related-links :is(h3, p:has(> a:only-child)) + p:has(> a:only-child) {
+  line-height: var(--related-links-line-height);
+}
+
+/* pre-CTA copy (the 2nd item of a CTA column): source 22.25px lines */
+.columns.related-links > div > div:not(:has(> :nth-child(2) a)) > p:nth-child(2),
+.columns.related-links > div > div:not(:has(> :nth-child(2) a)) > :nth-child(2) p {
+  line-height: var(--related-links-copy-line-height);
+}
+
+/* extra title-to-body gap to match the reference's larger inline-title spacing */
+.columns.related-links h2 {
+  margin-bottom: 25px;
+}
+
+/* column labels — source renders these in Futura bold, GOLD, 24.5px
+   (the .futura-bold .fontsize-1-75em headings coloured #ffb500). */
+.columns.related-links h3 {
+  margin-bottom: var(--space-block);
+  padding-bottom: 2%;
+  font-family: var(--display-font-family-bold);
+  font-weight: var(--font-weight-bold);
+  font-size: var(--heading-font-size-xl);
+  line-height: var(--heading-line-height);
+  color: var(--color-accent);
+}
+
+/* Plain "Learn more" CTA: the link in the last item of a column whose second item
+   is copy, not a link (link-list columns like Regional information are skipped).
+   Keyed on the column's children, so it holds whatever wraps each field. */
+.columns.related-links > div > div:not(:has(> :nth-child(2) a)) > :last-child a:any-link:not(:has(u)) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--display-font-family);
+  font-size: var(--body-font-size-l);   /* 17.5px */
+  font-weight: var(--font-weight-bold);
+  line-height: var(--body-line-height-l); /* 20.125px (17.5 x 1.15) */
+}
+
+.columns.related-links > div > div:not(:has(> :nth-child(2) a)) > :last-child a:not(:has(u))::after {
+  content: "";
+  display: inline-block;
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 6px 0 6px 8px;
+  border-color: transparent transparent transparent currentcolor;
+}
+
+/* underline-authored CTA (<u>): the <u> marks the CTA on its own, so no sibling
+   context is needed — it renders the same on the page and in the editor */
+.columns.related-links p a:any-link:has(u) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--display-font-family);
+  font-size: var(--body-font-size-l);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--body-line-height-l);
+  text-transform: uppercase;
+}
+
+/* <u> is only the CTA trigger — not shown as an underline */
+.columns.related-links a:has(u) u {
+  text-decoration: none;
+}
+
+/* chevron sized to the reference's strykericons arrow (U+E250 at 11.9px draws a
+   6px-wide, 11px-tall solid triangle). Drawn as a clipped box, not borders, since
+   browsers round border widths to whole pixels (5.5px → 5px). */
+.columns.related-links p a:any-link:has(u)::after {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 11px;
+  border: 0;
+  background-color: currentcolor;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+/* CTA slot: extra space below each CTA before the next stacked column (mobile).
+   The 2-up and 3-up media queries below override this per layout. */
+.columns.related-links p:has(a u) {
+  margin-bottom: 80px;
+}
+
+/* no underline on any link (CTAs and regional links); override the global default */
+.columns.related-links a:any-link {
+  text-decoration: none;
+}
+
+.columns.related-links a:hover,
+.columns.related-links a:focus {
+  color: var(--color-primary-pressed);
+  text-decoration: none;
+}
+
+@media (width >= 600px) {
+  /* reserve 2 lines for the pre-CTA body (the 2nd item of a CTA column) so the
+     CTAs align (2-up and 3-up); matches the paragraph however the field is wrapped */
+  .columns.related-links > div > div:not(:has(> :nth-child(2) a)) > p:nth-child(2),
+  .columns.related-links > div > div:not(:has(> :nth-child(2) a)) > :nth-child(2) p {
+    min-height: calc(2 * var(--body-font-size-l) * var(--related-links-copy-line-height));
+  }
+
+  /* tablet 2-up: float grid matching the reference */
+  .columns.related-links > div {
+    display: block;
+  }
+
+  .columns.related-links > div::after {
+    content: "";
+    display: table;
+    clear: both;
+  }
+
+  .columns.related-links > div > div {
+    float: left;
+    width: 50%;
+  }
+
+  /* 3rd column starts a new row on the left, below the 1st (as on the source) */
+  .columns.related-links > div > div:nth-child(3) {
+    clear: left;
+  }
+
+  /* reserve a CTA slot below each CTA so the 3rd column clears the first row */
+  .columns.related-links p:has(a u) {
+    margin-bottom: 75px;
+  }
+}
+
+@media (width >= 900px) {
+  /* desktop 3-up: equal columns on a shared row grid (label / copy / CTA / rest),
+     so CTAs line up whatever the label and copy lengths. The last track takes the
+     link-list column's extra height so it doesn't stretch the other rows. */
+  .columns.related-links > div {
+    display: grid;
+    grid-auto-columns: 1fr;
+    grid-auto-flow: column;
+    grid-template-rows: auto auto auto 1fr;
+  }
+
+  /* the tablet float clearfix would otherwise become an extra grid column */
+  .columns.related-links > div::after {
+    content: none;
+  }
+
+  .columns.related-links > div > div,
+  .columns.related-links > div > div:nth-child(3) {
+    grid-row: 1 / -1;
+    float: none;
+    width: auto;
+  }
+
+  /* CTA columns (2nd item is copy, not a link) share the row grid */
+  .columns.related-links > div > div:not(:has(> :nth-child(2) a)) {
+    display: grid;
+    grid-template-rows: subgrid;
+  }
+
+  /* CTA slot is a 2-up float device only; drop it so 3-up spacing stays tight */
+  .columns.related-links p:has(a u) {
+    margin-bottom: var(--space-block);
+  }
+}
+
+@media (width >=1200px) {
+ .columns p:has(code) code {
+    font-size: 21px;
+  }
+}
+
+/* grid-… options (columns.js decorateGrid): an AEM responsive-grid row, lift and shift. Each
+   cell sits on a 12-unit grid (or the nested grid's units) at its source width and offset,
+   with no gutter of its own (cells keep their 15px padding, like the source components);
+   --grid-area-m below 600px, -t from 600px, -d from 1200px; top-aligned like AEM's floats */
+.columns.columns-grid > div {
+  display: grid;
+  grid-template-columns: repeat(var(--grid-total, 12), minmax(0, 1fr));
+  gap: 0;
+  align-items: start;
+}
+
+.columns.columns-grid > div > div {
+  grid-area: var(--grid-area-m, auto);
+}
+
+.columns.columns-grid > div > div.grid-hide-m {
+  display: none;
+}
+
+@media (width >= 600px) {
+  .columns.columns-grid > div > div {
+    grid-area: var(--grid-area-t, auto);
+  }
+
+  .columns.columns-grid > div > div.grid-hide-m {
+    display: block;
+  }
+
+  .columns.columns-grid > div > div.grid-hide-t {
+    display: none;
+  }
+}
+
+@media (width >= 1200px) {
+  .columns.columns-grid > div > div {
+    grid-area: var(--grid-area-d, auto);
+  }
+
+  .columns.columns-grid > div > div:is(.grid-hide-m, .grid-hide-t) {
+    display: block;
+  }
+
+  .columns.columns-grid > div > div.grid-hide-d {
+    display: none;
+  }
+}

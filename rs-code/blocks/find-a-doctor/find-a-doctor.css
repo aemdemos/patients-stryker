@@ -1,0 +1,477 @@
+/* find-a-doctor — presentational locator banner matching the source
+   "Find a doctor near you" section: a full-width band with the Zip product
+   image on the left and a light-gray form panel on the right (floating-label
+   location field, radius selector, teal submit button). */
+
+.find-a-doctor {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+/* banner image — on mobile the source uses the photo as a full background behind
+   the form (its .mobile-bgImage), so fill the whole band; the desktop breakpoint
+   below turns it back into a side column. */
+.find-a-doctor .find-a-doctor-media {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  line-height: 0;
+}
+
+.find-a-doctor .find-a-doctor-media picture,
+.find-a-doctor .find-a-doctor-media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.find-a-doctor .find-a-doctor-panel {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  margin: 24px;
+  padding: 32px 24px; /* source: 32px top/bottom on phones, 24px sides at all widths */
+  background-color: var(--color-surface);
+}
+
+.find-a-doctor .find-a-doctor-title {
+  margin: 0 0 24px;
+  font-family: var(--display-font-family);
+  font-size: var(--find-a-doctor-title-size);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--find-a-doctor-title-line-height);
+  color: var(--color-black);
+  text-align: left;
+}
+
+.find-a-doctor .find-a-doctor-form {
+  margin: 0;
+}
+
+.find-a-doctor .find-a-doctor-fields {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.find-a-doctor .find-a-doctor-location {
+  flex: 1 0 150px;
+}
+
+/* radius is a compact box, never full width — the source caps it at 130px
+   (.stryFormfields .radius { max-width: 130px }). */
+.find-a-doctor .find-a-doctor-radius {
+  flex: 0 1 130px;
+  width: 130px;
+  max-width: 130px;
+}
+
+/* floating-label field wrapper */
+.find-a-doctor .find-a-doctor-field {
+  position: relative;
+}
+
+.find-a-doctor .find-a-doctor-field input,
+.find-a-doctor .find-a-doctor-radius-toggle {
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--find-a-doctor-control-height);
+  margin: 0;
+  border: 1px solid var(--color-white);
+  border-radius: var(--radius-none);
+  padding: 24px 16px 1px;
+  font-family: var(--display-font-family);
+  font-size: var(--body-font-size-l);
+  color: var(--color-black);
+  background-color: var(--color-white);
+}
+
+
+.find-a-doctor .find-a-doctor-radius-toggle {
+  display: flex;
+  align-items: flex-end;
+  padding: 20px 40px 8px 16px;
+  font-size: var(--find-a-doctor-radius-value-size);
+  text-align: left;
+  cursor: pointer;
+}
+
+.find-a-doctor .find-a-doctor-field:has(> .find-a-doctor-radius-toggle)::after {
+  content: "\e259" / "";
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-start: 56%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--find-a-doctor-caret-box);
+  height: var(--find-a-doctor-caret-box);
+  font-family: strykericons, sans-serif;
+  font-size: var(--find-a-doctor-caret-size);
+  line-height: var(--find-a-doctor-caret-line-height);
+  color: var(--find-a-doctor-caret-color);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.find-a-doctor .find-a-doctor-field:has(> .find-a-doctor-radius-toggle[aria-expanded='true'])::after {
+  transform: rotate(180deg) translateY(67%);
+}
+
+.find-a-doctor .find-a-doctor-radius-value {
+  overflow: hidden;
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* open-state options menu — square-cornered white panel with a drop shadow,
+   floating over the form (source .dropdown-content). */
+.find-a-doctor .find-a-doctor-radius-menu {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 100%;
+  z-index: 2;
+  max-height: var(--find-a-doctor-dropdown-max-height); /* source: list scrolls past ~3.5 options */
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  background-color: var(--color-white);
+  border-radius: var(--radius-none);
+  box-shadow: var(--find-a-doctor-dropdown-shadow);
+}
+
+.find-a-doctor .find-a-doctor-radius-option {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--find-a-doctor-option-divider);
+  font-family: var(--display-font-family);
+  font-size: var(--find-a-doctor-radius-value-size);
+  line-height: var(--find-a-doctor-option-line-height);
+  color: var(--color-black);
+  cursor: pointer;
+}
+
+/* light-gray highlight on hover and on the selected option (source: #f2f2f7 for
+   both, NOT the native blue). */
+.find-a-doctor .find-a-doctor-radius-option:hover,
+.find-a-doctor .find-a-doctor-radius-option[aria-selected='true'] {
+  background-color: var(--find-a-doctor-option-highlight);
+}
+
+/* focus: the field's 1px border turns blue (source: #007aff), no outline ring.
+   Procedures keeps its own styling — the source shows no focus change there. */
+.find-a-doctor .find-a-doctor-field input:focus,
+.find-a-doctor .find-a-doctor-radius-toggle:not(.find-a-doctor-procedures-toggle):focus {
+  outline: none;
+  border-color: var(--color-field-focus);
+}
+
+/* floating label */
+.find-a-doctor .find-a-doctor-label {
+  position: absolute;
+  inset-inline: 16px;
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  font-family: var(--display-font-family);
+  font-size: var(--find-a-doctor-radius-value-size);
+  color: var(--find-a-doctor-label-color);
+  pointer-events: none;
+
+  /* the placeholder stays on ONE line and clips with an ellipsis when the box is
+     narrow (matching the source), instead of wrapping to two lines — which was
+     making the Zip box look squeezed/taller than its neighbours. */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: transform 0.1s ease, font-size 0.1s ease;
+}
+
+/* raise the label when the field has focus or content (or is pre-filled).
+   Pin to a fixed offset from the TOP edge (no translateY, which would depend on
+   the label's own rendered height and drift between the mobile stacked layout and
+   the desktop row). This keeps the raised label at the same spot at every
+   breakpoint, clear of the value which sits at the 24px top padding below it. */
+.find-a-doctor .find-a-doctor-field input:focus + .find-a-doctor-label,
+.find-a-doctor .find-a-doctor-field input:not(:placeholder-shown) + .find-a-doctor-label,
+.find-a-doctor .find-a-doctor-label-filled {
+  transform: none;
+  inset-block-start: 8px;
+  font-size: var(--find-a-doctor-raised-label-size);
+}
+
+/* inline validation message */
+.find-a-doctor .find-a-doctor-error {
+  margin: 8px 0 0;
+  font-family: var(--display-font-family);
+  font-size: var(--body-font-size-xs);
+  color: var(--color-error, #c00);
+}
+
+.find-a-doctor .find-a-doctor-field input[aria-invalid='true'] {
+  border-color: var(--color-error, #c00);
+}
+
+/* submit button — teal, uppercase, square corners (source .stryBtn). Holds its
+   intrinsic ~180px width and wraps to the next line when it doesn't fit next to
+   the Zip + Radius controls (matching the source .stryBtn: flex 0 1 auto). */
+.find-a-doctor .find-a-doctor-submit {
+  box-sizing: border-box;
+  flex: 0 1 auto;
+  height: var(--find-a-doctor-control-height);
+  min-width: 180px;
+  margin: 0;
+  border: 0;
+  border-radius: var(--radius-none);
+  padding: 16px;
+  font-family: var(--display-font-family);
+  font-size: var(--body-font-size-m);
+  font-weight: var(--font-weight-bold);
+  text-transform: uppercase;
+  color: var(--color-white);
+  background-color: var(--color-primary);
+  cursor: pointer;
+}
+
+.find-a-doctor .find-a-doctor-submit:hover,
+.find-a-doctor .find-a-doctor-submit:focus {
+  background-color: var(--color-primary-hover);
+}
+
+
+
+/* Anatomy variant: full-width search bar with extra Area of Body and filter
+   controls; layout adapts from stacked on mobile to rows at larger breakpoints. */
+
+/* the panel's own 24px inset is the band; drop the section's 30px top/bottom */
+main > .section.find-a-doctor-container:has(.find-a-doctor.anatomy) {
+  padding-block: 0;
+}
+
+/* the source bar spans the viewport (minus its 24px inset) up to 1392px, centered */
+main > .section.find-a-doctor-container:has(.find-a-doctor.anatomy) > .find-a-doctor-wrapper {
+  max-width: calc(var(--find-a-doctor-bar-max) + 2 * var(--find-a-doctor-bar-gutter));
+  padding-inline: 0;
+}
+
+.find-a-doctor.anatomy .find-a-doctor-panel {
+  margin: 0;
+  padding: var(--find-a-doctor-bar-gutter);
+}
+
+.find-a-doctor.anatomy .find-a-doctor-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  grid-template-areas:
+    "location radius"
+    "anatomy anatomy"
+    "filters filters"
+    "submit submit";
+  gap: var(--find-a-doctor-bar-gap);
+  align-items: start;
+}
+
+.find-a-doctor.anatomy .find-a-doctor-location {
+  grid-area: location;
+}
+
+/* in the bar the radius fills its grid column (not the default 130px box) */
+.find-a-doctor.anatomy .find-a-doctor-radius {
+  grid-area: radius;
+  width: auto;
+  max-width: none;
+}
+
+.find-a-doctor.anatomy .find-a-doctor-anatomy {
+  grid-area: anatomy;
+}
+
+/* the button keeps its intrinsic width (source ~149px), left-aligned */
+.find-a-doctor.anatomy .find-a-doctor-submit {
+  grid-area: submit;
+  justify-self: start;
+  min-width: 0;
+}
+
+.find-a-doctor.anatomy .find-a-doctor-radius-toggle[aria-invalid='true'] {
+  border-color: var(--color-error);
+}
+
+.find-a-doctor.anatomy .find-a-doctor-filters {
+  grid-area: filters;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--find-a-doctor-bar-gutter);
+  align-items: start;
+  margin-block-end: calc(var(--find-a-doctor-bar-gutter) - var(--find-a-doctor-bar-gap));
+}
+
+/* "Procedures" — disabled gray dropdown with white text and arrow */
+.find-a-doctor.anatomy .find-a-doctor-procedures-toggle {
+  align-items: center;
+  padding: 2px 40px 6px 16px;
+  border-color: var(--find-a-doctor-procedures-bg);
+  color: var(--color-white);
+  background-color: var(--find-a-doctor-procedures-bg);
+  cursor: default;
+}
+
+.find-a-doctor.anatomy .find-a-doctor-procedures::after {
+  color: var(--color-white);
+}
+
+/* "Filters Selected:" */
+.find-a-doctor.anatomy .find-a-doctor-selected-title {
+  margin: 0 0 8px;
+  font-family: var(--body-font-family);
+  font-size: var(--find-a-doctor-selected-title-size);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--find-a-doctor-selected-line-height);
+  color: var(--color-black);
+}
+
+.find-a-doctor.anatomy .find-a-doctor-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-family: var(--display-font-family);
+  line-height: var(--find-a-doctor-selected-line-height);
+}
+
+.find-a-doctor.anatomy .find-a-doctor-no-filter {
+  font-family: var(--body-font-family);
+  font-size: var(--find-a-doctor-radius-value-size);
+  color: var(--color-black);
+}
+
+/* selected-filter badge — white on blue, with the ✖ remove button on the right */
+.find-a-doctor.anatomy .find-a-doctor-badge {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 1px var(--find-a-doctor-badge-remove-size) 2px 8px;
+  font-size: var(--body-font-size-xs);
+  line-height: var(--find-a-doctor-selected-line-height);
+  color: var(--color-white);
+  background-color: var(--color-navy-bright);
+}
+
+.find-a-doctor.anatomy .find-a-doctor-badge-remove {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  width: var(--find-a-doctor-badge-remove-size);
+  height: var(--find-a-doctor-badge-remove-size);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 8 8"><path d="M1 1l6 6M7 1l-6 6" stroke="%23fff" stroke-width="2"/></svg>') no-repeat center;
+  cursor: pointer;
+}
+
+.find-a-doctor.anatomy .find-a-doctor-badge-remove:focus-visible {
+  outline: 3px solid var(--color-white);
+  outline-offset: -5px;
+}
+
+@media (width >= 600px) {
+  /* controls sit in one row here, so the source drops to an even 24px inset */
+  .find-a-doctor .find-a-doctor-panel {
+    padding: 24px;
+  }
+
+  .find-a-doctor .find-a-doctor-fields {
+    flex-flow: row nowrap;
+    align-items: flex-start;
+  }
+
+  /* the Zip field grows to fill but never shrinks below 150px (source uses
+     flex: 1 0 150px on .form-group.zip) — this stops the box from being squeezed
+     too narrow, which was pushing the controls out of alignment. */
+  .find-a-doctor .find-a-doctor-location {
+    flex: 1 0 150px;
+  }
+
+  /* in the row the radius keeps its compact fixed width (source ~130px) */
+  .find-a-doctor .find-a-doctor-radius {
+    flex: 0 0 130px;
+    width: 130px;
+  }
+
+  .find-a-doctor .find-a-doctor-submit {
+    flex: 0 0 auto;
+  }
+
+    .find-a-doctor.anatomy .find-a-doctor-fields {
+    grid-template-columns: minmax(0, 1fr) var(--find-a-doctor-bar-radius-width) minmax(0, 1fr);
+    grid-template-areas:
+      "location radius anatomy"
+      "filters filters filters"
+      "submit . .";
+  }
+
+  .find-a-doctor.anatomy .find-a-doctor-filters {
+    gap: var(--find-a-doctor-filters-gap);
+    margin-block-end: 0;
+  }
+
+  .find-a-doctor.anatomy .find-a-doctor-procedures {
+    width: var(--find-a-doctor-procedures-width);
+  }
+}
+
+/* tablet and up (>= 900px) — switch from the mobile background-photo + floating
+   gray box to a side-by-side split */
+@media (width >= 900px) {
+  .find-a-doctor {
+    flex-flow: row nowrap;
+    align-items: stretch;
+  }
+
+  /* Tablet image column is ~30%; desktop grows it to ~40%. The image fills its
+     column and crops to the form panel's height. */
+  .find-a-doctor .find-a-doctor-media {
+    position: relative;
+    flex: 0 0 30%;
+    max-width: 30%;
+    overflow: hidden;
+  }
+
+  .find-a-doctor .find-a-doctor-media picture,
+  .find-a-doctor .find-a-doctor-media img {
+    position: absolute;
+    inset: 0;
+  }
+
+  .find-a-doctor .find-a-doctor-panel {
+    flex: 1 1 auto;
+    margin: 0;
+    padding: 40px 24px; /* source: taller band, same 24px side inset */
+    background-color: var(--color-surface);
+  }
+
+    .find-a-doctor.anatomy .find-a-doctor-fields {
+    grid-template-columns: minmax(0, 1fr) var(--find-a-doctor-bar-radius-width) minmax(0, 1fr) auto;
+    grid-template-areas:
+      "location radius anatomy submit"
+      "filters filters filters filters";
+  }
+
+  .find-a-doctor.anatomy .find-a-doctor-filters {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--find-a-doctor-bar-gap-m);
+  }
+}
+
+@media (width >= 1200px) {
+  .find-a-doctor .find-a-doctor-media {
+    flex: 0 0 40%;
+    max-width: 40%;
+  }
+}
+

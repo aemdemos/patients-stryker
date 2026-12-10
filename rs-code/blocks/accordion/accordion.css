@@ -1,0 +1,81 @@
+.accordion .accordion-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.accordion .accordion-item {
+  margin: 0;
+}
+
+.accordion .accordion-item-label {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  margin: 0;
+  padding: 18px 0;
+  border: 0;
+  border-bottom: 1px solid var(--color-surface-muted);
+  background: none;
+  color: var(--text-color);
+  font-family: var(--display-font-family);
+  font-size: var(--body-font-size-m);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.15;
+  text-align: left;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.accordion .accordion-item-label p {
+  margin: 0;
+}
+
+.accordion .accordion-item-label::after {
+  content: "+";
+  flex: 0 0 auto;
+  font-family: var(--display-font-family);
+  font-size: inherit;
+  font-weight: var(--font-weight-bold);
+  line-height: inherit;
+}
+
+@media (width >= 600px) {
+  .accordion .accordion-item-label {
+    font-size: var(--heading-font-size-m);
+  }
+}
+
+.accordion .accordion-item-open .accordion-item-label::after {
+  content: "-";
+}
+
+.accordion .accordion-item-label:focus-visible {
+  outline: 2px solid var(--link-color);
+  outline-offset: 2px;
+}
+
+.accordion .accordion-item-body {
+  padding: 18px 0;
+  border-bottom: 1px solid var(--color-surface-muted);
+  font-family: var(--body-font-family);
+  font-size: var(--body-font-size-m);
+  line-height: var(--body-line-height);
+}
+
+/* panel text only: blocks nested in a with-nested-blocks panel keep their own list and paragraph styles */
+.accordion .accordion-item-body ul:not(:where(.accordion-item-body .block *)) {
+  padding-left: var(--list-indent);
+  list-style: disc outside;
+}
+
+.accordion .accordion-item-body p:last-child:not(:where(.accordion-item-body .block *)) {
+  margin-bottom: 0;
+}
+
+/* with-nested-blocks: the label is the authored heading holding the toggle */
+.accordion.with-nested-blocks .accordion-item-heading {
+  margin: 0;
+}

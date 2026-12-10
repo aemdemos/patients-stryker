@@ -1,3 +1,5 @@
 # patients-stryker files, kept byte-identical to patients (their lint:css does not cover templates)
 templates/legal/
 templates/procedure-detail/
+# the frozen 1:1 renderer (std-layer): a copy of readable-settings-v3, not linted
+rs-code/
