@@ -2,7 +2,7 @@
 /*
  * A QA note's category (10 Dec 2026, the team's list), in the browser on the review's dev server
  * (Stage): the editor offers Content, Images & Assets, Layout & Presentation, Responsive Behavior,
- * Links, CTAs & Functionality, Performance Score, Accessibility, Other, in that order, Content
+ * Links, CTAs & Functionality, Accessibility, Other, in that order, Content
  * first for a new note; a note saved with a new one (Accessibility) shows it in the list, also
  * after a reload. A test person (test-person.mjs), removed after with everything it wrote.
  * usage: node tools/review/backend/test/notes-topics-tool.test.mjs <dev server with stryker.com's
@@ -16,7 +16,7 @@ const S = '/home/node/.excat-marketplaces/excat-marketplace/excat/skills/excat-c
 const { chromium } = createRequire(`${S}/package.json`)('playwright');
 const admin = async (p) => (await (await fetch(actionUrl(TEST.ns), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ space: 'main', ...p }) })).json()).body;
 const [base = 'http://localhost:3223', PAGE = '/us/en/about/corporate-responsibility/cr-hub'] = process.argv.slice(2);
-const TOPICS = ['Content', 'Images & Assets', 'Layout & Presentation', 'Responsive Behavior', 'Links', 'CTAs & Functionality', 'Performance Score', 'Accessibility', 'Other'];
+const TOPICS = ['Content', 'Images & Assets', 'Layout & Presentation', 'Responsive Behavior', 'Links, CTAs & Functionality', 'Accessibility', 'Other'];
 let failed = 0;
 const check = (label, ok, detail = '') => {
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${label}${ok ? '' : ` ${String(detail).slice(0, 400)}`}`);
@@ -44,7 +44,7 @@ try {
     const s = document.querySelector('.rv-note-editor select[aria-label="Category"]');
     return { labels: [...s.options].map((o) => o.textContent), chosen: s.selectedOptions[0]?.textContent };
   });
-  check('the editor offers the nine categories, in the team\'s order', JSON.stringify(offered.labels) === JSON.stringify(TOPICS), JSON.stringify(offered.labels));
+  check('the editor offers the seven categories, in the team\'s order', JSON.stringify(offered.labels) === JSON.stringify(TOPICS), JSON.stringify(offered.labels));
   check('… a new note starts on Content', offered.chosen === 'Content', offered.chosen);
   await p.selectOption('.rv-note-editor select[aria-label="Category"]', { label: 'Accessibility' });
   await p.fill('.rv-note-editor textarea', 'tool test topics: the button has no accessible name');
