@@ -239,7 +239,7 @@ var CustomImportScript = (() => {
     return href && href.startsWith("/") && !href.startsWith("//") ? `${SOURCE_ORIGIN}${href}` : href;
   }
   function newTab(source, href) {
-    if (!href || href.includes("#")) return href;
+    if (!href || href.includes("#") || source.hasAttribute("data-same-tab")) return href;
     const isPdf = /\.pdf(\?|$)/i.test(href);
     const blank = (source.getAttribute("target") || "").toLowerCase() === "_blank";
     return isPdf || blank ? `${href}#_blank` : href;
@@ -3048,10 +3048,8 @@ var CustomImportScript = (() => {
       "long-page-detail-corp-fragments",
       "event-detail",
       "contact-division",
-      "people",
-      "people-fragments",
-      "ivs-footnotes",
-      "ivs-footnotes-fragments",
+      "base",
+      "base-fragments",
       "news-landing"
     ].includes(payload.template.name));
     const isSkinnedContent = isSaResources || isIvsTreatment || isNewsDetail;

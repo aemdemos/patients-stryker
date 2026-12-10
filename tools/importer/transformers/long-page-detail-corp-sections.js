@@ -45,7 +45,9 @@ import PAGE_XF_SLOTS from '../long-page-detail-corp-xf-slots.js';
 import { xfToFragmentPath } from '../xf-fragment-path.js';
 import PAGE_XFS from '../long-page-detail-corp-xf.js';
 
-const TEMPLATES = ['long-page-detail-corp', 'long-page-detail-corp-fragments'];
+const TEMPLATES = ['long-page-detail-corp', 'long-page-detail-corp-fragments', 'base'];
+// templates whose rich-text title is only a source H1 (a lower heading keeps its level)
+const H1_TITLE_ONLY = ['base'];
 
 // links whose stryker.com page redirects (301): the final page instead (AGENTS.md, link
 // rewriting), found by checking every site link of the pages
@@ -466,10 +468,14 @@ function sectionTitles(main, doc) {
     if (!nodes.length) {
       const spacer = doc.createElement('div');
       spacer.className = 'c-largeheadline';
+      // a jump target (`data-section-id`, set by a page builder) stays the Section Metadata `Id`
+      if (title.hasAttribute('data-section-id')) spacer.setAttribute('data-section-id', title.getAttribute('data-section-id'));
       title.replaceWith(spacer);
       return;
     }
-    title.replaceWith(richText(doc, nodes));
+    const box = richText(doc, nodes);
+    if (title.hasAttribute('data-section-id')) box.setAttribute('data-section-id', title.getAttribute('data-section-id'));
+    title.replaceWith(box);
   });
 }
 
@@ -552,7 +558,19 @@ function marketoBlock(container, doc) {
     ['Munchkin ID', form.getAttribute('data-marketo-munchkin-id') || ''],
     ['Form ID', form.getAttribute('data-marketo-form-id') || ''],
   ];
-  return WebImporter.Blocks.createBlock(doc, { name: 'Marketo Form', cells });
+  // a page builder may ask for the Altcha captcha rows (`data-captcha`) the corp form pages carry
+  if (container.matches('[data-captcha]') || container.querySelector('[data-captcha]')) {
+    cells.push(
+      ['Captcha Script', 'https://www.stryker.com/etc.clientlibs/stryker/components/content/altcha/altcha.js'],
+      ['Captcha Challenge URL', 'https://www.stryker.com/bin/stryker/captcha/challenge'],
+    );
+  }
+  const block = WebImporter.Blocks.createBlock(doc, { name: 'Marketo Form', cells });
+  // a page builder may ask for the section style of the form (`data-form-style`)
+  const style = (container.matches('[data-form-style]') ? container : container.querySelector('[data-form-style]'))
+    ?.getAttribute('data-form-style');
+  if (style) block.setAttribute('data-section-style', style);
+  return block;
 }
 
 const CELL_COMPONENTS = [
@@ -614,6 +632,18 @@ function linkedImage(component) {
  */
 function stackRow(columns) {
   return columns.length === 4 && columns.every((col) => !/\bcol-xs-([1-9]|1[01])\b/.test(col.className));
+}
+
+/**
+ * A four-column row of link directories (the country lists of Select your location): no
+ * media, at least two links in every filled column. It is `link-groups` (normal flow), not a
+ * `stack` of image / name tiles whose cells have three rows.
+ */
+function linkDirectory(columns) {
+  const filled = columns.filter((col) => text(col));
+  return columns.length === 4 && filled.length === 4
+    && filled.every((col) => !col.querySelector('img, iframe, video, [data-asset-path]')
+      && col.querySelectorAll('a[href]').length >= 2);
 }
 
 /**
@@ -1063,7 +1093,8 @@ function columnRows(main, doc) {
       .filter((c) => c.closest('.colctrl') === colctrl && (text(c) || c.matches('.sectionseparator'))) : [];
     const firstRule = parts.length > 1 && parts[parts.length - 1].matches('.sectionseparator');
     const variant = [COLUMN_VARIANTS[key], linked ? 'media-pair' : '', captioned ? 'image-captions' : '',
-      stackRow(columns) ? 'stack' : '',
+      stackRow(columns) && linkDirectory(columns) ? 'link-groups' : '',
+      stackRow(columns) && !linkDirectory(columns) ? 'stack' : '',
       stackRow(columns) && mediaTextRow(columns) ? 'media-text' : '', boxes,
       firstRule ? 'left-border-bottom' : '',
       filled.length > 1 && rightColumn(columns[columns.length - 1]) && !rightColumn(columns[0]) ? 'right-last' : '',
@@ -1123,7 +1154,8 @@ const isMediaCell = (td) => !td.textContent.trim() || (td.querySelector(MEDIA)
  * (on phones each image then its own name). The rows also share the section style.
  */
 function gridRows(main) {
-  const isColumns = (el) => el && el.matches('table[data-keep="section"]')
+  // `data-no-merge`: a block that stays on its own (one hero carousel slide per section)
+  const isColumns = (el) => el && el.matches('table[data-keep="section"]:not([data-no-merge])')
     && /^Columns\b/.test(text(tableRows(el)[0] || el));
   const empty = (el) => !text(el) && !el.querySelector(`${MEDIA}, table, form, hr, .sectionseparator`)
     && !el.matches('[data-keep], .sectionseparator, hr');
@@ -1424,7 +1456,8 @@ export default function transform(hookName, element, payload) {
   // fragment document: its page has the title (a Virtual Learning Center video title stays
   // the underlined Heading 2 it is on the page)
   const isFragment = payload.template.name === 'long-page-detail-corp-fragments';
-  let firstTitle = !hasTitle && !isFragment && [...main.querySelectorAll('.c-largeheadline, .c-rich-text-editor :is(h1, h2, h3, h4, h5, h6)')]
+  const titleHeadings = H1_TITLE_ONLY.includes(payload.template.name) ? 'h1' : ':is(h1, h2, h3, h4, h5, h6)';
+  let firstTitle = !hasTitle && !isFragment && [...main.querySelectorAll(`.c-largeheadline, .c-rich-text-editor ${titleHeadings}`)]
     .find((el) => text(el) && !el.closest('.h1-title'));
   const firstHeadline = firstTitle && firstTitle.matches('.c-largeheadline') ? firstTitle : null;
   if (firstTitle && !firstHeadline) firstTitle = titleFromHeading(firstTitle, doc);
