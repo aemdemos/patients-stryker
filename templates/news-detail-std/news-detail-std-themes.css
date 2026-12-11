@@ -28,7 +28,8 @@
    - line heights a multiplier of the element's own size (paragraphs 1.5x, headings 1.125x),
      rounded up to the step
    - 2rem below page headings, 1.5rem below section headings, 1rem below subheadings, 1.5rem
-     between paragraphs */
+     between paragraphs
+   - the space inside a Text style box around a line the same on every side (1.5rem) */
 body.news-detail-std.baseline-grid {
   --grid-step: calc(var(--body-font-size-m) / 4);
 
@@ -51,6 +52,9 @@ body.news-detail-std.baseline-grid {
   --space-section: calc(8 * var(--grid-step));
   --space-section-l: calc(14 * var(--grid-step));
   --space-section-xl: calc(26 * var(--grid-step));
+
+  /* a box around a line of text (Text style): the same space on every side, 1.5rem */
+  --corp-line-box-padding: calc(6 * var(--grid-step));
 }
 
 /* line heights: the element's size times its multiplier, rounded up to the step */
