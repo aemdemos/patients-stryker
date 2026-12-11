@@ -20,26 +20,27 @@
   }
 }
 
-/* baseline-grid: a vertical rhythm on one step, a quarter of the body size (Stryker digital
-   brand guidelines, typography and layout, "Hierarchy: spacing": spacing index 0.25rem, rem = the
-   base font size; 14px copy → a 3.5px step). The text sizes stay (they are on the step already:
-   14, 17.5, 21, 24.5, 28, 35); line heights are the guideline's multiples of each element's own
-   size rounded up to the step: paragraphs, lists and the body sizes 1.5x, headings and the large
-   sizes 1.125x; vertical gaps are whole steps (headings, paragraphs and sections as the
-   guideline's 2rem / 1.5rem / 1rem); box inner spacing its share of the box width rounded to
-   the step. Comparison copies of the news features (/us/en/drafts/standardisation/baseline-grid/) */
+/* baseline-grid: Stryker's digital brand guidelines, typography and layout, "Hierarchy:
+   spacing", and the baseline-grid method (line heights as multiples of one base unit), for the
+   comparison copies of the news features (/us/en/drafts/standardisation/baseline-grid/):
+   - spacing index 0.25rem, rem = the base font size: 14px body text → a 3.5px step
+   - space between elements in multiples of the step
+   - line heights a multiplier of the element's own size (paragraphs 1.5x, headings 1.125x),
+     rounded up to the step
+   - 2rem below page headings, 1.5rem below section headings, 1rem below subheadings, 1.5rem
+     between paragraphs */
 body.news-detail-std.baseline-grid {
   --grid-step: calc(var(--body-font-size-m) / 4);
 
-  /* the ratios, as numbers (calc() uses of them stay valid); the rules below round the lines */
+  /* the line-height multipliers */
   --body-line-height: 1.5;
   --paragraph-line-height: 1.5;
   --heading-line-height: 1.125;
   --heading-line-height-h4: 1.125;
   --heading-line-height-hero: 1.125;
-  --footnote-line-height: 1.5;
 
-  /* gaps: whole steps (5 → 3.5, 10 → 10.5, 15 → 14, 20 → 21, 25 → 24.5, 30 → 28, 50 → 49, 90 → 91) */
+  /* the site's gaps as whole steps (5 → 3.5, 10 → 10.5, 15 → 14, 20 → 21, 25 → 24.5,
+     30 → 28, 50 → 49, 90 → 91) */
   --space-block-xxs: var(--grid-step);
   --space-block-xs: var(--grid-step);
   --space-block-s: calc(3 * var(--grid-step));
@@ -50,160 +51,35 @@ body.news-detail-std.baseline-grid {
   --space-section: calc(8 * var(--grid-step));
   --space-section-l: calc(14 * var(--grid-step));
   --space-section-xl: calc(26 * var(--grid-step));
-
-  /* the guideline's gaps below headings and between paragraphs */
-  --grid-gap-page-heading: calc(8 * var(--grid-step));
-  --grid-gap-section-heading: calc(6 * var(--grid-step));
-  --grid-gap-subheading: calc(4 * var(--grid-step));
-  --grid-gap-paragraph: calc(6 * var(--grid-step));
-
-  /* box inner spacing: the same share of the box width (S 3%, M 5%, L 10%), rounded to the step */
-  --grid-box-s: round(3%, var(--grid-step));
-  --grid-box-m: round(5%, var(--grid-step));
-  --grid-box-l: round(10%, var(--grid-step));
 }
 
-/* line heights: the element's size times its ratio, rounded up to the step */
-body.news-detail-std.baseline-grid main :is(p, li, blockquote, td, th, dd, dt, figcaption) {
+/* line heights: the element's size times its multiplier, rounded up to the step */
+body.news-detail-std.baseline-grid main :is(p, li) {
   line-height: round(up, 1.5em, var(--grid-step));
 }
 
-body.news-detail-std.baseline-grid main :is(h1, h2, h3, h4, h5, h6) {
+body.news-detail-std.baseline-grid main :is(h1, h2, h3, h4, h5, h6),
+body.news-detail-std.baseline-grid main span.text-marker:is(.ts-xl, .ts-xxl, .ts-xxxl, .ts-xxxxl, .ts-hl15, .ts-hl2, .ts-hl3, .ts-hl45) {
   line-height: round(up, 1.125em, var(--grid-step));
 }
 
-body.news-detail-std.baseline-grid main span.text-marker:is(.ts-s, .ts-l) {
-  line-height: round(up, 1.5em, var(--grid-step));
-}
-
-body.news-detail-std.baseline-grid main span.text-marker:is(.ts-xl, .ts-xxl, .ts-xxxl, .ts-xxxxl, .ts-hl15, .ts-hl2, .ts-hl3, .ts-hl45),
-body.news-detail-std.baseline-grid main :is(h1, h2, h3, h4, h5, h6) span.text-marker:is(.ts-s, .ts-l) {
-  line-height: round(up, 1.125em, var(--grid-step));
-}
-
-/* gaps below headings and between paragraphs (the guideline: page heading 2rem, section heading
-   1.5rem, subheadings 1rem, paragraphs 1.5rem) */
+/* space below headings and between paragraphs */
 body.news-detail-std.baseline-grid main h1 {
-  margin-block-end: var(--grid-gap-page-heading);
+  margin-block-end: calc(8 * var(--grid-step));
 }
 
 body.news-detail-std.baseline-grid main h2 {
-  margin-block-end: var(--grid-gap-section-heading);
+  margin-block-end: calc(6 * var(--grid-step));
 }
 
 body.news-detail-std.baseline-grid main :is(h3, h4, h5, h6) {
-  margin-block-end: var(--grid-gap-subheading);
+  margin-block-end: calc(4 * var(--grid-step));
 }
 
-body.news-detail-std.baseline-grid main :is(p, ul, ol, blockquote) {
-  margin-block-end: var(--grid-gap-paragraph);
+body.news-detail-std.baseline-grid main :is(p, ul, ol) {
+  margin-block-end: calc(6 * var(--grid-step));
 }
 
-body.news-detail-std.baseline-grid main :is(p, ul, ol, blockquote, h1, h2, h3, h4, h5, h6):last-child {
+body.news-detail-std.baseline-grid main :is(p, ul, ol, h1, h2, h3, h4, h5, h6):last-child {
   margin-block-end: 0;
-}
-
-/* box inner spacing in steps */
-body.news-detail-std.baseline-grid .columns:is(.space-s) { --columns-corp-box-padding: var(--grid-box-s); }
-body.news-detail-std.baseline-grid .columns:is(.space-m, :not(.space-none, .space-s, .space-l)) { --columns-corp-box-padding: var(--grid-box-m); }
-body.news-detail-std.baseline-grid .columns.space-l { --columns-corp-box-padding: var(--grid-box-l); }
-body.news-detail-std.baseline-grid .cards-corp.space-s { --cards-corp-box-padding: var(--grid-box-s); }
-body.news-detail-std.baseline-grid .cards-corp:is(.space-m, :not(.space-none, .space-s, .space-l)) { --cards-corp-box-padding: var(--grid-box-m); }
-body.news-detail-std.baseline-grid .cards-corp.space-l { --cards-corp-box-padding: var(--grid-box-l); }
-body.news-detail-std.baseline-grid .panel.space-s { --panel-corp-padding: var(--grid-box-s); }
-body.news-detail-std.baseline-grid .panel:is(.space-m, :not(.space-none, .space-s, .space-l)) { --panel-corp-padding: var(--grid-box-m); }
-body.news-detail-std.baseline-grid .panel.space-l { --panel-corp-padding: var(--grid-box-l); }
-
-/* the slide headline's lines (hero-corp image slide: 1.35x, on phones `normal` for the first
-   line and its own height for the next ones) on the step too */
-body.news-detail-std.baseline-grid .hero-corp.image-slide {
-  --corp-image-slide-line-height: round(up, 1.5em, var(--grid-step));
-  --corp-image-slide-line-height-s: round(up, 1.5em, var(--grid-step));
-  --corp-image-slide-next-line-height-s: round(up, 1.5em, var(--grid-step));
-}
-
-/* a button's line: one step-multiple above it (12px → 14px) */
-body.news-detail-std.baseline-grid main p.button-wrapper {
-  margin-block-start: calc(4 * var(--grid-step));
-}
-
-/* section backgrounds: the box's own spacing steps (5% above, 3% at the sides and below the box
-   width) rounded to the step */
-body.news-detail-std.baseline-grid main > .section:is(.box-white, .box-gray, .box-gold, .box-blue, .box-purple, .box-teal, .box-dark, .box-gold-gradient, .box-blue-gradient, .box-purple-gradient, .box-black, .box-pale-gray, .box-mid-gray, .box-dark-gold, .box-gray-gradient, .box-teal-gradient, .box-orange-gradient):not(.carousel) {
-  padding: round(calc(var(--section-box-w) * 0.05), var(--grid-step)) max(0px, round(calc(var(--section-box-w) * 0.03 - var(--container-gutter)), var(--grid-step))) round(calc(var(--section-box-w) * 0.03), var(--grid-step));
-}
-
-/* one line pitch per paragraph: a paragraph or heading holding Text style words in a larger size
-   takes its line height from the largest of them (1.125x on the step) and the words inside
-   follow it, so lines mixing fonts (Futura bold gold words in an Egyptienne quote) are all the
-   same height instead of each font's own. Set through the paragraph's own line-height value too,
-   which the blocks' text rules read (panel, columns). Not a slide headline: its title and
-   subline lines are different sizes on purpose, each line on the step at its own size */
-body.news-detail-std.baseline-grid main :is(p, li, h1, h2, h3, h4, h5, h6):not(.hero-corp *):has(span.text-marker.ts-xl) {
-  --grid-pitch: round(up, calc(1.5em * 1.125), var(--grid-step));
-  --paragraph-line-height: var(--grid-pitch);
-  --body-line-height: var(--grid-pitch);
-
-  line-height: var(--grid-pitch);
-}
-
-body.news-detail-std.baseline-grid main :is(p, li, h1, h2, h3, h4, h5, h6):not(.hero-corp *):has(span.text-marker.ts-xxl) {
-  --grid-pitch: round(up, calc(1.75em * 1.125), var(--grid-step));
-  --paragraph-line-height: var(--grid-pitch);
-  --body-line-height: var(--grid-pitch);
-
-  line-height: var(--grid-pitch);
-}
-
-body.news-detail-std.baseline-grid main :is(p, li, h1, h2, h3, h4, h5, h6):not(.hero-corp *):has(span.text-marker.ts-xxxl) {
-  --grid-pitch: round(up, calc(2em * 1.125), var(--grid-step));
-  --paragraph-line-height: var(--grid-pitch);
-  --body-line-height: var(--grid-pitch);
-
-  line-height: var(--grid-pitch);
-}
-
-body.news-detail-std.baseline-grid main :is(p, li, h1, h2, h3, h4, h5, h6):not(.hero-corp *):has(span.text-marker.ts-xxxxl) {
-  --grid-pitch: round(up, calc(2.5em * 1.125), var(--grid-step));
-  --paragraph-line-height: var(--grid-pitch);
-  --body-line-height: var(--grid-pitch);
-
-  line-height: var(--grid-pitch);
-}
-
-body.news-detail-std.baseline-grid main :is(p, li, h1, h2, h3, h4, h5, h6):not(.hero-corp *):has(span.text-marker.ts-hl15) {
-  --grid-pitch: round(up, calc(1.5 * var(--corp-headline-unit) * 1.125), var(--grid-step));
-  --paragraph-line-height: var(--grid-pitch);
-  --body-line-height: var(--grid-pitch);
-
-  line-height: var(--grid-pitch);
-}
-
-body.news-detail-std.baseline-grid main :is(p, li, h1, h2, h3, h4, h5, h6):not(.hero-corp *):has(span.text-marker.ts-hl2) {
-  --grid-pitch: round(up, calc(2 * var(--corp-headline-unit) * 1.125), var(--grid-step));
-  --paragraph-line-height: var(--grid-pitch);
-  --body-line-height: var(--grid-pitch);
-
-  line-height: var(--grid-pitch);
-}
-
-body.news-detail-std.baseline-grid main :is(p, li, h1, h2, h3, h4, h5, h6):not(.hero-corp *):has(span.text-marker.ts-hl3) {
-  --grid-pitch: round(up, calc(3 * var(--corp-headline-unit) * 1.125), var(--grid-step));
-  --paragraph-line-height: var(--grid-pitch);
-  --body-line-height: var(--grid-pitch);
-
-  line-height: var(--grid-pitch);
-}
-
-body.news-detail-std.baseline-grid main :is(p, li, h1, h2, h3, h4, h5, h6):not(.hero-corp *):has(span.text-marker.ts-hl45) {
-  --grid-pitch: round(up, calc(4.5 * var(--corp-headline-unit) * 1.125), var(--grid-step));
-  --paragraph-line-height: var(--grid-pitch);
-  --body-line-height: var(--grid-pitch);
-
-  line-height: var(--grid-pitch);
-}
-
-body.news-detail-std.baseline-grid main :is(p, li, h1, h2, h3, h4, h5, h6):not(.hero-corp *):has(span.text-marker:is(.ts-xl, .ts-xxl, .ts-xxxl, .ts-xxxxl, .ts-hl15, .ts-hl2, .ts-hl3, .ts-hl45)) span.text-marker,
-body.news-detail-std.baseline-grid main :is(p, li, h1, h2, h3, h4, h5, h6):not(.hero-corp *):has(span.text-marker:is(.ts-xl, .ts-xxl, .ts-xxxl, .ts-xxxxl, .ts-hl15, .ts-hl2, .ts-hl3, .ts-hl45)) span.text-marker * {
-  line-height: 0;
 }
