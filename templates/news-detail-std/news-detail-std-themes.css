@@ -132,3 +132,78 @@ body.news-detail-std.baseline-grid main p.button-wrapper {
 body.news-detail-std.baseline-grid main > .section:is(.box-white, .box-gray, .box-gold, .box-blue, .box-purple, .box-teal, .box-dark, .box-gold-gradient, .box-blue-gradient, .box-purple-gradient, .box-black, .box-pale-gray, .box-mid-gray, .box-dark-gold, .box-gray-gradient, .box-teal-gradient, .box-orange-gradient):not(.carousel) {
   padding: round(calc(var(--section-box-w) * 0.05), var(--grid-step)) max(0px, round(calc(var(--section-box-w) * 0.03 - var(--container-gutter)), var(--grid-step))) round(calc(var(--section-box-w) * 0.03), var(--grid-step));
 }
+
+/* one line pitch per paragraph: a paragraph or heading holding Text style words in a larger size
+   takes its line height from the largest of them (1.125x on the step) and the words inside
+   follow it, so lines mixing fonts (Futura bold gold words in an Egyptienne quote) are all the
+   same height instead of each font's own. Set through the paragraph's own line-height value too,
+   which the blocks' text rules read (panel, columns). Not a slide headline: its title and
+   subline lines are different sizes on purpose, each line on the step at its own size */
+body.news-detail-std.baseline-grid main :is(p, li, h1, h2, h3, h4, h5, h6):not(.hero-corp *):has(span.text-marker.ts-xl) {
+  --grid-pitch: round(up, calc(1.5em * 1.125), var(--grid-step));
+  --paragraph-line-height: var(--grid-pitch);
+  --body-line-height: var(--grid-pitch);
+
+  line-height: var(--grid-pitch);
+}
+
+body.news-detail-std.baseline-grid main :is(p, li, h1, h2, h3, h4, h5, h6):not(.hero-corp *):has(span.text-marker.ts-xxl) {
+  --grid-pitch: round(up, calc(1.75em * 1.125), var(--grid-step));
+  --paragraph-line-height: var(--grid-pitch);
+  --body-line-height: var(--grid-pitch);
+
+  line-height: var(--grid-pitch);
+}
+
+body.news-detail-std.baseline-grid main :is(p, li, h1, h2, h3, h4, h5, h6):not(.hero-corp *):has(span.text-marker.ts-xxxl) {
+  --grid-pitch: round(up, calc(2em * 1.125), var(--grid-step));
+  --paragraph-line-height: var(--grid-pitch);
+  --body-line-height: var(--grid-pitch);
+
+  line-height: var(--grid-pitch);
+}
+
+body.news-detail-std.baseline-grid main :is(p, li, h1, h2, h3, h4, h5, h6):not(.hero-corp *):has(span.text-marker.ts-xxxxl) {
+  --grid-pitch: round(up, calc(2.5em * 1.125), var(--grid-step));
+  --paragraph-line-height: var(--grid-pitch);
+  --body-line-height: var(--grid-pitch);
+
+  line-height: var(--grid-pitch);
+}
+
+body.news-detail-std.baseline-grid main :is(p, li, h1, h2, h3, h4, h5, h6):not(.hero-corp *):has(span.text-marker.ts-hl15) {
+  --grid-pitch: round(up, calc(1.5 * var(--corp-headline-unit) * 1.125), var(--grid-step));
+  --paragraph-line-height: var(--grid-pitch);
+  --body-line-height: var(--grid-pitch);
+
+  line-height: var(--grid-pitch);
+}
+
+body.news-detail-std.baseline-grid main :is(p, li, h1, h2, h3, h4, h5, h6):not(.hero-corp *):has(span.text-marker.ts-hl2) {
+  --grid-pitch: round(up, calc(2 * var(--corp-headline-unit) * 1.125), var(--grid-step));
+  --paragraph-line-height: var(--grid-pitch);
+  --body-line-height: var(--grid-pitch);
+
+  line-height: var(--grid-pitch);
+}
+
+body.news-detail-std.baseline-grid main :is(p, li, h1, h2, h3, h4, h5, h6):not(.hero-corp *):has(span.text-marker.ts-hl3) {
+  --grid-pitch: round(up, calc(3 * var(--corp-headline-unit) * 1.125), var(--grid-step));
+  --paragraph-line-height: var(--grid-pitch);
+  --body-line-height: var(--grid-pitch);
+
+  line-height: var(--grid-pitch);
+}
+
+body.news-detail-std.baseline-grid main :is(p, li, h1, h2, h3, h4, h5, h6):not(.hero-corp *):has(span.text-marker.ts-hl45) {
+  --grid-pitch: round(up, calc(4.5 * var(--corp-headline-unit) * 1.125), var(--grid-step));
+  --paragraph-line-height: var(--grid-pitch);
+  --body-line-height: var(--grid-pitch);
+
+  line-height: var(--grid-pitch);
+}
+
+body.news-detail-std.baseline-grid main :is(p, li, h1, h2, h3, h4, h5, h6):not(.hero-corp *):has(span.text-marker:is(.ts-xl, .ts-xxl, .ts-xxxl, .ts-xxxxl, .ts-hl15, .ts-hl2, .ts-hl3, .ts-hl45)) span.text-marker,
+body.news-detail-std.baseline-grid main :is(p, li, h1, h2, h3, h4, h5, h6):not(.hero-corp *):has(span.text-marker:is(.ts-xl, .ts-xxl, .ts-xxxl, .ts-xxxxl, .ts-hl15, .ts-hl2, .ts-hl3, .ts-hl45)) span.text-marker * {
+  line-height: 0;
+}
