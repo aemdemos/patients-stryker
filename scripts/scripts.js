@@ -695,6 +695,7 @@ async function loadEager(doc) {
 
     decorateMain(main);
     if (!corp) decoratePageBack(main);
+    else corp.decorateCardBack(main);
 
     // Load template if specified in metadata
     if (templateName) {

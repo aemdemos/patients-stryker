@@ -456,6 +456,21 @@ var CustomImportScript = (() => {
   }
 
   // tools/importer/parsers/cards-corp-teaser.js
+  var SOURCE_HOST = "www.stryker.com";
+  function pagePath(item) {
+    const a = item.querySelector("h3 a[href]") || item.querySelector("a.action-link[href]");
+    if (!a) return null;
+    let url;
+    try {
+      url = new URL(a.getAttribute("href"), `https://${SOURCE_HOST}/`);
+    } catch (e) {
+      return null;
+    }
+    if (url.hostname !== SOURCE_HOST || !url.pathname.startsWith("/us/")) return null;
+    if (/^\/content\/dam\//.test(url.pathname) || /\.(pdf|jpe?g|png|gif|zip|docx?|xlsx?|pptx?|mp4)$/i.test(url.pathname)) return null;
+    const path = url.pathname.replace(/\.html?$/i, "").split("/").map((seg) => seg.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")).join("/");
+    return path.replace(/(^|\/)index$/, "$1");
+  }
   function clean(text5) {
     return (text5 || "").replace(/ /g, " ").replace(/\s+/g, " ").trim();
   }
@@ -505,10 +520,19 @@ var CustomImportScript = (() => {
     }
     return body;
   }
-  function parse3(element, { document }) {
+  function parse3(element, { document, linkOnly = false }) {
     const items = [...element.querySelectorAll(".item")].filter((item) => item.querySelector("img, h3"));
     if (!items.length) return;
-    const cells = items.map((item) => [imageCell(item, document), textCell(item, document)]);
+    const cells = items.map((item) => {
+      const path = linkOnly && pagePath(item);
+      if (path) {
+        const a = document.createElement("a");
+        a.setAttribute("href", path);
+        a.textContent = path;
+        return [a];
+      }
+      return [imageCell(item, document), textCell(item, document)];
+    });
     const cols = items[0].className;
     let variant = "";
     if (/\bcol-sm-4\b/.test(cols)) variant = ", three-up";

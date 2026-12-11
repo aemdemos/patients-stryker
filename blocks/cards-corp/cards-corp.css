@@ -518,6 +518,15 @@
   }
 }
 
+/* teaser: a card built from the query index shows the linked page's share image, which comes
+   in any proportions (e.g. a 740 x 200 logo banner): whole and centred in the frame of the
+   stryker.com card thumbnails (Dynamic Media preset 426 x 254, the image fitted on white),
+   so the cards of a row line up; other variants keep their own image rules */
+.cards-corp.teaser .cards-corp-card-image[data-from-index] img {
+  aspect-ratio: 426 / 254;
+  object-fit: contain;
+}
+
 /* ---- standard choices (Block options panel, docs/standardisation/cards-corp.md) ----
    In review: draft pages only (body.std-draft, scripts/corp.js); real corp pages render as
    before. The card box takes the Panel colours (exact stryker.com values) behind the card's

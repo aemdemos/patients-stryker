@@ -4,6 +4,7 @@ import {
   fetchPlaceholders, fetchQueryIndex, getLocalePrefix, toIndexPath,
 } from '../../scripts/utils.js';
 import { isVideoUrl, videoPlayerFor } from '../video/video.js';
+import { rememberCardClick } from '../../scripts/corp.js';
 
 /**
  * video variant: the player for a cell that holds only a video — a Dynamic Media player
@@ -23,6 +24,8 @@ function videoIn(cell) {
 
 function buildCardCells(entry, href, ctaLabel) {
   const imageCell = document.createElement('div');
+  // the page's share image, not a card thumbnail: shown in the card frame (cards-corp.css)
+  imageCell.dataset.fromIndex = '';
   if (entry.image && isDMSrc(entry.image)) {
     // authored DM images are bare links; decorateDMAssets renders them (URL text → empty alt)
     const dmLink = document.createElement('a');
@@ -103,6 +106,7 @@ async function hydrateLinkRows(block) {
  * Options (docs/standardisation/cards-corp.md; styled in review on draft pages): `title-above`
  * puts each card's title above its image; `no-text` shows only the images, each linked to the
  * card's link (then the image link is the card's only visible link, so it stays focusable).
+ * Clicking a card's link to a page on this site gives that page a back link here (corp.js).
  * @param {Element} block The block element
  */
 // in review (draft pages): a card's own box colour — a card row may start with a cell holding
@@ -228,4 +232,10 @@ export default async function decorate(block) {
   }
 
   block.replaceChildren(ul);
+
+  // a card link to a page on this site: the page it opens shows a back link to this one
+  block.addEventListener('click', (e) => {
+    const a = e.target.closest('a[href]');
+    if (a) rememberCardClick(a.href);
+  });
 }
