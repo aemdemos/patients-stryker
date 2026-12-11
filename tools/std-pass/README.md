@@ -29,6 +29,28 @@ node tools/std-pass/std-pass.mjs <out dir> <page path …>     # e.g. /us/en/acu
   inline boxes, blank lines, the lines' markers; `/rs/` links → the standardised copies;
   templates → the standard's names (`news-detail-engine` → `news-detail-std` …).
 
+## Boxes
+
+A `Box: …` line starts a box that runs to the next Box line (`Box end` or another box) or the end of
+its cell or of the section's text, as the 1:1 renderer draws it. Each goes where the standard puts a
+box (docs/standardisation: panel.md, columns.md, section-layout.md; scripts/span-markers.js):
+
+| The 1:1 box | Becomes |
+|---|---|
+| Coloured (or a shadow), in a section's text | a **Panel** (colour, `shadow`, inner spacing: one step from the middle of its four sides) |
+| … in a side-by-side (`flex`) section's text part | a **line box** on each line: a Panel would be a part of its own there, a column; a box that is a whole part (blocks or nothing on both sides) is a Panel |
+| Coloured, all of a Columns cell (one row, first or last cell) | the Columns **cell box** (`box-<colour>`, `box-first`, spacing) |
+| Coloured, other lines of a cell | a Text style **line box** on each line (`:start-box-gold:…:end:`, 10px inside; line boxes stack flush, so the lines read as one box); white text on the dark boxes, unless the text sets a colour; no shadow |
+| Spacing only (no colour, no shadow) | no box: the standard spacing |
+
+Colours by value: Light-Gray is `box-gray` (#edeeec), Gray `box-pale-gray` (#dfe1de), Silver
+`box-mid-gray`, Dark-Gray `box-dark`; Panel names the dark gradients `box-blue-gradient` /
+`box-purple-gradient`. Margins go (the standard gap), each with its breadcrumb.
+
+A side-by-side section's `Column widths` (with no Columns block) are its standard style:
+`flex-67-33` / `flex-33-67` / equal `flex`; its `Columns | 46 + 1` is kept when that style groups the
+parts the same way (the narrow part last / first, the others stacked beside it).
+
 ## A breadcrumb
 
 `{ section, block, where, property, before, after, rule, change, delta }` (`near`: for a line the
@@ -48,7 +70,5 @@ section.
 
 ## Known gaps (10 Dec 2026)
 
-- Boxes inside the text (`Box: …` lines) are dropped; the standard has them as Panel blocks or the
-  Columns cell box.
 - Where the two renderers' own conventions differ (bold + italic is gold in the standard), the
   page changes with no breadcrumb: a check that renders both and compares is still to come.

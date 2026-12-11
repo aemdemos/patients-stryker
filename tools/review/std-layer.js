@@ -95,9 +95,21 @@ function sectionFor(main, crumb) {
       || byText(main, crumb.anchor)?.closest('.section') || null;
   }
   if (crumb.anchorImage) {
-    const name = crumb.anchorImage.replace(/\.[a-z]+$/i, '');
-    const img = [...main.querySelectorAll('img')].find((i) => (i.currentSrc || i.src).includes(name));
-    return img?.closest('.section') || null;
+    // (the media file's name, in an image's, a video's or its poster's address)
+    const name = crumb.anchorImage.replace(/\.[a-z]+$/i, '').toLowerCase();
+    const decoded = (v) => {
+      try {
+        return decodeURIComponent(String(v || '')).toLowerCase();
+      } catch (e) {
+        return String(v || '').toLowerCase();
+      }
+    };
+    // (a video that loads when played has its address in data-src; its name is its label)
+    const addresses = (e) => ['currentSrc', 'src', 'poster', 'srcset', 'href', 'data-src', 'aria-label']
+      .map((k) => decoded(e[k] || e.getAttribute(k)));
+    const media = [...main.querySelectorAll('img, video, source, iframe, a[href]')]
+      .find((e) => addresses(e).some((v) => v.includes(name)));
+    return media?.closest('.section') || null;
   }
   return null;
 }
