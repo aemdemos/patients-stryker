@@ -6,14 +6,6 @@
  * base line; bar charts one 61px row per bar (30px bars), the labels left; pies 360px (or 55% of
  * the width) with the values in white and the legend on the right.
  */
-@font-face {
-  font-family: cambo;
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("../../fonts/cambo-regular.woff2") format("woff2");
-}
-
 body.corp.std-draft .chart .chart-figure {
   position: relative;
   margin: 0;

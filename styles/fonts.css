@@ -88,3 +88,13 @@
   font-display: swap;
   src: url('/fonts/strykericons.woff') format('woff');
 }
+
+/* Cambo — the text font of stryker.com's charts (the Chart block, --chart-font-family in
+   styles-corp.css); downloaded only where a chart uses it. */
+@font-face {
+  font-family: cambo;
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/cambo-regular.woff2') format('woff2');
+}
