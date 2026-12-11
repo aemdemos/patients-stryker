@@ -8464,8 +8464,9 @@ var CustomImportScript = (() => {
       if (stdProductPage(doc) && all.length === 2 && filled[0] === all[0] && filled.length === 1 && columnWidth(all[0]) <= 4 && !text4(filled[0]) && filled[0].querySelector(".c-standalone-image img")) {
         const nodes = cellNodes(filled[0], doc);
         const linked2 = [...filled[0].querySelectorAll(".c-standalone-image")].some(linkedImage);
+        const border = imageBorder(all);
         const block2 = WebImporter.Blocks.createBlock(doc, {
-          name: `Columns (columns-33-67${linked2 ? ", media-pair" : ""})`,
+          name: `Columns (columns-33-67${linked2 ? ", media-pair" : ""}${border ? `, ${border}` : ""})`,
           cells: [[nodes, ""]]
         });
         block2.setAttribute("data-keep", "section");

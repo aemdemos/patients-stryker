@@ -1923,8 +1923,10 @@ function reviewColumnRows(main, doc) {
       && columnWidth(all[0]) <= 4 && !text(filled[0]) && filled[0].querySelector('.c-standalone-image img')) {
       const nodes = cellNodes(filled[0], doc);
       const linked = [...filled[0].querySelectorAll('.c-standalone-image')].some(linkedImage);
+      // its border as on stryker.com (img.bor-black: the Image border option, as other rows)
+      const border = imageBorder(all);
       const block = WebImporter.Blocks.createBlock(doc, {
-        name: `Columns (columns-33-67${linked ? ', media-pair' : ''})`,
+        name: `Columns (columns-33-67${linked ? ', media-pair' : ''}${border ? `, ${border}` : ''})`,
         cells: [[nodes, '']],
       });
       block.setAttribute('data-keep', 'section');
