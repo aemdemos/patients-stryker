@@ -1,0 +1,29 @@
+/*
+ * Sticky Nav on stryker.com (corp) pages, in review on draft pages
+ * (docs/standardisation/sticky-nav.md): the bar already matches the source jump bar
+ * (sticky-nav.css). On phones stryker.com hides the bar and shows a floating "⋮" button
+ * that opens the sections in a grey panel: the block builds it, hidden by default.
+ */
+body.corp.std-draft .sticky-nav-mobile {
+  display: block;
+}
+
+@media (width >= 600px) {
+  body.corp.std-draft .sticky-nav-mobile {
+    display: none;
+  }
+
+  /* a hero right above the bar meets it: stryker.com sets the jump bar on the hero's bottom
+     edge (Isolibrium, LIFEPAK 35, Mako, RISE); after other content the section gap stays
+     (SafeAir, TPX HD). Phones hide the bar, so the hero keeps its gap there */
+  body.corp.std-draft main > .section.hero-corp-container:has(+ .section.sticky-nav-container),
+  body.corp.std-draft main > .section.hero-corp-container:has(+ .section.sticky-nav-container) .hero-corp {
+    margin-bottom: 0;
+  }
+}
+
+/* the labels sit in the middle of the bar, as on stryker.com (four 193px labels from 334px at
+   1440), not at the left of the five-label cluster */
+body.corp.std-draft .sticky-nav .sticky-nav-list {
+  justify-content: center;
+}

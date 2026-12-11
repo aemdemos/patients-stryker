@@ -8,8 +8,22 @@
  */
 
 :where(body.corp) {
+  /* text colours authors set on stryker.com beyond the Stryker palette, kept at their exact values
+     (brand rule: never the nearest; Stryker's content export, 2026-12) */
+  --corp-text-charcoal: #323232; /* 93 uses, 59 pages */
+  --corp-text-jet: #212121;
+  --corp-text-black54: rgb(0 0 0 / 54%);
+  --corp-text-dimgrey: #545454;
+  --corp-text-steelgrey: #8b8b8b;
+  --corp-text-smoke: #f0f0f0; /* 20 uses, 14 pages */
+  --corp-text-mist: #ebebeb;
+  --corp-text-plum: #954f72;
+  --corp-text-petrol: #005274;
+  --corp-text-ocean: #005293;
+
   /* header-corp: 90px chrome below 900px; 87px white row + 60px gold nav bar from 900px */
   --corp-chrome-height: 90px;
+  --corp-headline-unit: 2vw; /* 1 of a large headline size word (hl15, hl2, hl3, hl45) below 600px */
   --corp-header-gap: var(--space-block-s);
   --corp-back-link-top: 2%; /* measured: stryker.com footnote Back link sits 2% of the page width (+ the header gap) below the header (15px @375, 36px @1440) */
   --corp-back-link-bottom: 44px; /* measured: stryker.com footnote Back link → page title, 66-69px */
@@ -20,9 +34,75 @@
   --map-embed-height: 300px;
   --map-embed-height-m: 400px;
   --corp-back-to-top-size: 40px;
+
+  /* ProCare tile of product pages (templates/product-detail) and its pop-up — measured:
+     stryker.com Isolibrium .c-procare-tile 420px wide from 768px (full width on phones), its
+     gold round arrow 40px, 20px in from the corner; the Bootstrap pop-up 600px wide from 768px
+     (10px from the window edges on phones), 6px corners, 0 5px 15px 50% black shadow, its
+     close button 30px, 5px in */
+  --corp-procare-tile-width: 420px;
+  --corp-procare-arrow-size: 40px;
+  --corp-dialog-width: 600px;
+  --corp-dialog-radius: 6px;
+  --corp-dialog-shadow: 0 5px 15px rgb(0 0 0 / 50%);
+  --corp-dialog-border: rgb(0 0 0 / 20%);
+  --corp-dialog-close-size: 30px;
   --corp-figure-size-l: 35px; /* measured: stryker.com span.fontsize-2-5em Futura bold figure in a gold box */
+  --statistics-corp-inline-size: 56px; /* measured: stryker.com fast facts number (.c-fastfacts-number, Egyptienne) from 840px, guarantee programs; 21px below */
+  --corp-table-stripe: #f5f5f5; /* measured: stryker.com table rows 1, 3, 5 … (.table-container tr:nth-child(odd)) */
+  --corp-table-cell-padding: 10px 8px; /* measured: stryker.com table cells */
+  --corp-table-line-height: 20px; /* measured: stryker.com table text, 14px / 20px */
   --corp-quote-indent: 40px; /* measured: stryker.com rich-text indent (p margin-left 40px) of the Savoy pull quote */
   --corp-back-to-top-icon-size: 16px;
+
+  /* charts (blocks/chart) — measured: stryker.com Google charts (modular dual mobility, ULTRA
+     registry, Surpass Evolve) */
+  --chart-font-family: cambo, var(--heading-font-family); /* the charts' text font on stryker.com */
+  --chart-grid-color: #edeeec; /* a line at each step */
+  --chart-grid-minor-color: #f8f8f7; /* a lighter line half way */
+  --chart-legend-color: #222;
+  --chart-plot-height: 124px; /* column charts: 200px with 38px above and below */
+  --chart-plot-top: 38px;
+  --chart-label-space: 38px; /* column charts: the category labels under the bars (2 lines) */
+  --chart-plot-inset: max(64px, 12.4cqw); /* column charts: the axis left, the same space right */
+  --chart-bar-inset: max(70px, 13.3cqw); /* bar charts: the category labels left of the bars */
+  --chart-bar-top: 59px; /* bar charts: space above the first bar's row */
+  --chart-bar-bottom: 34px; /* bar charts: the ticks under the bars, to the axis title */
+  --chart-bar-row: 61px; /* bar charts: one bar (30px) and its space */
+  --chart-text-gap: 8px; /* tick labels to the plot */
+  --chart-value-gap: 9px; /* a value above its column */
+  --chart-axis-title-space: 28px; /* column charts: the turned axis title left of the ticks */
+  --chart-pie-size: min(360px, 55cqw);
+  --chart-pie-inset: 5.5cqw; /* pies: space left of the pie */
+  --chart-pie-label-radius: 43.5%; /* a slice's value from the centre, of the pie's width (7/8 of its radius) */
+  --chart-pie-height: 400px;
+  --chart-legend-gap: 40px; /* pie to legend */
+  --chart-legend-line: 23px;
+  --chart-text-line: 18px; /* bar charts: the lines of a label left of its bar */
+  --chart-legend-swatch: 7px;
+
+  /* carousel (blocks/carousel-corp) — measured: stryker.com slick carousels, augment (image
+     slides) and Malis / ACFAS 2018 (split slides) */
+  --carousel-corp-speed: 300ms; /* slide / fade transition (slick speed 300) */
+  --carousel-corp-arrow-width: 36px; /* image slides: thin white chevron 36 x 65, 14px in from the edge */
+  --carousel-corp-arrow-height: 65px;
+  --carousel-corp-arrow-inset: 14px;
+  --carousel-corp-arrow-side: calc(var(--carousel-corp-arrow-height) / 1.4142); /* the chevron as tall as the arrow (a square turned 45°) */
+  --carousel-corp-arrow-tip: 5px; /* measured: its tip 5px in from the arrow's outer edge */
+  --carousel-corp-arrow-stroke: 3px; /* measured: the chevron's line */
+  --carousel-corp-arrow-color: rgb(237 237 237 / 63%); /* measured: stryker.com arrow_left3.png, the chevron's light grey (232-242, alpha 160) */
+  --carousel-corp-arrow-shadow: drop-shadow(0 0 2px rgb(0 0 0 / 35%)); /* measured: that image's soft dark edge (alpha 32-63), so the arrow shows on white slides too */
+  --carousel-corp-split-arrow-width: 35px; /* split slides: gold box 35 x 25 at the edge */
+  --carousel-corp-split-arrow-height: 25px;
+  --carousel-corp-dot-size: 19px; /* phone dots, 29px apart */
+  --carousel-corp-dot-gap: 10px;
+  --carousel-corp-band-inset: 60px; /* split band: 370px high in a 490px slide, the image 20px over it */
+  --carousel-corp-band-overflow: 20px;
+  --carousel-corp-split-gutter: 50px;
+  --carousel-corp-split-gap: 30px;
+  --carousel-corp-split-title: 24px; /* split slide title, Egyptienne Light: 24px on phones, 56px from 840px */
+  --carousel-corp-split-title-l: 56px;
+  --carousel-corp-split-line-height: 1.06;
   --corp-back-arrow-width: 8px; /* source mobile-menu BACK arrow image is 8x12 */
   --corp-back-arrow-half-height: 6px;
   --corp-focus-ring: 2px; /* keyboard focus outline width (drawn inside the control) */
@@ -41,10 +121,15 @@
   --corp-heading-font-size-h1-1-5: 42px; /* measured: a 1.5em span in a 28px source h1 (AED buying guide) */
   --corp-heading-font-size-h1-0-8: 22.4px; /* measured: a 0.8em span in a 28px source h1 (subtitle line) */
   --corp-heading-line-height-h1-0-8: 37.7px; /* measured: that h1's lines, 37.7px apart at every width */
+  --corp-font-scale-0-8: 0.8em; /* source span.fontsize-8em: 0.8x the text around it */
   --corp-page-title-line-height-s: 22.26px; /* measured: source page hero h1.title lines below 841px (TEACH thank-you) */
   --corp-page-title-margin-top: 28px; /* measured: source page hero h1.title top margin (TEACH thank-you) */
   --corp-headline-copy-line-height-s: 25px; /* measured: jr45 grey box lines below 600px (3vw text in a 21px Large Headline line: April, October) */
   --corp-font-scale-1-25: 1.25em; /* source span.fontsize-1-25em: 1.25x the text around it (17.5px in 14px copy, 14px in 11.2px small print) */
+  --corp-font-scale-1-5: 1.5em; /* source span.fontsize-1-5em */
+  --corp-font-scale-1-75: 1.75em; /* source span.fontsize-1-75em */
+  --corp-font-scale-2: 2em; /* source span.fontsize-2em */
+  --corp-font-scale-2-5: 2.5em; /* source span.fontsize-2-5em */
   --corp-heading-font-size-h2-1-5-s: 31.5px; /* measured: a 1.5em span in a 21px source h2 (mobile) */
   --corp-paragraph-indent: 40px; /* measured: source rich-text paragraph style margin-left: 40px (BACS banner item lines) */
   --corp-banner-title-indent: 24px; /* measured: the leading spaces before a BACS banner title / subtitle (79px text at a 55px box edge) */
@@ -63,6 +148,7 @@
   --corp-color-local-nav-item: #404040; /* the links in the more menu and the phone list */
   --corp-color-local-nav-menu: #d8d8d8; /* the more menu */
   --corp-color-local-nav-separator: #c2c2c2; /* the "|" between the bar links */
+  --corp-local-nav-links-end: 55px; /* measured: stryker.com local page navigation without a "•••" menu, the links end 55px before the bar's right edge (room design, employee benefits) */
   --corp-local-nav-link-gap: 4px; /* bar links: the space before and after each "|" (stryker.com: a word space) */
   --corp-local-nav-more-padding: 6px; /* the more button's sides and the space after its "|" */
   --corp-local-nav-more-icon: 19px; /* the "•••" icon: 3 dots 5px wide, 6.5px apart */
@@ -115,7 +201,13 @@
   --corp-blank-line: calc(var(--body-font-size-m) * var(--paragraph-line-height) + var(--space-block));
   --corp-social-icon-size: 32px;
   --corp-social-icon-size-l: 48px;
+
+  /* source social icons in a contact aside on phones: a sixth of the width less two gutters, as
+     stryker.com's col-xs-2 (35px at 390, 48px at 470; 48px from 600px) */
+  --corp-row-icon-size: calc(100vw / 6 - 2 * var(--container-gutter));
+  --corp-resource-cover-height: 238px; /* source .c-resourcesanddownload img max-height */
   --corp-contact-button-width: 98px; /* source contact-aside .btn-teal (LinkedIn / X / YouTube) */
+  --corp-contact-button-width-l: 130px; /* source contact-aside .btn-teal, Endoscopy (MOLLI): 3 per row */
   --corp-chevron-glyph: "\e250"; /* strykericons right chevron (source .standalone-link a::after) */
   --corp-chevron-offset: 2px; /* measured: stryker.com moves that chevron down (transform: translateY(2px)) to sit level with the text */
 
@@ -125,12 +217,53 @@
   --corp-form-field-line-height-l: 1.5;
   --corp-form-field-line-height: 1.2;
 
-  /* button colours set per section (source .btn-purple / .btn-blue): border, hover */
+  /* button colours set per section (source .btn-purple / .btn-blue / .btn-gray): border, hover */
+  --corp-color-gray-pressed: #2a2c2b; /* measured: stryker.com .btn-gray:hover background */
+  --corp-color-gray-pressed-border: #363938; /* measured: stryker.com .btn-gray:hover border */
   --corp-color-purple-dark: #753d79;
   --corp-color-purple-pressed: #643468;
   --corp-color-navy-bright-dark: #184972;
   --corp-color-navy-bright-pressed: #133b5d;
+  --corp-color-slate: #425361; /* stryker.com bg-dark-blue-gradient end colour */
+  --corp-color-plum: #594b61; /* stryker.com bg-dark-purple-gradient end colour */
+  --corp-gradient-dark-blue: linear-gradient(90deg, var(--color-secondary), var(--corp-color-slate)); /* bg-dark-blue-gradient */
+  --corp-gradient-dark-purple: linear-gradient(90deg, var(--color-secondary), var(--corp-color-plum)); /* bg-dark-purple-gradient */
+  --corp-gradient-gold: linear-gradient(90deg, var(--color-accent-link-hover), var(--color-accent) 20%); /* bg-golden-gradient */
+  --corp-gradient-purple: linear-gradient(-90deg, var(--color-secondary), var(--corp-color-plum)); /* the purple tagline band */
+  --corp-color-teal-dark: #3e5245; /* stryker.com bg-dark-teal-gradient end colour */
+  --corp-color-taupe: #635c4f; /* stryker.com bg-dark-orange-gradient end colour */
+  --corp-gradient-dark-teal: linear-gradient(90deg, var(--color-secondary), var(--corp-color-teal-dark)); /* bg-dark-teal-gradient */
+  --corp-gradient-dark-orange: linear-gradient(90deg, var(--color-secondary), var(--corp-color-taupe)); /* bg-dark-orange-gradient */
+  --corp-gradient-gray: linear-gradient(90deg, var(--color-secondary), var(--color-surface-muted) 20%); /* bg-gray-gradient */
+  --corp-page-hero-top: 28px; /* stryker.com page hero: its title starts 28px below the top */
   --corp-people-image-width: 300px;
+
+  /* media gallery (blocks/media-gallery), measured on stryker.com's Dynamic Media viewers */
+  --corp-gallery-thumb-size: 56px; /* thumbnails and the scroll arrows */
+  --corp-gallery-thumb-gap: 10px; /* between two thumbnails (66px apart) */
+  --corp-gallery-thumb-selected: #666; /* the selected thumbnail's 1px frame (others #ddd) */
+  --corp-gallery-spin-button: 28px; /* the spin viewer's left / right arrows */
+
+  /* interactive image hotspots (blocks/interactive-image): Dynamic Media's touch hotspot icon */
+  --corp-hotspot-ring: rgb(255 255 255 / 85%); /* the icon's white ring (alpha 217); 100% on hover */
+  --corp-hotspot-halo: rgb(57 57 57 / 4%); /* the faint dark edge round the ring */
+
+  /* news list (blocks/news-list), measured on stryker.com's newsrooms */
+  --corp-news-tab-gap: 61px; /* between two tab labels (All News 35-102, the next from 163) */
+  --corp-news-tab-padding: 12px 0 7px;
+  --corp-news-gap: 30px; /* between two articles, and the image beside its text (20px on phones) */
+  --corp-news-button-padding: 9px 12px; /* LOAD MORE (source .btn) */
+
+  /* event calendar (blocks/event-calendar), measured on stryker.com's calendars (FullCalendar) */
+  --corp-cal-day-bg: #fafafa; /* the day cells and the DAY / WEEK rows */
+  --corp-cal-today-bg: #fcf8e3; /* today's cell */
+  --corp-cal-agenda-head-bg: #eee; /* the day headings of the DAY / WEEK lists */
+  --corp-cal-event-teal: #008080; /* association meetings (the source's `teal`) */
+  --corp-cal-event-gray: #808080; /* the other events (the source's `gray`) */
+  --corp-cal-cell-height: 140px;
+  --corp-cal-head-height: 40px; /* the Sun … Sat row */
+  --corp-cal-date-width: 100px; /* the gold date and dark year of the list view */
+  --corp-cal-icon-size: 28px; /* the calendar / list view switches */
 
   /* tabs-corp (filtered): the stryker.com news landing list (.c-newsandannouncements) */
   --corp-filter-tab-padding: 12px 0 7px; /* measured: tab label span 12px above, 7px above its 1px rule */
@@ -195,6 +328,148 @@ body:where(.corp):has(main .hero-carousel) header {
 :where(body.corp) b {
   font-weight: 700;
   font-family: inherit;
+}
+
+/* ---- Text style markers :start-…: text :end: (Text style panel, scripts/span-markers.js):
+   each run becomes span.text-marker with a class per word. Colours, fonts and sizes as the
+   stryker.com spans (span[style="color: …"], .urw-egyptienne / .futura-bold, .fontsize-*em
+   relative to the text around them, .fontsize-*vw in large headlines); words added in the
+   Block Library sheet panel-options get ts-<word> ---- */
+:where(body.corp) span.text-marker:is(.color-gold, .color-blue, .color-purple, .color-teal, .color-navy, .color-grey, .color-white, .color-light-gray, .ts-black, .ts-midgrey, .ts-darkgold, .ts-palegrey,
+  .ts-charcoal, .ts-jet, .ts-black54, .ts-dimgrey, .ts-steelgrey, .ts-smoke, .ts-mist, .ts-plum, .ts-petrol, .ts-ocean),
+:where(body.corp) span.text-marker:is(.color-gold, .color-blue, .color-purple, .color-teal, .color-navy, .color-grey, .color-white, .color-light-gray, .ts-black, .ts-midgrey, .ts-darkgold, .ts-palegrey,
+  .ts-charcoal, .ts-jet, .ts-black54, .ts-dimgrey, .ts-steelgrey, .ts-smoke, .ts-mist, .ts-plum, .ts-petrol, .ts-ocean) :is(strong, b, em, i, a:any-link) {
+  --link-color: var(--span-color);
+
+  color: var(--span-color);
+}
+
+:where(body.corp) span.text-marker.color-gold { --span-color: var(--color-accent); }
+:where(body.corp) span.text-marker.color-blue { --span-color: var(--color-navy-bright); }
+:where(body.corp) span.text-marker.color-purple { --span-color: var(--color-purple); }
+:where(body.corp) span.text-marker.color-teal { --span-color: var(--color-primary); }
+:where(body.corp) span.text-marker.color-navy { --span-color: var(--color-navy); }
+:where(body.corp) span.text-marker.color-grey { --span-color: var(--color-secondary); }
+:where(body.corp) span.text-marker.color-white { --span-color: var(--color-white); }
+:where(body.corp) span.text-marker.color-light-gray { --span-color: var(--color-surface); }
+:where(body.corp) span.text-marker.ts-black { --span-color: var(--color-black); }
+
+/* the other Stryker colours authors use for text, at their exact values, kept because stryker.com
+   components use them too (image borders and rules #b2b4ae, the gold gradient #af6d04, the
+   accordion background #dfe1de); black is a component text colour option (text-black) */
+:where(body.corp) span.text-marker.ts-midgrey { --span-color: var(--color-surface-muted); }
+:where(body.corp) span.text-marker.ts-darkgold { --span-color: var(--color-accent-link-hover); }
+:where(body.corp) span.text-marker.ts-palegrey { --span-color: var(--color-surface-dim); }
+
+/* the rarer text colours authors set on stryker.com, at their exact values (tokens above) */
+:where(body.corp) span.text-marker.ts-charcoal { --span-color: var(--corp-text-charcoal); }
+:where(body.corp) span.text-marker.ts-jet { --span-color: var(--corp-text-jet); }
+:where(body.corp) span.text-marker.ts-black54 { --span-color: var(--corp-text-black54); }
+:where(body.corp) span.text-marker.ts-dimgrey { --span-color: var(--corp-text-dimgrey); }
+:where(body.corp) span.text-marker.ts-steelgrey { --span-color: var(--corp-text-steelgrey); }
+:where(body.corp) span.text-marker.ts-smoke { --span-color: var(--corp-text-smoke); }
+:where(body.corp) span.text-marker.ts-mist { --span-color: var(--corp-text-mist); }
+:where(body.corp) span.text-marker.ts-plum { --span-color: var(--corp-text-plum); }
+:where(body.corp) span.text-marker.ts-petrol { --span-color: var(--corp-text-petrol); }
+:where(body.corp) span.text-marker.ts-ocean { --span-color: var(--corp-text-ocean); }
+
+:where(body.corp) span.text-marker.ts-serif {
+  font-family: var(--heading-font-family);
+  font-weight: var(--font-weight-regular); /* stryker.com span.urw-egyptienne: 400 */
+}
+
+:where(body.corp) span.text-marker.ts-sans {
+  font-family: var(--display-font-family);
+}
+
+:where(body.corp) span.text-marker.ts-body {
+  font-family: var(--body-font-family);
+}
+
+/* the marker's font also covers bold / italic inside the run, which otherwise take Futura */
+:where(body.corp) span.text-marker:is(.ts-serif, .ts-sans, .ts-body) :is(strong, b, em, i) {
+  font-family: inherit;
+}
+
+:where(body.corp) span.text-marker.ts-upper {
+  text-transform: uppercase;
+}
+
+:where(body.corp) span.text-marker.ts-s { font-size: var(--corp-font-scale-0-8); }
+:where(body.corp) span.text-marker.ts-l { font-size: var(--corp-font-scale-1-25); }
+:where(body.corp) span.text-marker.ts-xl { font-size: var(--corp-font-scale-1-5); }
+:where(body.corp) span.text-marker.ts-xxl { font-size: var(--corp-font-scale-1-75); }
+:where(body.corp) span.text-marker.ts-xxxl { font-size: var(--corp-font-scale-2); }
+:where(body.corp) span.text-marker.ts-xxxxl { font-size: var(--corp-font-scale-2-5); }
+
+/* the large sizes set their own line spacing, 1.06x as on the source (25.97px at 24.5px,
+   37.1px at 35px) */
+:where(body.corp) span.text-marker:is(.ts-xl, .ts-xxl, .ts-xxxl, .ts-xxxxl) {
+  line-height: var(--heading-line-height);
+}
+
+/* large headline sizes (stryker.com .c-largeheadline span.fontsize-Nvw, 17 values grouped into
+   the package's four steps, 96% of 3,584 uses within a quarter step): S hl15 = 1.5, M hl2 = 2,
+   L hl3 = 3, XL hl45 = 4.5 hundredths of the content width from 600px (source 840px), twice that
+   below (--corp-headline-unit, 2vw below 600px); lines 1.35x */
+@media (width >= 600px) {
+  :where(body.corp) {
+    --corp-headline-unit: calc(min(100vw, var(--container-max)) / 100);
+  }
+}
+
+:where(body.corp) span.text-marker.ts-hl15 { --corp-headline-size: 1.5; }
+:where(body.corp) span.text-marker.ts-hl2 { --corp-headline-size: 2; }
+:where(body.corp) span.text-marker.ts-hl3 { --corp-headline-size: 3; }
+:where(body.corp) span.text-marker.ts-hl45 { --corp-headline-size: 4.5; }
+
+:where(body.corp) span.text-marker:is(.ts-hl15, .ts-hl2, .ts-hl3, .ts-hl45) {
+  font-size: calc(var(--corp-headline-size) * var(--corp-headline-unit));
+  line-height: var(--heading-line-height-hero);
+}
+
+/* in review (draft pages): a Text style size on a heading's words is their size, also for the
+   Bold + Italic gold words in it (styles.css gives `h2 em strong` the compact label size; LUCAS 3
+   "Product highlights", 36.75px on stryker.com) */
+body.corp.std-draft main :is(h1, h2, h3, h4, h5, h6) span.text-marker:is(.ts-s, .ts-l, .ts-xl, .ts-xxl, .ts-xxxl, .ts-xxxxl, .ts-hl15, .ts-hl2, .ts-hl3, .ts-hl45) :is(em, strong) {
+  font-size: inherit;
+}
+
+/* box looks: a line in a box of one of the stryker.com box colours (a .has-background rich
+   text around one paragraph of a cell, e.g. "Trauma & Extremities" on TEACH): 10px inside, the
+   source default, and the paragraph's own 15px gap inside the box below its text, no gap after
+   it. span-markers.js puts the box on the line itself when the run is the whole line; the text
+   keeps its own colours and sizes (the other words). A page theme can set the inner space as
+   one value (--corp-line-box-padding) */
+:where(body.corp) :is(.text-marker-box, span.text-marker:is(.box-white, .box-gray, .box-gold, .box-blue, .box-purple, .box-teal, .box-dark, .box-dark-blue-gradient, .box-dark-purple-gradient, .box-dark-gold, .box-gold-gradient, .box-gray-gradient, .box-teal-gradient, .box-orange-gradient, .box-mid-gray, .box-pale-gray, .box-black)) {
+  display: block;
+  margin-block-end: 0;
+  padding: var(--corp-line-box-padding, var(--space-block-s) var(--space-block-s) calc(var(--space-block-s) + var(--space-block)));
+  background: var(--corp-line-box-bg);
+}
+
+:where(body.corp) .box-white { --corp-line-box-bg: var(--color-white); }
+:where(body.corp) .box-gray { --corp-line-box-bg: var(--color-surface); }
+:where(body.corp) .box-gold { --corp-line-box-bg: var(--color-accent); }
+:where(body.corp) .box-blue { --corp-line-box-bg: var(--color-navy-bright); }
+:where(body.corp) .box-purple { --corp-line-box-bg: var(--color-purple); }
+:where(body.corp) .box-teal { --corp-line-box-bg: var(--color-primary); }
+:where(body.corp) .box-dark { --corp-line-box-bg: var(--color-secondary); }
+:where(body.corp) .box-dark-blue-gradient { --corp-line-box-bg: var(--corp-gradient-dark-blue); }
+:where(body.corp) .box-dark-purple-gradient { --corp-line-box-bg: var(--corp-gradient-dark-purple); }
+:where(body.corp) .box-dark-gold { --corp-line-box-bg: var(--color-accent-link-hover); }
+:where(body.corp) .box-gold-gradient { --corp-line-box-bg: var(--corp-gradient-gold); }
+:where(body.corp) .box-gray-gradient { --corp-line-box-bg: var(--corp-gradient-gray); }
+:where(body.corp) .box-teal-gradient { --corp-line-box-bg: var(--corp-gradient-dark-teal); }
+:where(body.corp) .box-orange-gradient { --corp-line-box-bg: var(--corp-gradient-dark-orange); }
+:where(body.corp) .box-mid-gray { --corp-line-box-bg: var(--color-surface-muted); }
+:where(body.corp) .box-pale-gray { --corp-line-box-bg: var(--color-surface-dim); }
+:where(body.corp) .box-black { --corp-line-box-bg: var(--color-black); }
+
+/* Experience Workspace only (span-markers-canvas.js): an editor whose text holds markers is
+   shown as its styled copy until the author clicks it */
+:where(body.corp) main .prosemirror-editor.tm-qe-hidden {
+  display: none;
 }
 
 /* subscript: 75% of the text around it on the line it sits on, 0.25em low (stryker.com
@@ -266,6 +541,34 @@ body:where(.corp):has(main .hero-carousel) header {
   font-weight: 400;
 }
 
+/* a bold link inside a sentence (scripts.js decorateButtons: .link-inline) is a bold teal text
+   link, as on stryker.com (<b><a> in the text, e.g. "Stryker's LIFELINKcentral AED program
+   manager offers:"), not the teal button the global strong > a rule paints; bold + underline
+   links keep their own look. In review: draft pages only (body.std-draft, scripts/corp.js) */
+body.corp.std-draft main strong > a.link-inline:any-link:not(:has(u)) {
+  display: inline;
+  max-width: none;
+  border: 0;
+  padding: 0;
+  background-color: transparent;
+  color: var(--link-color);
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  text-transform: none;
+}
+
+body.corp.std-draft main strong > a.link-inline:any-link:not(:has(u)):is(:hover, :focus-visible) {
+  color: var(--color-primary-pressed);
+}
+
+/* …in the font of the sentence around it (stryker.com <a><b>: Humanist bold in body copy), not
+   the Futura of a <strong> (bold + underline links set their own font) */
+body.corp.std-draft main strong:has(> a.link-inline:any-link) {
+  font-family: inherit;
+}
+
 /* default-content h2: rule below the heading, except gold labels (<h2><em><strong>) */
 :where(body.corp) main > .section > .default-content-wrapper h2 {
   padding-bottom: var(--heading-underline-gap);
@@ -289,6 +592,14 @@ body:where(.corp):has(main .hero-carousel) header {
    comes from the h2 section headings) */
 :where(body.corp) main h1:is(.underline, :has(> u)) {
   font-size: var(--heading-font-size-xxl);
+}
+
+/* gold rule (Text style look rule-gold, in review on draft pages): the heading draws a gold
+   rule under it, the title keeping its own colour (stryker.com feature titles: a Futura title
+   over a gold rule), whether or not the heading is underlined */
+:where(body.corp.std-draft) main :is(h1, h2, h3, h4, h5, h6):has(span.text-marker.rule-gold) {
+  padding-bottom: var(--heading-underline-gap);
+  border-bottom: 1px solid var(--color-accent);
 }
 
 /* h-serif section style: the section's h2 / h3 in Egyptienne Light (live h2 / h3 without
@@ -521,7 +832,9 @@ body.corp main > .section:has(+ .section.spacer.small) {
 }
 
 :where(body.corp) main > .section.disclaimer p:last-child,
-:where(body.corp) main > .section.disclaimer :is(ol, ul):last-child {
+:where(body.corp) main > .section.disclaimer :is(ol, ul):last-child,
+:where(body.corp) main > .section.disclaimer .prosemirror-editor:where(:last-child) p,
+:where(body.corp) main > .section.disclaimer .prosemirror-editor:where(:last-child) :is(ol, ul) {
   margin-bottom: 0;
 }
 
@@ -604,14 +917,14 @@ body.corp main > .section.disclaimer:has(+ .last-modified-section, + .section:em
   margin-bottom: 0;
 }
 
-:where(body.corp) .accordion-item-body > .section.h2-0-8 > h2,
+:where(body.corp) .accordion-item-body > .section.h2-0-8 h2,
 :where(body.corp) main > .section.h2-0-8 > .default-content-wrapper h2 {
   font-size: var(--heading-font-size-compact);
   line-height: var(--corp-heading-line-height-s);
 }
 
 @media (width >= 600px) {
-  :where(body.corp) .accordion-item-body > .section.h2-0-8 > h2,
+  :where(body.corp) .accordion-item-body > .section.h2-0-8 h2,
   :where(body.corp) main > .section.h2-0-8 > .default-content-wrapper h2 {
     font-size: var(--heading-font-size-compact-m);
   }
@@ -743,11 +1056,13 @@ body.corp main > .section.disclaimer:has(+ .last-modified-section, + .section:em
    the Sustainability "Reprocessing in the EP Lab" release: 49px from the text above to the
    subhead and from the subhead to its text, at every width). A Heading 4 that opens the
    section keeps the normal space above it */
-:where(body.corp) main > .section.h4-spaced > .default-content-wrapper > h4 {
+:where(body.corp) main > .section.h4-spaced > .default-content-wrapper > h4,
+:where(body.corp) main > .section.h4-spaced > .default-content-wrapper > .prosemirror-editor h4 {
   margin-bottom: calc(var(--space-block) + var(--corp-blank-line));
 }
 
-:where(body.corp) main > .section.h4-spaced > .default-content-wrapper > h4:not(:first-child) {
+:where(body.corp) main > .section.h4-spaced > .default-content-wrapper h4:not(:first-child),
+:where(body.corp) main > .section.h4-spaced > .default-content-wrapper > .prosemirror-editor:not(:first-child) h4 {
   margin-top: calc(var(--space-block) + var(--corp-blank-line));
 }
 
@@ -1043,6 +1358,12 @@ body.corp main > .section.disclaimer:has(+ .last-modified-section, + .section:em
   width: var(--corp-contact-button-width);
 }
 
+/* Buttons per row → 3 (buttons-3): wider buttons, 3 to a row (stryker.com Endoscopy: 130px,
+   10px apart) */
+:where(body.corp) main .section.contact-aside.buttons-3 > .default-content-wrapper a.button:any-link {
+  width: var(--corp-contact-button-width-l);
+}
+
 /* the icon links are authored side by side, without a space between them */
 :where(body.corp) main .section.contact-aside > .default-content-wrapper a:any-link:has(> .icon) {
   display: inline-block;
@@ -1096,13 +1417,15 @@ body.corp main > .section.disclaimer:has(+ .last-modified-section, + .section:em
    shape, so its position is measured against the viewport width on the shared pages:
    5vw across, 25.9vw down below 600px; 57vw across, 14.8vw down (44% of the 3:1 image)
    from 600px. `(100vw - 100%) / 2` is the gap between the viewport and the content column. */
-:where(body.corp) main .section.talent-banner > .default-content-wrapper > p.button-wrapper {
+:where(body.corp) main .section.talent-banner > .default-content-wrapper > p.button-wrapper,
+:where(body.corp) main .section.talent-banner > .default-content-wrapper > .prosemirror-editor:has(.button-wrapper) {
   z-index: 1;
   place-self: start;
   margin: 25.9vw 0 0 calc(5vw - (100vw - 100%) / 2);
 }
 
-/* section styles btn-purple / btn-blue: the section's bold-link buttons in purple or blue;
+/* section styles btn-purple / btn-blue / btn-gray: the section's bold-link buttons in purple,
+   blue or dark grey (stryker.com .btn-gray: the product pages' "Contact us");
    the talent banner's button is the blue one. An Italic + Underline link alone on its line
    is the purple button anywhere (corp.js, authoring conventions) */
 :where(body.corp) main :is(.section.btn-purple a.button.primary, a.button.primary.purple):any-link {
@@ -1115,6 +1438,11 @@ body.corp main > .section.disclaimer:has(+ .last-modified-section, + .section:em
   background-color: var(--color-navy-bright);
 }
 
+:where(body.corp) main .section.btn-gray a.button.primary:any-link {
+  border-color: var(--color-secondary);
+  background-color: var(--color-secondary);
+}
+
 :where(body.corp) main :is(.section.btn-purple a.button.primary, a.button.primary.purple):any-link:is(:hover, :focus-visible) {
   border-color: var(--corp-color-purple-pressed);
   background-color: var(--corp-color-purple-pressed);
@@ -1123,6 +1451,11 @@ body.corp main > .section.disclaimer:has(+ .last-modified-section, + .section:em
 :where(body.corp) main .section:is(.btn-blue, .talent-banner) a.button.primary:any-link:is(:hover, :focus-visible) {
   border-color: var(--corp-color-navy-bright-pressed);
   background-color: var(--corp-color-navy-bright-pressed);
+}
+
+:where(body.corp) main .section.btn-gray a.button.primary:any-link:is(:hover, :focus-visible) {
+  border-color: var(--corp-color-gray-pressed-border);
+  background-color: var(--corp-color-gray-pressed);
 }
 
 /* ---- back-to-top control (corp.js) ---- */
@@ -1189,11 +1522,12 @@ body.corp .back-to-top.visible {
 }
 
 /* audience note under a full-bleed hero */
-:where(body.corp) main > .section.hero-container:has(.hero.fullbleed) > .default-content-wrapper p:first-child :is(strong, b) {
+:where(body.corp) main > .section.hero-container:has(.hero.fullbleed) > .default-content-wrapper p:first-child :is(strong, b),
+:where(body.corp) main > .section.hero-container:has(.hero.fullbleed) > .default-content-wrapper .prosemirror-editor:first-child p :is(strong, b) {
   font-weight: 700;
 }
 
-:where(body.corp) main > .section.hero-container:has(.hero.fullbleed) ~ .section > .default-content-wrapper > p {
+:where(body.corp) main > .section.hero-container:has(.hero.fullbleed) ~ .section > .default-content-wrapper p {
   font-size: var(--body-font-size-xs);
   line-height: var(--paragraph-line-height);
 }
@@ -1213,7 +1547,7 @@ body.corp .back-to-top.visible {
    the next paragraph — and its copy takes the section's copy styles (e.g. 17.5px Egyptienne
    with `serif, p-1-25`, as the "AM, also known as 3D printing" box of the additive
    manufacturing feature) */
-:where(body.corp) main > .section.flex-corp > .flex-corp-media > p > picture > img {
+:where(body.corp) main > .section.flex-corp > .flex-corp-media p > picture > img {
   display: block;
 }
 
@@ -1298,7 +1632,8 @@ body.corp .back-to-top.visible {
     display: none;
   }
 
-  :where(body.corp) main .section.talent-banner > .default-content-wrapper > p.button-wrapper {
+  :where(body.corp) main .section.talent-banner > .default-content-wrapper > p.button-wrapper,
+  :where(body.corp) main .section.talent-banner > .default-content-wrapper > .prosemirror-editor:has(.button-wrapper) {
     margin: 14.8vw 0 0 calc(57vw - (100vw - 100%) / 2);
   }
 
@@ -1383,13 +1718,15 @@ body.corp .back-to-top.visible {
 
 /* headline-3vw (above): a Heading 2's rule below it, 30px under the headline (70px from
    600px), as the source's section-title rule */
-:where(body.corp) main > .section.headline-3vw > .default-content-wrapper:nth-child(n):nth-child(n) > h2:nth-child(n):nth-child(n) {
+:where(body.corp) main > .section.headline-3vw > .default-content-wrapper:nth-child(n):nth-child(n) > h2:nth-child(n):nth-child(n),
+:where(body.corp) main > .section.headline-3vw > .default-content-wrapper:nth-child(n):nth-child(n) > .prosemirror-editor:nth-child(n):nth-child(n) h2 {
   padding-bottom: var(--space-inset-l);
   border-bottom: 1px solid var(--color-surface-muted);
 }
 
 @media (width >= 600px) {
-  :where(body.corp) main > .section.headline-3vw > .default-content-wrapper:nth-child(n):nth-child(n) > h2:nth-child(n):nth-child(n) {
+  :where(body.corp) main > .section.headline-3vw > .default-content-wrapper:nth-child(n):nth-child(n) > h2:nth-child(n):nth-child(n),
+  :where(body.corp) main > .section.headline-3vw > .default-content-wrapper:nth-child(n):nth-child(n) > .prosemirror-editor:nth-child(n):nth-child(n) h2 {
     padding-bottom: calc(2 * var(--space-inset-l) + var(--space-block-s));
   }
 }
@@ -1449,4 +1786,109 @@ body.corp .back-to-top.visible {
   :where(body.corp) main > .section.bu-resources .columns.block > div > div {
     flex: 1 1 0;
   }
+}
+
+/* ---- section layout (in review: draft pages only, body.std-draft; docs/standardisation/
+   section-layout.md). Blocks side by side are separate blocks in one `flex` section:
+   `flex` equal parts, `flex-67-33` / `flex-33-67` (above) wide + narrow / narrow + wide,
+   `flex-row-mobile` side by side on phones too. stryker.com column rows (cols2, cols3, cols4):
+   top-aligned, one 30px gutter, side by side from 841px (EDS 600px), stacked on phones;
+   three and four parts two per row until 1024px (EDS 900px) */
+@media (width >= 600px) {
+  body.corp.std-draft main > .section.flex:not(.flex-67-33, .flex-33-67, .flex-row-mobile) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0 calc(2 * var(--container-gutter));
+    box-sizing: border-box;
+    max-width: var(--container-max);
+    margin-inline: auto;
+    padding-inline: var(--container-gutter);
+  }
+
+  body.corp.std-draft main > .section.flex:not(.flex-67-33, .flex-33-67, .flex-row-mobile) > div {
+    flex: 1 1 0;
+    min-width: 0;
+    margin: 0;
+    padding-inline: 0;
+  }
+
+  body.corp.std-draft main > .section.flex:not(.flex-67-33, .flex-33-67, .flex-row-mobile) > div:empty {
+    display: none;
+  }
+
+  body.corp.std-draft main > .section.flex:not(.flex-67-33, .flex-33-67, .flex-row-mobile):has(> div:nth-child(3 of :not(:empty))) > div {
+    flex: 0 0 calc((100% - 2 * var(--container-gutter)) / 2);
+  }
+}
+
+@media (width >= 900px) {
+  body.corp.std-draft main > .section.flex:not(.flex-67-33, .flex-33-67, .flex-row-mobile):has(> div:nth-child(3 of :not(:empty))) > div {
+    flex: 1 1 0;
+  }
+}
+
+/* a wide column of several parts (scripts/corp.js groups them: a text and the accordion
+   under it beside a box) keeps the parts' own spacing */
+body.corp.std-draft main > .section.flex > .flex-column > div {
+  max-width: none;
+  margin: 0;
+  padding-inline: 0;
+}
+
+/* `flex-row-mobile` (with `flex`): the row stays side by side on phones too — on stryker.com
+   the social icons of a business unit's contact aside (310 icons in 227 rows), 35px (48px
+   from 600px) and 30px apart; each part (or each line of the text) is one item of the row */
+body.corp.std-draft main .section.flex.flex-row-mobile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: calc(2 * var(--container-gutter));
+}
+
+body.corp.std-draft main .section.flex.flex-row-mobile > div {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0;
+}
+
+body.corp.std-draft main .section.flex.flex-row-mobile > div:empty {
+  display: none;
+}
+
+body.corp.std-draft main .section.flex.flex-row-mobile > .default-content-wrapper {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: calc(2 * var(--container-gutter));
+}
+
+body.corp.std-draft main .section.flex.flex-row-mobile > .default-content-wrapper > * {
+  margin: 0;
+}
+
+body.corp.std-draft main .section.flex.flex-row-mobile img {
+  display: block;
+  width: var(--corp-row-icon-size);
+  height: auto;
+}
+
+@media (width >= 600px) {
+  body.corp.std-draft main .section.flex.flex-row-mobile img {
+    width: var(--corp-social-icon-size-l);
+  }
+}
+
+@media (width >= 900px) {
+  /* the section's own 15px edge (styles.css flex), not the parts' too */
+  body.corp.std-draft main .section.flex.flex-row-mobile > div {
+    padding-inline: 0;
+  }
+}
+
+/* video frames (in review, draft pages): a Dynamic Media video has no frame unless its Video
+   block has the Black border option (docs/standardisation/video.md) — also inside Columns cells
+   and cards, where the site-wide default would draw one */
+body.corp.std-draft main .dm-video:not(.video.border .dm-video) {
+  border: 0;
 }

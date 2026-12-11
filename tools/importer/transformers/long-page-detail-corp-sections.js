@@ -40,12 +40,21 @@ import buildArticle, {
   heroText, heroTextRows, heroImage,
 } from './long-page-detail-corp-article.js';
 import { videoLink } from '../parsers/video.js';
-import { convertBeforeRows, convertAfterRows } from './long-page-detail-corp-components.js';
+import { convertBeforeRows, convertAfterRows, panelOptions } from './long-page-detail-corp-components.js';
 import PAGE_XF_SLOTS from '../long-page-detail-corp-xf-slots.js';
 import { xfToFragmentPath } from '../xf-fragment-path.js';
 import PAGE_XFS from '../long-page-detail-corp-xf.js';
+import PRODUCT_XFS from '../product-detail-xf.js';
+import REVIEW_XFS from '../review-pages-xf.js';
+import SLIDE_XFS from '../product-detail-slide-xf.js';
+import {
+  STD_DRAFT_IMPORT, STD_REVIEW_IMPORT, stdProductPage, stdReviewPage,
+} from './corp-text-markers.js';
 
 const TEMPLATES = ['long-page-detail-corp', 'long-page-detail-corp-fragments'];
+
+// a source data table as a Table block (staging build only, dataTables)
+const STD_TABLE = 'table[data-std-table]';
 
 // links whose stryker.com page redirects (301): the final page instead (AGENTS.md, link
 // rewriting), found by checking every site link of the pages
@@ -130,7 +139,52 @@ const BLANK_LINE_PAGES = new Set([
  * @param {Document} document
  * @param {string} url the source page URL
  */
+function reviewBlankLineSpacers(document, url) {
+  if (!BLANK_LINE_PAGES.has(new URL(url).pathname)) return;
+  const blank = (node) => node.nodeType !== 1 || (node.tagName === 'P'
+    && !node.textContent.replace(/\u00a0/g, ' ').trim() && !node.querySelector('img, picture, iframe'));
+  document.querySelectorAll('.text.parbase > .c-rich-text-editor > div').forEach((box) => {
+    const component = box.parentElement.parentElement;
+    // text in tabs and accordion panels keeps its own spacing
+    if (component.closest('.c-tabs, .panel, .c-accordion')) return;
+    // the text parts and blank lines in order (blank lines before the first text dropped)
+    const items = [];
+    [...box.childNodes].forEach((node) => {
+      const prev = items[items.length - 1];
+      if (node.nodeType === 1 && blank(node)) {
+        if (items.length) items.push(null);
+      } else if (prev) prev.push(node);
+      else if (!blank(node) || items.length) items.push([node]);
+    });
+    if (!items.includes(null)) return;
+    const parts = items.filter(Boolean);
+    box.replaceChildren(...parts[0]);
+    let last = component;
+    items.slice(items.indexOf(parts[0]) + 1).forEach((item) => {
+      if (!item) {
+        const spacer = document.createElement('div');
+        spacer.className = 'largeheadline';
+        const headline = document.createElement('div');
+        headline.className = 'c-largeheadline page-section container';
+        spacer.append(headline);
+        last.after(spacer);
+        last = spacer;
+        return;
+      }
+      if (!item.some((node) => !blank(node))) return;
+      const copy = component.cloneNode(true);
+      copy.querySelector('.c-rich-text-editor > div').replaceChildren(...item);
+      last.after(copy);
+      last = copy;
+    });
+  });
+}
+
 export function blankLineSpacers(document, url) {
+  if (STD_DRAFT_IMPORT) {
+    reviewBlankLineSpacers(document, url);
+    return;
+  }
   // on every page (decided 2026-11-17): a blank line between two parts of the page's own text;
   // on the listed pages also the blank lines after a text and the percentage margins below
   const listed = BLANK_LINE_PAGES.has(new URL(url).pathname);
@@ -260,8 +314,13 @@ export function edsLinkPaths(main) {
 // the centred AEM grid column of the Virtual Learning Center video item
 const CENTRED_COLUMN = ':is(.aem-GridColumn--default--10, .aem-GridColumn--default--11).aem-GridColumn--offset--default--1';
 
+// review build: the centred 8 of 12 grid column (stryker.com building block, the ProCuity
+// article body: col-8 offset 2) is the narrow column
+const NARROW_COLUMN = '.aem-GridColumn--default--8.aem-GridColumn--offset--default--2';
+
 function columnStyle(component) {
   if (component.closest(CENTRED_COLUMN)) return 'column-10-12';
+  if (STD_DRAFT_IMPORT && component.closest(NARROW_COLUMN)) return 'col-8-centre';
   // a coloured Large Headline box in the 2/3 column of a row whose other column is empty
   // (ispies event titles, source cols2_2-3_1-3): `column-8-12`, the box 2/3 wide
   const col = component.matches('.c-largeheadline') && component.querySelector('.has-background:not(.bg-white)')
@@ -316,6 +375,248 @@ function fragmentBlock(doc, path) {
   a.href = path;
   a.textContent = path;
   return WebImporter.Blocks.createBlock(doc, { name: 'Fragment', cells: [[a]] });
+}
+
+// in review: the product pages' fragment documents, imported with the same standardised rules
+// into the review folder (the real /us/en/fragments/… documents stay as they are)
+export const STD_REVIEW_FRAGMENTS = '/drafts/astha/pages/fragments/';
+
+// review fragments imported again after a change (2026-11-26: icons beside their text, 3 per
+// row; the four link lists as Columns): new documents in a "-v2" folder, so the documents
+// already in review stay as they are (the pages imported now link to the new ones)
+const REVIEW_FRAGMENTS_V2 = [
+  '/mako_smartrobotics_o/global-statistics/master',
+  '/lifepak_35/product_page/intuitive-clinically-advanced-proven/master',
+  '/emergency-care/en/business_unit/footer/master',
+  // 2026-11-27: the slides' media-only fragments (their image or video, as on stryker.com) next
+  // to the review documents that held a whole slide
+  '/isolibrium_770039638/hero/master',
+  '/lifepak_35/hero/master',
+  '/lifepak_35/product_page/quotes/master',
+  '/lifepak_35/product_page/quotes/hospital-workflow',
+  '/lifepak_35/product_page/quotes/navigation',
+  '/tpx_hd/total-joint-and-trauma-hero/master',
+  '/tpx_hd/foot-and-ankle-hero/master',
+  '/tpx_hd/oral-and-maxillofacial/master',
+  '/pangea/ambient-video-banner/master',
+  '/mako_smartrobotics_o/mako-means-more-hero/master',
+  '/isuite_experience/connected-or/master',
+  '/or_integration/rise/hero---desktop/master',
+];
+
+/** The review fragment document of an XF (its /us/en/fragments/… path in the review folder). */
+export function reviewFragmentPath(xf) {
+  const path = xfToFragmentPath(xf);
+  const v2 = REVIEW_FRAGMENTS_V2.some((end) => (xf || '').endsWith(end));
+  const review = path && path.replace(/^\/us\/en\/fragments\//, STD_REVIEW_FRAGMENTS);
+  if (!review || !v2) return review;
+  return /\/master$/.test(review) ? review.replace(/\/master$/, '-v2/master') : `${review}-v2`;
+}
+
+// a Hero (corp) row that holds only media: an image or a Dynamic Media video / image link
+const MEDIA_LINK = /\/is\/(image|content)\/|\.(m3u8|mp4)(\?|$)/i;
+function isMediaRow(row) {
+  const cell = row.cells && row.cells.length === 1 ? row.cells[0] : null;
+  if (!cell || cell.querySelector('h1, h2, h3, h4, h5, h6')) return false;
+  const media = cell.querySelector('img, picture') || [...cell.querySelectorAll('a[href]')]
+    .some((a) => MEDIA_LINK.test(a.getAttribute('href')));
+  const words = cell.textContent.replace(/https?:\/\/\S+/g, ' ').trim().split(/\s+/).filter(Boolean);
+  return !!media && words.length < 25;
+}
+
+/**
+ * In review (product pages, staging build): a carousel slide's content is an Experience
+ * Fragment on stryker.com — its image or video (the slide's mobile XF its phone image); the
+ * headline belongs to the page. Each Hero (corp) block keeps its headline and options; its
+ * media rows link to the slides' fragment documents (product-detail-slide-xf.js, page order),
+ * which the fragment import writes (their XFs count as product XFs there).
+ * @param {Element} main The page content (after the parsers and the DM transformer)
+ * @param {Document} document The source document
+ * @param {string} page The source page path (/us/en/….html)
+ * @returns {string} '' when done or the page has no slide XFs; why not, otherwise (report)
+ */
+export function slideFragments(main, document, page) {
+  // (a slide that is only its fragments is placed by the slide parser already: hero-image-slide.js)
+  const done = (document.documentElement.getAttribute('data-std-media-slides') || '').split('|');
+  const slides = SLIDE_XFS[page] && SLIDE_XFS[page].filter(([desktop]) => !done.includes(desktop));
+  if (!slides) return '';
+  const heroes = [...main.querySelectorAll('table')]
+    .filter((t) => /^hero corp\b/i.test((t.rows[0] && t.rows[0].textContent.trim()) || ''));
+  if (heroes.length !== slides.length) {
+    return `${heroes.length} Hero (corp) blocks for ${slides.length} slide XFs: slides left inline`;
+  }
+  const link = (xf) => {
+    const a = document.createElement('a');
+    a.setAttribute('href', reviewFragmentPath(xf));
+    a.textContent = reviewFragmentPath(xf);
+    return a;
+  };
+  heroes.forEach((table, i) => {
+    const [desktop, mobile] = slides[i];
+    const media = [...table.rows].slice(1).filter(isMediaRow);
+    if (media[0]) media[0].cells[0].replaceChildren(link(desktop));
+    if (mobile && media[1]) media[1].cells[0].replaceChildren(link(mobile));
+    // a slide whose desktop fragment is a video has no phone image row on import (MOLLI: the
+    // b-roll video, a still image on phones): the phone fragment gets a row of its own after it
+    if (mobile && media[0] && !media[1]) {
+      const row = media[0].cloneNode(false);
+      const cell = media[0].cells[0].cloneNode(false);
+      cell.append(link(mobile));
+      row.append(cell);
+      media[0].after(row);
+    }
+  });
+  return '';
+}
+
+/**
+ * In review (product pages, staging build; run from the import's preprocess): a paragraph in a
+ * column cell that is plain bold (<b>, not Futura bold) as a whole is the body font in bold on
+ * stryker.com (Pangea video captions "Proximal Humerus": Humanist 712 bold 14px), where Bold on
+ * the site is Futura: it keeps the body font as Text style (`[[body-font]…]` → Body).
+ * @param {Document} document The source document
+ */
+export function markPlainBoldCells(document) {
+  if (!stdProductPage(document)) return;
+  const squash = (v) => (v || '').replace(/[\s\u00a0]+/g, '');
+  document.querySelectorAll('.colctrl [class*="col-"] .c-rich-text-editor p').forEach((p) => {
+    const bolds = [...p.querySelectorAll('b')].filter((b) => !b.parentElement.closest('b'));
+    if (bolds.length !== 1 || !squash(p.textContent)) return;
+    const [b] = bolds;
+    if (squash(b.textContent) !== squash(p.textContent)) return;
+    if (b.closest('.futura-bold') || b.querySelector('.futura-bold') || p.querySelector('a, img')) return;
+    if (/\[\[/.test(b.textContent)) return;
+    // (around the bold: Text style markers go outside the formatting)
+    b.before(document.createTextNode('[[body-font]'));
+    b.after(document.createTextNode(']'));
+  });
+}
+
+/**
+ * In review (product pages, staging build; run from the import's preprocess, on the source
+ * layout): an empty coloured text box drawn as a hairline (stryker.com ProCuity "Product
+ * highlights": a .has-background.bg-gray box with no text and a 0.01% bottom padding, a grey
+ * line under the heading) is a line, so it becomes a section separator: the divider on the
+ * next section, as stryker.com's own separators (long-page-detail-corp-article.js).
+ * @param {Document} document The source document
+ */
+export function markHairlineBoxes(document) {
+  if (!stdProductPage(document)) return;
+  const view = document.defaultView;
+  document.querySelectorAll('.c-rich-text-editor > .has-background').forEach((box) => {
+    if (box.textContent.trim() || box.querySelector('img, iframe, video, table, form, hr')) return;
+    const r = box.getBoundingClientRect();
+    const bg = view ? view.getComputedStyle(box).backgroundColor : '';
+    if (r.width < 100 || r.height > 2 || !bg || /^rgba\(0, 0, 0, 0\)$|^rgb\(255, 255, 255\)$/.test(bg)) return;
+    const separator = document.createElement('div');
+    separator.className = 'sectionseparator';
+    const rule = document.createElement('hr');
+    rule.className = 'c-section-separator section-separator';
+    separator.append(rule);
+    (box.closest('.text') || box.closest('.c-rich-text-editor')).replaceWith(separator);
+  });
+}
+
+/**
+ * In review (product pages, staging build; run from the import's preprocess, on the source
+ * layout): the space stryker.com shows below each band (.c-full-bleed-panel) before the next
+ * text, image, box or band, in px (data-std-space-after). A band on EDS meets the next
+ * section, so that space becomes a spacer section, the nearest step (long-page-detail-corp-
+ * article.js; Isolibrium "Calculate potential savings" 47px below the gold band →
+ * `spacer, large`).
+ * @param {Document} document The source document
+ */
+export function markBandGaps(document) {
+  if (!stdProductPage(document)) return;
+  const bands = [...document.querySelectorAll('.c-full-bleed-panel')]
+    .filter((b) => !b.parentElement.closest('.c-full-bleed-panel') && b.getBoundingClientRect().height > 0);
+  if (!bands.length) return;
+  const skip = 'header, footer, .g-header, .g-footer, script, style, noscript, .modal';
+  // the tops of everything visible below a band: text, media, and the next bands themselves
+  const tops = [];
+  const walker = document.createTreeWalker(document.body, 4);
+  for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+    if (t.nodeValue.trim() && !t.parentElement.closest(skip)) {
+      const range = document.createRange();
+      range.selectNodeContents(t);
+      const r = range.getBoundingClientRect();
+      if (r.height > 0 && r.width > 0) tops.push({ top: r.top, el: t.parentElement });
+    }
+  }
+  // …and the top of any box or bar (a background, border or shadow: the jump bar, a white
+  // shadow box), where its own text starts lower
+  const view = document.defaultView;
+  const drawn = (el) => {
+    if (!view) return false;
+    const cs = view.getComputedStyle(el);
+    const bg = cs.backgroundColor;
+    return (bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent' && bg !== 'rgb(255, 255, 255)')
+      || cs.backgroundImage !== 'none' || cs.boxShadow !== 'none' || parseFloat(cs.borderTopWidth) > 0;
+  };
+  // (an image not loaded yet has no size, but starts where it will be: it counts)
+  document.querySelectorAll('main *, [role="main"] *, body > div *').forEach((el) => {
+    if (!(el.matches('img, video, iframe, .c-full-bleed-panel') || drawn(el)) || el.closest(skip)) return;
+    const r = el.getBoundingClientRect();
+    const media = el.matches('img, video, iframe') && el.offsetParent !== null;
+    if ((r.height > 0 && r.width > 0) || media) tops.push({ top: r.top, el });
+  });
+  bands.forEach((band) => {
+    const { bottom } = band.getBoundingClientRect();
+    const below = tops.filter((t) => t.top >= bottom - 2 && !band.contains(t.el));
+    if (!below.length) return;
+    const gap = Math.round(Math.min(...below.map((t) => t.top)) - bottom);
+    if (gap >= 15) band.setAttribute('data-std-space-after', String(gap));
+  });
+}
+
+/**
+ * In review (product pages, staging build): no empty sections. Two section breaks with nothing
+ * between them (a carousel's own breaks next to the page's, LIFEPAK 35) are one break; space
+ * between sections is the section gap, or a `spacer` section where the source has more.
+ * @param {Element} main The page content
+ */
+export function dropEmptySections(main) {
+  const doc = main.ownerDocument;
+  let prev = null;
+  main.querySelectorAll('hr').forEach((hr) => {
+    if (!prev) {
+      prev = hr;
+      return;
+    }
+    const range = doc.createRange();
+    range.setStartAfter(prev);
+    range.setEndBefore(hr);
+    const between = range.cloneContents();
+    const empty = !between.textContent.trim()
+      && !between.querySelector('img, picture, video, iframe, table, a, [data-keep]');
+    if (empty) hr.remove();
+    else prev = hr;
+  });
+}
+
+/**
+ * In review (product pages, staging build): every XF the page places becomes a Fragment block
+ * in its place (docs/standardisation/fragment.md), matched to the export's list by order (the
+ * page shows its XF components in the export's order). A slot count that doesn't match the
+ * export leaves the slots to the long-page-detail handling.
+ * @returns {boolean} true when the slots were handled
+ */
+function productFragments(main, doc, xfs) {
+  const slots = [...main.querySelectorAll('.experiencefragment')]
+    .filter((slot) => !slot.parentElement.closest('.experiencefragment'));
+  if (!xfs || slots.length !== xfs.length) return false;
+  slots.forEach((slot, i) => {
+    const path = xfs[i] && reviewFragmentPath(xfs[i]);
+    const empty = !text(slot) && !slot.querySelector('img, [data-asset-path], iframe');
+    if (!path || empty) {
+      slot.remove();
+      return;
+    }
+    const block = fragmentBlock(doc, path);
+    block.setAttribute('data-keep', 'section');
+    slot.replaceWith(block);
+  });
+  return true;
 }
 
 /**
@@ -452,6 +753,8 @@ function sectionTitles(main, doc) {
     if (heading && text(heading)) {
       const h2 = doc.createElement('h2');
       const u = doc.createElement('u');
+      // the underlined title keeps the standard grey line: stryker.com draws its
+      // h2.border-bottom-gold titles' line grey too (rgb 178 180 174), not gold
       u.textContent = text(heading);
       h2.append(u);
       nodes.push(h2);
@@ -466,6 +769,10 @@ function sectionTitles(main, doc) {
     if (!nodes.length) {
       const spacer = doc.createElement('div');
       spacer.className = 'c-largeheadline';
+      // review build: its title (data-title) is the jump bar target, the section's `anchor`
+      // (blocks/sticky-nav reads .section[data-anchor]); the id the jump bar links to
+      const label = STD_DRAFT_IMPORT && (title.getAttribute('data-title') || '').trim();
+      if (label) spacer.setAttribute('data-anchor', label.toLowerCase().replace(/[^0-9a-z]/gi, '-').replace(/-+/g, '-').replace(/^-|-$/g, ''));
       title.replaceWith(spacer);
       return;
     }
@@ -507,7 +814,8 @@ function videoCaptions(main, doc) {
  * The source local navigation (.localpagenavigation nav) → `Local Nav Corp` block: row 1 the
  * parent page link, row 2 the links shown in the bar, row 3 (when the source has them) the
  * links under its "⋮" more menu (.hidden-links: stryker.com fixes that split per page);
- * `border` when the source draws the 1px rule under the bar (nav-border-bottom). The current
+ * `border` when the source draws the 1px rule under the bar (nav-border-bottom); in the review
+ * build `top-line` when it draws the grey rule above the navigation. The current
  * page's name is not authored (local-nav-corp.js takes the page title). Removed from the
  * page; null when the page has none.
  */
@@ -518,6 +826,13 @@ function localNav(main, doc) {
   const links = [...nav.querySelectorAll('ul.links > li > a[href]')];
   const more = [...nav.querySelectorAll('ul.hidden-links > li > a[href]')];
   const border = nav.classList.contains('nav-border-bottom');
+  // review build: `top-line`, the grey rule stryker.com draws above it (.margin-hr
+  // .rule-separator). A navigation that is the page's first item (.localpagenavigation
+  // .first-item, Connected OR) draws none, though the rule's element is there
+  const widget = nav.closest('[data-widget="local-page-nav"]') || nav.parentElement;
+  const firstItem = stdProductPage(doc) && nav.closest('.localpagenavigation').classList.contains('first-item');
+  const topLine = STD_DRAFT_IMPORT && !firstItem
+    && !!(widget && widget.querySelector('.margin-hr.rule-separator'));
   nav.closest('.localpagenavigation').remove();
   if (!parent && !links.length && !more.length) return null;
   const link = (source) => {
@@ -537,8 +852,9 @@ function localNav(main, doc) {
   };
   const rows = [[parent ? link(parent) : ''], [list(links)]];
   if (more.length) rows.push([list(more)]);
+  const options = [border ? 'border' : '', topLine ? 'top-line' : ''].filter(Boolean);
   return WebImporter.Blocks.createBlock(doc, {
-    name: border ? 'Local Nav Corp (border)' : 'Local Nav Corp',
+    name: options.length ? `Local Nav Corp (${options.join(', ')})` : 'Local Nav Corp',
     cells: rows,
   });
 }
@@ -634,13 +950,144 @@ function mediaTextRow(columns) {
 }
 
 // a source box colour (.has-background.bg-…, a .dimensional-box without a colour: `boxed`)
-// → its Columns variant colour
+// → its Columns box colour (the standard choices: docs/standardisation/columns.md)
 const BOX_COLOURS = {
-  'light-gray': 'gray', blue: 'blue', gold: 'gold', purple: 'purple', 'dark-gray': 'dark',
+  'light-gray': 'gray',
+  blue: 'blue',
+  gold: 'gold',
+  purple: 'purple',
+  teal: 'teal',
+  'dark-gray': 'dark',
+  'dark-blue-gradient': 'dark-blue-gradient',
+  'dark-purple-gradient': 'dark-purple-gradient',
 };
-// the Columns box variants (columns-corp): a cell's text in a coloured box
+// in review (staging build): every stryker.com box colour, exact — the nearest is never taken
+// (bg-gray is mid grey #b2b4ae, bg-lighter-gray pale grey, bg-orange dark gold, and the grey,
+// dark teal and dark orange gradients are their own colours)
+const BOX_COLOURS_STD = {
+  ...BOX_COLOURS,
+  gray: 'mid-gray',
+  'lighter-gray': 'pale-gray',
+  orange: 'dark-gold',
+  black: 'black',
+  'golden-gradient': 'gold-gradient',
+  'gray-gradient': 'gray-gradient',
+  'dark-teal-gradient': 'teal-gradient',
+  'dark-orange-gradient': 'orange-gradient',
+};
+const boxColours = () => (STD_DRAFT_IMPORT ? BOX_COLOURS_STD : BOX_COLOURS);
+// the Columns box variants (columns-corp) other builds write (boxVariant)
 const BOX_VARIANTS = new Set(['gray-last', 'gray-2', 'gray-all', 'boxed-all', 'blue-all', 'gold-lead',
   'dark-lead', 'purple-last', 'gold-first', 'boxed-last', 'gray-lead']);
+// review build: a box in one cell that is neither the first nor the last (`gray-2`) and a box on
+// the first line of the text (`-lead`) keep their own Columns variants; the others are the
+// standard box options (reviewBoxVariant)
+const REVIEW_BOX_VARIANTS = new Set(['gray-2', 'gold-lead', 'dark-lead', 'gray-lead']);
+
+// the box's inner spacing (the source's padding %, per side) → the nearest step; 5% is the
+// default and 15% and more is the large step
+const SPACE_STEPS = [[0, 'space-none'], [3, 'space-s'], [5, ''], [10, 'space-l']];
+function spaceStep(boxes) {
+  const values = boxes.flatMap((b) => ['top', 'right', 'bottom', 'left']
+    .map((side) => (b.getAttribute('style') || '').match(new RegExp(`padding-${side}\\s*:\\s*([\\d.]+)%`)))
+    .filter(Boolean).map((m) => Number(m[1])));
+  if (!values.length) return '';
+  const sorted = [...values].sort((a, b) => a - b);
+  const median = sorted[Math.floor(sorted.length / 2)];
+  // product pages: `None` only for a box without padding (as Panel, components.js panelOptions)
+  const steps = stdProductPage(boxes[0].ownerDocument) && median > 0
+    ? SPACE_STEPS.filter(([v]) => v > 0) : SPACE_STEPS;
+  return steps.reduce((best, step) => (Math.abs(step[0] - median) < Math.abs(best[0] - median)
+    ? step : best))[1];
+}
+
+// a source image border colour (img.bor-*) → the Columns image border (the agreed colours:
+// blue goes to teal, white to none; other colours keep no border)
+const IMAGE_BORDERS = {
+  gray: 'image-border', teal: 'image-border-teal', black: 'image-border-black', blue: 'image-border-teal',
+};
+/**
+ * Product pages (review build): whether every filled column's image shows narrower than its
+ * column (under 85% of the column's text width, as laid out on the loaded source page), e.g.
+ * stryker.com Connected OR "Safe / Efficient / Scalable": 300px images centred in 440px
+ * columns. Such a row takes `image-centre` (images at their own size, centred). Images not
+ * laid out (in a closed tab) leave it off.
+ */
+function smallImages(columns) {
+  const images = columns.map((col) => col.querySelector('.c-standalone-image img')).filter(Boolean);
+  if (!images.length || images.length !== columns.length) return false;
+  return images.every((img, i) => {
+    const { width } = img.getBoundingClientRect();
+    const room = columns[i].getBoundingClientRect().width - 30;
+    return width > 0 && room > 0 && width < room * 0.85;
+  });
+}
+
+/**
+ * Product pages (review build): whether a two-column image + text row shows its text in the
+ * middle of the image's height on the loaded source page (stryker.com authors set a top
+ * padding on the text for it, e.g. Mako SmartRobotics "Mako Total Knee": a 194px text block
+ * 73px below the top of a 330px image). Such a row takes `valign-middle`; text that starts at
+ * the top of the image (within 12% of its height) stays top-aligned. Columns not laid out (a
+ * closed tab, phone width) leave it off.
+ */
+function valignMiddle(columns) {
+  if (columns.length !== 2) return false;
+  const imageOf = (col) => [...col.querySelectorAll('.c-standalone-image img, img')]
+    .find((img) => img.getBoundingClientRect().height > 0);
+  const images = columns.map(imageOf);
+  const at = images.findIndex(Boolean);
+  if (at < 0 || images.filter(Boolean).length !== 1) return false;
+  const textCol = columns[1 - at];
+  if (textCol.querySelector('img') || !text(textCol)) return false;
+  // the laid-out boxes of its text (paragraphs, or lines joined by breaks)
+  const lines = [];
+  const walker = textCol.ownerDocument.createTreeWalker(textCol, 4 /* NodeFilter.SHOW_TEXT */);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (node.nodeValue.trim() && !/^:(start-[a-z0-9-]+|end):$|^\[\[|^\]$/.test(node.nodeValue.trim())) {
+      const range = textCol.ownerDocument.createRange();
+      range.selectNodeContents(node);
+      const rect = range.getBoundingClientRect();
+      if (rect.height > 0) lines.push({ getBoundingClientRect: () => rect });
+    }
+  }
+  if (!lines.length) return false;
+  const ib = images[at].getBoundingClientRect();
+  const cb = columns[at].getBoundingClientRect();
+  const tb = textCol.getBoundingClientRect();
+  const sameRow = cb.top < tb.bottom && tb.top < cb.bottom && Math.abs(cb.left - tb.left) > 50;
+  if (!sameRow || ib.height < 80) return false;
+  const top = Math.min(...lines.map((el) => el.getBoundingClientRect().top));
+  const bottom = Math.max(...lines.map((el) => el.getBoundingClientRect().bottom));
+  const height = bottom - top;
+  const offset = (top + bottom) / 2 - (ib.top + ib.bottom) / 2;
+  return height < ib.height * 0.8 && top - ib.top > ib.height * 0.12
+    && Math.abs(offset) < ib.height * 0.15;
+}
+
+/**
+ * In review (staging build), product pages and their XFs: marks the two-column rows whose text
+ * sits vertically centred to the image (data-std-valign; Columns option valign-middle). Run
+ * from the import's preprocess, on the source layout before the importer's own cleanup drops
+ * the blank paragraphs that some rows use to push their text down (Pangea "Variable angle
+ * locking technology").
+ */
+export function markCentredRows(document) {
+  if (!STD_DRAFT_IMPORT) return;
+  document.querySelectorAll('.colctrl').forEach((colctrl) => {
+    const filled = rowColumns(colctrl).filter((col) => text(col) || col.querySelector('img'));
+    if (valignMiddle(filled)) colctrl.setAttribute('data-std-valign', 'middle');
+  });
+}
+
+function imageBorder(columns) {
+  const colours = columns.flatMap((col) => [...col.querySelectorAll('.c-standalone-image img[class*="bor-"]')]
+    .map((img) => (img.className.match(/\bbor-([a-z]+)/) || [])[1]));
+  const counts = {};
+  colours.forEach((c) => { counts[c] = (counts[c] || 0) + 1; });
+  const main = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0];
+  return IMAGE_BORDERS[main] || '';
+}
 
 /**
  * How a column's text sits in a coloured box (its own row's boxes, not a nested row's):
@@ -656,25 +1103,82 @@ function cellBox(col) {
   const colourOf = (b) => {
     const bg = (b.className.match(/\bbg-([a-z-]+)/) || [])[1];
     if (b.classList.contains('dimensional-box') && (!bg || bg === 'white')) return 'boxed';
-    return BOX_COLOURS[bg] || '';
+    return boxColours()[bg] || '';
   };
   const colours = [...new Set(boxes.map(colourOf))];
   if (colours.length !== 1 || !colours[0]) return { colour: '', kind: '' };
   const squash = (value) => value.replace(/[\s\u00a0]+/g, '');
   const boxed = squash(boxes.map((b) => b.textContent).join(''));
-  if (boxed === squash(col.textContent)) return { colour: colours[0], kind: 'whole' };
+  if (boxed === squash(col.textContent)) return { colour: colours[0], kind: 'whole', boxes };
   const first = [...col.querySelectorAll(CELL_COMPONENTS)]
     .filter((c) => !c.parentElement.closest(CELL_COMPONENTS) && text(c))[0];
-  if (boxes.length === 1 && first && first.contains(boxes[0])) return { colour: colours[0], kind: 'lead' };
+  if (boxes.length === 1 && first && first.contains(boxes[0])) return { colour: colours[0], kind: 'lead', boxes };
   return { colour: '', kind: '' };
 }
 
 /**
- * The Columns box variant of a row: one colour, all its text cells boxed (`gray-all`), one cell
- * boxed (`gray-last`, `gray-2`, `gold-first`) or every text cell opening with a box
- * (`dark-lead`); only the variants columns-corp has, else ''.
+ * The Columns box options of a row: one colour, all its text cells boxed (`box-all`), the first
+ * or the last cell boxed (`box-first`, last by default), the white dimensional box with its
+ * shadow, and the box spacing step; a box on every text cell's first line keeps its `-lead`
+ * variant, a single middle cell `gray-2`; else '' (options separated by ", ").
+ */
+function reviewBoxVariant(columns) {
+  const boxes = columns.map(cellBox);
+  const used = boxes.filter(Boolean);
+  if (!used.length) return '';
+  const colours = [...new Set(used.map((b) => b.colour))];
+  const kinds = [...new Set(used.map((b) => b.kind))];
+  if (colours.length !== 1 || !colours[0] || kinds.length !== 1) return '';
+  const textCols = columns.filter((col) => text(col));
+  const colour = colours[0] === 'boxed' ? ['box-white', 'shadow'] : [`box-${colours[0]}`];
+  const space = spaceStep(used.flatMap((b) => b.boxes || []));
+  const standard = (cell) => [...colour, cell, space].filter(Boolean).join(', ');
+  if (kinds[0] === 'lead' && used.length === textCols.length) {
+    // product pages: one cell whose first text holds several lines in the box, more text below
+    // it (Complex Instability: the quote, name and place boxed, the consultant note under the
+    // box): the cell's box, ending at a line (`box-end`; reviewCellNodes puts the line after
+    // the boxed text)
+    const multi = used.length === 1 && used[0].boxes.length === 1
+      && used[0].boxes[0].querySelectorAll('p, h1, h2, h3, h4, h5, h6, li').length > 1;
+    if (multi && stdProductPage(columns[0].ownerDocument)) {
+      const at = boxes.findIndex(Boolean);
+      used[0].boxes[0].closest(CELL_COMPONENTS).setAttribute('data-box-end', '');
+      return [...colour, at === 0 && columns.length > 1 ? 'box-first' : '', space, 'box-end']
+        .filter(Boolean).join(', ');
+    }
+    // product pages: a white shadow box around each cell's first line (Mako "MICS 3") is
+    // `white-lead`
+    if (colours[0] === 'boxed' && stdProductPage(columns[0].ownerDocument)) return 'white-lead';
+    const lead = `${colours[0]}-lead`;
+    return REVIEW_BOX_VARIANTS.has(lead) ? lead : '';
+  }
+  // the last column alone opening with a box that a video or image follows (jr45 season 1
+  // faculty rows: "Watch …" in grey above the episode video): the last cell (columns.js ends
+  // the box at the media)
+  const last = columns[columns.length - 1];
+  if (kinds[0] === 'lead' && used.length === 1 && boxes[columns.length - 1]
+    && last.querySelector('.c-standalone-video, .c-standalone-image, [data-asset-path]')) {
+    return standard('');
+  }
+  if (kinds[0] === 'whole') {
+    if (used.length > 1 && used.length === textCols.length) return standard('box-all');
+    if (used.length === 1) {
+      const i = boxes.findIndex(Boolean);
+      if (i === columns.length - 1) return standard('');
+      if (i === 0) return standard('box-first');
+      const middle = `${colours[0]}-${i + 1}`;
+      return REVIEW_BOX_VARIANTS.has(middle) ? middle : '';
+    }
+  }
+  return '';
+}
+
+/**
+ * The Columns box variant of a row (other builds): `<colour>-all`, `-first`, `-last`, `-lead`,
+ * `-2`; the review build: its standard box options (reviewBoxVariant).
  */
 function boxVariant(columns) {
+  if (STD_DRAFT_IMPORT) return reviewBoxVariant(columns);
   const boxes = columns.map(cellBox);
   const used = boxes.filter(Boolean);
   if (!used.length) return '';
@@ -712,7 +1216,59 @@ function boxVariant(columns) {
  * The Large Headline marked `data-page-title` (the page's first, on a page without a
  * title) is the page H1.
  */
+function reviewCellNodes(col, doc) {
+  const out = [];
+  // (a section separator between the cell's texts is a line in the cell: the ProCuity
+  // article's figures, a line between each)
+  [...col.querySelectorAll(`${CELL_COMPONENTS}, .sectionseparator`)]
+    .filter((c) => !c.parentElement.closest(CELL_COMPONENTS))
+    .forEach((c) => {
+      if (c.matches('.sectionseparator')) {
+        if (!c.classList.contains('aem-GridColumn--default--hide')) out.push(doc.createElement('hr'));
+      } else if (c.matches('.c-rich-text-editor')) {
+        out.push(...richTextNodes(c, doc).nodes);
+        // the end of a cell box that holds only part of the cell (`box-end`, reviewBoxVariant)
+        if (c.hasAttribute('data-box-end')) out.push(doc.createElement('hr'));
+      } else if (c.matches('.c-standalone-image')) {
+        const nodes = imageNodes(c, doc);
+        // a linked image (the endoscopy resources specialty tiles): the link alone on the
+        // line after it makes the image clickable (`Columns (media-pair)`, columns.js), its
+        // text the image's alt text; before the image's caption heading (OR staff tiles)
+        const link = linkedImage(c);
+        if (link && nodes.length) {
+          const a = doc.createElement('a');
+          a.setAttribute('href', newTabHref(link, absoluteAsset(link.getAttribute('href'))));
+          a.textContent = link.querySelector('img').getAttribute('alt') || text(link) || a.getAttribute('href');
+          const p = doc.createElement('p');
+          p.append(a);
+          nodes.splice(1, 0, p);
+        }
+        out.push(...nodes);
+      } else if (c.matches('.c-standalone-video')) {
+        const a = videoLink(c, doc);
+        if (a) {
+          const p = doc.createElement('p');
+          p.append(a);
+          out.push(p);
+        }
+      } else if (c.matches('.c-largeheadline')) {
+        const lines = headlineNodes(c, doc);
+        if (c.hasAttribute('data-page-title') && lines.length) {
+          out.push(titleHeading(lines, doc));
+        } else out.push(...lines);
+      } else if (c.matches('.c-curatedcta, .buttonset')) out.push(...buttonNodes(c, doc));
+      else out.push(c);
+    });
+  // only a line between texts stays (one at the start or end of a cell, or two in a row,
+  // draws nothing on stryker.com that the cell's own spacing doesn't)
+  const isLine = (n) => n && n.nodeType === 1 && n.tagName === 'HR';
+  while (isLine(out[0])) out.shift();
+  while (isLine(out[out.length - 1])) out.pop();
+  return out.filter((n, k) => !(isLine(n) && isLine(out[k - 1])));
+}
+
 function cellNodes(col, doc) {
+  if (STD_DRAFT_IMPORT) return reviewCellNodes(col, doc);
   const out = [];
   [...col.querySelectorAll(CELL_COMPONENTS)]
     .filter((c) => !c.parentElement.closest(CELL_COMPONENTS))
@@ -777,7 +1333,19 @@ function cellNodes(col, doc) {
  * A source column whose content is all centred (images in a .text-center box, paragraphs
  * with text-align: center; e.g. the rep-portal icon + link cells): the row gets `center`.
  */
+function reviewCentredColumn(col) {
+  const centred = (el) => !!el.closest('.text-center, [style*="text-align: center"], [style*="text-align:center"]');
+  const images = [...col.querySelectorAll('.c-standalone-image img')];
+  // the text too: rich text, Large Headline lines and an image's title (OR staff tiles,
+  // instruments contact information: centred images over left-aligned text, not centred)
+  const paragraphs = [...col.querySelectorAll('.c-rich-text-editor :is(p, h1, h2, h3, h4, h5, h6, li), .c-standalone-image .title-content :is(h2, h3, h4, h5), .c-largeheadline .line')]
+    .filter((el) => text(el));
+  const items = [...images, ...paragraphs];
+  return items.length > 0 && items.every(centred);
+}
+
 function centredColumn(col) {
+  if (STD_DRAFT_IMPORT) return reviewCentredColumn(col);
   const CENTRED = '.text-center, [style*="text-align: center"], [style*="text-align:center"]';
   // a Large Headline line is centred by the box inside it (build-your-asc phase boxes)
   const centred = (el) => !!el.closest(CENTRED) || (el.matches('.line') && !!el.querySelector(CENTRED)
@@ -903,9 +1471,83 @@ function tagCopy(n, tag, doc) {
  * gets its tag instead (nse grids: 21px item names over 14px sizes; neurosurgical events:
  * a 21px card title over a 14px date), as there is no tag for the default size.
  */
-function rowCopyStyle(cells, doc) {
+function reviewRowCopyStyle(cells, doc) {
   const copy = cells.flat().filter((n) => n.nodeType === 1 && n.copyStyle !== undefined
     && n.copyStyle !== null && !/^H\d$/.test(n.tagName));
+  const serif = (style) => (style || '').split(',').map((x) => x.trim()).includes('serif');
+  // staging build (draft pages): each paragraph carries its own size and font as Text style
+  // markers, so the row looks the same on any page (no section style, no template rule);
+  // other copy styles stay the section's
+  if (STD_DRAFT_IMPORT) {
+    copy.filter((n) => sizeTag(n.copyStyle) || serif(n.copyStyle))
+      .forEach((n) => tagCopy(n, [sizeTag(n.copyStyle), serif(n.copyStyle) ? 'serif' : '']
+        .filter(Boolean).join(','), doc));
+    const product = stdProductPage(doc);
+    // a heading in its source size span keeps that size (headingSpanSizes); product pages: a
+    // heading that is not bold throughout is Egyptienne on stryker.com (serifHeadings), its bold
+    // words Futura (Sage CHG cloths "Surgery prep cloths: The clinically proven solution…")
+    cells.flat().filter((n) => n.nodeType === 1 && /^H[1-3]$/.test(n.tagName)
+      && (n.stdHeadingSize || (product && n.serifHeading)))
+      .forEach((n) => tagCopy(n, [n.stdHeadingSize || '', product && n.serifHeading ? 'serif' : '']
+        .filter(Boolean).join(','), doc));
+    // product pages: a small-print line in a row (0.8em, LIFEPAK 35's document code below its
+    // form) is that line's small size (Text style), not a disclaimer section around the row
+    if (product) {
+      copy.filter((n) => (n.copyStyle || '').split(',').map((x) => x.trim()).includes('disclaimer'))
+        .forEach((n) => tagCopy(n, 'text-0-8', doc));
+    }
+    const rest = new Set(copy.flatMap((n) => (n.copyStyle || '').split(',').map((x) => x.trim()))
+      .filter((x) => x && x !== 'serif' && !/^p-\d/.test(x) && !(product && x === 'disclaimer')));
+    return [...rest].join(', ');
+  }
+  const weight = {};
+  copy.forEach((n) => { weight[n.copyStyle] = (weight[n.copyStyle] || 0) + text(n).length; });
+  let dominant = Object.keys(weight).sort((a, b) => weight[b] - weight[a])[0] || '';
+  if (sizeTag(dominant) && copy.some((n) => !sizeTag(n.copyStyle))) {
+    dominant = dominant.split(',').map((s) => s.trim()).filter((s) => !/^p-\d/.test(s)).join(', ');
+  }
+  // a serif cell in a row that is not serif keeps the font in its tag (jr45 season 3 March:
+  // the Egyptienne 24.5px intro in the grey box beside the faculty)
+  copy.filter((n) => sizeTag(n.copyStyle) && sizeTag(n.copyStyle) !== sizeTag(dominant))
+    .forEach((n) => tagCopy(n, [sizeTag(n.copyStyle), serif(n.copyStyle) && !serif(dominant) ? 'serif' : '']
+      .filter(Boolean).join(','), doc));
+  // serif copy at the source's 14px: `serif, p-1` (in Columns `serif` alone is 21px;
+  // footed attachments, jr45 faculty)
+  const parts = dominant.split(',').map((s) => s.trim()).filter(Boolean);
+  if (parts.includes('serif') && !parts.some((s) => sizeTag(s))) return ['p-1', ...parts].join(', ');
+  return dominant;
+}
+
+function rowCopyStyle(cells, doc) {
+  if (STD_DRAFT_IMPORT) return reviewRowCopyStyle(cells, doc);
+  const copy = cells.flat().filter((n) => n.nodeType === 1 && n.copyStyle !== undefined
+    && n.copyStyle !== null && !/^H\d$/.test(n.tagName));
+  const serif = (style) => (style || '').split(',').map((x) => x.trim()).includes('serif');
+  // staging build (draft pages): each paragraph carries its own size and font as Text style
+  // markers, so the row looks the same on any page (no section style, no template rule);
+  // other copy styles stay the section's
+  if (STD_DRAFT_IMPORT) {
+    copy.filter((n) => sizeTag(n.copyStyle) || serif(n.copyStyle))
+      .forEach((n) => tagCopy(n, [sizeTag(n.copyStyle), serif(n.copyStyle) ? 'serif' : '']
+        .filter(Boolean).join(','), doc));
+    const product = stdProductPage(doc);
+    // a heading in its source size span keeps that size (headingSpanSizes); product pages: a
+    // heading that is not bold throughout is Egyptienne on stryker.com (serifHeadings), its bold
+    // words Futura (Sage CHG cloths "Surgery prep cloths: The clinically proven solution…")
+    cells.flat().filter((n) => n.nodeType === 1 && /^H[1-3]$/.test(n.tagName)
+      && (n.stdHeadingSize || (product && n.serifHeading)))
+      .forEach((n) => tagCopy(n, [n.stdHeadingSize || '', product && n.serifHeading ? 'serif' : '']
+        .filter(Boolean).join(','), doc));
+    // product pages: a small-print line in a row (0.8em, LIFEPAK 35's document code below its
+    // form) is that line's small size (Text style), not a disclaimer section around the row
+    if (product) {
+      copy.filter((n) => (n.copyStyle || '').split(',').map((x) => x.trim()).includes('disclaimer'))
+        .forEach((n) => tagCopy(n, 'text-0-8', doc));
+    }
+    const rest = new Set(copy.flatMap((n) => (n.copyStyle || '').split(',').map((x) => x.trim()))
+      .filter((x) => x && x !== 'serif' && !/^p-\d/.test(x) && !(product && x === 'disclaimer')));
+    return [...rest].join(', ');
+  }
   const weight = {};
   copy.forEach((n) => { weight[n.copyStyle] = (weight[n.copyStyle] || 0) + text(n).length; });
   let dominant = Object.keys(weight).sort((a, b) => weight[b] - weight[a])[0] || '';
@@ -924,7 +1566,6 @@ function rowCopyStyle(cells, doc) {
   });
   // a serif cell in a row that is not serif keeps the font in its tag (jr45 season 3 March:
   // the Egyptienne 24.5px intro in the grey box beside the faculty)
-  const serif = (style) => (style || '').split(',').map((x) => x.trim()).includes('serif');
   copy.filter((n) => sizeTag(n.copyStyle) && sizeTag(n.copyStyle) !== sizeTag(dominant))
     .forEach((n) => tagCopy(n, [sizeTag(n.copyStyle), serif(n.copyStyle) && !serif(dominant) ? 'serif' : '']
       .filter(Boolean).join(','), doc));
@@ -936,10 +1577,22 @@ function rowCopyStyle(cells, doc) {
 }
 
 // source column widths (col-sm-*) → the Columns variant
-const COLUMN_VARIANTS = { '8,4': 'columns-67-33', '4,8': 'columns-33-67', '6,6': 'columns-50-50' };
+const COLUMN_VARIANTS = {
+  '8,4': 'columns-67-33',
+  '4,8': 'columns-33-67',
+  '6,6': 'columns-50-50',
+  '4,4,4': 'columns-3-cols',
+  '3,3,3,3': 'columns-4-cols',
+};
 
 function columnWidth(col) {
   const m = col.className.match(/\bcol-sm-(\d+)/) || col.className.match(/\bcol-md-(\d+)/);
+  return m ? Number(m[1]) : 12;
+}
+
+// the desktop widths (col-md-*): three and four equal columns are col-sm-6 on tablets
+function desktopWidth(col) {
+  const m = col.className.match(/\bcol-md-(\d+)/) || col.className.match(/\bcol-sm-(\d+)/);
   return m ? Number(m[1]) : 12;
 }
 
@@ -992,6 +1645,124 @@ function markRowEnds(main) {
   });
 }
 
+/*
+ * In review (staging build only, STD_DRAFT_IMPORT; docs/standardisation/cards-corp.md): a row of
+ * tiles is Cards (corp), one card per cell (its image or video, then its text), as the business
+ * decided: 3 or more cells holding the same unit (an image and text, text only, or an image only),
+ * or 2 cells with the same unit in a box. The row's choices carry over: cards per row, the box
+ * colour (with its shadow and spacing), image borders, centred text; a title before the image is
+ * `title-above`, images without text `no-text`. The media-pair link under an image is the card's
+ * link (the image links to it), so it is dropped when the text links to the same page.
+ */
+const TILE_MEDIA = 'img, picture, video, iframe, a[href*="/is/content/"], a[href*="/is/image/"], '
+  + 'a[href*="youtube.com/"], a[href*="youtu.be/"]';
+const TILE_VIDEO = 'a[href*="/is/content/"], a[href*="youtube.com/"], a[href*="youtu.be/"]';
+const nodeText = (n) => (n.textContent || '').trim();
+const holdsMedia = (n) => n.nodeType === 1
+  && (n.matches(TILE_MEDIA) || !!n.querySelector(TILE_MEDIA));
+const isTileMedia = (n) => holdsMedia(n)
+  && [...n.querySelectorAll('a')].every((a) => a.matches(TILE_MEDIA))
+  && !n.querySelector('h1, h2, h3, h4, h5, h6, ul, ol')
+  && (n.matches(TILE_MEDIA) || n.children.length === 1);
+const tileParts = (nodes) => nodes.filter((n) => nodeText(n) || holdsMedia(n));
+const unitOf = (nodes) => {
+  const kinds = tileParts(nodes).map((n) => (isTileMedia(n) ? 'm' : 't'));
+  return kinds.filter((k, i) => k !== kinds[i - 1]).join('');
+};
+const hrefOf = (n) => {
+  const a = n.nodeType === 1 && (n.matches('a[href]') ? n : n.querySelector('a[href]'));
+  return a ? a.getAttribute('href').split('#')[0] : '';
+};
+const TILE_KEEP = new RegExp('^(box-(?!all$|first$|last$)[a-z-]+|shadow|space-[a-z]+'
+  + '|image-border(-[a-z]+)?|text-center|image-centre)$');
+const TILE_NOT = /-lead$|^box-first$|^left-border-bottom$/;
+
+// a card colour as authors read it in its colour cell (cards-corp.js reads it back)
+const CARD_COLOUR_LABELS = {
+  gray: 'Light grey',
+  dark: 'Dark grey',
+  'dark-blue-gradient': 'Blue gradient',
+  'dark-purple-gradient': 'Purple gradient',
+  'mid-gray': 'Mid grey',
+  'pale-gray': 'Pale grey',
+  'gray-gradient': 'Grey gradient',
+  'teal-gradient': 'Dark teal gradient',
+  'orange-gradient': 'Dark orange gradient',
+};
+const cardColourLabel = (c) => CARD_COLOUR_LABELS[c] || c.replace(/-/g, ' ').replace(/^./, (x) => x.toUpperCase());
+
+/** drops the line-box tags a card's own colour replaces (`[[box-<colour>]` … `]` per line) */
+function dropLineBoxes(nodes, colour) {
+  nodes.filter((n) => n.nodeType === 1).forEach((n) => {
+    [...(n.matches('p, h1, h2, h3, h4, h5, h6, li') ? [n] : []), ...n.querySelectorAll('p, h1, h2, h3, h4, h5, h6, li')]
+      .forEach((line) => {
+        if (line.firstChild?.nodeType === 3 && line.firstChild.nodeValue === `[[box-${colour}]`
+          && line.lastChild?.nodeType === 3 && line.lastChild.nodeValue === ']') {
+          line.firstChild.remove();
+          line.lastChild.remove();
+        }
+      });
+  });
+}
+
+function tileCards(cells, variant, doc, colours = []) {
+  // a cell holding a table (data or block) is not a tile: tables stay tables
+  if (cells.some((c) => c.some((n) => n.nodeType === 1 && (n.matches('table') || n.querySelector('table'))))) return null;
+  const filled = cells.filter((c) => tileParts(c).length);
+  const units = filled.map(unitOf);
+  const names = variant.split(', ').filter(Boolean);
+  // (two cells: tiles only when both are boxed, `box-all`; a box in one cell is a Columns row
+  // with that cell's box, e.g. the ProCuity article's text beside its dark figure box)
+  const boxed = names.some((v) => v.startsWith('box-') && v !== 'box-first')
+    && (cells.length !== 2 || names.includes('box-all'));
+  const same = units.length > 0 && units.every((u) => u === units[0]);
+  if (!same || (filled.length < 3 && !(filled.length === 2 && boxed))) return null;
+  if (!/^t?m?t?$/.test(units[0]) || names.some((v) => TILE_NOT.test(v))) return null;
+  // product pages: four text columns (stryker.com LIFEPAK 35 "Explore / Learn / Support /
+  // More" link lists, col-sm-3: 4 per row, 2 on phones) stay Columns, whose four cells give
+  // that layout (Cards text has no four per row)
+  if (stdProductPage(doc) && units[0] === 't' && cells.length === 4) return null;
+  // a colour per card (a different box colour in each cell): each card row opens with its
+  // colour cell (cards-corp.js), when every card has one
+  const filledColours = cells.map((c, i) => (tileParts(c).length ? colours[i] || '' : null))
+    .filter((c) => c !== null);
+  const perCard = filledColours.length === filled.length && filledColours.every(Boolean)
+    && new Set(filledColours).size > 1;
+  const rows = filled.map((nodes, i) => {
+    if (perCard) dropLineBoxes(nodes, filledColours[i]);
+    const parts = tileParts(nodes);
+    const at = parts.findIndex(isTileMedia);
+    if (at < 0) return [parts];
+    const media = parts[at];
+    const next = parts[at + 1];
+    let rest = parts.filter((n) => n !== media);
+    const others = rest.filter((n) => n !== next).map(hrefOf).filter(Boolean);
+    if (next && next.nodeType === 1 && hrefOf(next) && !next.querySelector('strong, u')
+      && others.includes(hrefOf(next))) {
+      rest = rest.filter((n) => n !== next);
+    }
+    return [[media], rest];
+  });
+  const textCards = rows.every((r) => r.length === 1);
+  const video = units[0].includes('m') && filled.every((c) => c.some((n) => n.nodeType === 1
+    && (n.matches(TILE_VIDEO) || !!n.querySelector(TILE_VIDEO))));
+  const perRow = { 2: 'two-up', 3: 'three-up' }[cells.length] || '';
+  // linked images whose only text is their link (media-pair): images only
+  const imageOnly = units[0] === 'm' || (names.includes('media-pair') && rows.every((r) => r.length === 2
+    && r[1].length === 1 && hrefOf(r[1][0]) && nodeText(r[1][0]) === nodeText(r[1][0].querySelector('a') || r[1][0])));
+  const options = [textCards ? 'text' : '', video ? 'video' : '', perRow,
+    ...names.filter((v) => TILE_KEEP.test(v)),
+    units[0].startsWith('tm') ? 'title-above' : '', imageOnly ? 'no-text' : ''].filter(Boolean);
+  const cardRows = perCard
+    ? rows.map((r, i) => [cardColourLabel(filledColours[i]), ...r]) : rows;
+  // the Card box names of the gradients (Columns calls them dark-…)
+  const named = options.map((o) => o.replace(/^box-dark-(blue|purple)-gradient$/, 'box-$1-gradient'));
+  return WebImporter.Blocks.createBlock(doc, {
+    name: named.length ? `Cards Corp (${named.join(', ')})` : 'Cards Corp',
+    cells: cardRows,
+  });
+}
+
 /**
  * Source column rows (.colctrl) with two or more columns that have content, innermost
  * first:
@@ -999,7 +1770,426 @@ function markRowEnds(main) {
  *     Fragment block in another column (the contact aside) in the same section
  *   - any other row: a `Columns` block (variant from the column widths), its own section
  */
+/**
+ * In review (staging build only, docs/standardisation/page-comparison.md): the rows of an XF's
+ * AEM responsive grid (e.g. the Isolibrium feature rows: a 4-column image beside an 8-column
+ * text) become a column row (.colctrl > .row > .col-md-N), so columnRows makes them one Columns
+ * block in their source widths. Grid items fill a row up to the grid's 12 columns (offset +
+ * span); a row with two or more filled items is converted; a full-width item stays as it is.
+ * Outer grids first: an item's own grid (e.g. LIFEPAK 35's icon beside its text, in a row of
+ * three) stays inside its cell (no blocks inside blocks).
+ * @param {Element} main The page content
+ * @param {Document} doc The document
+ */
+function xfGridRows(main, doc, selector = '.experiencefragment .aem-Grid') {
+  const num = (el, re) => Number(((el.className || '').match(re) || [])[1]) || 0;
+  const filled = (el) => !!text(el) || !!el.querySelector('img, [data-asset-path], iframe');
+  [...main.querySelectorAll(selector)].forEach((grid) => {
+    if (grid.closest('header, footer, .modal, .colctrl')) return;
+    const n = num(grid, /\baem-Grid--(\d+)\b/) || 12;
+    const rows = [];
+    let row = null;
+    // an item hidden on desktop (aem-GridColumn--default--hide: Sage CHG cloths' separators
+    // between the Efficacy columns) takes no room in the row
+    [...grid.children].filter((el) => el.classList.contains('aem-GridColumn')
+      && !el.classList.contains('aem-GridColumn--default--hide')).forEach((item) => {
+      const span = num(item, /\baem-GridColumn--default--(\d+)\b/) || n;
+      // (an offset in a grid narrower than the page's 12 columns doesn't show on stryker.com:
+      // the Project C.U.R.E. article's text, offset 2 in its 8-column grid, starts at its left)
+      const offset = n < 12 ? 0 : num(item, /\baem-GridColumn--offset--default--(\d+)\b/);
+      // an item the grid starts on a new line (aem-GridColumn--default--newline: Sage CHG
+      // cloths' "Formulation" label above its diagram and text) starts a row of its own
+      const newline = /\baem-GridColumn--default--newline\b/.test(item.className);
+      if (row && !newline && row.used + offset + span <= n) {
+        row.items.push([span, item]);
+        row.used += offset + span;
+      } else {
+        row = { used: offset + span, lead: offset, items: [[span, item]] };
+        rows.push(row);
+      }
+    });
+    rows.forEach((r) => {
+      // a row centred by its first item's offset (the Project C.U.R.E. article: a 5 + 3 column
+      // row from offset 2 of 12): its columns share the row's 8 columns, not the page's 12, and
+      // 8 of 12 centred is the narrow column (columnStyle)
+      const spanSum = r.items.reduce((sum, [span]) => sum + span, 0);
+      const centred = r.lead > 0 && r.lead * 2 + spanSum === n;
+      const base = centred ? spanSum : n;
+      // product pages: a coloured text box alone in part of a row (Sage CHG cloths' gold
+      // "Formulation" label, 4 of 12 columns) keeps its width: an empty column fills the row
+      // (columnRows: Columns with that cell's box)
+      // (…and an image alone in at most half of the row, e.g. the linked "Keep reading" image of
+      // A winning spirit, 3 of 12 columns: at that width, not across the page)
+      const only = r.items[0][1];
+      const lone = stdProductPage(doc) && r.items.length === 1 && r.items[0][0] < n
+        && (!!only.querySelector('.c-rich-text-editor .has-background[class*="bg-"]')
+          || (r.items[0][0] * 2 <= n && only.matches('.standaloneimage') && !text(only)));
+      if (lone) {
+        const rest = doc.createElement('div');
+        rest.className = `aem-GridColumn aem-GridColumn--default--${n - r.items[0][0]}`;
+        r.items[0][1].after(rest);
+        r.items.push([n - r.items[0][0], rest]);
+      }
+      const cells = lone ? r.items : r.items.filter(([, item]) => filled(item));
+      if (cells.length < 2 || cells.some(([, item]) => item.querySelector('.colctrl'))) return;
+      // a row of linked images without text (the contact aside's social icons) is a row of
+      // icons, not columns: it stays default content (product pages: an icon row)
+      if (stdProductPage(doc) && cells.every(([, item]) => !text(item) && item.querySelector('a[href] img'))) return;
+      const colctrl = doc.createElement('div');
+      colctrl.className = 'colctrl';
+      if (centred && n === 12 && spanSum === 8) colctrl.classList.add('aem-GridColumn--default--8', 'aem-GridColumn--offset--default--2');
+      const inner = doc.createElement('div');
+      inner.className = 'row';
+      colctrl.append(inner);
+      cells[0][1].before(colctrl);
+      cells.forEach(([span, item]) => {
+        const col = doc.createElement('div');
+        // in twelfths of the row, as a column row has them: an 8-column grid's 4 + 4 (the
+        // centred building block of the ProCuity article) is two halves (6 + 6)
+        const twelfths = Math.round((span * 12) / base);
+        col.className = `col-sm-${twelfths} col-md-${twelfths}`;
+        // product pages: the item's phone width too (stryker.com LIFEPAK 35 footer link lists:
+        // aem-GridColumn--phone--6, two per row on phones), as a source column row has it
+        const phone = num(item, /\baem-GridColumn--phone--(\d+)\b/);
+        if (stdProductPage(doc) && phone) col.className += ` col-xs-${phone}`;
+        col.append(item);
+        inner.append(col);
+      });
+    });
+  });
+}
+
+/**
+ * Review build (as before the merge with main): the source column rows as Columns with the
+ * standard options, tile cards, line boxes (docs/standardisation/columns.md).
+ */
+function reviewColumnRows(main, doc) {
+  [...main.querySelectorAll('.colctrl')].reverse().forEach((colctrl) => {
+    const all = rowColumns(colctrl);
+    const filled = all
+      .filter((col) => text(col) || col.querySelector('img, [data-asset-path], iframe, form, table'));
+    // a row of three or more columns whose content leaves some empty (e.g. the 4th endoscopy
+    // video under a row of three, the webinars text in a one-third column): the whole row,
+    // the empty columns as empty cells, so the content keeps its source column width (a
+    // two-column row with one empty column stays the content alone, e.g. a thank-you page)
+    // (product pages: one filled column in the middle of three is the content alone, at the page's
+    // content width like every section: the ProCuity article's figures)
+    const middle = stdProductPage(doc) && all.length === 3 && filled.length === 1
+      && filled[0] === all[1];
+    const columns = !middle && filled.length && filled.length < all.length && all.length >= 3
+      ? all : filled;
+    // …centred, as the column sits in the middle of the page on stryker.com
+    if (middle) {
+      filled[0].querySelectorAll('.c-rich-text-editor p, .c-largeheadline .line').forEach((el) => {
+        el.setAttribute('style', `${el.getAttribute('style') || ''}; text-align: center;`.replace(/^; /, ''));
+      });
+    }
+    const wrapper = colctrl.parentElement && /\bcols/.test(colctrl.parentElement.className)
+      ? colctrl.parentElement : colctrl;
+    // product pages: a coloured Large Headline box in one half of a row whose other half is
+    // empty (SafeAir "SafeAir compact smoke evacuator": a gold band over the left half) is
+    // Columns two equal with that cell's box, the other cell empty (as the source row). A white
+    // box (bg-white, no shadow) on the white page is no box, as everywhere else: its text is
+    // plain text at the content edge, in line with the text under it (Mako "Mako 4")
+    // (also a text box alone in a third or two thirds of the row: Sage CHG cloths' gold
+    // "Formulation" label over a third, Columns narrow + wide with the first cell's box)
+    const widths = all.map(columnWidth).join(',');
+    const halves = { '6,6': 'columns-50-50', '4,8': 'columns-33-67', '8,4': 'columns-67-33' }[widths];
+    if (stdProductPage(doc) && all.length === 2 && filled.length === 1
+      && (widths === '6,6' || (halves && filled[0].querySelector('.c-rich-text-editor .has-background[class*="bg-"]')))) {
+      const box = filled[0].querySelector('.c-largeheadline .has-background[class*="bg-"]')
+        || (widths !== '6,6' && filled[0].querySelector('.c-rich-text-editor .has-background[class*="bg-"]'));
+      const colour = box && { 'bg-gold': 'box-gold', 'bg-light-gray': 'box-gray' }[
+        [...box.classList].find((c) => /^bg-/.test(c))];
+      if (colour) {
+        const nodes = cellNodes(filled[0], doc);
+        rowCopyStyle([nodes], doc);
+        const cells = all.map((col) => (col === filled[0] ? nodes : ''));
+        const first = all[0] === filled[0];
+        const block = WebImporter.Blocks.createBlock(doc, {
+          name: `Columns (${halves}, ${colour}${first ? ', box-first' : ''})`,
+          cells: [cells],
+        });
+        block.setAttribute('data-keep', 'section');
+        wrapper.replaceWith(block);
+        return;
+      }
+    }
+    // product pages: an image alone in the first quarter or third of a row, the rest empty (the
+    // linked "Keep reading" image of A winning spirit, 3 of 12 columns; xfGridRows): Columns
+    // narrow + wide with the image in the first cell, the other empty, so it keeps about its
+    // width (a linked image: media-pair, its link on the line after it)
+    if (stdProductPage(doc) && all.length === 2 && filled[0] === all[0] && filled.length === 1
+      && columnWidth(all[0]) <= 4 && !text(filled[0]) && filled[0].querySelector('.c-standalone-image img')) {
+      const nodes = cellNodes(filled[0], doc);
+      const linked = [...filled[0].querySelectorAll('.c-standalone-image')].some(linkedImage);
+      // its border as on stryker.com (img.bor-black: the Image border option, as other rows)
+      const border = imageBorder(all);
+      const block = WebImporter.Blocks.createBlock(doc, {
+        name: `Columns (columns-33-67${linked ? ', media-pair' : ''}${border ? `, ${border}` : ''})`,
+        cells: [[nodes, '']],
+      });
+      block.setAttribute('data-keep', 'section');
+      wrapper.replaceWith(block);
+      return;
+    }
+    if (columns.length < 2) return;
+    const form = marketoBlock(colctrl, doc);
+    if (form) {
+      form.setAttribute('data-keep', 'section');
+      const asides = [...colctrl.querySelectorAll('table')].filter((t) => t.getAttribute('data-keep'));
+      asides.forEach((t) => t.setAttribute('data-keep', 'join'));
+      // the content of the other columns (e.g. the spine contact page's "Check out our social
+      // media" and its buttons) joins the form's section too, so none of it is lost
+      const box = (nodes) => {
+        const div = doc.createElement('div');
+        div.setAttribute('data-keep', 'join');
+        div.append(...nodes);
+        return div;
+      };
+      // in review (staging build only, docs/standardisation/section-layout.md): the form and
+      // the content beside it stay side by side in their source order, a `flex` section in the
+      // first column's width (2/3 → `flex-67-33`, 1/3 → `flex-33-67`, halves → `flex`)
+      const at = columns.findIndex((col) => col.querySelector('.c-marketo-form'));
+      if (STD_DRAFT_IMPORT && at >= 0) {
+        const ratio = { 8: 'flex-67-33', 4: 'flex-33-67' }[columnWidth(columns[0])];
+        const side = [];
+        // product pages: the form's column keeps its other content (stryker.com LIFEPAK 35: the
+        // "Have feedback…" line above the form, the document code below it), in order; the
+        // section layout stacks it with the form in the wide column
+        const formColumn = (col) => {
+          let top = col.querySelector('.c-marketo-form');
+          while (top.parentElement && top.parentElement !== col && !top.parentElement.matches('.row')) {
+            top = top.parentElement;
+          }
+          const items = top.parentElement ? [...top.parentElement.children] : [top];
+          return items.flatMap((item) => {
+            if (item === top) return [form];
+            const holder = doc.createElement('div');
+            holder.append(item.cloneNode(true));
+            const nodes = cellNodes(holder, doc);
+            if (!nodes.length) return [];
+            side.push(nodes);
+            return [box(nodes)];
+          });
+        };
+        const parts = columns.map((col, i) => {
+          if (i === at) return stdProductPage(doc) ? formColumn(col) : [form];
+          if (col.querySelector('table[data-keep]')) return asides.filter((t) => col.contains(t));
+          const nodes = cellNodes(col, doc);
+          if (nodes.length) side.push(nodes);
+          return nodes.length ? [box(nodes)] : [];
+        }).flat();
+        // the text beside the form keeps its size and font (Text style markers), as a row's
+        const copy = rowCopyStyle(side, doc);
+        form.setAttribute('data-keep', 'join');
+        parts[0].setAttribute('data-keep', 'section');
+        parts[0].setAttribute('data-section-style', ['flex', ratio, copy].filter(Boolean).join(', '));
+        wrapper.replaceWith(...parts);
+        return;
+      }
+      const others = columns
+        .filter((col) => !col.querySelector('.c-marketo-form') && !col.querySelector('table[data-keep]'))
+        .map((col) => cellNodes(col, doc))
+        .filter((nodes) => nodes.length)
+        .map(box);
+      wrapper.replaceWith(form, ...asides, ...others);
+      return;
+    }
+    // in review (staging build only, docs/standardisation/table.md): a row with a Table in a
+    // column is a side-by-side section (no block inside Columns): each column's content in
+    // source order, the Table blocks as parts of their own, in the first column's width
+    if (STD_DRAFT_IMPORT && colctrl.querySelector(STD_TABLE)) {
+      const box = (nodes) => {
+        const div = doc.createElement('div');
+        div.setAttribute('data-keep', 'join');
+        div.append(...nodes);
+        return div;
+      };
+      const perColumn = columns.map((col) => {
+        const out = [];
+        let run = [];
+        cellNodes(col, doc).forEach((n) => {
+          if (n.nodeType === 1 && n.matches(STD_TABLE)) {
+            if (run.length) out.push(box(run));
+            run = [];
+            n.setAttribute('data-keep', 'join');
+            out.push(n);
+          } else run.push(n);
+        });
+        if (run.length) out.push(box(run));
+        return out;
+      }).filter((p) => p.length);
+      const parts = perColumn.flat();
+      if (parts.length) {
+        const ratio = { 8: 'flex-67-33', 4: 'flex-33-67' }[columnWidth(columns[0])];
+        // side by side when each column is one part, or (wide + narrow) the narrow one is: the
+        // section layout stacks the other parts in the wide column; otherwise (a heading, a
+        // table and a note in each of three columns, Transend) the parts follow one another
+        const narrow = ratio === 'flex-67-33' ? perColumn[perColumn.length - 1] : perColumn[0];
+        const side = perColumn.every((p) => p.length === 1)
+          || (ratio && perColumn.length === 2 && narrow.length === 1);
+        parts[0].setAttribute('data-keep', 'section');
+        if (side) parts[0].setAttribute('data-section-style', ['flex', ratio].filter(Boolean).join(', '));
+        if (wrapper.hasAttribute('data-row-end')) parts[0].setAttribute('data-row-end', wrapper.getAttribute('data-row-end'));
+        wrapper.replaceWith(...parts);
+        return;
+      }
+    }
+    // in review (staging build only, docs/standardisation/panel.md): a column made only of
+    // coloured or shadow boxes beside a column without any (Isolibrium "Integrated and
+    // intuitive touch screen": a gold heading box over a white shadow box, the photo beside)
+    // is the package's "box beside other content": a side-by-side section of Panel blocks (one
+    // per box, stacked in their column, scripts/corp.js) and the other column's content — only
+    // where the Columns cell box can't carry it (a single box in a cell stays the cell box;
+    // several separate boxes in one cell are Panels, Mako "Q Guidance System display monitors",
+    // "FP8000 camera", "Small OR footprint")
+    const severalBoxes = columns.some((col) => ((cellBox(col) || {}).boxes || []).length > 1);
+    if (stdProductPage(doc) && columns.length === 2 && (!boxVariant(columns) || severalBoxes)) {
+      const boxOf = (c) => c.querySelector(':scope > .dimensional-box, :scope > .has-background, :scope > div > .dimensional-box');
+      const squash = (v) => (v || '').replace(/[\s\u00a0]+/g, '');
+      const texts = columns.map((col) => [...col.querySelectorAll('.c-rich-text-editor')]
+        .filter((c) => c.closest('.colctrl') === colctrl && !c.parentElement.closest('.c-rich-text-editor') && text(c))
+        .map((c) => ({ c, box: boxOf(c) }))
+        .map((t) => ({ ...t, variant: t.box ? panelOptions(t.box, t.c) : '' })));
+      const onlyBoxes = (i) => texts[i].length > 0 && texts[i].every((t) => t.variant)
+        && squash(texts[i].map((t) => t.c.textContent).join('')) === squash(columns[i].textContent);
+      const at = [0, 1].find((i) => onlyBoxes(i) && !texts[1 - i].some((t) => t.variant));
+      if (at !== undefined) {
+        const panels = texts[at].map(({ c, variant }) => {
+          const holder = doc.createElement('div');
+          holder.append(c.cloneNode(true));
+          const nodes = cellNodes(holder, doc);
+          rowCopyStyle([nodes], doc);
+          // a heading of Futura bold words and Egyptienne ones (span.futura-bold beside plain
+          // text): the plain words keep the serif (Text style), the bold words stay Futura
+          nodes.filter((n) => n.nodeType === 1 && /^H[1-6]$/.test(n.tagName) && n.querySelector('strong'))
+            .forEach((h) => {
+              const walker = doc.createTreeWalker(h, 4);
+              const runs = [];
+              for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+                if (!t.parentElement.closest('strong') && t.nodeValue.replace(/\[\[[^\]]*\]|\]/g, '').trim()) runs.push(t);
+              }
+              runs.forEach((t) => {
+                const m = t.nodeValue.match(/^(\s*(?:\[\[[^\]]*\])*)([\s\S]*?)(\]*\s*)$/);
+                if (!m || !m[2].trim()) return;
+                t.nodeValue = `${m[1]}[[serif]${m[2]}]${m[3]}`;
+              });
+            });
+          const block = WebImporter.Blocks.createBlock(doc, { name: `Panel (${variant})`, cells: [[nodes]] });
+          block.setAttribute('data-keep', 'join');
+          return block;
+        });
+        const otherNodes = cellNodes(columns[1 - at], doc);
+        rowCopyStyle([otherNodes], doc);
+        const other = doc.createElement('div');
+        other.setAttribute('data-keep', 'join');
+        other.append(...otherNodes);
+        const parts = at === 0 ? [...panels, other] : [other, ...panels];
+        const ratio = { 8: 'flex-67-33', 4: 'flex-33-67' }[columnWidth(columns[0])];
+        parts[0].setAttribute('data-keep', 'section');
+        parts[0].setAttribute('data-section-style', ['flex', ratio].filter(Boolean).join(', '));
+        if (wrapper.hasAttribute('data-row-end')) parts[0].setAttribute('data-row-end', wrapper.getAttribute('data-row-end'));
+        wrapper.replaceWith(...parts);
+        return;
+      }
+    }
+    const key = columns.map(columnWidth).join(',');
+    // linked images (the endoscopy resources specialty tiles): `media-pair`
+    const linked = filled.some((col) => [...col.querySelectorAll('.c-standalone-image')].some(linkedImage));
+    const boxes = boxVariant(columns);
+    // a coloured box the row's box options can't carry (around part of a cell, a colour per
+    // cell): each of its lines in a Text style line box of its colour (`[[box-<colour>]…]`, the
+    // Text style markers, corp-text-markers.js), its white text kept
+    const lineBoxed = new Set();
+    if (!boxes && STD_DRAFT_IMPORT) {
+      columns.flatMap((col) => [...col.querySelectorAll('.has-background:not(.bg-white)')])
+        .filter((b) => b.closest('.colctrl') === colctrl && text(b)
+          && !b.parentElement.closest('.has-background:not(.bg-white), .dimensional-box'))
+        .forEach((b) => {
+          const colour = boxColours()[(b.className.match(/\bbg-([a-z-]+)/) || [])[1]];
+          if (!colour) return;
+          // a Large Headline's lines are its span.line elements ("Build your ASC" phase cards)
+          const lines = b.querySelectorAll('p, h1, h2, h3, h4, h5, h6, li').length
+            ? b.querySelectorAll('p, h1, h2, h3, h4, h5, h6, li') : b.querySelectorAll('.line');
+          lines.forEach((line) => {
+            if (!text(line) || line.parentElement.closest('p, h1, h2, h3, h4, h5, h6, li')) return;
+            // inside a headline line's own block (its <div>), so no line break comes first
+            const into = line.matches('.line') && line.querySelector(':scope > div') ? line.querySelector(':scope > div') : line;
+            into.prepend(doc.createTextNode(`[[box-${colour}]`));
+            into.append(doc.createTextNode(']'));
+          });
+          lineBoxed.add(b);
+        });
+    }
+    // white text in any other coloured box the row has no option for stays in the text colour,
+    // so it stays readable
+    if (!boxes) {
+      colctrl.querySelectorAll('[data-white-tag]').forEach((el) => {
+        // only the boxes of this row (not a band around it, not a nested row's)
+        const inBox = el.closest('.has-background:not(.bg-white), .dimensional-box, .c-full-bleed-panel');
+        if (!inBox || inBox.matches('.c-full-bleed-panel') || inBox.closest('.colctrl') !== colctrl) return;
+        if (lineBoxed.has(inBox)) return;
+        if (el.firstChild && el.firstChild.nodeValue === '[[color-white]') el.firstChild.remove();
+        if (el.lastChild && el.lastChild.nodeValue === ']') el.lastChild.remove();
+        el.removeAttribute('data-white-tag');
+      });
+    }
+    // a rule at the end of the first of two columns (the nse intros: a section separator under
+    // the text, not under the image beside it): `left-border-bottom`
+    const parts = columns.length === 2 ? [...columns[0].querySelectorAll(`${CELL_COMPONENTS}, .sectionseparator`)]
+      .filter((c) => c.closest('.colctrl') === colctrl && (text(c) || c.matches('.sectionseparator'))) : [];
+    const firstRule = parts.length > 1 && parts[parts.length - 1].matches('.sectionseparator');
+    const centred = filled.every(centredColumn);
+    let layout = COLUMN_VARIANTS[key] || COLUMN_VARIANTS[columns.map(desktopWidth).join(',')];
+    // review build, product pages: two columns in widths no layout has, with room left in the
+    // row (Sage CHG cloths: a 4-column diagram beside a 5-column text): the layout whose first
+    // column is nearest the first column's own width (a third, a half or two thirds)
+    if (!layout && stdProductPage(doc) && columns.length === 2) {
+      const first = desktopWidth(columns[0]);
+      layout = { 4: 'columns-33-67', 6: 'columns-50-50', 8: 'columns-67-33' }[
+        [4, 6, 8].reduce((x, y) => (Math.abs(y - first) < Math.abs(x - first) ? y : x))];
+    }
+    const variant = [layout, linked ? 'media-pair' : '', stackRow(columns) ? 'stack' : '', boxes,
+      imageBorder(columns), centred ? 'text-center' : '', firstRule ? 'left-border-bottom' : '',
+      // (product pages: the row's image columns; an icon beside its text, Sage CHG cloths' 25+)
+      stdProductPage(doc) && smallImages(filled.filter((col) => col.querySelector('.c-standalone-image img')))
+        ? 'image-centre' : '',
+      stdProductPage(doc) && colctrl.getAttribute('data-std-valign') === 'middle' ? 'valign-middle' : '']
+      .filter(Boolean).join(', ');
+    const cells = columns.map((col) => cellNodes(col, doc));
+    const style = rowCopyStyle(cells, doc);
+    // each column's own box colour (a colour per card), in review
+    const colours = STD_DRAFT_IMPORT && !boxes ? columns.map((col) => {
+      const box = cellBox(col);
+      return box && box.kind === 'whole' && box.colour !== 'boxed' ? box.colour : '';
+    }) : [];
+    // (product pages: the plate rows, plateColumns, stay Columns as on stryker.com)
+    const block = (STD_DRAFT_IMPORT && !colctrl.hasAttribute('data-columns')
+      && tileCards(cells, variant, doc, colours))
+      || WebImporter.Blocks.createBlock(doc, {
+        name: variant ? `Columns (${variant})` : 'Columns',
+        cells: [cells],
+      });
+    block.setAttribute('data-keep', 'section');
+    if (style) block.setAttribute('data-section-style', style);
+    if (wrapper.hasAttribute('data-row-end')) block.setAttribute('data-row-end', wrapper.getAttribute('data-row-end'));
+    wrapper.replaceWith(block);
+  });
+  // a Marketo form outside a column row: a section of its own
+  [...main.querySelectorAll('.c-marketo-form')].forEach((component) => {
+    const form = marketoBlock(component, doc);
+    if (!form) return;
+    form.setAttribute('data-keep', 'section');
+    (component.closest('.marketoform') || component).replaceWith(form);
+  });
+}
+
 function columnRows(main, doc) {
+  if (STD_DRAFT_IMPORT) {
+    reviewColumnRows(main, doc);
+    return;
+  }
   [...main.querySelectorAll('.colctrl')].reverse().forEach((colctrl) => {
     const all = rowColumns(colctrl);
     const filled = all
@@ -1102,6 +2292,79 @@ function columnRows(main, doc) {
     if (!form) return;
     form.setAttribute('data-keep', 'section');
     (component.closest('.marketoform') || component).replaceWith(form);
+  });
+}
+
+/*
+ * In review (staging build only, STD_DRAFT_IMPORT; docs/standardisation/table.md): a source
+ * data table (content/table `.c-table`, the patent lists `.c-patenttables`) is the `Table`
+ * block; the committed build drops the full-width ones. The first row is the header when it
+ * uses <th> or every filled cell of it is all bold (its bold is dropped: a header cell is bold);
+ * otherwise `no-header`. `mobile-enabled` (stryker.com's mobile design) is `mobile-stacked`;
+ * the patent lists are `sheet` (a long list, kept in a sheet on stryker.com) and always
+ * stacked. Widths (55%, 75% on 3 tables) are not kept: full width. A table in a column row is
+ * a part of a side-by-side section (columnRows), not a block inside Columns. The component's
+ * subheading stays as an H3 before it.
+ */
+function tableCellNodes(td, doc) {
+  const cell = td.cloneNode(true);
+  cell.querySelectorAll('.cell-mobile-title').forEach((el) => el.remove());
+  cell.querySelectorAll('.cell-content').forEach((el) => el.replaceWith(...el.childNodes));
+  if (!text(cell)) return [];
+  // downloads stay on www.stryker.com, PDFs and new-tab links get the #_blank marker
+  cell.querySelectorAll('a[href]').forEach((a) => {
+    a.setAttribute('href', newTabHref(a, absoluteAsset(a.getAttribute('href'))));
+  });
+  const div = doc.createElement('div');
+  div.append(...cell.childNodes);
+  return [div];
+}
+
+function headerRow(tr) {
+  const cells = [...tr.children].filter((c) => /^T[HD]$/.test(c.tagName));
+  if (cells.some((c) => c.tagName === 'TH' && text(c))) return true;
+  const filled = cells.filter((c) => text(c));
+  const squash = (value) => value.replace(/[\s\u00a0]+/g, '');
+  return filled.length > 0 && filled.every((c) => squash([...c.querySelectorAll('b, strong')]
+    .filter((b) => !b.parentElement.closest('b, strong'))
+    .map((b) => b.textContent).join('')) === squash(c.textContent));
+}
+
+function dataTables(main, doc) {
+  main.querySelectorAll('.c-patenttables, .c-table').forEach((component) => {
+    if (!component.isConnected || component.parentElement.closest('.c-patenttables, .c-table')) return;
+    const table = component.querySelector('table');
+    const trs = table ? [...table.querySelectorAll('tr')].filter((tr) => text(tr)) : [];
+    if (!trs.length) return;
+    const header = headerRow(trs[0]);
+    if (header) {
+      trs[0].querySelectorAll('b, strong').forEach((b) => b.replaceWith(...b.childNodes));
+    }
+    const sheet = component.matches('.c-patenttables');
+    const options = [header ? '' : 'no-header',
+      sheet || component.matches('.mobile-enabled') ? 'mobile-stacked' : '',
+      sheet ? 'sheet' : ''].filter(Boolean);
+    let rows = trs.map((tr) => [...tr.children].filter((c) => /^T[HD]$/.test(c.tagName))
+      .map((td) => tableCellNodes(td, doc)));
+    // a column empty in every row (an authoring leftover, e.g. Vocera easter eggs) is dropped
+    const width = Math.max(...rows.map((r) => r.length));
+    const used = [...Array(width).keys()].filter((i) => rows.some((r) => r[i] && r[i].length));
+    rows = rows.map((r) => used.map((i) => r[i] || []));
+    const block = WebImporter.Blocks.createBlock(doc, {
+      name: options.length ? `Table (${options.join(', ')})` : 'Table',
+      cells: rows,
+    });
+    block.setAttribute('data-std-table', '');
+    block.setAttribute('data-keep', 'body');
+    const subheading = component.querySelector('.component-subheading');
+    const parts = [block];
+    if (subheading && text(subheading)) {
+      const h3 = doc.createElement('h3');
+      h3.textContent = text(subheading);
+      h3.setAttribute('data-keep', 'body');
+      parts.unshift(h3);
+    }
+    (component.closest('.table.parbase, .patenttables') || component).replaceWith(...parts);
   });
 }
 
@@ -1261,10 +2524,30 @@ function fullWidthImages(main, doc) {
     const desktop = (box.querySelector('source[srcset]') || {}).getAttribute?.('srcset') || img.getAttribute('src');
     const phone = img.getAttribute('src');
     const alt = img.getAttribute('alt') || '';
+    // review build, product pages: a desktop and a phone image are a `desktop-only` and a
+    // `mobile-only` section (standard section styles; RISE "Hydro irrigation system"); the
+    // image shadow has no standard style (the soft shadow is a box's)
+    const sources = [...new Set([desktop, phone])].filter(Boolean);
+    if (stdReviewPage(doc)) {
+      box.replaceWith(...sources.map((src, i) => {
+        const one = doc.createElement('div');
+        one.setAttribute('data-keep', 'nodes');
+        const device = ['desktop-only', 'mobile-only'][i];
+        one.setAttribute('data-section-style', sources.length > 1 ? `full-width-image, ${device}` : 'full-width-image');
+        const p = doc.createElement('p');
+        const image = doc.createElement('img');
+        image.setAttribute('src', src);
+        image.setAttribute('alt', alt);
+        p.append(image);
+        one.append(p);
+        return one;
+      }));
+      return;
+    }
     const holder = doc.createElement('div');
     holder.setAttribute('data-keep', 'nodes');
     holder.setAttribute('data-section-style', box.classList.contains('bg-shadow') ? 'full-width-image, shadow' : 'full-width-image');
-    [...new Set([desktop, phone])].filter(Boolean).forEach((src) => {
+    sources.forEach((src) => {
       const p = doc.createElement('p');
       const image = doc.createElement('img');
       image.setAttribute('src', src);
@@ -1300,13 +2583,52 @@ const TITLE_SIZES = ['1-25', '1-5', '1-75', '2', '2-5'];
  * an h4-h6 is Futura bold (span.futura-bold → bold), and a size span around all of it
  * (span.fontsize-2-5em) becomes its size tag (e.g. the Mako thank-you page's H4).
  */
-function titleFromHeading(heading, doc) {
+function reviewTitleFromHeading(heading, doc) {
   const level = heading.tagName;
   const h1 = renameTo(heading, 'h1', doc);
   const spans = [...h1.querySelectorAll('[class*="fontsize-"]')]
     .filter((span) => text(span) === text(h1));
-  const size = spans.map((span) => (/\bfontsize-([\d-]+)em\b/.exec(span.className) || [])[1])
+  let size = spans.map((span) => (/\bfontsize-([\d-]+)em\b/.exec(span.className) || [])[1])
     .find((n) => TITLE_SIZES.includes(n));
+  // review build, product pages: nested size spans multiply, as on stryker.com; the nearest
+  // size step (RISE "RISE": 2.5em in 2em, 140px → 2.5x)
+  if (size && stdReviewPage(doc)) {
+    const factor = spans.map((span) => (/\bfontsize-(\d+)(?:-(\d+))?em\b/.exec(span.className) || []))
+      .filter((m) => m[1]).reduce((f, m) => f * Number(`${m[1]}.${m[2] || 0}`), 1);
+    const off = (n) => Math.abs(Math.log(Number(n.replace('-', '.')) / factor));
+    size = TITLE_SIZES.reduce((x, y) => (off(y) < off(x) ? y : x));
+  }
+  // a Heading 4 enlarged 2.5x keeps its size relative to the heading (43.75 / 35px): the
+  // `h4-2-5` section style (the builder's heading sizes), not a copy size tag
+  const h4Enlarged = level === 'H4' && size === '2-5';
+  if (size) spans.forEach((span) => span.classList.remove(...[...span.classList].filter((c) => c.startsWith('fontsize-'))));
+  if (h4Enlarged) spans[0].classList.add('fontsize-h4-2-5');
+  if (/^H[4-6]$/.test(level) && !h1.querySelector('.futura-bold, b, strong')) {
+    const bold = doc.createElement('span');
+    bold.className = 'futura-bold';
+    bold.append(...h1.childNodes);
+    h1.append(bold);
+  }
+  if (size && !h4Enlarged) sizeTagged(h1, `text-${size}`, doc);
+  return h1;
+}
+
+function titleFromHeading(heading, doc) {
+  if (STD_DRAFT_IMPORT) return reviewTitleFromHeading(heading, doc);
+  const level = heading.tagName;
+  const h1 = renameTo(heading, 'h1', doc);
+  const spans = [...h1.querySelectorAll('[class*="fontsize-"]')]
+    .filter((span) => text(span) === text(h1));
+  let size = spans.map((span) => (/\bfontsize-([\d-]+)em\b/.exec(span.className) || [])[1])
+    .find((n) => TITLE_SIZES.includes(n));
+  // review build, product pages: nested size spans multiply, as on stryker.com; the nearest
+  // size step (RISE "RISE": 2.5em in 2em, 140px → 2.5x)
+  if (size && stdReviewPage(doc)) {
+    const factor = spans.map((span) => (/\bfontsize-(\d+)(?:-(\d+))?em\b/.exec(span.className) || []))
+      .filter((m) => m[1]).reduce((f, m) => f * Number(`${m[1]}.${m[2] || 0}`), 1);
+    const off = (n) => Math.abs(Math.log(Number(n.replace('-', '.')) / factor));
+    size = TITLE_SIZES.reduce((x, y) => (off(y) < off(x) ? y : x));
+  }
   // a Heading 4 enlarged 2.5x keeps its size relative to the heading (43.75 / 35px): the
   // `h4-2-5` section style (the builder's heading sizes), not a copy size tag
   const h4Enlarged = level === 'H4' && size === '2-5';
@@ -1330,6 +2652,130 @@ function titleFromHeading(heading, doc) {
     sizeTagged(h1, serif ? 'text-1-75,serif' : 'text-1-75', doc);
   }
   return h1;
+}
+
+/** The asset name of an image address (…/is/image/stryker/<name>?…), '' for none. */
+const assetName = (src) => ((src || '').match(/\/is\/(?:image|content)\/([^?#]+)/) || [])[1] || '';
+
+/**
+ * Product pages (review build): the images of standalone-image columns a quarter or less of
+ * their grid wide with text beside them (icons), by asset name.
+ * @param {Element} main The page content
+ * @returns {Set<string>} The asset names
+ */
+function iconSources(main) {
+  const names = new Set();
+  main.querySelectorAll('.standaloneimage[class*="aem-GridColumn--default--"]').forEach((col) => {
+    const grid = col.parentElement && col.parentElement.className.match(/\baem-Grid--default--(\d+)\b/);
+    const width = col.className.match(/\baem-GridColumn--default--(\d+)\b/);
+    // (its text: a rich text or a Large Headline right after it, e.g. the Project C.U.R.E.
+    // article's grey caption box beside its photo)
+    let beside = col.nextElementSibling && col.nextElementSibling.matches('.text, .largeheadline') && text(col.nextElementSibling);
+    let share = grid && width ? Number(width[1]) / Number(grid[1]) : 1;
+    // the image alone in a building block, its text in the next block (MOLLI marker: a
+    // 2-column image in a 3-column block beside a 9-column text block): the block's share of
+    // its grid counts too
+    const block = col.parentElement && col.parentElement.parentElement;
+    if (!beside && grid && width && block && block.matches('.buildingblock')) {
+      const outer = block.parentElement && block.parentElement.className.match(/\baem-Grid--default--(\d+)\b/);
+      const blockWidth = block.className.match(/\baem-GridColumn--default--(\d+)\b/);
+      if (outer && blockWidth) share *= Number(blockWidth[1]) / Number(outer[1]);
+      beside = block.nextElementSibling && text(block.nextElementSibling);
+    }
+    if (!grid || !width || !beside || share * 4 > 1) return;
+    col.querySelectorAll('img').forEach((img) => names.add(assetName(img.getAttribute('src'))));
+  });
+  names.delete('');
+  return names;
+}
+
+/**
+ * Product pages (review build): a Cards or Columns block whose images are all icons
+ * (iconSources) is a Columns (icon-text) block, the standard look for a small icon beside its
+ * text, the icons in their source rows (Mako global statistics: 3 then 2 per row, 87px icons
+ * beside each figure on stryker.com).
+ */
+function iconBlocks(root, icons, doc) {
+  root.querySelectorAll('table').forEach((table) => {
+    const trs = [...table.querySelectorAll(':scope > tbody > tr, :scope > tr')];
+    const head = trs[0] && trs[0].firstElementChild;
+    const m = head && head.textContent.trim().match(/^(Cards Corp|Columns)(?: \((.*)\))?$/);
+    if (!m) return;
+    const names = [...table.querySelectorAll('img')].map((img) => assetName(img.getAttribute('src')))
+      .concat([...table.querySelectorAll('a[href]')].map((a) => assetName(a.getAttribute('href')))
+        .filter((n) => n && !/\.(?:m3u8|mp4)$/.test(n)));
+    if (!names.length || !names.every((n) => icons.has(n))) return;
+    const media = (n) => n.nodeType === 1 && (n.matches('img, picture') || !!n.querySelector('img, picture')
+      || (n.matches('a[href], p') && icons.has(assetName((n.matches('a') ? n : n.querySelector('a[href]'))?.getAttribute('href')))));
+    // the icon units in source order, each [icon, its text…], grouped as the source rows: a
+    // Columns row's cells, or a Cards block's cards per row (three-up / two-up)
+    const units = [];
+    trs.slice(1).forEach((tr) => {
+      const cells = [...tr.children];
+      if (m[1] === 'Cards Corp' && cells.length === 2) {
+        units.push({ row: units.length, nodes: [...cells[0].childNodes, ...cells[1].childNodes] });
+        return;
+      }
+      // a Columns row of an icon cell and a text cell (MOLLI marker: the icon beside its
+      // sentence): one unit, the icon then the text
+      if (m[1] === 'Columns' && cells.length === 2 && [...cells[0].childNodes].some(media)
+        && ![...cells[1].childNodes].some(media)) {
+        const nodes = [...cells[0].childNodes];
+        const at = nodes.findIndex(media);
+        const row = units.length ? units[units.length - 1].row + 1 : 0;
+        units.push({
+          row, nodes: [nodes[at], ...nodes.filter((n, k) => k !== at), ...cells[1].childNodes],
+        });
+        return;
+      }
+      const row = units.length ? units[units.length - 1].row + 1 : 0;
+      cells.forEach((cell) => {
+        const nodes = [...cell.childNodes];
+        const at = nodes.findIndex(media);
+        if (at < 0) return;
+        units.push({ row, nodes: [nodes[at], ...nodes.filter((n, k) => k !== at)] });
+      });
+    });
+    if (!units.length) return;
+    const perRow = m[1] === 'Cards Corp'
+      ? ({ 'two-up': 2, 'three-up': 3 }[(m[2] || '').split(', ').find((v) => /-up$/.test(v))] || 3) : 0;
+    const grouped = [];
+    units.forEach((unit, i) => {
+      const at = perRow ? Math.floor(i / perRow) : unit.row;
+      (grouped[at] = grouped[at] || []).push(unit.nodes);
+    });
+    const rows = grouped.filter(Boolean);
+    // one icon per row (an icon beside a whole-width text): the icon and its text are the
+    // row's two cells; icons side by side (stryker.com Mako global statistics, LIFEPAK 35
+    // "Intuitive / Clinically advanced / Proven": 3 per row): each cell holds its icon and
+    // its text, side by side within the cell (columns-corp.css)
+    const cells = rows.every((r) => r.length === 1)
+      ? rows.map(([nodes]) => [[nodes[0]], nodes.slice(1)])
+      : rows.map((r) => r.map((nodes) => {
+        const [icon, ...rest] = nodes;
+        const paragraph = (inline) => {
+          const p = doc.createElement('p');
+          p.append(...inline);
+          return p;
+        };
+        const block = (n) => n.nodeType === 1 && /^(P|H[1-6]|UL|OL|DIV|TABLE)$/.test(n.tagName);
+        const filled = (list) => list.some((n) => n.nodeType === 1 || n.textContent.trim());
+        // the icon and the text in paragraphs of their own (loose text, e.g. a figure and its
+        // line, is one paragraph), so the cell's text sits beside the icon as a whole
+        const out = [block(icon) ? icon : paragraph([icon])];
+        let run = [];
+        rest.forEach((n) => {
+          if (block(n)) {
+            if (filled(run)) out.push(paragraph(run));
+            run = [];
+            out.push(n);
+          } else run.push(n);
+        });
+        if (filled(run)) out.push(paragraph(run));
+        return out;
+      }));
+    table.replaceWith(WebImporter.Blocks.createBlock(doc, { name: 'Columns (icon-text)', cells }));
+  });
 }
 
 /** Drops the video components whose asset is a plain DAM file (not Dynamic Media). */
@@ -1378,11 +2824,25 @@ function formsWithAside(main) {
 
 export default function transform(hookName, element, payload) {
   if (hookName !== 'beforeTransform') return;
+  // in review (staging build only): a slide's headline box can be a rich text box
+  // (.has-background.bg-…, e.g. LIFEPAK 35's dark purple gradient slides), which the steps
+  // below unwrap: its colour is kept on the slide's overlay for the slide parser (slideOptions)
+  if (STD_DRAFT_IMPORT) {
+    element.querySelectorAll('.overlayparsys').forEach((overlay) => {
+      const box = overlay.querySelector('.has-background[class*="bg-"]');
+      const bg = box && [...box.classList].find((c) => /^bg-/.test(c));
+      if (bg) overlay.setAttribute('data-std-box', bg);
+    });
+  }
   if (!payload || !payload.template || !TEMPLATES.includes(payload.template.name)) return;
   const doc = element.ownerDocument;
   const main = doc.querySelector('[role="main"]') || element;
 
   const path = sourcePath(payload);
+  // in review: an XF of a product page imported as its own fragment document (the fragments
+  // import marks it product-detail): its own grid rows are the XF's rows, and it has no page
+  // title (the page that places it has the H1)
+  const productXf = stdProductPage(doc) && payload.template.name === 'long-page-detail-corp-fragments';
   main.querySelectorAll('a[href]').forEach((a) => {
     const href = a.getAttribute('href').replace(/^https:\/\/www\.stryker\.com/, '');
     if (SOURCE_REDIRECTS[href]) a.setAttribute('href', SOURCE_REDIRECTS[href]);
@@ -1390,19 +2850,37 @@ export default function transform(hookName, element, payload) {
   // the second, white-on-white H1 below a full-width image hero is not visible content
   main.querySelectorAll('.hero-space').forEach((el) => el.remove());
   // images with a border class (img.bor-dark_gray_40T: environmental programs' maps), marked
-  // on their component before the image classes go (borderedImages)
-  main.querySelectorAll('.c-standalone-image img[class*="bor-"]').forEach((img) => {
-    img.closest('.c-standalone-image').setAttribute('data-image-border', '');
-  });
+  // on their component before the image classes go (borderedImages; the review build: the
+  // Columns image border option, reviewColumnRows)
+  if (!STD_DRAFT_IMPORT) {
+    main.querySelectorAll('.c-standalone-image img[class*="bor-"]').forEach((img) => {
+      img.closest('.c-standalone-image').setAttribute('data-image-border', '');
+    });
+  }
+  // review build, product pages: a size typed in pixels (RISE "Connectivity" in a 21px span)
+  // reads as the size step it is (1.5em of the 14px copy), as the size spans
+  if (stdReviewPage(doc)) {
+    const STEPS = ['8', '1-25', '1-5', '1-75', '2', '2-5'];
+    main.querySelectorAll('span[style*="font-size"]').forEach((span) => {
+      const m = (span.getAttribute('style') || '').match(/font-size:\s*(\d+(?:\.\d+)?)px/i);
+      if (!m) return;
+      const factor = Number(m[1]) / 14;
+      const off = (n) => Math.abs(Math.log((n === '8' ? 0.8 : Number(n.replace('-', '.'))) / factor));
+      const step = STEPS.reduce((x, y) => (off(y) < off(x) ? y : x));
+      if (Math.abs(factor - 1) > 0.1) span.classList.add(`fontsize-${step}em`);
+    });
+  }
   dropDamVideos(main);
-  banners(main, doc);
+  // the banners as Hero Corp (the review build: the hero parsers, import-corp-pages.js)
+  if (!STD_DRAFT_IMPORT) banners(main, doc);
   main.querySelectorAll('.fullWidthImageHero').forEach((el) => el.setAttribute('data-keep', 'section'));
   fullWidthImages(main, doc);
   spaceUrlColons(main, doc);
   const nav = localNav(main, doc);
   // below the local nav, an empty Large Headline opening the page is its 30px of space
-  // (TEACH talks: before the logo): a spacer, as the empty Large Headlines further down
-  if (nav) {
+  // (TEACH talks: before the logo): a spacer, as the empty Large Headlines further down (not in
+  // the review build)
+  if (nav && !STD_DRAFT_IMPORT) {
     const COMPONENT = '[class^="c-"], [class*=" c-"]';
     const first = [...main.querySelectorAll(COMPONENT)]
       .find((c) => !c.parentElement.closest(COMPONENT));
@@ -1410,11 +2888,17 @@ export default function transform(hookName, element, payload) {
       && !first.querySelector('img, picture, video, iframe, [data-asset-path]');
     if (empty) first.setAttribute('data-spacer', '');
   }
-  experienceFragments(main, doc, PAGE_XFS[path] || [], PAGE_XF_SLOTS[path]);
+  // a review run of pages of other templates: their XFs from review-pages-xf.js
+  const pageXfs = PRODUCT_XFS[path] || (STD_REVIEW_IMPORT ? REVIEW_XFS[path] : undefined);
+  if (!(stdProductPage(doc) && productFragments(main, doc, pageXfs))) {
+    experienceFragments(main, doc, PAGE_XFS[path] || [], PAGE_XF_SLOTS[path]);
+  }
   sectionTitles(main, doc);
   downloadTitles(main, doc);
   videoCaptions(main, doc);
-  const hasTitle = !!(main.querySelector('.h1-title h1') && text(main.querySelector('.h1-title h1')))
+  if (STD_DRAFT_IMPORT) dataTables(main, doc);
+  const hasTitle = productXf
+    || !!(main.querySelector('.h1-title h1') && text(main.querySelector('.h1-title h1')))
     || !!main.querySelector('.fullWidthImageHero h1, .c-autocarousel h1')
     || main.hasAttribute('data-banner-title');
   main.removeAttribute('data-banner-title');
@@ -1428,8 +2912,13 @@ export default function transform(hookName, element, payload) {
     .find((el) => text(el) && !el.closest('.h1-title'));
   const firstHeadline = firstTitle && firstTitle.matches('.c-largeheadline') ? firstTitle : null;
   if (firstTitle && !firstHeadline) firstTitle = titleFromHeading(firstTitle, doc);
+  // review build, product pages: the H1 in the first slide's text is the page title (stryker.com
+  // MOLLI, LUCAS 3: the banner's headline), so it stays the page's H1
+  const slideTitle = stdProductPage(doc)
+    ? [...main.querySelectorAll('.c-autocarousel .c-rich-text-editor h1')]
+      .find((x) => text(x) && !x.closest('.slick-cloned')) : null;
   main.querySelectorAll('.c-rich-text-editor h1').forEach((h) => {
-    if (h === firstTitle) return;
+    if (h === firstTitle || h === slideTitle) return;
     // a second H1 keeps the source's 28px (the H1 size) as an H2, and its Egyptienne light
     // unless it is all Futura bold (the OR staff form titles); one all in a 1.75em span
     // (49px, Mako refreshers "Together with our customers…") is a statement paragraph, as
@@ -1453,12 +2942,57 @@ export default function transform(hookName, element, payload) {
       if (!b.closest('.futura-bold') && !b.querySelector('.futura-bold')) b.replaceWith(...b.childNodes);
     });
   }
+  // product pages (and the review run): images in a narrow grid column beside their text (a
+  // quarter or less, e.g. the Mako global statistics and LIFEPAK 35 icons, 1 of 4 columns):
+  // their cards / columns are icon-text rows
+  const icons = stdProductPage(doc) ? iconSources(main) : null;
   const helpers = {
     cellNodes, richText, text, tagCopy,
   };
-  if (isFragment) buildingBlockRows(main, doc);
+  // review build, product pages: a carousel slide on its own (not in a carousel) that is only
+  // its image fragments, without text (Sage CHG cloths' "Shop Stryker home care" banner) is those
+  // fragments: the desktop one shown on desktop, the phone one on phones, each in a section of its
+  // own; the export lists each slide's pair in page order (slideFragments skips the pairs done)
+  if (stdProductPage(doc) && SLIDE_XFS[path]) {
+    const slides = [...main.querySelectorAll('.carouselslide')].filter((s) => !s.closest('.slick-cloned')
+      && !s.classList.contains('slick-cloned'));
+    slides.forEach((slide, i) => {
+      const pair = SLIDE_XFS[path][i];
+      const overlay = slide.querySelector('.overlayparsys');
+      if (!pair || !pair[1] || slide.closest('.c-autocarousel') || (overlay && text(overlay))) return;
+      const kept = (xf, style) => {
+        const a = doc.createElement('a');
+        a.setAttribute('href', reviewFragmentPath(xf));
+        a.textContent = reviewFragmentPath(xf);
+        const box = doc.createElement('div');
+        box.setAttribute('data-keep', 'nodes');
+        box.setAttribute('data-section-style', style);
+        box.append(WebImporter.Blocks.createBlock(doc, { name: 'Fragment', cells: [[a]] }));
+        return box;
+      };
+      slide.replaceWith(kept(pair[0], 'desktop-only'), kept(pair[1], 'mobile-only'));
+      const done = doc.documentElement.getAttribute('data-std-media-slides');
+      doc.documentElement.setAttribute('data-std-media-slides', [done, pair[0]].filter(Boolean).join('|'));
+    });
+  }
+
+  // (main's fragment building-block rows; the review build keeps its own grid rows, xfGridRows)
+  if (isFragment && !STD_DRAFT_IMPORT) buildingBlockRows(main, doc);
   convertBeforeRows(main, doc, helpers);
   markRowEnds(main);
+  // review build, product pages: a thin vertical line set as an image between columns (Sage CHG
+  // cloths' "vertical-separator" beside each Efficacy column) is decoration, not content
+  if (stdProductPage(doc)) {
+    main.querySelectorAll('.standaloneimage').forEach((col) => {
+      const img = col.querySelector('img');
+      const name = img && (assetName(img.getAttribute('src')) || assetName(img.getAttribute('data-src')));
+      if (name && /(^|\/)vertical-separator$/i.test(name)) col.remove();
+    });
+    // …and a separator stryker.com hides on desktop (aem-GridColumn--default--hide: a line
+    // between columns only once they stack on phones) is no line on the page
+    main.querySelectorAll('.sectionseparator.aem-GridColumn--default--hide').forEach((el) => el.remove());
+  }
+  if (STD_DRAFT_IMPORT) xfGridRows(main, doc, productXf ? '.aem-Grid' : undefined);
   columnRows(main, doc);
   gridRows(main);
   convertAfterRows(main, doc, helpers);
@@ -1478,8 +3012,13 @@ export default function transform(hookName, element, payload) {
     keep: '.c-resourcesanddownload, [data-keep]',
     spacer: false,
     componentStyle: columnStyle,
+    // review build of the shared fragments: Text style sizes, icon rows side by side
+    stdText: STD_DRAFT_IMPORT && payload.template.name === 'long-page-detail-corp-fragments',
   });
-  formsWithAside(element);
+  if (icons && icons.size) iconBlocks(element, icons, doc);
+
+  // (main's form-with-aside marking; not in the review build, as before the merge)
+  if (!STD_DRAFT_IMPORT) formsWithAside(element);
   // the local navigation: a section of its own above the page
   if (nav) element.prepend(nav, doc.createElement('hr'));
 }

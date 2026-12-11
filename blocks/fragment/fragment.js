@@ -114,6 +114,12 @@ export async function loadFragment(path) {
  */
 function isWholeSectionEmbed(section, block) {
   if (!section || section.querySelector(':scope > .default-content-wrapper')) return false;
+  // in review (draft pages): a side-by-side section groups its parts in columns
+  // (scripts/corp.js groupFlexColumns), so its other content sits deeper
+  if (document.body.classList.contains('std-draft')
+    && (section.querySelector('.default-content-wrapper') || section.querySelectorAll('.block').length > 1)) {
+    return false;
+  }
   const blocks = section.querySelectorAll(':scope > div > .block');
   return blocks.length === 1 && blocks[0] === block;
 }
@@ -133,6 +139,15 @@ export default async function decorate(block) {
   const sections = [...fragment.children].filter((el) => el.classList.contains('section'));
   if (sections.length && isWholeSectionEmbed(section, block)) {
     if (noCta) sections.forEach((s) => removeCtas(s));
+    // in review (draft pages, docs/standardisation section styles): the host section's styles
+    // (its Section Metadata: a band colour, "show on" …, e.g. MOLLI's light grey band around
+    // the marker fragment) and its jump-bar anchor go on the sections that replace it
+    if (document.body.classList.contains('std-draft')) {
+      const styles = [...section.classList].filter((c) => c !== 'section' && !c.endsWith('-container'));
+      if (styles.length) sections.forEach((s) => s.classList.add(...styles));
+      const { anchor } = section.dataset;
+      if (anchor && !sections[0].dataset.anchor) sections[0].dataset.anchor = anchor;
+    }
     section.replaceWith(...sections);
     return;
   }

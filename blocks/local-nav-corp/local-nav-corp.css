@@ -6,7 +6,9 @@
    the section's links (grey, "|" between them) on the right, then the "•••" more menu.
    `border`: a 1px rule under the bar. `overlay`: from 600px the bar a see-through light grey
    band the page's full width, laid over the top of the hero below it, its links black
-   (stryker.com localpage_nav_Overlay: spine medical education). */
+   (stryker.com localpage_nav_Overlay: spine medical education). `top-line`: a 1px grey rule
+   above the navigation, the bar 15px below it, at every width (stryker.com .margin-hr
+   .rule-separator: room design, 1788 platform; none on giving-back, employee benefits). */
 
 .local-nav-corp .local-nav-corp-nav {
   position: relative;
@@ -158,6 +160,12 @@
     margin-inline-start: auto;
   }
 
+  /* without a "•••" menu the links still end where it would start, 55px before the bar's end
+     (stryker.com keeps the button's place: room design, employee benefits) */
+  .local-nav-corp .local-nav-corp-nav:not(:has(.local-nav-corp-more)) .local-nav-corp-links {
+    margin-inline-end: var(--corp-local-nav-links-end);
+  }
+
   .local-nav-corp .local-nav-corp-links a:any-link[aria-current="page"] {
     color: var(--color-black);
   }
@@ -254,3 +262,13 @@
   }
 }
 
+/* top-line (see the top): the rule above the navigation, the bar 15px below it */
+.local-nav-corp.top-line {
+  border-top: 1px solid var(--color-surface-muted);
+  padding-top: var(--space-block);
+}
+
+/* (phones: the card right under the rule's 15px, not its own 20px) */
+.local-nav-corp.top-line .local-nav-corp-nav {
+  margin-top: 0;
+}

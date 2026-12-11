@@ -1,0 +1,324 @@
+/* Text style panel (tools/text-markers): DA / Experience Workspace sidebar. Spectrum 2
+   values come from the da.live nx2 styles loaded by the page, with fallbacks. */
+body {
+  margin: 0;
+  background: var(--s2-gray-25, #fff);
+  color: var(--s2-gray-900, #131313);
+  font-family: var(--s2-font-family, sans-serif);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.tm {
+  display: grid;
+  gap: 12px;
+  padding: 12px;
+}
+
+.tm h1 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.tm-result {
+  display: grid;
+  gap: 8px;
+}
+
+/* both panels: the preview, its width toggle and what is applied stay pinned at the top while
+   the author scrolls the choices */
+.tm-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: grid;
+  gap: 8px;
+  margin: -12px -12px 0;
+  padding: 12px;
+  background: var(--s2-gray-25, #fff);
+  box-shadow: 0 2px 4px rgb(0 0 0 / 12%);
+}
+
+.tm-hint.tm-applied {
+  overflow-wrap: anywhere;
+}
+
+.tm-code {
+  display: block;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--s2-gray-75, #f3f3f3);
+  font-size: 13px;
+  word-break: break-all;
+}
+
+/* the preview page renders at desktop / phone width and is scaled to the panel */
+.tm-frame {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--s2-gray-200, #dadada);
+  border-radius: 8px;
+}
+
+.tm-preview {
+  display: block;
+  border: 0;
+  transform-origin: 0 0;
+}
+
+.tm [hidden] {
+  display: none;
+}
+
+.tm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tm button,
+.tm select {
+  padding: 4px 12px;
+  border: 1px solid var(--s2-gray-300, #c6c6c6);
+  border-radius: 16px;
+  background: var(--s2-gray-25, #fff);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.tm select {
+  border-radius: 8px;
+}
+
+.tm button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.tm button.tm-primary {
+  border-color: var(--s2-blue-900, #3b63fb);
+  background: var(--s2-blue-900, #3b63fb);
+  color: #fff;
+}
+
+.tm-more {
+  display: grid;
+  gap: 8px;
+}
+
+.tm-more[open] {
+  padding: 8px;
+  border: 1px solid var(--s2-gray-200, #dadada);
+  border-radius: 8px;
+}
+
+.tm-more summary {
+  color: var(--s2-blue-900, #3b63fb);
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.tm-more > :not(summary) + :not(summary) {
+  margin-top: 8px;
+}
+
+.tm-status {
+  margin: 0;
+  font-size: 13px;
+}
+
+.tm-status[data-kind="error"] { color: var(--s2-red-900, #d73220); }
+.tm-status[data-kind="ok"] { color: var(--s2-green-900, #07814f); }
+
+.tm-choices-wrap {
+  display: grid;
+  gap: 12px;
+}
+
+.tm-group {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.tm-group legend {
+  margin-bottom: 4px;
+  font-weight: 700;
+}
+
+.tm-choices,
+.tm-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tm button.tm-choice[aria-checked="true"] {
+  border-color: var(--s2-blue-900, #3b63fb);
+  box-shadow: inset 0 0 0 1px var(--s2-blue-900, #3b63fb);
+}
+
+.tm-dot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 6px;
+  border: 1px solid var(--s2-gray-300, #c6c6c6);
+  border-radius: 50%;
+  background: var(--swatch, transparent);
+  vertical-align: -1px;
+}
+
+.tm-check {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+/* colour lists in their Light · Accent · Dark · Gradients rows (tools/colour-groups.js) */
+.tm-choice-rows {
+  display: grid;
+  gap: 6px;
+}
+
+.tm-swatch-row {
+  display: grid;
+  gap: 2px;
+}
+
+.tm-sub {
+  color: var(--s2-gray-700, #505050);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* Block options: Cards (corp) card colours, one line per card */
+.tm-card-colour {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 6px;
+  align-items: center;
+  margin-top: 6px;
+}
+
+.tm-card-colour select {
+  grid-column: 1 / -1;
+}
+
+/* Text style: Remove style when the selection has no style (why: its tooltip) */
+.tm .tm-unfit {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.tm-hint {
+  margin: 0;
+  color: var(--s2-gray-700, #505050);
+  font-size: 12px;
+}
+
+.tm-block-name {
+  margin: 0;
+  font-weight: 700;
+}
+
+/* outside the review pages (tools/review-pages.js): the new looks don't show there yet */
+.tm-hint.tm-notice {
+  padding: 8px;
+  border-left: 3px solid var(--s2-blue-900, #3b63fb);
+  border-radius: 4px;
+  background: var(--s2-blue-100, #eef4ff);
+}
+
+/* Block options: the section that holds the block (Section Metadata style) */
+.tm-section {
+  display: grid;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--s2-gray-200, #dadada);
+}
+
+.tm-section[hidden],
+.tm-code[hidden] {
+  display: none;
+}
+
+.tm .tm-section-title {
+  margin: 0;
+  font-size: 16px;
+}
+
+/* the pointer to the other panel */
+.tm-hint.tm-pointer {
+  font-style: italic;
+}
+
+/* Section style: what each choice of a group does, written out under its buttons */
+.tm-explain {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 13px;
+  color: var(--s2-gray-700, #505050);
+}
+
+.tm-explain li + li {
+  margin-top: 4px;
+}
+
+/* Section style: what a section is, the steps, the tasks and where to paste */
+.tm-intro {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--s2-gray-75, #f3f3f3);
+  font-size: 13px;
+}
+
+.tm-intro p,
+.tm-step {
+  margin: 0;
+  font-size: 13px;
+}
+
+.tm-task > summary {
+  font-weight: 700;
+}
+
+.tm-task-now {
+  font-weight: 400;
+  color: var(--s2-gray-700, #505050);
+}
+
+.tm-where:not([hidden]) {
+  display: grid;
+  gap: 4px;
+}
+
+.tm-paste-doc,
+.tm-paste-break {
+  font-size: 12px;
+  color: var(--s2-gray-700, #505050);
+}
+
+.tm-paste-table {
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.tm-paste-table td {
+  padding: 2px 8px;
+  border: 1px solid var(--s2-gray-300, #b1b1b1);
+}
+
+.tm-paste-table .tm-paste-here {
+  outline: 2px solid var(--s2-blue-800, #3b63fb);
+  font-weight: 700;
+}
+
+/* Section style: the pinned "On the section / Not applied yet" line keeps three lines' height */
+.tm-applied-fixed {
+  min-height: calc(3 * 1.5em);
+}

@@ -1,0 +1,40 @@
+/*
+ * news-detail-std — www.stryker.com news articles with the standardisation (`template:
+ * news-detail-std`). They share the product pages' rules (templates/product-detail/
+ * product-detail.css, loaded by news-detail-std.js; body.product-detail). This file holds the
+ * article's one reading width; only pages with this template load it (the news-detail pages
+ * never do).
+ */
+
+/* a run that can't wrap stays in its cell (A humbling exchange: the gold rule typed as a line
+   of underscores under the title, wider than the cell; it ends at the cell's edge instead of
+   pushing the page sideways on phones) */
+body.news-detail-std main .columns > div > div {
+  overflow: clip visible;
+}
+
+/* the reading width: from 900px every section of the article — text, Columns rows, boxes,
+   lines — in the one centred column of 8 of the 12 grid columns (stryker.com news articles:
+   909px from x 265 at 1440px), so the whole article shares one width; the hero slides, the date
+   line and the small print keep the page width, as on stryker.com. A Full width band keeps its
+   background across the window, its content in the column */
+@media (width >= 900px) {
+  body.news-detail-std main > .section:not(.hero-container, .hero-corp-container, .carousel-corp-container, .disclaimer, :has(h5.first-published)) > div {
+    max-width: calc(min(100%, var(--container-max)) * 2 / 3);
+  }
+
+  body.news-detail-std main > .section:is(.divider, .line-above):not(.full-bleed)::before {
+    width: calc(min(100%, var(--container-max)) * 2 / 3);
+  }
+
+  /* a section with a background (not Full width): the box at the reading width too, its
+     content filling the box (stryker.com: the dark "Anywhere from 30 to 51 percent" box,
+     909px from x 265 at 1440px) */
+  body.news-detail-std main > .section:is([class^="box-"], [class*=" box-"]):not(.full-bleed, .carousel) {
+    --section-box-w: calc(min(100%, var(--container-max)) * 2 / 3 - 2 * var(--container-gutter));
+  }
+
+  body.news-detail-std main > .section:is([class^="box-"], [class*=" box-"]):not(.full-bleed, .carousel) > div {
+    max-width: none;
+  }
+}

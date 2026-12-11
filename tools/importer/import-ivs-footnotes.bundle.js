@@ -98,6 +98,7 @@ var CustomImportScript = (() => {
     if (value.startsWith("/") && !value.startsWith("//")) rest = value;
     else if (hostRe.test(value)) rest = value.replace(hostRe, "") || "/";
     else return null;
+    rest = rest.replace(/^\/{2,}/, "/");
     const [, path, suffix = ""] = rest.match(/^([^?#]*)([?#].*)?$/);
     if (!/\.html?$/i.test(path) || path.startsWith("/content/dam/")) return null;
     let edsPath = path.replace(/\.html?$/i, "");
@@ -114,6 +115,7 @@ var CustomImportScript = (() => {
     const isNewsDetail = !!(payload && payload.template && [
       "news-detail",
       "news-detail-xf",
+      "text-only",
       "long-page-detail-corp",
       "long-page-detail-corp-fragments",
       "event-detail",
@@ -121,7 +123,8 @@ var CustomImportScript = (() => {
       "people",
       "people-fragments",
       "ivs-footnotes",
-      "ivs-footnotes-fragments"
+      "ivs-footnotes-fragments",
+      "news-landing"
     ].includes(payload.template.name));
     const isSkinnedContent = isSaResources || isIvsTreatment || isNewsDetail;
     if (hookName === TransformHook.beforeTransform) {
@@ -275,6 +278,38 @@ var CustomImportScript = (() => {
     }
   }
 
+  // tools/importer/transformers/corp-text-markers.js
+  var STD_DRAFT_IMPORT = typeof STD_DRAFT !== "undefined" && STD_DRAFT === true;
+  var STD_REVIEW_IMPORT = STD_DRAFT_IMPORT && typeof STD_REVIEW_PAGES !== "undefined" && STD_REVIEW_PAGES === true;
+  var SIZE_WORDS = {
+    "0-8": "s",
+    "1-25": "l",
+    "1-5": "xl",
+    "1-75": "xxl",
+    2: "xxxl",
+    "2-5": "xxxxl"
+  };
+  var COLOURS = ["gold", "white", "blue", "purple", "teal", "grey", "light-gray"];
+  var EXTRA_COLOURS = {
+    black: "black",
+    "dark-gold": "darkgold",
+    "mid-grey": "midgrey",
+    "pale-grey": "palegrey",
+    // the rarer text colours authors set on stryker.com, at their exact values
+    charcoal: "charcoal",
+    jet: "jet",
+    black54: "black54",
+    dimgrey: "dimgrey",
+    steelgrey: "steelgrey",
+    smoke: "smoke",
+    mist: "mist",
+    plum: "plum",
+    petrol: "petrol",
+    ocean: "ocean"
+  };
+  var SIZE_SET = /* @__PURE__ */ new Set([...Object.values(SIZE_WORDS), "hl15", "hl2", "hl3", "hl45"]);
+  var COLOUR_SET = /* @__PURE__ */ new Set([...COLOURS, ...Object.values(EXTRA_COLOURS)]);
+
   // tools/importer/transformers/long-page-detail-corp-components.js
   var COMPONENT = '[class^="c-"], [class*=" c-"]';
   var UNIT = `[data-keep], ${COMPONENT}, .buttonset, table`;
@@ -285,7 +320,7 @@ var CustomImportScript = (() => {
     return block;
   }
   function pageHeroes(main, doc, h) {
-    main.querySelectorAll(".c-page-hero").forEach((component) => {
+    main.querySelectorAll(STD_DRAFT_IMPORT ? ".c-page-hero, .c-hero" : ".c-page-hero").forEach((component) => {
       const columnNodes = (col) => [...col.querySelectorAll("h1, h2, p, img")].flatMap((el) => {
         var _a;
         if (el.matches("img")) {
@@ -310,6 +345,48 @@ var CustomImportScript = (() => {
         return [copy];
       });
       const cols = [...component.querySelectorAll('.row > [class*="col-"]')].filter((col) => h.text(col) || col.querySelector("img"));
+      if (STD_DRAFT_IMPORT) {
+        const copy = [];
+        const pics = [];
+        cols.forEach((col) => col.querySelectorAll("h1, h2, p, img").forEach((el) => {
+          if (el.matches("img")) {
+            const source = el.closest("picture") && el.closest("picture").querySelector("source[srcset]");
+            const img = doc.createElement("img");
+            img.setAttribute("src", source ? source.getAttribute("srcset").split(/\s+/)[0] : el.getAttribute("src"));
+            img.setAttribute("alt", el.getAttribute("alt") || "");
+            pics.push(img);
+            return;
+          }
+          if (!h.text(el) || el.parentElement && el.parentElement.closest("h1, h2")) return;
+          let tag = "p";
+          if (el.matches("h1, p.title")) tag = "h1";
+          else if (el.matches("h2, p.subhead")) tag = "h2";
+          if (tag === "h1" && copy.some((n) => n.tagName === "H1")) return;
+          const node = doc.createElement(tag);
+          const styled = el.matches('[style*="color"]') ? el : el.querySelector('[style*="color"]');
+          const black = styled && /#000\b|#000000|rgba?\(\s*0\s*,\s*0\s*,\s*0\s*[,)]/i.test(styled.getAttribute("style") || "");
+          const titleGold = tag === "h1" && !black;
+          if (tag === "h1") {
+            const strong = doc.createElement("strong");
+            if (titleGold) {
+              const em = doc.createElement("em");
+              em.textContent = h.text(el);
+              strong.append(em);
+            } else strong.textContent = h.text(el);
+            node.append(strong);
+          } else node.textContent = h.text(el);
+          copy.push(node);
+        }));
+        if (!copy.length && !pics.length) return;
+        const options = ["page-hero"];
+        if (!pics.length) options.push("no-image");
+        if (!component.querySelector(".border-bottom-gold")) options.push("no-rule");
+        const rows = [[copy]];
+        if (pics.length) rows.push([pics[0]]);
+        const block = keepBlock(WebImporter.Blocks.createBlock(doc, { name: `Hero Corp (${options.join(", ")})`, cells: rows }));
+        (component.closest(".pagehero, .hero") || component).replaceWith(block);
+        return;
+      }
       const cells = cols.map(columnNodes).filter((nodes) => nodes.length);
       if (!cells.length) return;
       const out = cells.length === 2 ? [keepBlock(WebImporter.Blocks.createBlock(doc, { name: "Columns (columns-50-50)", cells: [cells] }))] : [h.richText(doc, cells.flat())];

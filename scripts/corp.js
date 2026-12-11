@@ -9,6 +9,7 @@
  *   decorateMain(main)      after the DM assets are rendered, before auto blocking
  *   decorateSections(main)  after the section metadata is applied, before the blocks are
  *                           decorated: builds blocks from section styles (accordion-panel)
+ *   decorateLayout(main)    after the blocks are decorated: side-by-side columns (draft pages)
  *   loadTemplate(name)      template CSS + JS (+ <name>-themes.css when `theme` is set)
  *   loadFirstSections(main) instead of loading the first section eagerly
  *   loadHeader(doc) / loadFooter(doc) / loadLazy(doc) / decorateLastModified(main)
@@ -22,14 +23,16 @@ import {
   loadSection,
   waitForFirstImage,
 } from './aem.js';
-import { previewDMLinkEditors } from './dm-support.js';
+import { fitVideoFrame, previewDMLinkEditors } from './dm-support.js';
 import decorateMapLinks from './map-embed.js';
+import decorateSpanMarkers from './span-markers.js';
+import previewTextMarkers from './span-markers-canvas.js';
 
 /**
  * patients blocks reused on corp pages with a `blocks/<name>/<name>-corp.css` overlay.
  * Add a name here in the same PR that adds its overlay file.
  */
-const CORP_BLOCK_STYLES = ['accordion', 'columns', 'marketo-form', 'panel', 'statistics'];
+const CORP_BLOCK_STYLES = ['accordion', 'columns', 'marketo-form', 'panel', 'video', 'statistics', 'table', 'tabs', 'sticky-nav'];
 
 /**
  * Marks the page as corp and loads the corp global styles before the page appears.
@@ -37,6 +40,19 @@ const CORP_BLOCK_STYLES = ['accordion', 'columns', 'marketo-form', 'panel', 'sta
  */
 export async function loadEager(doc) {
   doc.body.classList.add('corp');
+  // standardisation work in review (docs/standardisation): on draft pages and the authoring
+  // panels' previews only (body.std-draft), so no other page changes until it is approved —
+  // the Text style markers and the Columns rules for class names real pages already carry
+  // review pages: the drafts and tools folders, and the site's review folder /us/en/drafts/
+  if (/^\/(drafts|tools|us\/en\/drafts)\//.test(window.location.pathname)) doc.body.classList.add('std-draft');
+  // stryker.com procedure pages (template: procedure-detail-corp, e.g. Complex Instability) are
+  // laid out as the product pages: they share the product template's rules (body.product-detail,
+  // templates/procedure-detail-corp)
+  // …and so are the standardised news articles (template: news-detail-std)
+  const template = (getMetadata('template') || '').trim().toLowerCase();
+  if (['procedure-detail-corp', 'news-detail-std'].includes(template)) {
+    doc.body.classList.add('product-detail');
+  }
   // HCP notice band: `hcp-banner: true` metadata adds the band to the header-corp and
   // extends the header height reservation (styles-corp.css --nav-height)
   if ((getMetadata('hcp-banner') || '').trim().toLowerCase() === 'true') {
@@ -45,6 +61,8 @@ export async function loadEager(doc) {
   const base = window.hlx.codeBasePath;
   await Promise.all([
     loadCSS(`${base}/styles/styles-corp.css`),
+    // the section styles in review (Block options → Section): draft pages only
+    ...(doc.body.classList.contains('std-draft') ? [loadCSS(`${base}/styles/sections-std.css`)] : []),
     // all overlays up front, so blocks that arrive later (fragments, auto-blocks) are styled too
     ...CORP_BLOCK_STYLES.map((name) => loadCSS(`${base}/blocks/${name}/${name}-corp.css`)),
   ]);
@@ -82,6 +100,13 @@ function decorateIconLinks(main) {
  */
 export function decorateMain(main) {
   previewDMLinkEditors();
+  // Text style markers (:start-…: text :end:, the Text style panel) → styled spans; before
+  // decorateIcons, which would otherwise request /icons/start-….svg and /icons/end.svg.
+  // Draft pages only while in review (body.std-draft, loadEager)
+  if (document.body.classList.contains('std-draft')) {
+    previewTextMarkers();
+    decorateSpanMarkers(main);
+  }
   // a lone Google Maps link in default content becomes an embedded map (columns.js does cells)
   decorateMapLinks(main, ':scope > div > p');
   main.querySelectorAll('.hero.image-slide, .hero-corp.image-slide').forEach((block) => {
@@ -89,6 +114,51 @@ export function decorateMain(main) {
     block.closest('.section')?.classList.add('hero-container');
   });
   decorateIconLinks(main);
+}
+
+// section styles of a tab-panel section that lay out its own panel (they stay on the panel, as
+// for `tabbed` sections, scripts.js)
+const TAB_PANEL_LAYOUT = ['side-by-side'];
+
+/**
+ * In review (draft pages, docs/standardisation/tabs.md): turns each run of consecutive
+ * `tab-panel` sections into one `tabs` block, as accordion panels are (buildAccordionSections).
+ * Each section is one tab: the heading at its top is the tab label, the rest of the section
+ * (text, blocks) is the tab's panel, handed to the tabs block as an inline section with the
+ * section's panel layout style (side-by-side). The other section
+ * styles stay on the tabs' section. A single tab-panel section is a one-tab tabs block.
+ * @param {Element} main The container element
+ */
+function buildTabPanelSections(main) {
+  const runs = [];
+  main.querySelectorAll(':scope > .section.tab-panel').forEach((section) => {
+    const run = runs[runs.length - 1];
+    if (run && run[run.length - 1].nextElementSibling === section) run.push(section);
+    else runs.push([section]);
+  });
+  runs.forEach((run) => {
+    const rows = run.map((section, i) => {
+      const nodes = [...section.children].flatMap((wrapper) => [...wrapper.children]);
+      const heading = /^H[1-6]$/.test(nodes[0]?.tagName) ? nodes.shift() : null;
+      const label = document.createElement('p');
+      label.textContent = heading ? heading.textContent.trim() : `Tab ${i + 1}`;
+      const panel = document.createElement('div');
+      panel.dataset.tabsSection = '';
+      panel.classList.add(...TAB_PANEL_LAYOUT.filter((cls) => section.classList.contains(cls)));
+      panel.append(...nodes);
+      return [{ elems: [label] }, { elems: [panel] }];
+    });
+    const block = buildBlock('tabs', rows);
+    const wrapper = document.createElement('div');
+    wrapper.append(block);
+    const [host, ...rest] = run;
+    rest.forEach((section) => {
+      host.classList.add(...section.classList);
+      section.remove();
+    });
+    host.classList.remove('tab-panel', ...TAB_PANEL_LAYOUT);
+    host.replaceChildren(wrapper);
+  });
 }
 
 /**
@@ -144,6 +214,12 @@ function buildAccordionSections(main) {
 
     const block = buildBlock('accordion', rows);
     block.classList.add('with-nested-blocks');
+    // in review (draft pages, docs/standardisation/accordion.md): `accordion-open` on the panel
+    // sections starts every panel open, as the Accordion's `open`
+    if (document.body.classList.contains('std-draft') && run.some((s) => s.classList.contains('accordion-open'))) {
+      block.classList.add('open');
+      run.forEach((s) => s.classList.remove('accordion-open'));
+    }
     const wrapper = document.createElement('div');
     wrapper.append(block);
 
@@ -175,7 +251,9 @@ function linkImage(p) {
   a.href = link.getAttribute('href');
   if (link.target) a.target = link.target;
   if (link.rel) a.rel = link.rel;
-  a.setAttribute('aria-label', link.textContent.trim());
+  // in review (draft pages): a label the link already has (e.g. "… (opens in a new tab)") is kept
+  const kept = document.body.classList.contains('std-draft') && link.getAttribute('aria-label');
+  a.setAttribute('aria-label', kept || link.textContent.trim());
   a.append(picture);
   p.append(a);
   next.remove();
@@ -183,6 +261,48 @@ function linkImage(p) {
 
 function decorateImageLinks(main) {
   main.querySelectorAll(':scope > .section.image-link > .default-content-wrapper > p').forEach(linkImage);
+}
+
+const isLinkedImage = (el) => el?.matches('p') && el.children.length === 1
+  && el.firstElementChild.matches('a[href]') && el.firstElementChild.querySelector(':scope > picture')
+  && !el.textContent.trim();
+
+/**
+ * In review (product pages, docs/standardisation): linked icons in a row. The migration writes
+ * a social icon as an image line then its link line (a Dynamic Media image link can't also
+ * carry the target); the pair becomes one linked image (the `image-link` rule) and two or more
+ * linked images in a row stand side by side as an icon row (the standard icon-row size and
+ * gap, product-detail.css). Runs on <main> and on fragments (the contact aside is one).
+ * @param {Element} main The container element
+ */
+function productIconRows(main) {
+  if (!document.body.matches('.product-detail.std-draft')) return;
+  main.querySelectorAll(':scope > .section > .default-content-wrapper').forEach((wrapper) => {
+    // only the migration's pairs: the link line repeats the image's text (its alt), so an
+    // image followed by a call to action keeps both
+    [...wrapper.querySelectorAll(':scope > p')].forEach((p) => {
+      const alt = p.querySelector(':scope > picture img')?.alt.trim();
+      const next = p.nextElementSibling;
+      // (a fragment is decorated before it joins the page: a paired line has left its parent)
+      if (p.parentElement && alt && next?.textContent.trim() === alt) linkImage(p);
+    });
+    let run = [];
+    const flush = () => {
+      if (run.length > 1) {
+        // one paragraph holding the linked icons (a div here would be read as a block)
+        const row = document.createElement('p');
+        row.className = 'product-detail-icon-row';
+        run[0].before(row);
+        run.forEach((line) => { row.append(...line.childNodes); line.remove(); });
+      }
+      run = [];
+    };
+    [...wrapper.children].forEach((el) => {
+      if (isLinkedImage(el)) run.push(el);
+      else flush();
+    });
+    flush();
+  });
 }
 
 /**
@@ -300,6 +420,106 @@ function decorateExclaimButtons(main) {
 }
 
 /**
+ * A side-by-side section in two widths (`flex` with `flex-67-33` / `flex-33-67`) holding more
+ * than two parts (stryker.com governance: a text and the accordion under it, beside a box)
+ * keeps two columns: the narrow one is the last part (wide + narrow) or the first (narrow +
+ * wide); the other parts stack in the wide column, in their order. In review: draft pages only
+ * (docs/standardisation/section-layout.md).
+ * @param {Element} main The container element
+ */
+function groupFlexColumns(main) {
+  // consecutive Panel blocks are one part, stacked (stryker.com: a gold heading box over a
+  // white shadow box in one column, the photo beside them, Isolibrium)
+  main.querySelectorAll(':scope > .section.flex').forEach((section) => {
+    let run = [];
+    const stack = () => {
+      if (run.length > 1) {
+        const column = document.createElement('div');
+        column.className = 'flex-column';
+        run[0].before(column);
+        column.append(...run);
+      }
+      run = [];
+    };
+    [...section.children].forEach((part) => {
+      if (part.matches('.panel-wrapper')) run.push(part);
+      else stack();
+    });
+    stack();
+  });
+  main.querySelectorAll(':scope > .section.flex:is(.flex-67-33, .flex-33-67)').forEach((section) => {
+    const parts = [...section.children].filter((div) => div.matches('div') && div.childElementCount);
+    if (parts.length < 3) return;
+    const wide = section.classList.contains('flex-33-67') ? parts.slice(1) : parts.slice(0, -1);
+    const column = document.createElement('div');
+    column.className = 'flex-column';
+    wide[0].before(column);
+    column.append(...wide);
+  });
+}
+
+// section styles of a carousel's slides: what they become on the carousel (the rest stay on
+// the carousel's section); stryker.com speeds (autoplay-2500 …) read as autoplay
+const CAROUSEL_STYLES = /^(carousel|autoplay(-\d+)?|fade|split|banner)$/;
+const CAROUSEL_BANDS = {
+  'box-purple-gradient': 'box-purple-gradient',
+  'box-blue-gradient': 'box-blue-gradient',
+  'box-dark': 'box-dark',
+  'bg-dark-purple-gradient': 'box-purple-gradient',
+  'bg-dark-blue-gradient': 'box-blue-gradient',
+  'bg-dark-gray': 'box-dark',
+};
+
+/**
+ * In review (draft pages, docs/standardisation/carousel-corp.md): turns each run of
+ * consecutive `carousel` sections into one `carousel-corp` block, a slide per section. Each
+ * slide keeps its decorated blocks (a Hero (corp) image slide, a Columns row) and default
+ * content. Slide styles `autoplay` (or a stryker.com `autoplay-N`), `fade` and `split` (or a
+ * band colour) become the carousel's options; a split slide's band colour stays on its slide.
+ * Runs after the blocks are decorated, so the slides' blocks load in place.
+ * @param {Element} main The container element
+ */
+function buildCarousels(main) {
+  const runs = [];
+  main.querySelectorAll(':scope > .section.carousel').forEach((section) => {
+    const run = runs[runs.length - 1];
+    if (run && run[run.length - 1].nextElementSibling === section) run.push(section);
+    else runs.push([section]);
+  });
+  runs.forEach((run) => {
+    const block = document.createElement('div');
+    block.className = 'carousel-corp';
+    const options = new Set();
+    const keep = new Set();
+    run.forEach((section) => {
+      const slide = document.createElement('div');
+      [...section.classList].forEach((cls) => {
+        if (/^autoplay/.test(cls)) options.add('autoplay');
+        else if (cls === 'fade') options.add('fade');
+        else if (cls === 'split' || cls === 'banner') options.add('split');
+        else if (CAROUSEL_BANDS[cls]) {
+          options.add('split');
+          slide.classList.add(CAROUSEL_BANDS[cls]);
+        } else if (!CAROUSEL_STYLES.test(cls) && cls !== 'section') keep.add(cls);
+      });
+      slide.append(...[...section.children].filter((child) => child.childElementCount));
+      block.append(slide);
+    });
+    block.classList.add(...options, 'block');
+    block.dataset.blockName = 'carousel-corp';
+    block.dataset.blockStatus = 'initialized';
+    const wrapper = document.createElement('div');
+    wrapper.className = 'carousel-corp-wrapper';
+    wrapper.append(block);
+    const [host, ...rest] = run;
+    rest.forEach((section) => section.remove());
+    host.className = 'section';
+    host.classList.add(...keep, 'carousel-corp-container');
+    host.replaceChildren(wrapper);
+  });
+}
+
+/**
  * An Italic + Underline link alone on its line (not Bold) is the purple button (authoring
  * conventions; stryker.com a.btn.btn-purple, e.g. "Learn more about Zip Skin Closure" of
  * "Life after leukemia - Jesse's Zip skin closure story"). Built here, before scripts.js
@@ -325,11 +545,29 @@ function decoratePurpleButtons(main) {
 }
 
 /**
+ * Corp layout of the decorated sections. Runs on <main> and on fragments, after the blocks
+ * are decorated (their wrappers exist, so moving them keeps every block found).
+ * @param {Element} main The container element
+ */
+export function decorateLayout(main) {
+  if (document.body.classList.contains('std-draft')) {
+    groupFlexColumns(main);
+    buildCarousels(main);
+    // Dynamic Media videos (in Columns cells, cards …) in their own shape, not 16:9; a hero's
+    // background video fills its slide
+    main.querySelectorAll('video.dm-video').forEach((video) => {
+      if (!video.closest('.hero-corp')) fitVideoFrame(video);
+    });
+  }
+}
+
+/**
  * Corp blocks built from section styles. Runs on <main> and on fragments, after the
  * section metadata is applied and before the blocks are decorated.
  * @param {Element} main The container element
  */
 export function decorateSections(main) {
+  if (document.body.classList.contains('std-draft')) buildTabPanelSections(main);
   // a fragment's sections (decorated before the Fragment block shows them, outside the page):
   // `fragment-section`, so a page theme can leave a shared fragment's text in its own sizes
   if (!main.isConnected) {
@@ -338,6 +576,7 @@ export function decorateSections(main) {
   buildAccordionSections(main);
   decorateImageLinks(main);
   decorateFlexSections(main);
+  productIconRows(main);
   joinSplitHeadingUnderlines(main);
   decorateExclaimButtons(main);
   decoratePurpleButtons(main);

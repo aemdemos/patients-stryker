@@ -60,6 +60,7 @@ var CustomImportScript = (() => {
     if (value.startsWith("/") && !value.startsWith("//")) rest = value;
     else if (hostRe.test(value)) rest = value.replace(hostRe, "") || "/";
     else return null;
+    rest = rest.replace(/^\/{2,}/, "/");
     const [, path, suffix = ""] = rest.match(/^([^?#]*)([?#].*)?$/);
     if (!/\.html?$/i.test(path) || path.startsWith("/content/dam/")) return null;
     let edsPath = path.replace(/\.html?$/i, "");
@@ -76,10 +77,16 @@ var CustomImportScript = (() => {
     const isNewsDetail = !!(payload && payload.template && [
       "news-detail",
       "news-detail-xf",
+      "text-only",
       "long-page-detail-corp",
       "long-page-detail-corp-fragments",
       "event-detail",
-      "contact-division"
+      "contact-division",
+      "people",
+      "people-fragments",
+      "ivs-footnotes",
+      "ivs-footnotes-fragments",
+      "news-landing"
     ].includes(payload.template.name));
     const isSkinnedContent = isSaResources || isIvsTreatment || isNewsDetail;
     if (hookName === TransformHook.beforeTransform) {
@@ -233,6 +240,317 @@ var CustomImportScript = (() => {
     }
   }
 
+  // tools/importer/transformers/corp-text-markers.js
+  var STD_DRAFT_IMPORT = typeof STD_DRAFT !== "undefined" && STD_DRAFT === true;
+  var STD_REVIEW_IMPORT = STD_DRAFT_IMPORT && typeof STD_REVIEW_PAGES !== "undefined" && STD_REVIEW_PAGES === true;
+  function stdProductPage(doc) {
+    var _a;
+    return STD_DRAFT_IMPORT && ((_a = doc == null ? void 0 : doc.body) == null ? void 0 : _a.getAttribute("data-template")) === "product-detail";
+  }
+  function stdReviewPage(doc) {
+    return STD_REVIEW_IMPORT && stdProductPage(doc);
+  }
+  var SIZE_WORDS = {
+    "0-8": "s",
+    "1-25": "l",
+    "1-5": "xl",
+    "1-75": "xxl",
+    2: "xxxl",
+    "2-5": "xxxxl"
+  };
+  var COLOURS = ["gold", "white", "blue", "purple", "teal", "grey", "light-gray"];
+  var EXTRA_COLOURS = {
+    black: "black",
+    "dark-gold": "darkgold",
+    "mid-grey": "midgrey",
+    "pale-grey": "palegrey",
+    // the rarer text colours authors set on stryker.com, at their exact values
+    charcoal: "charcoal",
+    jet: "jet",
+    black54: "black54",
+    dimgrey: "dimgrey",
+    steelgrey: "steelgrey",
+    smoke: "smoke",
+    mist: "mist",
+    plum: "plum",
+    petrol: "petrol",
+    ocean: "ocean"
+  };
+  var LOOKS = [
+    "rule-gold",
+    "box-gold",
+    "box-blue",
+    "box-purple",
+    "box-teal",
+    "box-dark",
+    "box-dark-purple-gradient",
+    "box-dark-blue-gradient",
+    "box-dark-gold",
+    "box-gold-gradient",
+    "box-gray-gradient",
+    "box-teal-gradient",
+    "box-orange-gradient",
+    "box-mid-gray",
+    "box-pale-gray",
+    "box-black"
+  ];
+  var HEADLINE_STEPS = [1.5, 2, 3, 4.5];
+  var STEP_OF = {
+    s: 0.8,
+    l: 1.25,
+    xl: 1.5,
+    xxl: 1.75,
+    xxxl: 2,
+    xxxxl: 2.5
+  };
+  var stepOff = (w, n) => Math.abs(Math.log(STEP_OF[w] / n));
+  var nearestStep = (n) => Object.keys(STEP_OF).reduce((a, b) => stepOff(b, n) < stepOff(a, n) ? b : a);
+  var oneSize = (words) => {
+    const sizes = words.filter((w) => STEP_OF[w]);
+    if (sizes.length < 2) return words;
+    const step = nearestStep(sizes.reduce((p, w) => p * STEP_OF[w], 1));
+    return [...words.filter((w) => !STEP_OF[w]), step];
+  };
+  var headlineWord = (n) => {
+    const off = (step2) => Math.abs(Math.log(step2 / n));
+    const step = HEADLINE_STEPS.reduce((a, b) => off(b) < off(a) ? b : a);
+    return `hl${String(step).replace(".", "")}`;
+  };
+  function markerWords(raw, dropped) {
+    return raw.split(",").map((c) => c.trim().toLowerCase()).flatMap((c) => {
+      let m = c.match(/^(?:text|size)-(\d+(?:-\d+)?)(?:em)?$/);
+      if (m && SIZE_WORDS[m[1]]) return [SIZE_WORDS[m[1]]];
+      if (m && m[1] === "1") return [];
+      if (m && /^\d+(-\d+)?$/.test(m[1])) {
+        const n = Number(m[1].replace("-", "."));
+        const steps = Object.keys(SIZE_WORDS).map((k) => [Number(String(k).replace("-", ".")), SIZE_WORDS[k]]);
+        const off = ([v]) => Math.abs(Math.log(v / n));
+        return [steps.reduce((a, b) => off(b) < off(a) ? b : a)[1]];
+      }
+      m = c.match(/^(?:headline-(\d+(?:-\d+)?)|size-(\d+(?:-\d+)?)-?vw)$/);
+      if (m) return [headlineWord(Number((m[1] || m[2]).replace("-", ".")))];
+      m = c.match(/^color-([a-z-]+)$/);
+      if (m && COLOURS.includes(m[1])) return [m[1]];
+      if (m && EXTRA_COLOURS[m[1]]) return [EXTRA_COLOURS[m[1]]];
+      if (c === "serif") return ["serif"];
+      if (c === "body-font") return ["body"];
+      if (c === "futura-bold") return ["sans"];
+      if (c === "std-sans") return ["std-sans"];
+      if (LOOKS.includes(c)) return [c];
+      dropped.add(c);
+      return [];
+    });
+  }
+  var INLINE = /* @__PURE__ */ new Set(["A", "B", "BR", "DEL", "EM", "I", "S", "SPAN", "STRONG", "SUB", "SUP", "U"]);
+  var TOKEN = /\[\[([^\][]+)\]|\]/g;
+  var containerOf = (node) => {
+    let el = node.parentElement;
+    while (el && INLINE.has(el.tagName) && el.parentElement) el = el.parentElement;
+    return el;
+  };
+  var SIZE_SET = /* @__PURE__ */ new Set([...Object.values(SIZE_WORDS), "hl15", "hl2", "hl3", "hl45"]);
+  var COLOUR_SET = /* @__PURE__ */ new Set([...COLOURS, ...Object.values(EXTRA_COLOURS)]);
+  function kindOf(word) {
+    if (SIZE_SET.has(word)) return "size";
+    if (COLOUR_SET.has(word)) return "colour";
+    if (["serif", "body", "sans"].includes(word)) return "font";
+    return "";
+  }
+  function convertContainer(nodes, dropped, chains = false) {
+    const tokens = [];
+    let offset = 0;
+    let all = "";
+    nodes.forEach((node) => {
+      const value = node.nodeValue;
+      TOKEN.lastIndex = 0;
+      let m = TOKEN.exec(value);
+      while (m) {
+        const end = m.index + m[0].length;
+        tokens.push({
+          node,
+          start: m.index,
+          end,
+          at: offset + m.index,
+          to: offset + end,
+          raw: m[1]
+        });
+        m = TOKEN.exec(value);
+      }
+      offset += value.length;
+      all += value;
+    });
+    const stack = [];
+    const pairs = [];
+    tokens.forEach((t) => {
+      if (t.raw !== void 0) {
+        stack.push(t);
+      } else if (stack.length) {
+        const open = stack.pop();
+        open.close = t;
+        t.pair = open;
+        pairs.push(open);
+      } else {
+        t.literal = true;
+      }
+    });
+    stack.forEach((t) => {
+      t.literal = true;
+    });
+    const between = (a, b) => all.slice(a.to, b.at);
+    const gap = (a, b) => (chains ? between(a, b).replace(/\[\[[^\][]+\]|\]/g, "") : between(a, b)).trim() === "";
+    pairs.sort((a, b) => a.at - b.at).forEach((p) => {
+      p.words = markerWords(p.raw, dropped);
+    });
+    pairs.forEach((inner) => {
+      const outer = pairs.find((o) => o !== inner && o.at < inner.at && o.close.at > inner.close.at && gap(o, inner) && gap(inner.close, o.close));
+      if (!outer) return;
+      let target = outer;
+      while (target.into) target = target.into;
+      if (chains) {
+        const kinds = inner.words.map(kindOf);
+        const innerText = inner.words.some((x) => STEP_OF[x]);
+        target.words = target.words.filter((w) => !kindOf(w) || !kinds.includes(kindOf(w)) || innerText && STEP_OF[w]);
+      }
+      target.words.push(...inner.words);
+      inner.merged = true;
+      inner.into = target;
+    });
+    pairs.forEach((p) => {
+      p.hadFont = p.words.some((w) => w === "serif" || w === "body");
+    });
+    pairs.forEach((p) => {
+      if (!p.words.includes("std-sans")) return;
+      const target = p.merged ? p.into : p;
+      if (p.merged) {
+        const font = target.words.some((w) => w === "serif" || w === "body") || target.hadFont;
+        target.words = target.words.filter((w) => w !== "serif" && w !== "body" && w !== "std-sans");
+        if (font) target.words.push("sans");
+        return;
+      }
+      const around = pairs.some((o) => o !== p && o.at < p.at && o.close.at > p.close.at && (o.merged ? o.into : o).words.some((w) => w === "serif" || w === "body"));
+      p.words = p.words.filter((w) => w !== "std-sans");
+      if (around) p.words.push("sans");
+    });
+    tokens.filter((t) => !t.literal).sort((a, b) => b.at - a.at).forEach((t) => {
+      const open = t.raw !== void 0 ? t : t.pair;
+      const unique = [...new Set(oneSize(open.words))];
+      const words = [...unique.filter((w) => !/\d/.test(w)), ...unique.filter((w) => /\d/.test(w))];
+      let out = "";
+      if (!open.merged && words.length) out = t.raw !== void 0 ? `:start-${words.join("-")}:` : ":end:";
+      t.node.nodeValue = t.node.nodeValue.slice(0, t.start) + out + t.node.nodeValue.slice(t.end);
+    });
+  }
+  function bracketsToMarkers(main) {
+    const doc = main.ownerDocument;
+    const walker = doc.createTreeWalker(
+      main,
+      4
+      /* NodeFilter.SHOW_TEXT */
+    );
+    const byContainer = /* @__PURE__ */ new Map();
+    let node = walker.nextNode();
+    while (node) {
+      if (node.nodeValue.includes("[") || node.nodeValue.includes("]")) {
+        const container = containerOf(node);
+        if (container && !container.closest("code, pre, script, style")) {
+          if (!byContainer.has(container)) byContainer.set(container, []);
+        }
+      }
+      node = walker.nextNode();
+    }
+    const dropped = /* @__PURE__ */ new Set();
+    byContainer.forEach((_, container) => {
+      const texts = [];
+      const tw = doc.createTreeWalker(container, 4);
+      let t = tw.nextNode();
+      while (t) {
+        if (containerOf(t) === container) texts.push(t);
+        t = tw.nextNode();
+      }
+      if (texts.some((x) => x.nodeValue.includes("[["))) convertContainer(texts, dropped, stdProductPage(doc));
+      if (!texts.some((x) => x.nodeValue.includes(":start-sans:") || x.nodeValue.includes("-sans:"))) return;
+      container.normalize();
+      const joined = [];
+      const jw = doc.createTreeWalker(container, 4);
+      for (let j = jw.nextNode(); j; j = jw.nextNode()) joined.push(j);
+      joined.forEach((x) => {
+        x.nodeValue = x.nodeValue.replace(
+          /:start-sans::start-([a-z0-9-]+):([^:]*?):end::end:/g,
+          (all, inner, words) => {
+            const list = [.../* @__PURE__ */ new Set([...inner.split("-"), "sans"])];
+            const ordered = [...list.filter((w) => !/\d/.test(w)), ...list.filter((w) => /\d/.test(w))];
+            return `:start-${ordered.join("-")}:${words}:end:`;
+          }
+        ).replace(
+          /:start-([a-z0-9-]*?)-?sans::start-([a-z0-9-]+):([^:]*?):end::end:/g,
+          (all, outer, inner, words) => {
+            const list = [.../* @__PURE__ */ new Set([...outer.split("-").filter(Boolean), ...inner.split("-"), "sans"])];
+            const ordered = [...list.filter((w) => !/\d/.test(w)), ...list.filter((w) => /\d/.test(w))];
+            return `:start-${ordered.join("-")}:${words}:end:`;
+          }
+        );
+      });
+    });
+    return [...dropped];
+  }
+  var ADDRESS_GUARD = /((?:https?|urn)\S*?)(:(?:start-[a-z0-9-]+|end):)/gi;
+  function keepMarkersReadable(main) {
+    if (stdReviewPage(main.ownerDocument)) main.normalize();
+    const walker = main.ownerDocument.createTreeWalker(
+      main,
+      4
+      /* NodeFilter.SHOW_TEXT */
+    );
+    let node = walker.nextNode();
+    while (node) {
+      ADDRESS_GUARD.lastIndex = 0;
+      if (ADDRESS_GUARD.test(node.nodeValue)) node.nodeValue = node.nodeValue.replace(ADDRESS_GUARD, "$1 $2");
+      node = walker.nextNode();
+    }
+  }
+  function spacesOutsideFormatting(root) {
+    const doc = root.ownerDocument;
+    [...root.querySelectorAll("strong, b, em, i, u, a")].reverse().forEach((el) => {
+      let tail = el.lastChild;
+      while (tail && tail.nodeType === 3 && !tail.nodeValue.trim()) tail = tail.previousSibling;
+      if (tail && tail.nodeName === "BR" && tail.previousSibling) {
+        while (el.lastChild !== tail) el.after(el.lastChild);
+        el.after(tail);
+      }
+      const first = el.firstChild;
+      if (first && first.nodeType === 3 && /^[\s\u00a0]+\S/.test(first.nodeValue)) {
+        first.nodeValue = first.nodeValue.replace(/^[\s\u00a0]+/, "");
+        const prev = el.previousSibling;
+        if (!(prev && prev.nodeType === 3 && /[\s\u00a0]$/.test(prev.nodeValue))) el.before(doc.createTextNode(" "));
+      }
+      const last = el.lastChild;
+      if (last && last.nodeType === 3 && /\S[\s\u00a0]+$/.test(last.nodeValue)) {
+        last.nodeValue = last.nodeValue.replace(/[\s\u00a0]+$/, "");
+        const next = el.nextSibling;
+        if (!(next && next.nodeType === 3 && /^[\s\u00a0]/.test(next.nodeValue))) el.after(doc.createTextNode(" "));
+      }
+    });
+  }
+  function contentImageLinks(element) {
+    const doc = element.ownerDocument;
+    element.querySelectorAll('img[src*="/is/content/"]').forEach((img) => {
+      const src = img.getAttribute("src");
+      if (/\.(m3u8|mpd|mp4|webm|mov)(\?|$)/i.test(src) || img.closest("a")) return;
+      const a = doc.createElement("a");
+      a.setAttribute("href", src);
+      a.textContent = img.getAttribute("alt") || src;
+      (img.closest("picture") || img).replaceWith(a);
+    });
+  }
+  function transform2(hookName, element, payload) {
+    if (hookName !== "afterTransform" || !STD_DRAFT_IMPORT) return;
+    const dropped = bracketsToMarkers(element);
+    keepMarkersReadable(element);
+    if (stdProductPage(element.ownerDocument)) spacesOutsideFormatting(element);
+    if (stdProductPage(element.ownerDocument)) contentImageLinks(element);
+    if (payload && dropped.length) payload.textMarkersDropped = dropped;
+  }
+
   // tools/importer/xf-fragment-map.js
   var xf_fragment_map_default = {
     "/content/experience-fragments/stryker/acute-care/en/business_unit/footer-links/master": {
@@ -255,6 +573,12 @@ var CustomImportScript = (() => {
     },
     "/content/experience-fragments/stryker/corporate/en/about/news/_2022/features/advancing_healthcare/join-our-talent-network/join-our-talent-network-v2-desktop": {
       name: '"Join our talent network" banner (carousel slide; mobile slide: \u2026/join-our-talent-network-v2-mobile1)'
+    },
+    "/content/experience-fragments/stryker/corporate/en/about/our_management/back-button/master": {
+      name: 'Our management "\u25C1 Back" link (leader bio pages)'
+    },
+    "/content/experience-fragments/stryker/corporate/en/about/our_board_of_directo/back-button/master": {
+      name: 'Board of directors "\u25C1 Back" link (director bio pages)'
     },
     // an article body kept as its own fragment document (the page's Fragment block)
     "/content/experience-fragments/stryker/surgical-technologies/en/news/technology-helps-imp/body-copy/master": {
@@ -500,6 +824,9 @@ var CustomImportScript = (() => {
     },
     "/content/experience-fragments/stryker/surgical-technologies/en/news/addressing_or_and_l_/carousel/master": {
       name: 'Article body of "Addressing OR and L&D Challenges with Adjunct Technology"'
+    },
+    "/content/experience-fragments/stryker/corporate/en/interventional-spine/footnotes/back-button/master": {
+      name: 'Interventional Spine footnotes "\u276E BACK" link (footnote detail pages)'
     }
   };
 
@@ -564,7 +891,7 @@ var CustomImportScript = (() => {
     urls: Object.keys(FRAGMENTS).map((p) => `https://www.stryker.com${p}.html`),
     blocks: []
   };
-  var transformers = [transform];
+  var transformers = [transform, transform2];
   function executeTransformers(hookName, element, payload) {
     const enhancedPayload = __spreadProps(__spreadValues({}, payload), { template: PAGE_TEMPLATE });
     transformers.forEach((transformerFn) => {

@@ -103,9 +103,43 @@ async function hydrateLinkRows(block) {
  * text variant: the first cell holds the title (gold band) instead of an image.
  * video variant: a cell holding only a YouTube/Dynamic Media link is an inline player.
  * A row holding only a page link is built from that page's query-index entry.
+ * Options (docs/standardisation/cards-corp.md; styled in review on draft pages): `title-above`
+ * puts each card's title above its image; `no-text` shows only the images, each linked to the
+ * card's link (then the image link is the card's only visible link, so it stays focusable).
  * Clicking a card's link to a page on this site gives that page a back link here (corp.js).
  * @param {Element} block The block element
  */
+// in review (draft pages): a card's own box colour — a card row may start with a cell holding
+// one colour name (e.g. "Gold gradient", "box-teal-gradient"); the card's text box takes it over
+// the row's Card box (stryker.com's coloured cards: one colour per card)
+const CARD_COLOURS = new Set(['white', 'gray', 'gold', 'blue', 'teal', 'purple', 'dark',
+  'gold-gradient', 'blue-gradient', 'purple-gradient', 'black', 'pale-gray', 'mid-gray',
+  'dark-gold', 'gray-gradient', 'teal-gradient', 'orange-gradient']);
+const COLOUR_WORDS = {
+  'light-gray': 'gray',
+  'dark-gray': 'dark',
+  'dark-blue-gradient': 'blue-gradient',
+  'dark-purple-gradient': 'purple-gradient',
+  'dark-teal-gradient': 'teal-gradient',
+  'dark-orange-gradient': 'orange-gradient',
+  'golden-gradient': 'gold-gradient',
+};
+
+/**
+ * The colour of a card row's colour cell, or '' (draft pages only).
+ * @param {Element} cell The row's first cell
+ * @param {number} cells The number of cells in the row
+ * @returns {string} The box class (box-…), or ''
+ */
+function cardColour(cell, cells) {
+  if (!document.body.classList.contains('std-draft') || cells < 2 || !cell) return '';
+  if (cell.querySelector('picture, img, a, iframe, video')) return '';
+  const word = cell.textContent.trim().toLowerCase().replace(/\s+/g, '-').replace(/grey/g, 'gray')
+    .replace(/^box-/, '');
+  const name = COLOUR_WORDS[word] || word;
+  return CARD_COLOURS.has(name) ? `box-${name}` : '';
+}
+
 export default async function decorate(block) {
   await hydrateLinkRows(block);
 
@@ -114,10 +148,16 @@ export default async function decorate(block) {
 
   const isText = block.classList.contains('text');
   const isVideo = block.classList.contains('video');
+  const imageOnly = block.classList.contains('no-text');
 
   const ul = document.createElement('ul');
   [...block.children].forEach((row) => {
     const li = document.createElement('li');
+    const colour = cardColour(row.firstElementChild, row.children.length);
+    if (colour) {
+      li.classList.add(colour);
+      row.firstElementChild.remove();
+    }
     while (row.firstElementChild) li.append(row.firstElementChild);
     [...li.children].forEach((div, i) => {
       const video = isVideo && videoIn(div);
@@ -125,7 +165,7 @@ export default async function decorate(block) {
         // lift the player out of the editor wrapper so the canvas can't re-render over it
         div.className = 'cards-corp-card-video';
         div.replaceChildren(video);
-      } else if (isText && i === 0) div.className = 'cards-corp-card-title';
+      } else if (isText && i === 0 && li.children.length > 1) div.className = 'cards-corp-card-title';
       else if (div.children.length === 1 && div.querySelector('picture')) div.className = 'cards-corp-card-image';
       else div.className = 'cards-corp-card-body';
     });
@@ -143,8 +183,30 @@ export default async function decorate(block) {
     const picture = cell?.querySelector('picture');
     if (!picture) return;
     let link = picture.closest('a');
-    const cta = [...li.querySelectorAll('.cards-corp-card-body a[href]')].pop();
-    if (!link && cta) {
+    // in review (draft pages): a card whose text opens with a link alone on its line, named as
+    // its image (the alt text), links the image there, as Columns' "Linked images" do (stryker.com
+    // Complex Instability's anchor products: linked images over an unlinked title)
+    let imageLink = null;
+    if (!link && document.body.classList.contains('std-draft')) {
+      const first = li.querySelector('.cards-corp-card-body > p:first-child');
+      const a = first && first.querySelector(':scope > a[href]:only-child');
+      const alt = (picture.querySelector('img')?.alt || '').trim().toLowerCase();
+      if (a && alt && a.textContent.trim().toLowerCase() === alt
+        && first.textContent.trim() === a.textContent.trim()) {
+        imageLink = a;
+        first.remove();
+      }
+    }
+    const cta = imageLink || [...li.querySelectorAll('.cards-corp-card-body a[href]')].pop();
+    if (!link && cta && (imageOnly || imageLink)) {
+      link = document.createElement('a');
+      link.href = cta.getAttribute('href');
+      if (cta.target) link.target = cta.target;
+      const img = picture.querySelector('img');
+      if (!img?.alt) link.setAttribute('aria-label', cta.textContent.trim());
+      picture.replaceWith(link);
+      link.append(picture);
+    } else if (!link && cta) {
       // duplicate of the card's CTA: keep it out of the tab order and the a11y tree
       link = document.createElement('a');
       link.href = cta.getAttribute('href');
@@ -156,6 +218,18 @@ export default async function decorate(block) {
     // lift the image out of the editor wrapper so the canvas can't re-render over it
     cell.replaceChildren(link || picture);
   });
+
+  if (block.classList.contains('title-above')) {
+    ul.querySelectorAll('li').forEach((li) => {
+      const image = li.querySelector('.cards-corp-card-image, .cards-corp-card-video');
+      const title = li.querySelector('.cards-corp-card-body > :is(h1, h2, h3, h4, h5, h6, p):first-child');
+      if (!image || !title) return;
+      const above = document.createElement('div');
+      above.className = 'cards-corp-card-title-above';
+      above.append(title);
+      image.before(above);
+    });
+  }
 
   block.replaceChildren(ul);
 

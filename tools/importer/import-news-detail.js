@@ -12,6 +12,7 @@ import marketoFormParser from './parsers/news-detail/marketo-form.js';
 import representativeNormaliseTransformer from './transformers/news-representative-normalise.js';
 import newsDetailSectionsTransformer from './transformers/news-detail-sections.js';
 import cleanupTransformer from './transformers/patients-stryker-cleanup.js';
+import corpTextMarkersTransformer, { STD_DRAFT_IMPORT } from './transformers/corp-text-markers.js';
 import dmImagesTransformer from './transformers/patients-stryker-dm-images.js';
 import pageCorrectionsTransformer from './transformers/corp-page-corrections.js';
 
@@ -98,8 +99,11 @@ const transformers = [
   greyBorderColumns,
   cleanupTransformer,
   dmImagesTransformer,
-  // persisted DA edits (excat-persist-content-edit): last, on the final page
-  pageCorrectionsTransformer,
+  // the bracket text tags → Text style markers (the review build only)
+  corpTextMarkersTransformer,
+  // persisted DA edits (excat-persist-content-edit): last, on the final page (not on the review
+  // build's draft pages)
+  ...(STD_DRAFT_IMPORT ? [] : [pageCorrectionsTransformer]),
 ];
 
 function executeTransformers(hookName, element, payload) {
