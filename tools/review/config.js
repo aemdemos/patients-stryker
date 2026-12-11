@@ -44,24 +44,27 @@ export const REVIEW = {
 };
 
 // The review backend (App Builder web actions, shared by both reviews; backend/target.mjs):
-// Production for the real review (the reviews' branch previews and main), Stage, the test
-// workspace (test data), everywhere else: feature-branch previews, the local preview.
-// ?backend=stage|production chooses (kept in this browser for this host; the host's own choice
-// again clears it; so does an invitation link that names no backend: a Stage invitation's link
-// names Stage, the live review's names none); outside a browser Stage (the backend tests take
-// their address from backend/target.mjs, like their admin calls).
+// Production, the real review, on every site address (11 Dec 2026: any branch's preview,
+// published site and DA preview; before, only main's and the reviews' branches', so a customer
+// sent to a feature branch's page landed on Stage, where they are not a reviewer); Stage, the
+// test workspace (test data), on the local preview (the dev server, the workspace preview) and
+// wherever ?backend=stage asks for it. ?backend=stage|production chooses (kept in this browser
+// for this host; the host's own choice again clears it; so does an invitation link that names no
+// backend: a Stage invitation's link names Stage, the live review's names none); outside a
+// browser Stage (the backend tests take their address from backend/target.mjs, like their
+// admin calls).
 const BACKENDS = {
   production: 'https://892544-strykerstdreview.adobeioruntime.net/api/v1/web/std-review',
   stage: 'https://892544-strykerstdreview-stage.adobeioruntime.net/api/v1/web/std-review',
 };
-// (and DA's preview of those branches: the sign-in page, start.html, runs there)
-const LIVE_HOSTS = /^(main|client-review-v3|standardise-v3)--stryker-com--strykerenterprise\.(aem\.(page|live)|preview\.da\.live)$/;
+// the local preview: the dev server and the workspace preview (Stage by default there)
+const DEV_HOSTS = /^(localhost|127\.0\.0\.1|preview-aemcoder\.adobe\.io)$/;
 const BACKEND_KEY = 'review-backend';
 
 function backendEnv() {
   if (typeof window === 'undefined') return 'stage';
   const w = window;
-  const own = LIVE_HOSTS.test(w.location.hostname) ? 'production' : 'stage';
+  const own = DEV_HOSTS.test(w.location.hostname) ? 'stage' : 'production';
   const params = new URLSearchParams(w.location.search);
   const asked = params.get('backend') || (params.get('invite') ? own : null);
   try {
@@ -82,9 +85,9 @@ if (typeof document !== 'undefined' && REVIEW.backendEnv === 'stage') {
   const label = () => {
     const el = document.createElement('div');
     el.className = 'review-backend-label';
-    el.textContent = LIVE_HOSTS.test(window.location.hostname)
-      ? 'Stage backend: test data (?backend=production to switch back)'
-      : 'Stage backend: test data';
+    el.textContent = DEV_HOSTS.test(window.location.hostname)
+      ? 'Stage backend: test data'
+      : 'Stage backend: test data (?backend=production to switch back)';
     el.style.cssText = 'position:fixed;left:50%;bottom:4px;transform:translateX(-50%);z-index:9999;'
       + 'padding:2px 10px;border-radius:10px;font:12px/1.5 sans-serif;color:#fff;background:#8f4a00;'
       + 'pointer-events:none';
