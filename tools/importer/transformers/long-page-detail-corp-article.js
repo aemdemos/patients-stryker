@@ -1383,6 +1383,14 @@ function reviewImageNodes(component, doc) {
       h4.textContent = text(title);
       nodes.push(h4);
     });
+    // …and its caption line (p.u-white-space-pre: "Professor Ton Tran and patient" under the
+    // photo, A humbling exchange), its paragraph, as in the other builds
+    component.querySelectorAll('.c-standalone-image-content > p.u-white-space-pre').forEach((caption) => {
+      if (!text(caption)) return;
+      const p = doc.createElement('p');
+      p.textContent = text(caption);
+      nodes.push(p);
+    });
   }
   return nodes;
 }

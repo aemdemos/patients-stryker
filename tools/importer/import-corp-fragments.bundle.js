@@ -1562,6 +1562,12 @@ var CustomImportScript = (() => {
         h4.textContent = text2(title);
         nodes.push(h4);
       });
+      component.querySelectorAll(".c-standalone-image-content > p.u-white-space-pre").forEach((caption) => {
+        if (!text2(caption)) return;
+        const p = doc.createElement("p");
+        p.textContent = text2(caption);
+        nodes.push(p);
+      });
     }
     return nodes;
   }
