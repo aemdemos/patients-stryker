@@ -140,11 +140,14 @@ Since 24 Nov 2026 (`target.mjs`):
 | Signing key | its own (every real invitation) | its own: a Stage invitation is refused on Production and the other way round |
 | Schedules | capture every 15 min, live warm-up, daily backup | none (a test starts a capture itself) |
 | Shots | the real history | a copy of Production's (`seed-stage.mjs`, run again to refresh) |
-| Tool | the reviews' branch previews and main (`client-review-v3`, `standardise-v3`, `main` on .aem.page / .aem.live) | every other host: feature-branch previews, the local preview; a small "Stage backend: test data" label on every page |
+| Tool | every site address: any branch's .aem.page / .aem.live and DA preview (since 11 Dec 2026; before, only main's and the reviews' branches') | the local preview (dev server, workspace preview), and anywhere with `?backend=stage`; a small "Stage backend: test data" label on every page |
 
-The tool chooses by host (`config.js`); `?backend=stage` or `?backend=production` chooses for this
-browser on that host until changed (the host's own choice again clears it). Invitations made on
-Stage carry `backend=stage` in their link, so they open the tool on Stage from any host.
+The tool chooses by host (`config.js`): Production on the site, Stage on the local preview.
+`?backend=stage` or `?backend=production` chooses for this browser on that host until changed
+(the host's own choice again clears it). Invitations made on Stage carry `backend=stage` in
+their link, so they open the tool on Stage from any host. (Until 11 Dec 2026 feature-branch
+addresses used Stage: a customer sent to a page of a colleague's branch landed on Stage, where
+they aren't a reviewer, and was told their email isn't part of the review.)
 
 The scripts: **deploys and the test suites go to Stage** by default; the everyday operations
 (`admin.mjs`, `set-status.mjs`, `summarise.mjs`, the shot scripts) act on **Production**.
@@ -154,8 +157,8 @@ The scripts: **deploys and the test suites go to Stage** by default; the everyda
 
 1. Build it on a branch; `node tools/review/backend/deploy.mjs` (Stage).
 2. Both reviews' tests on Stage (the client review's on its local preview, the standard
-   review's on its own; README "Tests"), and a look in the tool on a feature-branch preview or
-   with `?backend=stage`.
+   review's on its own; README "Tests"), and a look in the tool on the local preview or on a
+   feature-branch preview with `?backend=stage` (a branch preview uses Production otherwise).
 3. `node tools/review/backend/deploy.mjs --production`: the same code to the live review.
 4. A smoke test there: `REVIEW_TARGET=production node tools/review/backend/test/backend.test.mjs`
    and `… spaces-live.test.mjs` (test pages and test invitations only, cleaned up after), then
