@@ -56,16 +56,92 @@ export async function breadcrumbsOf(page) {
   }
 }
 
-const norm = (s) => String(s || '').replace(/\s+/g, ' ').trim().toLowerCase();
+// (texts compared without spaces or markers: the document's lines are joined with spaces, the
+// page's elements often without)
+const squash = (s) => String(s || '').replace(/:[a-z][a-z0-9-]*:/gi, '').replace(/[\s\u200b]+/g, '').toLowerCase();
+const CANDIDATES = 'h1, h2, h3, h4, h5, h6, p, li, td, th, a, .section, .block, [class] > div > div';
+// (what is written in a section's metadata, or a fragment's address: not on the page)
+const NOT_SHOWN = /^\((section|page|blank line)\)$|^Box(:| end$)|^\/(rs|us)\/\S*\/fragments\//;
 
-/** the element of the page a breadcrumb is about: the smallest one holding its text */
-function elementFor(doc, crumb) {
-  const key = norm(crumb.where).replace(/\(section\)|\(page\)|\(blank line\)/, '').slice(0, 40);
-  if (!key) return null;
-  const all = [...doc.querySelectorAll('main h1, main h2, main h3, main h4, main h5, main h6, main p, main li, main .section, main [class] > div > div')];
-  const hits = all.filter((e) => norm(e.textContent).includes(key));
-  return hits.sort((a, b) => a.textContent.length - b.textContent.length)[0] || null;
+/**
+ * The element in scope holding a text: in the block named first, then its text over an image's
+ * alt text, the same text over a longer one holding it, then the smallest.
+ */
+function byText(scope, text, block = '') {
+  const full = squash(text);
+  const key = full.slice(0, 40);
+  if (!scope || key.length < 2) return null;
+  const inBlock = (e) => (block && !['section', 'metadata'].includes(block) && e.closest(`.${CSS.escape(block)}`) ? 0 : 1);
+  const hits = [...scope.querySelectorAll(CANDIDATES)].map((e) => {
+    const own = squash(e.textContent);
+    const alts = squash([...e.querySelectorAll('img[alt]')].map((i) => i.alt).join(' '));
+    if (!own.includes(key) && !alts.includes(key)) return null;
+    const ownHit = own.includes(key);
+    const held = ownHit ? own : alts;
+    return { e, rank: [inBlock(e), ownHit ? 0 : 1, held === full ? 0 : 1, held.length] };
+  }).filter(Boolean);
+  hits.sort((a, b) => a.rank.reduce((d, v, i) => d || v - b.rank[i], 0));
+  return hits[0]?.e || null;
 }
+
+/** the section of the page a breadcrumb's anchor names (the pass's anchor or anchorImage) */
+function sectionFor(main, crumb) {
+  if (crumb.anchor) {
+    // (the anchor is the section's first line: the section whose text starts with it, the
+    // innermost one; else one holding it)
+    const key = squash(crumb.anchor).slice(0, 40);
+    const starts = [...main.querySelectorAll('.section')].filter((s) => squash(s.textContent).startsWith(key));
+    return starts.find((s) => !starts.some((o) => o !== s && s.contains(o)))
+      || byText(main, crumb.anchor)?.closest('.section') || null;
+  }
+  if (crumb.anchorImage) {
+    const name = crumb.anchorImage.replace(/\.[a-z]+$/i, '');
+    const img = [...main.querySelectorAll('img')].find((i) => (i.currentSrc || i.src).includes(name));
+    return img?.closest('.section') || null;
+  }
+  return null;
+}
+
+/**
+ * Where a breadcrumb is on the page: { target, how } with how one of
+ *   element  the element it is about (its text, in its section)
+ *   block    the block it is about, in its section (its own text isn't on the page)
+ *   section  its section (a section's setting)
+ *   gap      the gap before the section (a section that shows nothing: a spacer, blank lines)
+ *   page     the whole page (the template): no element
+ * and hidden: true when that element doesn't show at this width (the nearest one that does).
+ */
+export function locate(doc, crumb) {
+  const main = doc.querySelector('main');
+  if (!main) return { target: null, how: null };
+  if (crumb.page) return { target: null, how: 'page' };
+  const section = sectionFor(main, crumb);
+  const scope = section || main;
+  let target = null;
+  let how = null;
+  const own = [crumb.where, crumb.near].filter((t) => t && !NOT_SHOWN.test(t));
+  own.some((t) => { target = byText(scope, t, crumb.block); return target; });
+  if (target) how = 'element';
+  if (!target && section && crumb.block && !['section', 'metadata'].includes(crumb.block)) {
+    target = section.querySelector(`.${CSS.escape(crumb.block)}`);
+    if (target) how = 'block';
+  }
+  if (!target && section) {
+    target = section;
+    how = crumb.gap ? 'gap' : 'section';
+  }
+  if (!target) return { target: null, how: null };
+  // (in a closed tab, an accordion, or not shown at this width: the nearest one that shows)
+  let shownAt = target;
+  while (shownAt && shownAt !== main && !shownAt.getClientRects().length) {
+    shownAt = shownAt.parentElement;
+  }
+  return { target: shownAt || target, how, hidden: shownAt !== target };
+}
+
+const WHERE_WORDS = {
+  block: ' · its block', section: ' · its section', gap: ' · the gap before this section', page: ' · the whole page',
+};
 
 const PIN_STYLE = `
   .std-crumb-pin { position: absolute; z-index: 50; display: grid; place-items: center; min-inline-size: 22px; block-size: 22px;
@@ -98,7 +174,8 @@ export function showCrumbs(box, doc, crumbs, el) {
     items.forEach((it, j) => it.li.classList.toggle('rv-std-sel', i === j));
     doc.querySelectorAll('.std-crumb-hl').forEach((e) => e.classList.remove('std-crumb-hl'));
     doc.querySelectorAll('.std-crumb-pin').forEach((p) => p.classList.toggle('std-sel', Number(p.dataset.n) === i + 1));
-    const { target } = items[i];
+    const { target, how } = items[i];
+    if (how === 'page') doc.defaultView.scrollTo({ top: 0, behavior: 'smooth' });
     if (target) {
       target.classList.add('std-crumb-hl');
       target.scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -106,7 +183,7 @@ export function showCrumbs(box, doc, crumbs, el) {
     items[i].li.scrollIntoView({ block: 'nearest' });
   };
   crumbs.forEach((c, i) => {
-    const target = elementFor(doc, c);
+    const { target, how, hidden } = locate(doc, c);
     if (target) {
       const r = target.getBoundingClientRect();
       const pin = doc.createElement('span');
@@ -128,12 +205,12 @@ export function showCrumbs(box, doc, crumbs, el) {
         { class: 'rv-std-text' },
         el('b', {}, c.property),
         ` ${c.before} → ${c.after}`,
-        el('span', { class: 'rv-std-meta' }, `${CHANGE_WORDS[c.change] || c.change}${c.delta ? `, ${c.delta}` : ''}${target ? '' : ' · not found on the page'}`),
+        el('span', { class: 'rv-std-meta' }, `${CHANGE_WORDS[c.change] || c.change}${c.delta ? `, ${c.delta}` : ''}${how ? WHERE_WORDS[how] || '' : ' · not found on the page'}${hidden ? ' (hidden at this width: shown where it would be)' : ''}`),
       ),
     );
     li.addEventListener('click', () => select(i));
     li.addEventListener('keydown', (e) => { if (e.key === 'Enter') select(i); });
-    items.push({ li, target });
+    items.push({ li, target, how });
   });
   list.replaceChildren(...items.map((it) => it.li));
   if (!crumbs.length) list.replaceChildren(el('li', { class: 'rv-std-none' }, 'No breadcrumbs for this page: it was not standardised yet, or nothing changed that shows.'));

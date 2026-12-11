@@ -75,6 +75,21 @@ try {
     hl: document.querySelector('.rv-std iframe').contentDocument.querySelectorAll('.std-crumb-hl').length,
   }));
   check('a click on a breadcrumb: selected, its element highlighted on the page', hl.sel === 1 && hl.hl === 1, JSON.stringify(hl));
+  // every breadcrumb has its place (11 Dec 2026: half of them found nothing, a click did nothing):
+  // its element, block, section or the gap before it, highlighted on a click; or the whole page
+  const all = await p.evaluate(async () => {
+    const items = [...document.querySelectorAll('.rv-std-list .rv-std-item')];
+    const doc = document.querySelector('.rv-std iframe').contentDocument;
+    const dead = [];
+    for (const li of items) {
+      li.click();
+      await new Promise((r) => { setTimeout(r, 50); });
+      const page = /the whole page/.test(li.textContent);
+      if (/not found on the page/.test(li.textContent) || (!page && !doc.querySelector('.std-crumb-hl'))) dead.push(li.textContent.slice(0, 90));
+    }
+    return { n: items.length, dead };
+  });
+  check(`every breadcrumb has its place on the page, a click shows it (${all.n})`, all.dead.length === 0, all.dead.join(' | '));
   // kept in the address
   const addr = new URL(p.url());
   check('the choice in the address (layer=std)', addr.searchParams.get('layer') === 'std', p.url());

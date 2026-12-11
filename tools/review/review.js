@@ -2701,7 +2701,8 @@ async function stdLayerShown(d) {
   const crumbs = await breadcrumbsOf(page);
   // (late content, fragments, moves things: pinned once it has settled)
   window.setTimeout(() => {
-    if (state.layer === 'std' && state.page === page) showCrumbs(stdBox, d, crumbs, el);
+    // (not into a page the frame has left since: it draws them again when the new one is in)
+    if (state.layer === 'std' && state.page === page && d.defaultView) showCrumbs(stdBox, d, crumbs, el);
   }, 2500);
 }
 

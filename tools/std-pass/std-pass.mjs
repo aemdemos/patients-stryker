@@ -3,7 +3,9 @@
  * The standardisation pass (std-layer, 10 Dec 2026): a 1:1 reference page (/rs/…, the import
  * library's readable form, drawn by rs-code/) → its standardised copy (/us/en/drafts/std/…, the
  * standard vocabulary, drawn by the site's own code), plus a breadcrumb for every value that
- * changed: { section, block, where, property, before, after, rule, change, delta }.
+ * changed: { section, block, where, property, before, after, rule, change, delta } (near: for a
+ * line the pass removes, the line next to it). For the review, each also says where its section
+ * is on the page (anchor, or page: true).
  * change: renamed (same look, the standard name) · snapped (within the standardisation's own
  * tolerance) · moved (beyond it) · dropped (the setting goes) · recarried (the same look, set
  * another way: e.g. a section's serif headings become Text style on each heading) · unmapped (no
@@ -83,6 +85,43 @@ function writeMetadata(doc, section, rows) {
 }
 const spacingEntries = (value) => value.split(',').map((e) => e.trim().match(/^(?:(padding|margin)\s+)?(top|bottom|left|right|sides|all)\s+(-?\d+(?:\.\d+)?)\s*%$/i)).filter(Boolean)
   .map((m) => ({ kind: (m[1] || 'padding').toLowerCase(), side: m[2].toLowerCase(), v: Number(m[3]) }));
+
+// a line as the page shows it: no markers, one space between words
+const shown = (t) => String(t || '').replace(/:[a-z][a-z0-9-]*:/gi, '').replace(/\s+/g, ' ').trim();
+const FRAGMENT_LINK = /^\/(rs|us)\/\S*\/fragments\//;
+// (a line the pass removes, a box or a blank line: the text next to it, which stays)
+function nearLine(p) {
+  for (const e of [p.nextElementSibling, p.previousElementSibling]) {
+    const t = shown(e?.textContent);
+    if (t && !/^Box(:| end$)/.test(t) && !FRAGMENT_LINK.test(t)) return t.slice(0, 70);
+  }
+  return '';
+}
+
+/**
+ * Where each section of a standardised document is on the page, for the review: its first line
+ * that shows (not a fragment's link, not a metadata row), else the fragment it holds (whose
+ * sections replace it on the page).
+ */
+function sectionAnchors(html) {
+  const { document } = parseHTML(`<html><body><main>${html}</main></body></html>`);
+  const shows = (e) => !e.closest('.section-metadata, .metadata');
+  return [...document.querySelector('main').children].map((section) => {
+    // (a line, else a block's cell text, not a cell with an option word, which the page turns
+    // into a class: "gold", nor a figure alone, which Statistics counts up to: "74%")
+    const line = [...section.querySelectorAll(`${LINES}, div`)]
+      .filter((e) => shows(e) && (e.matches(LINES) || !e.querySelector('div, p, h1, h2, h3, h4, h5, h6, li')))
+      .map((e) => shown(e.textContent))
+      .find((t) => t && !FRAGMENT_LINK.test(t) && !/^[a-z-]+$/.test(t) && !/^[\d\s$%.,+×x-]+$/.test(t));
+    const img = [...section.querySelectorAll('img')].filter(shows).map((i) => i.getAttribute('src') || '')[0];
+    const link = [...section.querySelectorAll('a[href*="/fragments/"]')].map((a) => a.getAttribute('href'))[0];
+    return {
+      text: (line || '').slice(0, 70),
+      image: img ? img.replace(/[?#].*$/, '').split('/').pop() : '',
+      fragment: link ? link.replace(/[?#].*$/, '').replace(STD_ROOT, '') : '',
+    };
+  });
+}
 
 function standardise(path, html, fragments) {
   const { document } = parseHTML(`<html><body><main>${html}</main></body></html>`);
@@ -323,7 +362,7 @@ function standardise(path, html, fragments) {
       const t = p.textContent.trim();
       if (/^Box(:| end$)/.test(t)) {
         add({
-          where: t, block: p.closest('div[class]')?.className.split(' ')[0] || 'section', property: 'box inside the text', before: t, after: 'no box (content kept)', rule: 'box-colour', change: 'moved',
+          where: t, near: nearLine(p), block: p.closest('div[class]')?.className.split(' ')[0] || 'section', property: 'box inside the text', before: t, after: 'no box (content kept)', rule: 'box-colour', change: 'moved',
         });
         p.remove();
       }
@@ -332,7 +371,7 @@ function standardise(path, html, fragments) {
     section.querySelectorAll('p').forEach((p) => {
       if (p.textContent.trim() === ':blank-line:') {
         add({
-          where: '(blank line)', block: 'section', property: 'blank line', before: ':blank-line:', after: 'the standard gap', rule: 'spacing-words', change: 'dropped',
+          where: '(blank line)', near: nearLine(p), block: 'section', property: 'blank line', before: ':blank-line:', after: 'the standard gap', rule: 'spacing-words', change: 'dropped',
         }); p.remove();
       }
     });
@@ -422,20 +461,38 @@ if (OUT && PAGES.length) {
       page: path, std: `${STD_ROOT}${path}`, reference: `/rs${path}`, made: new Date().toISOString(), breadcrumbs: crumbs,
     }, null, 1));
     fragments.forEach((f) => todo.push(f));
-    uses.set(path, { crumbs, fragments: [...fragments] });
+    uses.set(path, { crumbs, fragments: [...fragments], anchors: sectionAnchors(html) });
     const by = crumbs.reduce((m, c) => { m[c.change] = (m[c.change] || 0) + 1; return m; }, {});
     summary.push({ path, ...by });
     console.log(`${path}: ${crumbs.length} breadcrumbs ${JSON.stringify(by)}`);
   }
   // for the review: per page its breadcrumbs and those of every fragment it uses (tagged with the
   // fragment), <out>/review<page>.json (tools/review/std/breadcrumbs/ on the branch)
+  // Each breadcrumb gets where its section is on the page, or page: true for a page-wide one (the
+  // template): anchor, the section's first line there (a section that only holds a fragment is
+  // drawn as the fragment's sections), else anchorImage, its first image's file; a section that
+  // shows nothing (a spacer, blank lines) is the gap before the next one (gap: true)
+  const anchorOf = (doc, si, depth = 0) => {
+    const list = uses.get(doc)?.anchors || [];
+    const a = list[si - 1];
+    if (!a || depth > 4) return {};
+    if (a.text) return { anchor: a.text };
+    if (a.image) return { anchorImage: a.image };
+    if (a.fragment) return anchorOf(a.fragment, 1, depth + 1);
+    const next = si < list.length ? anchorOf(doc, si + 1, depth + 1) : {};
+    if (Object.keys(next).length) return { ...next, gap: true };
+    // (the last one: the gap after the one before)
+    const before = si > 1 && !depth ? anchorOf(doc, si - 1, depth + 1) : {};
+    return Object.keys(before).length ? { ...before, gap: true } : {};
+  };
+  const located = (c, doc) => (c.where === '(page)' ? { ...c, page: true } : { ...c, ...anchorOf(doc, c.section) });
   PAGES.forEach((page) => {
     const all = [];
     const seen = new Set();
     const visit = (p, doc) => {
       if (seen.has(p) || !uses.has(p)) return;
       seen.add(p);
-      uses.get(p).crumbs.forEach((c) => all.push(doc ? { ...c, fragment: p } : c));
+      uses.get(p).crumbs.forEach((c) => all.push(located(doc ? { ...c, fragment: p } : c, p)));
       uses.get(p).fragments.forEach((f) => visit(f, true));
     };
     visit(page, false);

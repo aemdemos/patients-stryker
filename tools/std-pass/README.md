@@ -31,10 +31,20 @@ node tools/std-pass/std-pass.mjs <out dir> <page path …>     # e.g. /us/en/acu
 
 ## A breadcrumb
 
-`{ section, block, where, property, before, after, rule, change, delta }`, `change` one of:
+`{ section, block, where, property, before, after, rule, change, delta }` (`near`: for a line the
+pass removes, a box or a blank line, the line next to it), `change` one of:
 `renamed` (same look, the standard name) · `snapped` (within the standardisation's tolerance) ·
 `moved` (beyond it) · `dropped` (the setting goes) · `recarried` (the same look, set another way)
 · `unmapped` (no rule yet: kept as it was).
+
+In the review's copy (`<out>/review<page>.json`, the page's and its fragments' breadcrumbs, each
+fragment's tagged `fragment`) each also says where its section is on the standardised page, so the
+review can show it however its own text is drawn: `anchor` (the section's first line that shows;
+a section holding only a fragment is drawn as the fragment's sections), else `anchorImage` (its
+first image's file), with `gap: true` for a section that shows nothing (a spacer, blank lines: the
+gap before the next section), or `page: true` for a page-wide one (the template). The review finds
+the section by its anchor, then the element by `where` / `near` inside it, else the block, else the
+section.
 
 ## Known gaps (10 Dec 2026)
 
