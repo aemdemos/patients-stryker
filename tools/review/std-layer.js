@@ -114,6 +114,12 @@ function sectionFor(main, crumb) {
   return null;
 }
 
+// what a breadcrumb's property is about: a section's own settings (spacing, style, widths,
+// blank lines, the section-wide text sizes) and a block's (its grid, text box, options, headline
+// position); the rest is about a line (its text size, colour, alignment, its box)
+const SECTION_WIDE = /^(blank lines|columns?|margin|padding|section style|side-by-side widths|pieces per column|copy size|label size|headings|text|heading size)\b/i;
+const BLOCK_WIDE = /^(grid|text box|cards per row|block option|headline position|column widths|cell colours|image borders)\b/i;
+
 /**
  * Where a breadcrumb is on the page: { target, how } with how one of
  *   element  the element it is about (its text, in its section)
@@ -132,9 +138,21 @@ export function locate(doc, crumb) {
   let target = null;
   let how = null;
   const own = [crumb.where, crumb.near].filter((t) => t && !NOT_SHOWN.test(t));
-  own.some((t) => { target = byText(scope, t, crumb.block); return target; });
-  if (target) how = 'element';
-  if (!target && section && crumb.block && !['section', 'metadata'].includes(crumb.block)) {
+  const named = crumb.block && !['section', 'metadata'].includes(crumb.block);
+  const property = String(crumb.property || '');
+  // (a section's own setting: the section, not the line it is named by; a block's setting: the
+  // block, not the line it is named by)
+  const sectionWide = !named && SECTION_WIDE.test(property);
+  const blockWide = named && BLOCK_WIDE.test(property);
+  if (!sectionWide) {
+    own.some((t) => { target = byText(scope, t, crumb.block); return target; });
+    if (target) how = 'element';
+    if (target && blockWide) {
+      target = target.closest(`.${CSS.escape(crumb.block)}`) || target;
+      how = 'block';
+    }
+  }
+  if (!target && section && named) {
     target = section.querySelector(`.${CSS.escape(crumb.block)}`);
     if (target) how = 'block';
   }
@@ -151,16 +169,72 @@ export function locate(doc, crumb) {
   return { target: shownAt || target, how, hidden: shownAt !== target };
 }
 
+// what a breadcrumb is about, in the list: the section, the block (by its authoring name) or the
+// line, before its property ("Section · margin bottom", "Hero · headline position")
+const BLOCK_NAMES = {
+  columns: 'Columns',
+  'hero-corp': 'Hero',
+  statistics: 'Statistics',
+  'cards-corp': 'Cards',
+  panel: 'Panel',
+  video: 'Video',
+  widget: 'Widget',
+  metadata: 'Page',
+  tabs: 'Tabs',
+  accordion: 'Accordion',
+  table: 'Table',
+};
+function subjectOf(c, how) {
+  const property = String(c.property || '');
+  if (c.page || c.block === 'metadata') return `Page · ${property}`;
+  const named = c.block && c.block !== 'section';
+  if (!named && (how === 'section' || how === 'gap' || SECTION_WIDE.test(property))) return `Section · ${property}`;
+  if (named) return `${BLOCK_NAMES[c.block] || c.block} · ${property}`;
+  return `Line · ${property}`;
+}
+
 const WHERE_WORDS = {
   block: ' · its block', section: ' · its section', gap: ' · the gap before this section', page: ' · the whole page',
 };
 
+// (a pin sits in its element's top-right corner and grows inwards: the frame is scaled down in
+// the side view, --rv-unscale keeps the pin readable)
 const PIN_STYLE = `
-  .std-crumb-pin { position: absolute; z-index: 50; display: grid; place-items: center; min-inline-size: 22px; block-size: 22px;
-    padding: 0 5px; border: 2px solid #fff; border-radius: 11px; background: #6e2bd9; color: #fff;
-    font: 700 12px/1 system-ui, sans-serif; box-shadow: 0 1px 4px rgb(0 0 0 / 45%); cursor: pointer; transform: scale(var(--rv-unscale, 1)); transform-origin: 0 0; }
-  .std-crumb-pin.std-sel { background: #ffb500; color: #000; }
+  .std-crumb-pin { position: absolute; z-index: 50; display: flex; gap: 4px; align-items: center; min-inline-size: 22px; block-size: 22px;
+    padding: 0 6px; border: 2px solid #fff; border-radius: 11px; background: #6e2bd9; color: #fff; white-space: nowrap;
+    font: 700 12px/1 system-ui, sans-serif; box-shadow: 0 1px 4px rgb(0 0 0 / 45%); cursor: pointer;
+    transform: translateX(-100%) scale(var(--rv-unscale, 1)); transform-origin: 100% 0; }
+  .std-crumb-pin span { cursor: pointer; }
+  .std-crumb-pin span.std-sel { color: #000; background: #ffb500; border-radius: 6px; padding: 0 3px; }
   .std-crumb-hl { outline: 3px solid #6e2bd9 !important; outline-offset: 3px; }`;
+
+/** places the pins at their elements' top-right corners (again when the page moves) */
+function placePins(doc, pins) {
+  const win = doc.defaultView;
+  if (!win) return;
+  const width = doc.documentElement.clientWidth;
+  const taken = [];
+  pins.forEach(({ pin, target }) => {
+    const r = target.getBoundingClientRect();
+    pin.hidden = !target.getClientRects().length;
+    let left = Math.min(width - 2, Math.max(30, r.right - 4)) + win.scrollX;
+    pin.style.left = `${left}px`;
+    pin.style.top = `${Math.max(0, r.top + win.scrollY + 4)}px`;
+    if (pin.hidden) return;
+    // (elements sharing a corner, e.g. a section and the block at its top: side by side)
+    const covers = (a) => (t) => a.left < t.right && t.left < a.right
+      && a.top < t.bottom && t.top < a.bottom;
+    let box = pin.getBoundingClientRect();
+    let hit = taken.find(covers(box));
+    for (let i = 0; hit && i < 20; i += 1) {
+      left -= box.right - hit.left + 4;
+      pin.style.left = `${left}px`;
+      box = pin.getBoundingClientRect();
+      hit = taken.find(covers(box));
+    }
+    taken.push(box);
+  });
+}
 
 /**
  * Shows a page's breadcrumbs: pins on the standardised page (its frame's document) and the list
@@ -185,7 +259,7 @@ export function showCrumbs(box, doc, crumbs, el) {
   const select = (i) => {
     items.forEach((it, j) => it.li.classList.toggle('rv-std-sel', i === j));
     doc.querySelectorAll('.std-crumb-hl').forEach((e) => e.classList.remove('std-crumb-hl'));
-    doc.querySelectorAll('.std-crumb-pin').forEach((p) => p.classList.toggle('std-sel', Number(p.dataset.n) === i + 1));
+    doc.querySelectorAll('.std-crumb-pin span').forEach((n) => n.classList.toggle('std-sel', Number(n.dataset.n) === i + 1));
     const { target, how } = items[i];
     if (how === 'page') doc.defaultView.scrollTo({ top: 0, behavior: 'smooth' });
     if (target) {
@@ -194,19 +268,25 @@ export function showCrumbs(box, doc, crumbs, el) {
     }
     items[i].li.scrollIntoView({ block: 'nearest' });
   };
+  // one pin per element, with the numbers of all its breadcrumbs
+  const pins = new Map();
   crumbs.forEach((c, i) => {
     const { target, how, hidden } = locate(doc, c);
     if (target) {
-      const r = target.getBoundingClientRect();
-      const pin = doc.createElement('span');
-      pin.className = 'std-crumb-pin';
-      pin.dataset.n = String(i + 1);
-      pin.textContent = String(i + 1);
-      pin.title = `${c.property}: ${c.before} → ${c.after}`;
-      pin.style.left = `${Math.max(0, r.right + doc.defaultView.scrollX - 26)}px`;
-      pin.style.top = `${Math.max(0, r.top + doc.defaultView.scrollY - 8)}px`;
-      pin.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); select(i); });
-      doc.body.append(pin);
+      let entry = pins.get(target);
+      if (!entry) {
+        const pin = doc.createElement('span');
+        pin.className = 'std-crumb-pin';
+        doc.body.append(pin);
+        entry = { pin, target };
+        pins.set(target, entry);
+      }
+      const n = doc.createElement('span');
+      n.dataset.n = String(i + 1);
+      n.textContent = String(i + 1);
+      n.title = `${c.property}: ${c.before} → ${c.after}`;
+      n.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); select(i); });
+      entry.pin.append(n);
     }
     const li = el(
       'li',
@@ -215,7 +295,7 @@ export function showCrumbs(box, doc, crumbs, el) {
       el(
         'span',
         { class: 'rv-std-text' },
-        el('b', {}, c.property),
+        el('b', {}, subjectOf(c, how)),
         ` ${c.before} → ${c.after}`,
         el('span', { class: 'rv-std-meta' }, `${CHANGE_WORDS[c.change] || c.change}${c.delta ? `, ${c.delta}` : ''}${how ? WHERE_WORDS[how] || '' : ' · not found on the page'}${hidden ? ' (hidden at this width: shown where it would be)' : ''}`),
       ),
@@ -224,12 +304,44 @@ export function showCrumbs(box, doc, crumbs, el) {
     li.addEventListener('keydown', (e) => { if (e.key === 'Enter') select(i); });
     items.push({ li, target, how });
   });
+  // (kept on their elements while the page moves: late images, carousels, a resize)
+  const placed = [...pins.values()];
+  const place = () => placePins(doc, placed);
+  place();
+  doc.stdCrumbsObserver?.disconnect();
+  if (doc.defaultView?.ResizeObserver) {
+    doc.stdCrumbsObserver = new doc.defaultView.ResizeObserver(place);
+    doc.stdCrumbsObserver.observe(doc.body);
+  }
   list.replaceChildren(...items.map((it) => it.li));
   if (!crumbs.length) list.replaceChildren(el('li', { class: 'rv-std-none' }, 'No breadcrumbs for this page: it was not standardised yet, or nothing changed that shows.'));
+}
+
+/**
+ * Waits until the page has settled: every section loaded (fragments and late blocks included),
+ * at most 20 s.
+ * @param {Document} doc The page's document
+ */
+export async function settled(doc) {
+  const until = Date.now() + 20000;
+  const ready = () => {
+    const sections = [...doc.querySelectorAll('main .section')];
+    return sections.length && sections.every((s) => !s.dataset.sectionStatus || s.dataset.sectionStatus === 'loaded')
+      && ![...doc.querySelectorAll('main .block')].some((b) => b.dataset.blockStatus && b.dataset.blockStatus !== 'loaded');
+  };
+  await new Promise((resolve) => {
+    const check = () => {
+      if (Date.now() >= until || !doc.defaultView || ready()) resolve();
+      else setTimeout(check, 250);
+    };
+    check();
+  });
+  await new Promise((r) => { setTimeout(r, 600); });
 }
 
 /** hides the breadcrumbs (another layer) */
 export function hideCrumbs(box, doc) {
   box.hidden = true;
+  doc?.stdCrumbsObserver?.disconnect();
   doc?.querySelectorAll('.std-crumb-pin').forEach((p) => p.remove());
 }

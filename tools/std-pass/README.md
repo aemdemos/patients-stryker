@@ -51,6 +51,15 @@ A side-by-side section's `Column widths` (with no Columns block) are its standar
 `flex-67-33` / `flex-33-67` / equal `flex`; its `Columns | 46 + 1` is kept when that style groups the
 parts the same way (the narrow part last / first, the others stacked beside it).
 
+## Widgets
+
+The 1:1 form links to its own widget files (`/widgets/remote-component?url=…`, `/widgets/cvent?…`,
+`/widgets/adobe-sign?…`), which the standard doesn't have. Each becomes the standard's **Widget**
+block with the app's own address and its variant (docs/standardisation/widget.md):
+`product-explorer` (fa-…, trauma-…, endoscopy-…), `calculator` (surfaces-rental, fall reduction),
+`map`, `medical-information-request`, `cvent`; the stage server's app goes to the live one. Adobe
+Sign forms (not built in the standard: waiting for Stryker) become a link to the form.
+
 ## A breadcrumb
 
 `{ section, block, where, property, before, after, rule, change, delta }` (`near`: for a line the

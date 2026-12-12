@@ -291,6 +291,77 @@ function markLineBox(line, box) {
   line.innerHTML = `:start-${words('').join('-')}:${html}:end:`;
 }
 
+/* ---------- widgets ---------- */
+
+// the micro-apps by kind (docs/standardisation/widget.md, section 3)
+const APP_KIND = [
+  [/^(surfaces-rental|fall-reduction-calculator)$/, 'calculator'],
+  [/^(ac-mobile-lab-mapbox|procare-coverage-map)$/, 'map'],
+  [/^medical-information-request/, 'medical-information-request'],
+  [/^(fa-|trauma-|endoscopy-)/, 'product-explorer'],
+];
+const ADOBE_SIGN = 'https://microsoftsharepointintegration.na2.echosign.com/public/esignWidget';
+
+/** a section's 1:1 widget links → the standard's Widget block (or a link, where it has none) */
+function widgets(section, add) {
+  section.querySelectorAll('a[href^="/widgets/"]').forEach((a) => {
+    const href = a.getAttribute('href');
+    const u = new URL(href, 'https://x');
+    const kind = u.pathname.split('/').pop();
+    const label = a.textContent.trim();
+    const crumb = (c) => add({
+      where: label || kind, block: 'widget', property: 'widget', before: href.slice(0, 120), rule: 'widget', ...c,
+    });
+    let app = '';
+    let variant = '';
+    let change = 'renamed';
+    if (kind === 'remote-component') {
+      const target = new URL(u.searchParams.get('url') || '', 'https://x');
+      // (the one stage address goes to the live app)
+      if (target.hostname === 'microapp-stage.stryker.com') { target.hostname = 'microapp.stryker.com'; change = 'moved'; }
+      const name = target.pathname.split('/').filter(Boolean)[0] || '';
+      variant = (APP_KIND.find(([re]) => re.test(name)) || [])[1] || '';
+      app = target.hostname === 'microapp.stryker.com' ? target.href : '';
+    } else if (kind === 'cvent') {
+      const cal = u.searchParams.get('calendar-id');
+      const wid = u.searchParams.get('widget-id');
+      if (cal && wid) { app = `https://www.cvent.com/c/calendar/${cal}?widget=${wid}`; variant = 'cvent'; }
+    } else if (kind === 'adobe-sign') {
+      // (not built in the standard: Adobe Sign forms wait for Stryker, form.md 3.4): the form as a link
+      const wid = u.searchParams.get('wid');
+      if (wid) {
+        a.setAttribute('href', `${ADOBE_SIGN}?wid=${encodeURIComponent(wid)}&hosted=false`);
+        if (!label || label.startsWith('/')) a.textContent = 'Adobe Sign form';
+        crumb({ after: 'a link to the Adobe Sign form (the standard has no Adobe Sign block yet: waiting for Stryker)', change: 'unmapped' });
+        return;
+      }
+    }
+    if (!app) {
+      crumb({ after: 'kept as it was (no rule for this widget)', change: 'unmapped' });
+      return;
+    }
+    const doc = section.ownerDocument;
+    const link = doc.createElement('a');
+    link.setAttribute('href', app);
+    link.textContent = label && !label.startsWith('/') ? label : app;
+    const p = a.closest('p');
+    if (p && p.textContent.trim() === a.textContent.trim()) {
+      const block = doc.createElement('div');
+      block.className = ['widget', variant].filter(Boolean).join(' ');
+      const row = doc.createElement('div');
+      const cell = doc.createElement('div');
+      cell.append(link);
+      row.append(cell);
+      block.append(row);
+      p.replaceWith(block);
+      crumb({ after: `a Widget block (${variant || 'no variant'}) with the app's address${change === 'moved' ? ' (the stage server app → the live one)' : ''}`, change });
+    } else {
+      a.replaceWith(link);
+      crumb({ after: 'a link to the app (not alone on its line, so no Widget block)', change: 'moved' });
+    }
+  });
+}
+
 function standardise(path, html, fragments) {
   const { document } = parseHTML(`<html><body><main>${html}</main></body></html>`);
   const main = document.querySelector('main');
@@ -551,6 +622,11 @@ function standardise(path, html, fragments) {
         where: label, block: block?.className.split(' ')[0] || 'section', property: 'linked image', before: 'a link with the image address in its title', after: 'the image, then its link on the next line (media-pair)', rule: 'linked-image', change: 'renamed',
       });
     });
+    // widgets: the 1:1 form's links to its own widget files (/widgets/remote-component?url=…,
+    // /widgets/cvent?…, /widgets/adobe-sign?…) → the standard's Widget block with the app's own
+    // address (docs/standardisation/widget.md); the standard has no widget files, a 1:1 link
+    // would load a missing page into the page
+    widgets(section, add);
     // Boxes: each `Box: …` line starts a box that runs to the next Box line (`Box end` or another
     // box) or the end of its cell / the section's text, as the 1:1 renderer draws them. They go
     // where the standard puts a box (docs/standardisation panel.md, columns.md, span-markers.js):

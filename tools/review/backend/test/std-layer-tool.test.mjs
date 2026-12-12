@@ -57,7 +57,7 @@ try {
       tag: document.querySelector('.rv-std .rv-tag').textContent,
       box: !document.querySelector('.rv-stdbox').hidden,
       items: document.querySelectorAll('.rv-std-list .rv-std-item').length,
-      pins: f.contentDocument.querySelectorAll('.std-crumb-pin').length,
+      pins: f.contentDocument.querySelectorAll('.std-crumb-pin span').length,
       first: document.querySelector('.rv-std-list .rv-std-item')?.textContent.slice(0, 120),
     };
   });
@@ -66,7 +66,7 @@ try {
   // a click: the element highlighted
   const n = await p.evaluate(() => {
     const f = document.querySelector('.rv-std iframe').contentDocument;
-    return Number(f.querySelector('.std-crumb-pin').dataset.n);
+    return Number(f.querySelector('.std-crumb-pin span').dataset.n);
   });
   await p.click(`.rv-std-list .rv-std-item:nth-child(${n})`);
   await p.waitForTimeout(800);
@@ -90,6 +90,45 @@ try {
     return { n: items.length, dead };
   });
   check(`every breadcrumb has its place on the page, a click shows it (${all.n})`, all.dead.length === 0, all.dead.join(' | '));
+  // the pins (12 Dec 2026: pins on one element hid each other, overflowed the frame, or stayed
+  // where the element was before the page moved): one per element, none on another, each inside
+  // the page's width and at its element's top-right corner, also after scrolling the page through
+  const pinCheck = async () => p.evaluate(() => {
+    const f = document.querySelector('.rv-std iframe');
+    const d = f.contentDocument;
+    const width = d.documentElement.clientWidth;
+    const pins = [...d.querySelectorAll('.std-crumb-pin')].filter((x) => !x.hidden).map((x) => x.getBoundingClientRect());
+    const overlaps = pins.filter((a, i) => pins.some((b, j) => j > i && a.left < b.right - 2 && b.left < a.right - 2 && a.top < b.bottom - 2 && b.top < a.bottom - 2)).length;
+    const outside = pins.filter((r) => r.left < -1 || r.right > width + 1).length;
+    return { pins: pins.length, overlaps, outside };
+  });
+  await p.evaluate(async () => {
+    const w = document.querySelector('.rv-std iframe').contentWindow;
+    for (let y = 0; y < w.document.body.scrollHeight; y += 600) { w.scrollTo(0, y); await new Promise((r) => { setTimeout(r, 60); }); }
+    w.scrollTo(0, 0);
+  });
+  await p.waitForTimeout(1500);
+  const pc = await pinCheck();
+  check(`the pins: one per element (${pc.pins}), none over another, all inside the page`, pc.pins > 0 && pc.overlaps === 0 && pc.outside === 0, JSON.stringify(pc));
+  const near = await p.evaluate(() => {
+    const d = document.querySelector('.rv-std iframe').contentDocument;
+    const far = [];
+    d.querySelectorAll('.std-crumb-pin').forEach((pin) => {
+      if (pin.hidden) return;
+      const n = Number(pin.querySelector('span').dataset.n);
+      const li = document.querySelectorAll('.rv-std-list .rv-std-item')[n - 1];
+      li.click();
+      const t = d.querySelector('.std-crumb-hl');
+      if (!t) return;
+      const a = pin.getBoundingClientRect();
+      const b = t.getBoundingClientRect();
+      // (on the element's top edge, inside its width: its top-right corner, or left of a pin
+      // already there)
+      if (Math.abs(a.top - b.top) > 40 || a.right > b.right + 4 || a.left < b.left - 4) far.push(`${n}: pin ${Math.round(a.right)},${Math.round(a.top)} / element ${Math.round(b.right)},${Math.round(b.top)}`);
+    });
+    return far;
+  });
+  check('… each on its element\'s top edge (the corner, or beside a pin there)', near.length === 0, near.join(' | '));
   // kept in the address
   const addr = new URL(p.url());
   check('the choice in the address (layer=std)', addr.searchParams.get('layer') === 'std', p.url());
