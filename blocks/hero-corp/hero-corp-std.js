@@ -1,7 +1,7 @@
 /*
- * hero-corp, standardised (in review: draft pages only, body.std-draft; hero-corp.js loads this
+ * hero-corp, standardised (in review: draft pages only, body.standardised; hero-corp.js loads this
  * module there, docs/standardisation/hero-corp.md). Layouts and options (hero-corp.css, the
- * body.corp.std-draft part):
+ * body.corp.standardised part):
  *   image-slide   a full-width slide (image, or a DM video playing muted and looping) with the
  *                 headline over it. Headline box box-white / -gold / -blue / -gray / -dark /
  *                 -gold-gradient / -purple-gradient / -blue-gradient; column text-left /

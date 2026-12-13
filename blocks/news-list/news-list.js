@@ -102,8 +102,8 @@ function articleEl(row, showDates) {
 }
 
 export default async function decorate(block) {
-  // in review: only draft pages render it (body.std-draft, scripts/corp.js)
-  if (!document.body.classList.contains('std-draft')) return;
+  // in review: only draft pages render it (body.standardised, scripts/corp.js)
+  if (!document.body.classList.contains('standardised')) return;
   const config = readConfig(block);
   if (!config.folders.length) return;
   const showDates = block.classList.contains('show-dates');

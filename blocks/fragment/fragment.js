@@ -116,7 +116,7 @@ function isWholeSectionEmbed(section, block) {
   if (!section || section.querySelector(':scope > .default-content-wrapper')) return false;
   // in review (draft pages): a side-by-side section groups its parts in columns
   // (scripts/corp.js groupFlexColumns), so its other content sits deeper
-  if (document.body.classList.contains('std-draft')
+  if (document.body.classList.contains('standardised')
     && (section.querySelector('.default-content-wrapper') || section.querySelectorAll('.block').length > 1)) {
     return false;
   }
@@ -142,7 +142,7 @@ export default async function decorate(block) {
     // in review (draft pages, docs/standardisation section styles): the host section's styles
     // (its Section Metadata: a band colour, "show on" …, e.g. MOLLI's light grey band around
     // the marker fragment) and its jump-bar anchor go on the sections that replace it
-    if (document.body.classList.contains('std-draft')) {
+    if (document.body.classList.contains('standardised')) {
       const styles = [...section.classList].filter((c) => c !== 'section' && !c.endsWith('-container'));
       if (styles.length) sections.forEach((s) => s.classList.add(...styles));
       const { anchor } = section.dataset;

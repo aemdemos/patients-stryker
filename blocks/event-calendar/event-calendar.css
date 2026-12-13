@@ -14,7 +14,7 @@
  *   dark year (Egyptienne 17px white), the title in Egyptienne 22px, event type and location,
  *   MORE INFORMATION in teal; phones show the list view under a FILTER button.
  */
-body.corp.std-draft .event-calendar {
+body.corp.standardised .event-calendar {
   display: grid;
   grid-template-columns: 1fr;
   gap: var(--space-block-l);
@@ -22,7 +22,7 @@ body.corp.std-draft .event-calendar {
 }
 
 /* ---- buttons (FILTER, APPLY, RESET) ---- */
-body.corp.std-draft .event-calendar :is(.event-calendar-filter-toggle, .event-calendar-apply, .event-calendar-reset) {
+body.corp.standardised .event-calendar :is(.event-calendar-filter-toggle, .event-calendar-apply, .event-calendar-reset) {
   margin: 0;
   border: 1px solid transparent;
   border-radius: var(--radius-none);
@@ -37,16 +37,16 @@ body.corp.std-draft .event-calendar :is(.event-calendar-filter-toggle, .event-ca
   cursor: pointer;
 }
 
-body.corp.std-draft .event-calendar .event-calendar-reset {
+body.corp.standardised .event-calendar .event-calendar-reset {
   background: var(--color-surface-muted);
 }
 
-body.corp.std-draft .event-calendar .event-calendar-filter-toggle {
+body.corp.standardised .event-calendar .event-calendar-filter-toggle {
   justify-self: start;
 }
 
 /* ---- filters ---- */
-body.corp.std-draft .event-calendar .event-calendar-filters {
+body.corp.standardised .event-calendar .event-calendar-filters {
   display: none;
   align-self: start;
   padding: calc(2 * var(--space-block)) var(--space-block);
@@ -54,11 +54,11 @@ body.corp.std-draft .event-calendar .event-calendar-filters {
   box-shadow: var(--shadow-soft);
 }
 
-body.corp.std-draft .event-calendar .event-calendar-filters.open {
+body.corp.standardised .event-calendar .event-calendar-filters.open {
   display: block;
 }
 
-body.corp.std-draft .event-calendar .event-calendar-filters-title {
+body.corp.standardised .event-calendar .event-calendar-filters-title {
   margin: 0;
   font-family: var(--heading-font-family);
   font-size: var(--heading-font-size-l);
@@ -66,13 +66,13 @@ body.corp.std-draft .event-calendar .event-calendar-filters-title {
   line-height: 1.06;
 }
 
-body.corp.std-draft .event-calendar .event-calendar-filters hr {
+body.corp.standardised .event-calendar .event-calendar-filters hr {
   margin: var(--space-block-l) 0;
   border: 0;
   border-top: 1px solid var(--color-surface);
 }
 
-body.corp.std-draft .event-calendar .event-calendar-facet {
+body.corp.standardised .event-calendar .event-calendar-facet {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -91,7 +91,7 @@ body.corp.std-draft .event-calendar .event-calendar-facet {
 }
 
 /* the caret: a small black triangle, pointing down when open */
-body.corp.std-draft .event-calendar .event-calendar-facet::after {
+body.corp.standardised .event-calendar .event-calendar-facet::after {
   content: "";
   margin-inline-end: var(--space-block-xs);
   border-block: 4px solid transparent;
@@ -99,38 +99,38 @@ body.corp.std-draft .event-calendar .event-calendar-facet::after {
   transition: transform 0.2s;
 }
 
-body.corp.std-draft .event-calendar .event-calendar-facet[aria-expanded="true"]::after {
+body.corp.standardised .event-calendar .event-calendar-facet[aria-expanded="true"]::after {
   transform: rotate(90deg);
 }
 
-body.corp.std-draft .event-calendar .event-calendar-facet-content {
+body.corp.standardised .event-calendar .event-calendar-facet-content {
   padding-top: var(--space-block);
 }
 
-body.corp.std-draft .event-calendar .event-calendar-facet-content label {
+body.corp.standardised .event-calendar .event-calendar-facet-content label {
   display: block;
   margin: 0 0 var(--space-block-xs);
   font-size: var(--body-font-size-m);
 }
 
-body.corp.std-draft .event-calendar .event-calendar-facet-content ul {
+body.corp.standardised .event-calendar .event-calendar-facet-content ul {
   margin: var(--space-block-xs) 0 0;
   padding-inline-start: var(--space-block-l);
   list-style: none;
 }
 
-body.corp.std-draft .event-calendar .event-calendar-filter-buttons {
+body.corp.standardised .event-calendar .event-calendar-filter-buttons {
   display: flex;
   gap: 4px;
 }
 
 /* ---- view switches (calendar / list) ---- */
-body.corp.std-draft .event-calendar .event-calendar-icons {
+body.corp.standardised .event-calendar .event-calendar-icons {
   display: none;
   margin-bottom: var(--space-block-l);
 }
 
-body.corp.std-draft .event-calendar .event-calendar-icon {
+body.corp.standardised .event-calendar .event-calendar-icon {
   width: var(--corp-cal-icon-size);
   height: calc(var(--corp-cal-icon-size) + 1px);
   margin: 0;
@@ -145,7 +145,7 @@ body.corp.std-draft .event-calendar .event-calendar-icon {
 }
 
 /* a grid of squares and three lines, as stryker.com's icons */
-body.corp.std-draft .event-calendar .event-calendar-icon.grid {
+body.corp.standardised .event-calendar .event-calendar-icon.grid {
   background-image:
     repeating-linear-gradient(90deg, var(--color-black) 0 3px, transparent 3px 5px),
     repeating-linear-gradient(0deg, var(--color-white) 0 2px, transparent 2px 5px);
@@ -153,13 +153,13 @@ body.corp.std-draft .event-calendar .event-calendar-icon.grid {
   background-blend-mode: normal;
 }
 
-body.corp.std-draft .event-calendar .event-calendar-icon.list {
+body.corp.standardised .event-calendar .event-calendar-icon.list {
   background-image: repeating-linear-gradient(0deg, transparent 0 4px, var(--color-black) 4px 6px);
   background-size: 18px 14px;
 }
 
 /* ---- the bar above the calendar and the list ---- */
-body.corp.std-draft .event-calendar .event-calendar-toolbar {
+body.corp.standardised .event-calendar .event-calendar-toolbar {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
@@ -169,7 +169,7 @@ body.corp.std-draft .event-calendar .event-calendar-toolbar {
   color: var(--color-white);
 }
 
-body.corp.std-draft .event-calendar .event-calendar-title {
+body.corp.standardised .event-calendar .event-calendar-title {
   grid-area: 1 / 2;
   margin: 0;
   border: 0;
@@ -182,21 +182,21 @@ body.corp.std-draft .event-calendar .event-calendar-title {
   text-align: center;
 }
 
-body.corp.std-draft .event-calendar .event-calendar-title::after {
+body.corp.standardised .event-calendar .event-calendar-title::after {
   content: none;
 }
 
-body.corp.std-draft .event-calendar .event-calendar-nav {
+body.corp.standardised .event-calendar .event-calendar-nav {
   display: flex;
   align-items: center;
   grid-row: 1;
 }
 
-body.corp.std-draft .event-calendar .event-calendar-listview .event-calendar-nav {
+body.corp.standardised .event-calendar .event-calendar-listview .event-calendar-nav {
   display: contents;
 }
 
-body.corp.std-draft .event-calendar :is(.event-calendar-prev, .event-calendar-next) {
+body.corp.standardised .event-calendar :is(.event-calendar-prev, .event-calendar-next) {
   position: relative;
   width: 39px;
   height: 29px;
@@ -208,7 +208,7 @@ body.corp.std-draft .event-calendar :is(.event-calendar-prev, .event-calendar-ne
 }
 
 /* gold chevrons */
-body.corp.std-draft .event-calendar :is(.event-calendar-prev, .event-calendar-next)::before {
+body.corp.standardised .event-calendar :is(.event-calendar-prev, .event-calendar-next)::before {
   content: "";
   position: absolute;
   inset: 50% auto auto 50%;
@@ -219,21 +219,21 @@ body.corp.std-draft .event-calendar :is(.event-calendar-prev, .event-calendar-ne
   transform: translate(-50%, -50%) rotate(-135deg);
 }
 
-body.corp.std-draft .event-calendar .event-calendar-next::before {
+body.corp.standardised .event-calendar .event-calendar-next::before {
   transform: translate(-70%, -50%) rotate(45deg);
 }
 
-body.corp.std-draft .event-calendar .event-calendar-listview .event-calendar-prev {
+body.corp.standardised .event-calendar .event-calendar-listview .event-calendar-prev {
   grid-area: 1 / 1;
   justify-self: start;
 }
 
-body.corp.std-draft .event-calendar .event-calendar-listview .event-calendar-next {
+body.corp.standardised .event-calendar .event-calendar-listview .event-calendar-next {
   grid-area: 1 / 3;
   justify-self: end;
 }
 
-body.corp.std-draft .event-calendar :is(.event-calendar-today, .event-calendar-view) {
+body.corp.standardised .event-calendar :is(.event-calendar-today, .event-calendar-view) {
   margin: 0;
   border: 0;
   padding: 0 8.4px;
@@ -246,28 +246,28 @@ body.corp.std-draft .event-calendar :is(.event-calendar-today, .event-calendar-v
   cursor: pointer;
 }
 
-body.corp.std-draft .event-calendar .event-calendar-today {
+body.corp.standardised .event-calendar .event-calendar-today {
   margin-inline-start: 10.5px;
 }
 
-body.corp.std-draft .event-calendar .event-calendar-views {
+body.corp.standardised .event-calendar .event-calendar-views {
   display: flex;
   justify-content: flex-end;
 }
 
 /* ---- month grid ---- */
-body.corp.std-draft .event-calendar .event-calendar-month {
+body.corp.standardised .event-calendar .event-calendar-month {
   border: 1px solid var(--color-border);
   border-width: 0 0 0 1px;
 }
 
-body.corp.std-draft .event-calendar .event-calendar-days,
-body.corp.std-draft .event-calendar .event-calendar-week {
+body.corp.standardised .event-calendar .event-calendar-days,
+body.corp.standardised .event-calendar .event-calendar-week {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
 }
 
-body.corp.std-draft .event-calendar .event-calendar-day-name {
+body.corp.standardised .event-calendar .event-calendar-day-name {
   box-sizing: border-box;
   height: var(--corp-cal-head-height);
   border: 1px solid var(--color-border);
@@ -279,12 +279,12 @@ body.corp.std-draft .event-calendar .event-calendar-day-name {
   text-align: center;
 }
 
-body.corp.std-draft .event-calendar .event-calendar-week {
+body.corp.standardised .event-calendar .event-calendar-week {
   grid-template-rows: 25px repeat(4, 23px) 1fr;
   min-height: var(--corp-cal-cell-height);
 }
 
-body.corp.std-draft .event-calendar .event-calendar-cell {
+body.corp.standardised .event-calendar .event-calendar-cell {
   grid-row: 1 / -1;
   border: 1px solid var(--color-border);
   border-width: 1px 1px 0 0;
@@ -293,19 +293,19 @@ body.corp.std-draft .event-calendar .event-calendar-cell {
   text-align: end;
 }
 
-body.corp.std-draft .event-calendar .event-calendar-week:last-child .event-calendar-cell {
+body.corp.standardised .event-calendar .event-calendar-week:last-child .event-calendar-cell {
   border-bottom-width: 1px;
 }
 
-body.corp.std-draft .event-calendar .event-calendar-cell.other-month .event-calendar-date {
+body.corp.standardised .event-calendar .event-calendar-cell.other-month .event-calendar-date {
   opacity: 0.3;
 }
 
-body.corp.std-draft .event-calendar .event-calendar-cell.today {
+body.corp.standardised .event-calendar .event-calendar-cell.today {
   background: var(--corp-cal-today-bg);
 }
 
-body.corp.std-draft .event-calendar .event-calendar-event {
+body.corp.standardised .event-calendar .event-calendar-event {
   z-index: 1;
   overflow: hidden;
   align-self: start;
@@ -322,90 +322,90 @@ body.corp.std-draft .event-calendar .event-calendar-event {
   text-overflow: ellipsis;
 }
 
-body.corp.std-draft .event-calendar .event-calendar-time {
+body.corp.standardised .event-calendar .event-calendar-time {
   font-weight: var(--font-weight-bold);
 }
 
-body.corp.std-draft .event-calendar .event-calendar-event.continues {
+body.corp.standardised .event-calendar .event-calendar-event.continues {
   margin-inline-end: 0;
 }
 
-body.corp.std-draft .event-calendar .event-calendar-event.teal {
+body.corp.standardised .event-calendar .event-calendar-event.teal {
   background: var(--corp-cal-event-teal);
 }
 
 /* ---- DAY and WEEK lists ---- */
-body.corp.std-draft .event-calendar .event-calendar-agenda {
+body.corp.standardised .event-calendar .event-calendar-agenda {
   border: 1px solid var(--color-border);
 }
 
-body.corp.std-draft .event-calendar :is(.event-calendar-agenda-day, .event-calendar-agenda-item) {
+body.corp.standardised .event-calendar :is(.event-calendar-agenda-day, .event-calendar-agenda-item) {
   display: flex;
   gap: var(--space-block);
   padding: 8px 14px;
 }
 
-body.corp.std-draft .event-calendar .event-calendar-agenda-day {
+body.corp.standardised .event-calendar .event-calendar-agenda-day {
   justify-content: space-between;
   background: var(--corp-cal-agenda-head-bg);
   font-weight: var(--font-weight-bold);
 }
 
-body.corp.std-draft .event-calendar .event-calendar-agenda-item {
+body.corp.standardised .event-calendar .event-calendar-agenda-item {
   align-items: center;
   border-top: 1px solid var(--color-border);
   background: var(--corp-cal-day-bg);
 }
 
-body.corp.std-draft .event-calendar .event-calendar-agenda-time {
+body.corp.standardised .event-calendar .event-calendar-agenda-time {
   flex: 0 0 92px;
 }
 
-body.corp.std-draft .event-calendar .event-calendar-dot {
+body.corp.standardised .event-calendar .event-calendar-dot {
   flex: 0 0 10px;
   height: 10px;
   border-radius: 50%;
   background: var(--corp-cal-event-gray);
 }
 
-body.corp.std-draft .event-calendar .event-calendar-agenda-item.teal .event-calendar-dot {
+body.corp.standardised .event-calendar .event-calendar-agenda-item.teal .event-calendar-dot {
   background: var(--corp-cal-event-teal);
 }
 
-body.corp.std-draft .event-calendar .event-calendar-agenda-item a:any-link {
+body.corp.standardised .event-calendar .event-calendar-agenda-item a:any-link {
   color: var(--color-black);
   text-decoration: none;
 }
 
-body.corp.std-draft .event-calendar .event-calendar-empty {
+body.corp.standardised .event-calendar .event-calendar-empty {
   margin: 0;
   padding: var(--space-block-l) 14px;
   background: var(--corp-cal-agenda-head-bg);
   text-align: center;
 }
 
-body.corp.std-draft .event-calendar .event-calendar-list .event-calendar-empty {
+body.corp.standardised .event-calendar .event-calendar-list .event-calendar-empty {
   background: none;
   text-align: start;
 }
 
 /* ---- list view ---- */
-body.corp.std-draft .event-calendar .event-calendar-calendar {
+body.corp.standardised .event-calendar .event-calendar-calendar {
   display: none;
 }
 
-body.corp.std-draft .event-calendar .event-calendar-item {
+body.corp.standardised .event-calendar .event-calendar-item {
   display: flex;
   gap: var(--space-block-l);
   margin-bottom: var(--space-block-s);
 }
 
-body.corp.std-draft .event-calendar .event-calendar-when {
+body.corp.standardised .event-calendar .event-calendar-when {
   flex: 0 0 var(--corp-cal-date-width);
   text-align: center;
 }
 
-body.corp.std-draft .event-calendar .event-calendar-days-range {
+body.corp.standardised .event-calendar .event-calendar-days-range {
   margin: 0;
   padding: 17px 0 21px;
   background: var(--color-accent);
@@ -416,11 +416,11 @@ body.corp.std-draft .event-calendar .event-calendar-days-range {
   text-transform: uppercase;
 }
 
-body.corp.std-draft .event-calendar .event-calendar-days-range span {
+body.corp.standardised .event-calendar .event-calendar-days-range span {
   display: block;
 }
 
-body.corp.std-draft .event-calendar .event-calendar-year {
+body.corp.standardised .event-calendar .event-calendar-year {
   margin: 0;
   padding: var(--space-block-s) 0 6px;
   background: var(--color-secondary);
@@ -430,12 +430,12 @@ body.corp.std-draft .event-calendar .event-calendar-year {
   line-height: 1.06;
 }
 
-body.corp.std-draft .event-calendar .event-calendar-desc {
+body.corp.standardised .event-calendar .event-calendar-desc {
   flex: 1;
   min-width: 0;
 }
 
-body.corp.std-draft .event-calendar .event-calendar-desc h3 {
+body.corp.standardised .event-calendar .event-calendar-desc h3 {
   margin: 0 0 var(--space-block);
   font-family: var(--heading-font-family);
   font-size: 22px;
@@ -443,18 +443,18 @@ body.corp.std-draft .event-calendar .event-calendar-desc h3 {
   line-height: 1.06;
 }
 
-body.corp.std-draft .event-calendar .event-calendar-desc p {
+body.corp.standardised .event-calendar .event-calendar-desc p {
   margin: 0 0 var(--space-block);
   font-size: var(--body-font-size-m);
   line-height: 1.375;
 }
 
-body.corp.std-draft .event-calendar .event-calendar-desc strong {
+body.corp.standardised .event-calendar .event-calendar-desc strong {
   padding-inline-end: 4px;
   font-family: var(--body-font-family);
 }
 
-body.corp.std-draft .event-calendar .event-calendar-more:any-link {
+body.corp.standardised .event-calendar .event-calendar-more:any-link {
   color: var(--link-color);
   font-family: var(--display-font-family);
   font-size: var(--body-font-size-m);
@@ -464,7 +464,7 @@ body.corp.std-draft .event-calendar .event-calendar-more:any-link {
   text-transform: uppercase;
 }
 
-body.corp.std-draft .event-calendar .event-calendar-more:any-link::after {
+body.corp.standardised .event-calendar .event-calendar-more:any-link::after {
   content: var(--corp-chevron-glyph);
   padding-inline-start: 0.5em;
   font-family: var(--corp-icon-font-family);
@@ -472,47 +472,47 @@ body.corp.std-draft .event-calendar .event-calendar-more:any-link::after {
   font-weight: var(--font-weight-regular);
 }
 
-body.corp.std-draft .event-calendar .event-calendar-list hr {
+body.corp.standardised .event-calendar .event-calendar-list hr {
   margin: var(--space-block-l) 0;
   border: 0;
   border-top: 1px solid var(--color-border);
 }
 
 @media (width >= 600px) {
-  body.corp.std-draft .event-calendar {
+  body.corp.standardised .event-calendar {
     grid-template-columns: 1fr 3fr;
     gap: 0;
   }
 
-  body.corp.std-draft .event-calendar .event-calendar-filter-toggle {
+  body.corp.standardised .event-calendar .event-calendar-filter-toggle {
     display: none;
   }
 
-  body.corp.std-draft .event-calendar .event-calendar-filters {
+  body.corp.standardised .event-calendar .event-calendar-filters {
     display: block;
   }
 
-  body.corp.std-draft .event-calendar .event-calendar-main {
+  body.corp.standardised .event-calendar .event-calendar-main {
     padding-inline: var(--space-block);
   }
 
-  body.corp.std-draft .event-calendar .event-calendar-icons {
+  body.corp.standardised .event-calendar .event-calendar-icons {
     display: flex;
   }
 
-  body.corp.std-draft .event-calendar .event-calendar-main:not(.list) .event-calendar-calendar {
+  body.corp.standardised .event-calendar .event-calendar-main:not(.list) .event-calendar-calendar {
     display: block;
   }
 
-  body.corp.std-draft .event-calendar .event-calendar-main:not(.list) .event-calendar-listview {
+  body.corp.standardised .event-calendar .event-calendar-main:not(.list) .event-calendar-listview {
     display: none;
   }
 
-  body.corp.std-draft .event-calendar .event-calendar-title {
+  body.corp.standardised .event-calendar .event-calendar-title {
     font-size: var(--heading-font-size-xl);
   }
 
-  body.corp.std-draft .event-calendar .event-calendar-calendar .event-calendar-toolbar {
+  body.corp.standardised .event-calendar .event-calendar-calendar .event-calendar-toolbar {
     margin-bottom: 0;
   }
 }

@@ -6,7 +6,7 @@
  * base line; bar charts one 61px row per bar (30px bars), the labels left; pies 360px (or 55% of
  * the width) with the values in white and the legend on the right.
  */
-body.corp.std-draft .chart .chart-figure {
+body.corp.standardised .chart .chart-figure {
   position: relative;
   margin: 0;
   container-type: inline-size;
@@ -16,36 +16,36 @@ body.corp.std-draft .chart .chart-figure {
   color: var(--color-black);
 }
 
-body.corp.std-draft .chart .chart-title {
+body.corp.standardised .chart .chart-title {
   font-family: var(--display-font-family);
 }
 
-body.corp.std-draft .chart .chart-title > :first-child {
+body.corp.standardised .chart .chart-title > :first-child {
   margin-top: 0;
 }
 
-body.corp.std-draft .chart .chart-title > :last-child {
+body.corp.standardised .chart .chart-title > :last-child {
   margin-bottom: 0;
 }
 
 /* ---- column charts (default) ---- */
-body.corp.std-draft .chart .chart-plot {
+body.corp.standardised .chart .chart-plot {
   position: relative;
   height: var(--chart-plot-height);
   margin: var(--chart-plot-top) var(--chart-plot-inset) var(--chart-label-space);
 }
 
-body.corp.std-draft .chart .chart-has-axis-title .chart-plot {
+body.corp.standardised .chart .chart-has-axis-title .chart-plot {
   margin-left: calc(var(--chart-plot-inset) + var(--chart-axis-title-space));
 }
 
-body.corp.std-draft .chart .chart-grid,
-body.corp.std-draft .chart .chart-bars {
+body.corp.standardised .chart .chart-grid,
+body.corp.standardised .chart .chart-bars {
   position: absolute;
   inset: 0;
 }
 
-body.corp.std-draft .chart .chart-tick {
+body.corp.standardised .chart .chart-tick {
   position: absolute;
   bottom: calc(var(--chart-at) * 100%);
   left: 0;
@@ -54,16 +54,16 @@ body.corp.std-draft .chart .chart-tick {
   background: var(--chart-grid-color);
 }
 
-body.corp.std-draft .chart .chart-tick.chart-tick-minor {
+body.corp.standardised .chart .chart-tick.chart-tick-minor {
   background: var(--chart-grid-minor-color);
 }
 
-body.corp.std-draft .chart .chart-tick:first-child {
+body.corp.standardised .chart .chart-tick:first-child {
   z-index: 1;
   background: var(--color-black);
 }
 
-body.corp.std-draft .chart .chart-tick-label {
+body.corp.standardised .chart .chart-tick-label {
   position: absolute;
   right: calc(100% + var(--chart-text-gap));
   bottom: 0;
@@ -71,7 +71,7 @@ body.corp.std-draft .chart .chart-tick-label {
   white-space: nowrap;
 }
 
-body.corp.std-draft .chart .chart-bars {
+body.corp.standardised .chart .chart-bars {
   display: grid;
   grid-template-columns: repeat(var(--chart-count), 1fr);
   margin: 0;
@@ -79,11 +79,11 @@ body.corp.std-draft .chart .chart-bars {
   list-style: none;
 }
 
-body.corp.std-draft .chart .chart-item {
+body.corp.standardised .chart .chart-item {
   position: relative;
 }
 
-body.corp.std-draft .chart .chart-bar {
+body.corp.standardised .chart .chart-bar {
   position: absolute;
   bottom: 0;
   left: 25%;
@@ -92,7 +92,7 @@ body.corp.std-draft .chart .chart-bar {
   background: var(--chart-colour, var(--color-secondary));
 }
 
-body.corp.std-draft .chart .chart-value {
+body.corp.standardised .chart .chart-value {
   position: absolute;
   bottom: calc(100% + var(--chart-value-gap));
   left: 50%;
@@ -101,11 +101,11 @@ body.corp.std-draft .chart .chart-value {
   white-space: nowrap;
 }
 
-body.corp.std-draft .chart .chart-value-hidden {
+body.corp.standardised .chart .chart-value-hidden {
   display: none;
 }
 
-body.corp.std-draft .chart .chart-label {
+body.corp.standardised .chart .chart-label {
   position: absolute;
   top: calc(100% + var(--chart-text-gap) / 2);
   left: 0;
@@ -118,12 +118,12 @@ body.corp.std-draft .chart .chart-label {
   line-height: var(--chart-text-line);
 }
 
-body.corp.std-draft .chart .chart-axis-title {
+body.corp.standardised .chart .chart-axis-title {
   margin: 0;
   text-align: center;
 }
 
-body.corp.std-draft .chart .chart-has-axis-title .chart-plot + .chart-axis-title {
+body.corp.standardised .chart .chart-has-axis-title .chart-plot + .chart-axis-title {
   position: absolute;
   top: calc(var(--chart-plot-top) + var(--chart-plot-height) / 2);
   left: var(--chart-plot-inset);
@@ -132,30 +132,30 @@ body.corp.std-draft .chart .chart-has-axis-title .chart-plot + .chart-axis-title
 }
 
 /* ---- bar charts (horizontal bars) ---- */
-body.corp.std-draft .chart.bar .chart-plot {
+body.corp.standardised .chart.bar .chart-plot {
   height: calc(var(--chart-count) * var(--chart-bar-row));
   margin: var(--chart-bar-top) var(--chart-bar-inset) var(--chart-bar-bottom);
 }
 
-body.corp.std-draft .chart.bar .chart-tick {
+body.corp.standardised .chart.bar .chart-tick {
   inset: 0 auto 0 calc(var(--chart-at) * 100%);
   width: 1px;
   height: auto;
 }
 
-body.corp.std-draft .chart.bar .chart-tick-label {
+body.corp.standardised .chart.bar .chart-tick-label {
   top: calc(100% + var(--chart-text-gap));
   right: auto;
   bottom: auto;
   transform: translateX(-50%);
 }
 
-body.corp.std-draft .chart.bar .chart-bars {
+body.corp.standardised .chart.bar .chart-bars {
   grid-template-rows: repeat(var(--chart-count), 1fr);
   grid-template-columns: none;
 }
 
-body.corp.std-draft .chart.bar .chart-bar {
+body.corp.standardised .chart.bar .chart-bar {
   top: 25%;
   bottom: auto;
   left: 0;
@@ -163,14 +163,14 @@ body.corp.std-draft .chart.bar .chart-bar {
   height: 50%;
 }
 
-body.corp.std-draft .chart.bar .chart-value {
+body.corp.standardised .chart.bar .chart-value {
   top: 50%;
   bottom: auto;
   left: calc(100% + var(--chart-text-gap));
   transform: translateY(-50%);
 }
 
-body.corp.std-draft .chart.bar .chart-label {
+body.corp.standardised .chart.bar .chart-label {
   top: 50%;
   right: calc(100% + var(--chart-text-gap));
   left: auto;
@@ -181,17 +181,17 @@ body.corp.std-draft .chart.bar .chart-label {
   line-height: var(--chart-text-line);
 }
 
-body.corp.std-draft .chart.bar .chart-has-axis-title .chart-plot {
+body.corp.standardised .chart.bar .chart-has-axis-title .chart-plot {
   margin-left: var(--chart-bar-inset);
 }
 
-body.corp.std-draft .chart.bar .chart-has-axis-title .chart-plot + .chart-axis-title {
+body.corp.standardised .chart.bar .chart-has-axis-title .chart-plot + .chart-axis-title {
   position: static;
   transform: none;
 }
 
 /* ---- pies ---- */
-body.corp.std-draft .chart .chart-pie-wrap {
+body.corp.standardised .chart .chart-pie-wrap {
   display: flex;
   align-items: center;
   gap: var(--chart-legend-gap);
@@ -199,7 +199,7 @@ body.corp.std-draft .chart .chart-pie-wrap {
   padding-left: var(--chart-pie-inset);
 }
 
-body.corp.std-draft .chart .chart-pie {
+body.corp.standardised .chart .chart-pie {
   position: relative;
   flex: 0 0 var(--chart-pie-size);
   aspect-ratio: 1;
@@ -207,7 +207,7 @@ body.corp.std-draft .chart .chart-pie {
   background: conic-gradient(var(--chart-slices));
 }
 
-body.corp.std-draft .chart .chart-slice-value {
+body.corp.standardised .chart .chart-slice-value {
   position: absolute;
   top: calc(50% + var(--chart-y) * var(--chart-pie-label-radius));
   left: calc(50% + var(--chart-x) * var(--chart-pie-label-radius));
@@ -215,21 +215,21 @@ body.corp.std-draft .chart .chart-slice-value {
   color: var(--color-white);
 }
 
-body.corp.std-draft .chart .chart-legend {
+body.corp.standardised .chart .chart-legend {
   margin: 0;
   padding: 0;
   list-style: none;
   color: var(--chart-legend-color);
 }
 
-body.corp.std-draft .chart .chart-legend-item {
+body.corp.standardised .chart .chart-legend-item {
   display: flex;
   align-items: center;
   gap: var(--chart-legend-swatch);
   line-height: var(--chart-legend-line);
 }
 
-body.corp.std-draft .chart .chart-legend-item::before {
+body.corp.standardised .chart .chart-legend-item::before {
   content: "";
   flex: 0 0 var(--chart-legend-swatch);
   height: var(--chart-legend-swatch);

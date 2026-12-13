@@ -2,7 +2,7 @@
  * Template product-detail: www.stryker.com product pages (review build, docs/standardisation).
  * The pages are built from the standard blocks, section styles (styles/sections-std.css) and
  * Text style; this file holds only what a product page needs beyond them. Sections keep the
- * corp standard gap. In review: every rule is for review pages (body.std-draft) only — the real
+ * corp standard gap. In review: every rule is for review pages (body.standardised) only — the real
  * product pages that already carry `template: product-detail` render as before.
  */
 
@@ -10,35 +10,35 @@
    conventions; stryker.com section-title "Resources", "Overview"); a plain Heading 2 has none
    ("Proven pressure injury prevention"); the gold "Connect with us" band (connect-band) keeps its
    own padding, the band below the heading */
-body.product-detail.std-draft main > .section:where(:not(.connect-band)) > .default-content-wrapper h2:not(.underline) {
+body.product-detail.standardised main > .section:where(:not(.connect-band)) > .default-content-wrapper h2:not(.underline) {
   padding-bottom: 0;
   border-bottom: 0;
 }
 
 /* a page title in a Columns cell (SafeAir "SafeAir smoke evacuation"): its lines 1.35x the
    size apart, the hero line height */
-body.product-detail.std-draft main .columns > div > div h1 {
+body.product-detail.standardised main .columns > div > div h1 {
   line-height: var(--heading-line-height-hero);
 }
 
 /* linked icons in a row (product-detail.js: the contact aside's social icons): side by side,
    the standard icon-row size and gap (35px icons 30px apart on phones, 48px from 600px; as
    stryker.com) */
-body.product-detail.std-draft main .product-detail-icon-row {
+body.product-detail.standardised main .product-detail-icon-row {
   display: flex;
   flex-wrap: wrap;
   gap: calc(2 * var(--container-gutter));
   margin-block: var(--space-block);
 }
 
-body.product-detail.std-draft main .product-detail-icon-row img {
+body.product-detail.standardised main .product-detail-icon-row img {
   display: block;
   width: var(--corp-row-icon-size);
   height: auto;
 }
 
 @media (width >= 600px) {
-  body.product-detail.std-draft main .product-detail-icon-row img {
+  body.product-detail.standardised main .product-detail-icon-row img {
     width: var(--corp-social-icon-size-l);
   }
 }
@@ -46,14 +46,14 @@ body.product-detail.std-draft main .product-detail-icon-row img {
 /* ProCare tile (page metadata `procare`, product-detail.js; stryker.com Isolibrium): the tile
    image across the content on phones, 420px and centred from 600px, a gold round arrow 20px in
    from its bottom-right corner; a click opens the pop-up */
-body.product-detail.std-draft main > .section.procare .procare-tile {
+body.product-detail.standardised main > .section.procare .procare-tile {
   box-sizing: content-box;
   max-width: var(--corp-procare-tile-width);
   margin-inline: auto;
   padding-inline: var(--container-gutter);
 }
 
-body.product-detail.std-draft main .procare-open {
+body.product-detail.standardised main .procare-open {
   position: relative;
   display: block;
   width: 100%;
@@ -63,18 +63,18 @@ body.product-detail.std-draft main .procare-open {
   cursor: pointer;
 }
 
-body.product-detail.std-draft main .procare-open img {
+body.product-detail.standardised main .procare-open img {
   display: block;
   width: 100%;
   height: auto;
 }
 
-body.product-detail.std-draft main .procare-open:focus-visible {
+body.product-detail.standardised main .procare-open:focus-visible {
   outline: var(--corp-focus-ring) solid var(--color-primary);
   outline-offset: var(--corp-focus-ring);
 }
 
-body.product-detail.std-draft main .procare-arrow {
+body.product-detail.standardised main .procare-arrow {
   position: absolute;
   right: var(--space-block-l);
   bottom: var(--space-block-l);
@@ -85,7 +85,7 @@ body.product-detail.std-draft main .procare-arrow {
 }
 
 /* the white chevron in the circle */
-body.product-detail.std-draft main .procare-arrow::before {
+body.product-detail.standardised main .procare-arrow::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -99,7 +99,7 @@ body.product-detail.std-draft main .procare-arrow::before {
 
 /* the pop-up: a white box 10px from the window edges on phones, 600px wide and 30px from the
    top from 600px, over the page dimmed to half */
-body.product-detail.std-draft main .procare-dialog {
+body.product-detail.standardised main .procare-dialog {
   box-sizing: border-box;
   width: calc(100% - 2 * var(--space-block-s));
   max-width: var(--corp-dialog-width);
@@ -112,24 +112,24 @@ body.product-detail.std-draft main .procare-dialog {
   box-shadow: var(--corp-dialog-shadow);
 }
 
-body.product-detail.std-draft main .procare-dialog::backdrop {
+body.product-detail.standardised main .procare-dialog::backdrop {
   background: var(--overlay-scrim);
 }
 
 /* the fragment's sections in the pop-up: the box's own spacing only */
-body.product-detail.std-draft main .procare-dialog-body > .section,
-body.product-detail.std-draft main .procare-dialog-body > .section > div {
+body.product-detail.standardised main .procare-dialog-body > .section,
+body.product-detail.standardised main .procare-dialog-body > .section > div {
   max-width: none;
   margin: 0;
   padding: 0;
 }
 
-body.product-detail.std-draft main .procare-dialog-body > .section > div > .block {
+body.product-detail.standardised main .procare-dialog-body > .section > div > .block {
   margin-inline: 0;
 }
 
 /* the round close button in the top-right corner, 5px in */
-body.product-detail.std-draft main .procare-dialog-close {
+body.product-detail.standardised main .procare-dialog-close {
   position: absolute;
   top: calc(var(--space-block-s) / 2);
   right: calc(var(--space-block-s) / 2);
@@ -142,8 +142,8 @@ body.product-detail.std-draft main .procare-dialog-close {
   cursor: pointer;
 }
 
-body.product-detail.std-draft main .procare-dialog-close::before,
-body.product-detail.std-draft main .procare-dialog-close::after {
+body.product-detail.standardised main .procare-dialog-close::before,
+body.product-detail.standardised main .procare-dialog-close::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -154,12 +154,12 @@ body.product-detail.std-draft main .procare-dialog-close::after {
   transform: rotate(45deg);
 }
 
-body.product-detail.std-draft main .procare-dialog-close::after {
+body.product-detail.standardised main .procare-dialog-close::after {
   transform: rotate(-45deg);
 }
 
 @media (width >= 600px) {
-  body.product-detail.std-draft main .procare-dialog {
+  body.product-detail.standardised main .procare-dialog {
     max-height: calc(100% - 2 * var(--space-section));
     margin-block: var(--space-section);
   }
@@ -167,7 +167,7 @@ body.product-detail.std-draft main .procare-dialog-close::after {
 
 /* a news article's date line (product-detail.js, `first-published`): stryker.com's date widget
    (.c-publish-date: Futura bold 14px, "26-Aug-2021"), at the top of the page */
-body.product-detail.std-draft main > .section > .default-content-wrapper > h5.first-published {
+body.product-detail.standardised main > .section > .default-content-wrapper > h5.first-published {
   margin: 0;
   font-size: var(--heading-font-size-xs);
 }

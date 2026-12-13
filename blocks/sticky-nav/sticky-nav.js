@@ -202,7 +202,7 @@ export default function decorate(block) {
   // offset comes from the `scroll-margin-top` set in applyScrollOffset().
   // stryker.com pages in review (draft pages): the section is still hidden when the block is
   // decorated, so the offset is 0 until a resize; measure it again before each jump
-  const stdDraft = document.body.classList.contains('corp') && document.body.classList.contains('std-draft');
+  const stdDraft = document.body.classList.contains('corp') && document.body.classList.contains('standardised');
   const goTo = (item, href) => {
     const target = resolveTarget(href);
     if (!target) return;

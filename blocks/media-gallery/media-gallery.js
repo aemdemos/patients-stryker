@@ -209,8 +209,8 @@ function buildSpin(block, items) {
 }
 
 export default async function decorate(block) {
-  // in review: only draft pages render it (body.std-draft, scripts/corp.js)
-  if (!document.body.classList.contains('std-draft')) return;
+  // in review: only draft pages render it (body.standardised, scripts/corp.js)
+  if (!document.body.classList.contains('standardised')) return;
   let items = authoredItems(block);
   if (items.length === 1) items = (await setItems(items[0].src)) || items;
   if (!items.length) return;

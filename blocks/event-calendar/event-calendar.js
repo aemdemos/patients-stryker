@@ -354,7 +354,7 @@ function titleOf(view, date) {
  */
 export default async function decorate(block) {
   // in review: renders on draft pages only (docs/standardisation/event-calendar.md)
-  if (!document.body.classList.contains('std-draft')) return;
+  if (!document.body.classList.contains('standardised')) return;
   const config = readConfig(block);
   const folder = config.folder || '';
   const events = await loadEvents(config.source || '/us/en/query-index.json', folder);

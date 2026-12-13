@@ -132,7 +132,7 @@ const COLOUR_WORDS = {
  * @returns {string} The box class (box-…), or ''
  */
 function cardColour(cell, cells) {
-  if (!document.body.classList.contains('std-draft') || cells < 2 || !cell) return '';
+  if (!document.body.classList.contains('standardised') || cells < 2 || !cell) return '';
   if (cell.querySelector('picture, img, a, iframe, video')) return '';
   const word = cell.textContent.trim().toLowerCase().replace(/\s+/g, '-').replace(/grey/g, 'gray')
     .replace(/^box-/, '');
@@ -187,7 +187,7 @@ export default async function decorate(block) {
     // its image (the alt text), links the image there, as Columns' "Linked images" do (stryker.com
     // Complex Instability's anchor products: linked images over an unlinked title)
     let imageLink = null;
-    if (!link && document.body.classList.contains('std-draft')) {
+    if (!link && document.body.classList.contains('standardised')) {
       const first = li.querySelector('.cards-corp-card-body > p:first-child');
       const a = first && first.querySelector(':scope > a[href]:only-child');
       const alt = (picture.querySelector('img')?.alt || '').trim().toLowerCase();

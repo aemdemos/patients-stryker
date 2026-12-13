@@ -8,13 +8,13 @@
  * - date (show-dates) Futura bold 14px; title Egyptienne 24.5px (21px on phones); description
  *   Humanist 14px; READ MORE in teal Futura bold 14px with a chevron; LOAD MORE a teal button.
  */
-body.corp.std-draft .news-list {
+body.corp.standardised .news-list {
   --news-list-gap: var(--space-block-l);
 
   margin-bottom: var(--space-block-l);
 }
 
-body.corp.std-draft .news-list .news-list-tabs {
+body.corp.standardised .news-list .news-list-tabs {
   display: flex;
   flex-wrap: wrap;
   column-gap: var(--corp-news-tab-gap);
@@ -22,7 +22,7 @@ body.corp.std-draft .news-list .news-list-tabs {
   padding-inline-start: var(--space-block-xs);
 }
 
-body.corp.std-draft .news-list .news-list-tabs button {
+body.corp.standardised .news-list .news-list-tabs button {
   margin: 0;
   border: 0;
   border-bottom: 1px solid transparent;
@@ -38,31 +38,31 @@ body.corp.std-draft .news-list .news-list-tabs button {
   cursor: pointer;
 }
 
-body.corp.std-draft .news-list .news-list-tabs button[aria-selected="true"] {
+body.corp.standardised .news-list .news-list-tabs button[aria-selected="true"] {
   border-bottom-color: var(--color-accent);
 }
 
-body.corp.std-draft .news-list .news-list-count {
+body.corp.standardised .news-list .news-list-count {
   margin: 0 0 var(--space-block);
   font-family: var(--body-font-family);
   font-size: var(--body-font-size-m);
   line-height: var(--paragraph-line-height);
 }
 
-body.corp.std-draft .news-list .news-list-items {
+body.corp.standardised .news-list .news-list-items {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-body.corp.std-draft .news-list .news-list-item {
+body.corp.standardised .news-list .news-list-item {
   display: grid;
   margin: var(--news-list-gap) 0 0;
   border-bottom: 1px solid var(--color-surface);
   padding-bottom: var(--news-list-gap);
 }
 
-body.corp.std-draft .news-list .news-list-image img {
+body.corp.standardised .news-list .news-list-image img {
   display: block;
   width: 100%;
   height: auto;
@@ -70,17 +70,17 @@ body.corp.std-draft .news-list .news-list-image img {
   object-fit: cover;
 }
 
-body.corp.std-draft .news-list .news-list-body > * {
+body.corp.standardised .news-list .news-list-body > * {
   margin: 0 0 var(--space-block);
 }
 
-body.corp.std-draft .news-list .news-list-date {
+body.corp.standardised .news-list .news-list-date {
   font-family: var(--display-font-family);
   font-size: var(--body-font-size-m);
   font-weight: var(--font-weight-bold);
 }
 
-body.corp.std-draft .news-list .news-list-body h3 {
+body.corp.standardised .news-list .news-list-body h3 {
   font-family: var(--heading-font-family);
   font-size: var(--heading-font-size-l);
   font-weight: var(--font-weight-medium);
@@ -88,13 +88,13 @@ body.corp.std-draft .news-list .news-list-body h3 {
   color: var(--color-black);
 }
 
-body.corp.std-draft .news-list .news-list-body p {
+body.corp.standardised .news-list .news-list-body p {
   font-family: var(--body-font-family);
   font-size: var(--body-font-size-m);
   line-height: var(--paragraph-line-height);
 }
 
-body.corp.std-draft .news-list .news-list-more:any-link {
+body.corp.standardised .news-list .news-list-more:any-link {
   display: inline-block;
   margin: 0;
   color: var(--link-color);
@@ -106,7 +106,7 @@ body.corp.std-draft .news-list .news-list-more:any-link {
   text-transform: uppercase;
 }
 
-body.corp.std-draft .news-list .news-list-more:any-link::after {
+body.corp.standardised .news-list .news-list-more:any-link::after {
   content: var(--corp-chevron-glyph);
   padding-inline-start: 0.5em;
   font-family: var(--corp-icon-font-family);
@@ -114,7 +114,7 @@ body.corp.std-draft .news-list .news-list-more:any-link::after {
   font-weight: var(--font-weight-regular);
 }
 
-body.corp.std-draft .news-list .news-list-load {
+body.corp.standardised .news-list .news-list-load {
   margin: var(--news-list-gap) 0 0;
   border: 1px solid transparent;
   border-radius: 0;
@@ -129,22 +129,22 @@ body.corp.std-draft .news-list .news-list-load {
   cursor: pointer;
 }
 
-body.corp.std-draft .news-list .news-list-load[hidden] {
+body.corp.standardised .news-list .news-list-load[hidden] {
   display: none;
 }
 
 @media (width >= 900px) {
-  body.corp.std-draft .news-list {
+  body.corp.standardised .news-list {
     --news-list-gap: var(--corp-news-gap);
   }
 
-  body.corp.std-draft .news-list .news-list-item {
+  body.corp.standardised .news-list .news-list-item {
     grid-template-columns: calc((100% + var(--corp-news-gap)) / 3 - var(--corp-news-gap)) minmax(0, 1fr);
     column-gap: var(--corp-news-gap);
     align-items: start;
   }
 
-  body.corp.std-draft .news-list .news-list-body h3 {
+  body.corp.standardised .news-list .news-list-body h3 {
     font-size: var(--heading-font-size-xl);
   }
 }

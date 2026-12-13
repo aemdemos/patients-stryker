@@ -1,6 +1,6 @@
 /*
  * While the standardisation is reviewed, the new looks (Block options, Text style) render only
- * on review pages: paths under /drafts/, /us/en/drafts/ and /tools/ (body.std-draft,
+ * on review pages: paths under /drafts/, /us/en/drafts/ and /tools/ (body.standardised,
  * scripts/corp.js). Both
  * authoring panels say so on any other page, so an author doesn't wonder why nothing changes.
  */

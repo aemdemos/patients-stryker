@@ -163,7 +163,7 @@ function decorateStdRow(row, item) {
  * @param {Element} block The block element
  */
 export default function decorate(block) {
-  const std = document.body.classList.contains('corp') && document.body.classList.contains('std-draft');
+  const std = document.body.classList.contains('corp') && document.body.classList.contains('standardised');
   block.style.setProperty('--statistics-columns', readColumns(block));
 
   const list = document.createElement('ul');

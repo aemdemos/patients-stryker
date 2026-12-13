@@ -1039,11 +1039,11 @@ body.corp .columns:is(.gray-last, .faculty).block > div > div:last-child :is(p, 
 /* in review (draft pages): Bold in a Futura (sans) Text style marker under an image is Futura
    bold (Mako global statistics "2,000+"), and so is a Bold paragraph all in one marker: a
    title (stryker.com span.futura-bold, RISE "Tone mode" at 1.75x), not a lead-in */
-body.corp.std-draft .columns .columns-img-col + p span.text-marker.ts-sans strong {
+body.corp.standardised .columns .columns-img-col + p span.text-marker.ts-sans strong {
   font-family: var(--display-font-family);
 }
 
-body.corp.std-draft .columns .columns-img-col + p:has(> span.text-marker:only-child > strong:only-child) strong {
+body.corp.standardised .columns .columns-img-col + p:has(> span.text-marker:only-child > strong:only-child) strong {
   font-family: var(--display-font-family);
 }
 
@@ -1429,7 +1429,7 @@ body.corp .columns:is(.gold-lead, .gold-lead-copy) .columns-box :is(strong em, e
    left-aligned, the standard box spacing inside (stryker.com Mako "More integrated
    technologies": "Mako Spine with Copilot's automatic depth stop*", "MICS 3"), the cell's
    image and text below it */
-body.corp.std-draft .columns.white-lead {
+body.corp.standardised .columns.white-lead {
   --columns-corp-box-bg: var(--color-white);
   --columns-corp-box-shadow: var(--shadow-soft);
   --columns-corp-box-padding: 5%;
@@ -1437,7 +1437,7 @@ body.corp.std-draft .columns.white-lead {
 
 /* 10px in from the cell, as the soft shadow box (`shadow`) is: room for the shadow
    (stryker.com: 655px boxes 10px inside their 675px columns) */
-body.corp.std-draft .columns.white-lead .columns-box {
+body.corp.standardised .columns.white-lead .columns-box {
   margin: var(--space-block-s) var(--space-block-s) var(--space-block);
 }
 
@@ -1450,14 +1450,14 @@ body.corp .columns:is(.gold-lead, .gold-lead-copy, .dark-lead, .blue-lead) .colu
    line (1px #b2b4ae), 20px around it on phones, 30px above and 50px below from 600px
    (stryker.com ProCuity article: the separators between its figures, 34 / 51px at 1440px);
    with Box length → Ends at the line (box-end) it ends the box instead (columns.js) */
-body.corp.std-draft .columns > div > div > hr {
+body.corp.standardised .columns > div > div > hr {
   margin: var(--space-block-l) 0;
   border: 0;
   border-top: 1px solid var(--color-surface-muted);
 }
 
 @media (width >= 600px) {
-  body.corp.std-draft .columns > div > div > hr {
+  body.corp.standardised .columns > div > div > hr {
     margin-block: var(--space-section) var(--space-section-l);
   }
 }
@@ -2164,7 +2164,7 @@ body.corp main .columns.quote-3vw.block > div:nth-child(n) > div:last-child:nth-
    10px outside), a 1px image border (grey, teal, black) and centred text. The text keeps its
    own colour (text layer); the older combined names above stay as they are. Rules for class
    names real pages already carry (image-border, border-bottom, label-right, columns-25-75)
-   apply on draft pages only while in review (body.std-draft, scripts/corp.js) ---- */
+   apply on draft pages only while in review (body.standardised, scripts/corp.js) ---- */
 body.corp .columns:is(.box-white, .box-gray, .box-gold, .box-blue, .box-purple, .box-teal, .box-dark, .box-dark-blue-gradient, .box-dark-purple-gradient, .box-gold-gradient, .box-blue-gradient, .box-purple-gradient, .box-black, .box-pale-gray, .box-mid-gray, .box-dark-gold, .box-gray-gradient, .box-teal-gradient, .box-orange-gradient) {
   --columns-corp-box-padding: 5%;
 }
@@ -2181,16 +2181,16 @@ body.corp .columns.box-dark-purple-gradient { --columns-corp-box-bg: var(--corp-
 
 /* in review (draft pages): the other stryker.com box colours, exact (and the gradients by their
    short names, as in every block) */
-body.corp.std-draft .columns.box-gold-gradient { --columns-corp-box-bg: var(--corp-gradient-gold); }
-body.corp.std-draft .columns.box-blue-gradient { --columns-corp-box-bg: var(--corp-gradient-dark-blue); }
-body.corp.std-draft .columns.box-purple-gradient { --columns-corp-box-bg: var(--corp-gradient-dark-purple); }
-body.corp.std-draft .columns.box-black { --columns-corp-box-bg: var(--color-black); }
-body.corp.std-draft .columns.box-pale-gray { --columns-corp-box-bg: var(--color-surface-dim); }
-body.corp.std-draft .columns.box-mid-gray { --columns-corp-box-bg: var(--color-surface-muted); }
-body.corp.std-draft .columns.box-dark-gold { --columns-corp-box-bg: var(--color-accent-link-hover); }
-body.corp.std-draft .columns.box-gray-gradient { --columns-corp-box-bg: var(--corp-gradient-gray); }
-body.corp.std-draft .columns.box-teal-gradient { --columns-corp-box-bg: var(--corp-gradient-dark-teal); }
-body.corp.std-draft .columns.box-orange-gradient { --columns-corp-box-bg: var(--corp-gradient-dark-orange); }
+body.corp.standardised .columns.box-gold-gradient { --columns-corp-box-bg: var(--corp-gradient-gold); }
+body.corp.standardised .columns.box-blue-gradient { --columns-corp-box-bg: var(--corp-gradient-dark-blue); }
+body.corp.standardised .columns.box-purple-gradient { --columns-corp-box-bg: var(--corp-gradient-dark-purple); }
+body.corp.standardised .columns.box-black { --columns-corp-box-bg: var(--color-black); }
+body.corp.standardised .columns.box-pale-gray { --columns-corp-box-bg: var(--color-surface-dim); }
+body.corp.standardised .columns.box-mid-gray { --columns-corp-box-bg: var(--color-surface-muted); }
+body.corp.standardised .columns.box-dark-gold { --columns-corp-box-bg: var(--color-accent-link-hover); }
+body.corp.standardised .columns.box-gray-gradient { --columns-corp-box-bg: var(--corp-gradient-gray); }
+body.corp.standardised .columns.box-teal-gradient { --columns-corp-box-bg: var(--corp-gradient-dark-teal); }
+body.corp.standardised .columns.box-orange-gradient { --columns-corp-box-bg: var(--corp-gradient-dark-orange); }
 
 body.corp .columns.space-none { --columns-corp-box-padding: 0; }
 body.corp .columns.space-s { --columns-corp-box-padding: 3%; }
@@ -2205,7 +2205,7 @@ body.corp .columns.shadow :where(.columns-box) {
   margin: var(--space-block-s);
 }
 
-body.corp.std-draft .columns:is(.image-border, .image-border-teal, .image-border-black) :where(img) {
+body.corp.standardised .columns:is(.image-border, .image-border-teal, .image-border-black) :where(img) {
   box-sizing: border-box;
   border: 1px solid var(--columns-corp-image-border);
 }
@@ -2220,14 +2220,14 @@ body.corp .columns.text-center > div > :where(div) {
 
 /* border-bottom: a 1px grey rule under the whole row, 10px below its content (stryker.com page
    hero .border-bottom-gold: #b2b4ae, e.g. the product page intros) */
-body.corp.std-draft .columns.border-bottom {
+body.corp.standardised .columns.border-bottom {
   padding-bottom: var(--space-block-s);
   border-bottom: 1px solid var(--color-surface-muted);
 }
 
 /* label-right: the first cell's text is right-aligned beside the second (stryker.com interview
    rows: the question, right-aligned in its 3/12 column, beside the answer) */
-body.corp.std-draft .columns.label-right > div > :where(div:first-child) {
+body.corp.standardised .columns.label-right > div > :where(div:first-child) {
   text-align: right;
 }
 
@@ -2276,23 +2276,23 @@ body.corp .columns.callout-row.block > :nth-child(n + 2) {
   }
 }
 
-/* ---- in review, draft pages only (body.std-draft, scripts/corp.js): real pages use these
+/* ---- in review, draft pages only (body.standardised, scripts/corp.js): real pages use these
    class names today, so their rules wait for approval ---- */
 
 /* related-links: the linked titles keep the heading's Futura bold in black (stryker.com related
    products: h4.text-black > a, e.g. Artelon); the patients rule sets links in the heading font */
-body.corp.std-draft .columns.related-links h4 a:any-link {
+body.corp.standardised .columns.related-links h4 a:any-link {
   font-family: inherit;
   color: var(--text-color);
 }
 
 @media (width >= 600px) {
   /* columns-25-75: the mirror of 75-25 (stryker.com 3 / 9 grid columns) */
-  body.corp.std-draft .columns.columns-25-75 > div > div:first-child {
+  body.corp.standardised .columns.columns-25-75 > div > div:first-child {
     flex: 0 0 25%;
   }
 
-  body.corp.std-draft .columns.columns-25-75 > div > div:last-child {
+  body.corp.standardised .columns.columns-25-75 > div > div:last-child {
     flex: 0 0 75%;
   }
 }
@@ -2302,12 +2302,12 @@ body.corp.std-draft .columns.related-links h4 a:any-link {
    Proven": a 1/3 column each, the icon a quarter of it, 87px at 1440px, the text beside it):
    one per row on phones, the icon a third of the cell (100px at 390px); from 600px the cells
    side by side, a third of the row each at most (a row of two keeps its thirds) */
-body.corp.std-draft main .columns.icon-text.block > div:has(> div > .columns-img-col ~ *):nth-child(n):nth-child(n):nth-child(n):nth-child(n):nth-child(n) {
+body.corp.standardised main .columns.icon-text.block > div:has(> div > .columns-img-col ~ *):nth-child(n):nth-child(n):nth-child(n):nth-child(n):nth-child(n) {
   flex-flow: column nowrap;
   gap: var(--space-block-l);
 }
 
-body.corp.std-draft main .columns.icon-text.block > div > div:has(> .columns-img-col ~ *):nth-child(n):nth-child(n):nth-child(n):nth-child(n):nth-child(n) {
+body.corp.standardised main .columns.icon-text.block > div > div:has(> .columns-img-col ~ *):nth-child(n):nth-child(n):nth-child(n):nth-child(n):nth-child(n) {
   --columns-icon-cell: 3;
 
   display: grid;
@@ -2320,22 +2320,22 @@ body.corp.std-draft main .columns.icon-text.block > div > div:has(> .columns-img
   margin-top: 0;
 }
 
-body.corp.std-draft main .columns.icon-text.block > div:nth-child(n) > div:nth-child(n) > .columns-img-col:has(~ *):nth-child(n):nth-child(n):nth-child(n) {
+body.corp.standardised main .columns.icon-text.block > div:nth-child(n) > div:nth-child(n) > .columns-img-col:has(~ *):nth-child(n):nth-child(n):nth-child(n) {
   grid-row: 1 / span 12;
   margin: 0;
 }
 
-body.corp.std-draft main .columns.icon-text.block > div > div > .columns-img-col ~ *:nth-child(n) {
+body.corp.standardised main .columns.icon-text.block > div > div > .columns-img-col ~ *:nth-child(n) {
   grid-column: 2;
 }
 
 @media (width >= 600px) {
-  body.corp.std-draft main .columns.icon-text.block > div:has(> div > .columns-img-col ~ *):nth-child(n):nth-child(n):nth-child(n):nth-child(n):nth-child(n) {
+  body.corp.standardised main .columns.icon-text.block > div:has(> div > .columns-img-col ~ *):nth-child(n):nth-child(n):nth-child(n):nth-child(n):nth-child(n) {
     flex-flow: row nowrap;
     gap: 0;
   }
 
-  body.corp.std-draft main .columns.icon-text.block > div > div:has(> .columns-img-col ~ *):nth-child(n):nth-child(n):nth-child(n):nth-child(n):nth-child(n) {
+  body.corp.standardised main .columns.icon-text.block > div > div:has(> .columns-img-col ~ *):nth-child(n):nth-child(n):nth-child(n):nth-child(n):nth-child(n) {
     --columns-icon-cell: 4;
 
     flex: 1 1 0;
@@ -2347,11 +2347,11 @@ body.corp.std-draft main .columns.icon-text.block > div > div > .columns-img-col
    text cell sits in the middle of the image cell's height (stryker.com product rows, e.g. Mako
    SmartRobotics "Mako Total Knee"); phones stack as usual */
 @media (width >= 600px) {
-  body.corp.std-draft .columns.valign-middle > div {
+  body.corp.standardised .columns.valign-middle > div {
     align-items: center;
   }
 
-  body.corp.std-draft .columns.valign-middle > div > div {
+  body.corp.standardised .columns.valign-middle > div > div {
     align-self: center;
   }
 }

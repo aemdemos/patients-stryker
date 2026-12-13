@@ -146,7 +146,7 @@ const fitToVideo = (block) => block.querySelectorAll('video.dm-video').forEach(f
  */
 export default function decorate(block) {
   const link = block.querySelector('a[href]');
-  const std = document.body.classList.contains('std-draft');
+  const std = document.body.classList.contains('standardised');
   // a Dynamic Media link is already a player (scripts/dm-support.js runs on the whole page)
   const rendered = !link && block.querySelector('.dm-video-wrapper');
   if (std && rendered) {

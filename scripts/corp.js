@@ -40,11 +40,14 @@ const CORP_BLOCK_STYLES = ['accordion', 'columns', 'marketo-form', 'panel', 'vid
  */
 export async function loadEager(doc) {
   doc.body.classList.add('corp');
-  // standardisation work in review (docs/standardisation): on draft pages and the authoring
-  // panels' previews only (body.std-draft), so no other page changes until it is approved —
-  // the Text style markers and the Columns rules for class names real pages already carry
-  // review pages: the drafts and tools folders, and the site's review folder /us/en/drafts/
-  if (/^\/(drafts|tools|us\/en\/drafts)\//.test(window.location.pathname)) doc.body.classList.add('std-draft');
+  // the standardised blocks and styles (body.standardised): on pages whose metadata says
+  // `standardised: true` (pages imported with the standardised build, at their real address),
+  // and always on the review pages and the authoring panels' previews (the drafts and tools
+  // folders, and the site's review folder /us/en/drafts/). Every other page renders as before.
+  const standardisedPage = getMetadata('standardised').trim().toLowerCase() === 'true';
+  if (standardisedPage || /^\/(drafts|tools|us\/en\/drafts)\//.test(window.location.pathname)) {
+    doc.body.classList.add('standardised');
+  }
   // stryker.com procedure pages (template: procedure-detail-corp, e.g. Complex Instability) are
   // laid out as the product pages: they share the product template's rules (body.product-detail,
   // templates/procedure-detail-corp)
@@ -62,7 +65,7 @@ export async function loadEager(doc) {
   await Promise.all([
     loadCSS(`${base}/styles/styles-corp.css`),
     // the section styles in review (Block options → Section): draft pages only
-    ...(doc.body.classList.contains('std-draft') ? [loadCSS(`${base}/styles/sections-std.css`)] : []),
+    ...(doc.body.classList.contains('standardised') ? [loadCSS(`${base}/styles/sections-std.css`)] : []),
     // all overlays up front, so blocks that arrive later (fragments, auto-blocks) are styled too
     ...CORP_BLOCK_STYLES.map((name) => loadCSS(`${base}/blocks/${name}/${name}-corp.css`)),
   ]);
@@ -102,8 +105,8 @@ export function decorateMain(main) {
   previewDMLinkEditors();
   // Text style markers (:start-…: text :end:, the Text style panel) → styled spans; before
   // decorateIcons, which would otherwise request /icons/start-….svg and /icons/end.svg.
-  // Draft pages only while in review (body.std-draft, loadEager)
-  if (document.body.classList.contains('std-draft')) {
+  // Draft pages only while in review (body.standardised, loadEager)
+  if (document.body.classList.contains('standardised')) {
     previewTextMarkers();
     decorateSpanMarkers(main);
   }
@@ -216,7 +219,7 @@ function buildAccordionSections(main) {
     block.classList.add('with-nested-blocks');
     // in review (draft pages, docs/standardisation/accordion.md): `accordion-open` on the panel
     // sections starts every panel open, as the Accordion's `open`
-    if (document.body.classList.contains('std-draft') && run.some((s) => s.classList.contains('accordion-open'))) {
+    if (document.body.classList.contains('standardised') && run.some((s) => s.classList.contains('accordion-open'))) {
       block.classList.add('open');
       run.forEach((s) => s.classList.remove('accordion-open'));
     }
@@ -252,7 +255,7 @@ function linkImage(p) {
   if (link.target) a.target = link.target;
   if (link.rel) a.rel = link.rel;
   // in review (draft pages): a label the link already has (e.g. "… (opens in a new tab)") is kept
-  const kept = document.body.classList.contains('std-draft') && link.getAttribute('aria-label');
+  const kept = document.body.classList.contains('standardised') && link.getAttribute('aria-label');
   a.setAttribute('aria-label', kept || link.textContent.trim());
   a.append(picture);
   p.append(a);
@@ -276,7 +279,7 @@ const isLinkedImage = (el) => el?.matches('p') && el.children.length === 1
  * @param {Element} main The container element
  */
 function productIconRows(main) {
-  if (!document.body.matches('.product-detail.std-draft')) return;
+  if (!document.body.matches('.product-detail.standardised')) return;
   main.querySelectorAll(':scope > .section > .default-content-wrapper').forEach((wrapper) => {
     // only the migration's pairs: the link line repeats the image's text (its alt), so an
     // image followed by a call to action keeps both
@@ -550,7 +553,7 @@ function decoratePurpleButtons(main) {
  * @param {Element} main The container element
  */
 export function decorateLayout(main) {
-  if (document.body.classList.contains('std-draft')) {
+  if (document.body.classList.contains('standardised')) {
     groupFlexColumns(main);
     buildCarousels(main);
     // Dynamic Media videos (in Columns cells, cards …) in their own shape, not 16:9; a hero's
@@ -567,7 +570,7 @@ export function decorateLayout(main) {
  * @param {Element} main The container element
  */
 export function decorateSections(main) {
-  if (document.body.classList.contains('std-draft')) buildTabPanelSections(main);
+  if (document.body.classList.contains('standardised')) buildTabPanelSections(main);
   // a fragment's sections (decorated before the Fragment block shows them, outside the page):
   // `fragment-section`, so a page theme can leave a shared fragment's text in its own sizes
   if (!main.isConnected) {

@@ -179,8 +179,8 @@ function pieChart(data) {
 }
 
 export default function decorate(block) {
-  // in review: only draft pages render it (body.std-draft, scripts/corp.js)
-  if (!document.body.classList.contains('std-draft')) return;
+  // in review: only draft pages render it (body.standardised, scripts/corp.js)
+  if (!document.body.classList.contains('standardised')) return;
   const data = readRows(block);
   const figure = el('figure', 'chart-figure');
   if (data.title) {

@@ -7,16 +7,16 @@
  * (muted) and `loop` (blocks/video/video.js). Without `border` the player has no frame, as
  * on most stryker.com videos (hide-border).
  *
- * In review: draft pages only (body.std-draft, scripts/corp.js). Real corp pages render as
+ * In review: draft pages only (body.standardised, scripts/corp.js). Real corp pages render as
  * before.
  */
 
-body.corp.std-draft .video .dm-video {
+body.corp.standardised .video .dm-video {
   border: 0;
 }
 
-body.corp.std-draft .video.border .dm-video,
-body.corp.std-draft .video.border .video-embed {
+body.corp.standardised .video.border .dm-video,
+body.corp.standardised .video.border .video-embed {
   box-sizing: border-box;
   border: 1px solid var(--color-black);
 }

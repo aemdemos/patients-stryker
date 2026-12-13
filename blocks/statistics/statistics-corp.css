@@ -109,61 +109,61 @@ body.corp .statistics.icons .statistics-value p + p {
  * An image cell in a row shows where it is authored. The text's own sizes and colours are
  * Text style markers.
  *
- * In review: draft pages only (body.std-draft, scripts/corp.js). Real corp pages render as
+ * In review: draft pages only (body.standardised, scripts/corp.js). Real corp pages render as
  * before.
  */
 
-body.corp.std-draft .statistics {
+body.corp.standardised .statistics {
   --statistics-corp-number: var(--color-accent);
   --statistics-corp-size: 5;
   --statistics-number-size: calc(var(--statistics-corp-size) * var(--corp-headline-unit));
 }
 
-body.corp.std-draft .statistics.stat-gold { --statistics-corp-number: var(--color-accent); }
-body.corp.std-draft .statistics:is(.stat-blue, .stat-navy) { --statistics-corp-number: var(--color-navy-bright); }
-body.corp.std-draft .statistics.stat-purple { --statistics-corp-number: var(--color-purple); }
-body.corp.std-draft .statistics.stat-teal { --statistics-corp-number: var(--color-primary); }
-body.corp.std-draft .statistics.stat-dark-gold { --statistics-corp-number: var(--color-accent-link-hover); }
-body.corp.std-draft .statistics.stat-white { --statistics-corp-number: var(--color-white); }
-body.corp.std-draft .statistics.stat-light-gray { --statistics-corp-number: var(--color-surface); }
-body.corp.std-draft .statistics.stat-pale-gray { --statistics-corp-number: var(--color-surface-dim); }
-body.corp.std-draft .statistics.stat-mid-gray { --statistics-corp-number: var(--color-surface-muted); }
-body.corp.std-draft .statistics.stat-grey { --statistics-corp-number: var(--color-secondary); }
-body.corp.std-draft .statistics.stat-black { --statistics-corp-number: var(--color-black); }
-body.corp.std-draft .statistics.stat-s { --statistics-corp-size: 3.25; }
-body.corp.std-draft .statistics.stat-l { --statistics-corp-size: 7.5; }
+body.corp.standardised .statistics.stat-gold { --statistics-corp-number: var(--color-accent); }
+body.corp.standardised .statistics:is(.stat-blue, .stat-navy) { --statistics-corp-number: var(--color-navy-bright); }
+body.corp.standardised .statistics.stat-purple { --statistics-corp-number: var(--color-purple); }
+body.corp.standardised .statistics.stat-teal { --statistics-corp-number: var(--color-primary); }
+body.corp.standardised .statistics.stat-dark-gold { --statistics-corp-number: var(--color-accent-link-hover); }
+body.corp.standardised .statistics.stat-white { --statistics-corp-number: var(--color-white); }
+body.corp.standardised .statistics.stat-light-gray { --statistics-corp-number: var(--color-surface); }
+body.corp.standardised .statistics.stat-pale-gray { --statistics-corp-number: var(--color-surface-dim); }
+body.corp.standardised .statistics.stat-mid-gray { --statistics-corp-number: var(--color-surface-muted); }
+body.corp.standardised .statistics.stat-grey { --statistics-corp-number: var(--color-secondary); }
+body.corp.standardised .statistics.stat-black { --statistics-corp-number: var(--color-black); }
+body.corp.standardised .statistics.stat-s { --statistics-corp-size: 3.25; }
+body.corp.standardised .statistics.stat-l { --statistics-corp-size: 7.5; }
 
 /* the stryker.com columns: each number at the start of its column, one per row on phones */
-body.corp.std-draft .statistics ul.statistics-list {
+body.corp.standardised .statistics ul.statistics-list {
   gap: var(--space-block) 0;
 }
 
-body.corp.std-draft .statistics .statistics-item {
+body.corp.standardised .statistics .statistics-item {
   align-items: flex-start;
   padding: 0 var(--container-gutter);
   text-align: start;
 }
 
-body.corp.std-draft .statistics.text-center .statistics-item {
+body.corp.standardised .statistics.text-center .statistics-item {
   align-items: center;
   text-align: center;
 }
 
-body.corp.std-draft .statistics :is(.statistics-value, .statistics-value p) {
+body.corp.standardised .statistics :is(.statistics-value, .statistics-value p) {
   line-height: var(--heading-line-height-hero);
 }
 
-body.corp.std-draft .statistics .statistics-value {
+body.corp.standardised .statistics .statistics-value {
   margin-bottom: 0;
 }
 
 /* a row without a colour keyword takes the block's number colour */
-body.corp.std-draft .statistics .statistics-item:not(.statistics-teal, .statistics-gold, .statistics-dark-gold, .statistics-navy, .statistics-sage, .statistics-purple) .statistics-value {
+body.corp.standardised .statistics .statistics-item:not(.statistics-teal, .statistics-gold, .statistics-dark-gold, .statistics-navy, .statistics-sage, .statistics-purple) .statistics-value {
   color: var(--statistics-corp-number);
 }
 
 /* the small lines above or below the number ("in", "served by"): text, not the number */
-body.corp.std-draft .statistics .statistics-value p.statistics-line {
+body.corp.standardised .statistics .statistics-value p.statistics-line {
   color: var(--text-color);
   font-family: var(--display-font-family);
   font-size: var(--heading-font-size-l);
@@ -172,7 +172,7 @@ body.corp.std-draft .statistics .statistics-value p.statistics-line {
 }
 
 /* the text under the number: the page's body text; Text style sets its look */
-body.corp.std-draft .statistics :is(.statistics-desc, .statistics-desc p) {
+body.corp.standardised .statistics :is(.statistics-desc, .statistics-desc p) {
   font-family: var(--body-font-family);
   font-size: var(--body-font-size-m);
   line-height: var(--body-line-height);
@@ -180,28 +180,28 @@ body.corp.std-draft .statistics :is(.statistics-desc, .statistics-desc p) {
 }
 
 /* bold words: the Futura bold of stryker.com's labels (the patients block keeps them serif) */
-body.corp.std-draft .statistics .statistics-desc :is(strong, b) {
+body.corp.standardised .statistics .statistics-desc :is(strong, b) {
   font-family: var(--display-font-family);
 }
 
-body.corp.std-draft .statistics .statistics-image {
+body.corp.standardised .statistics .statistics-image {
   margin-block: var(--space-block);
 }
 
-body.corp.std-draft .statistics .statistics-image img {
+body.corp.standardised .statistics .statistics-image img {
   display: block;
   max-width: 100%;
   height: auto;
 }
 
-body.corp.std-draft .statistics.text-center .statistics-image img {
+body.corp.standardised .statistics.text-center .statistics-image img {
   margin-inline: auto;
 }
 
 /* inline (fast facts): the number beside its text from 600px (above it on phones, as on
    stryker.com), both in the serif, white on the dark section */
 
-body.corp.std-draft .statistics.inline :is(.statistics-value, .statistics-value p) {
+body.corp.standardised .statistics.inline :is(.statistics-value, .statistics-value p) {
   font-family: var(--heading-font-family);
   font-size: var(--heading-font-size-l);
   font-weight: var(--font-weight-regular);
@@ -209,12 +209,12 @@ body.corp.std-draft .statistics.inline :is(.statistics-value, .statistics-value 
   white-space: nowrap;
 }
 
-body.corp.std-draft .statistics.inline .statistics-item:not(.statistics-teal, .statistics-gold, .statistics-dark-gold, .statistics-navy, .statistics-sage, .statistics-purple) .statistics-value,
-body.corp.std-draft .statistics.inline :is(.statistics-desc, .statistics-desc p) {
+body.corp.standardised .statistics.inline .statistics-item:not(.statistics-teal, .statistics-gold, .statistics-dark-gold, .statistics-navy, .statistics-sage, .statistics-purple) .statistics-value,
+body.corp.standardised .statistics.inline :is(.statistics-desc, .statistics-desc p) {
   color: inherit;
 }
 
-body.corp.std-draft .statistics.inline :is(.statistics-desc, .statistics-desc p) {
+body.corp.standardised .statistics.inline :is(.statistics-desc, .statistics-desc p) {
   font-family: var(--heading-font-family);
   font-size: var(--heading-font-size-l);
   line-height: var(--heading-line-height-hero);
@@ -222,22 +222,22 @@ body.corp.std-draft .statistics.inline :is(.statistics-desc, .statistics-desc p)
 
 @media (width >= 600px) {
   /* the authored number per row from 600px (stryker.com's 841px), not two */
-  body.corp.std-draft .statistics ul.statistics-list {
+  body.corp.standardised .statistics ul.statistics-list {
     grid-template-columns: repeat(var(--statistics-columns, 3), 1fr);
   }
 
-  body.corp.std-draft .statistics.inline .statistics-item {
+  body.corp.standardised .statistics.inline .statistics-item {
     flex-direction: row;
     gap: var(--container-gutter);
     align-items: flex-start;
   }
 
-  body.corp.std-draft .statistics.inline :is(.statistics-value, .statistics-value p) {
+  body.corp.standardised .statistics.inline :is(.statistics-value, .statistics-value p) {
     font-size: var(--statistics-corp-inline-size);
     line-height: 1;
   }
 
-  body.corp.std-draft .statistics.inline :is(.statistics-desc, .statistics-desc p) {
+  body.corp.standardised .statistics.inline :is(.statistics-desc, .statistics-desc p) {
     line-height: var(--heading-line-height-h4);
   }
 }

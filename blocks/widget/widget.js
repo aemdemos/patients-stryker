@@ -59,7 +59,7 @@ export default async function decorate(widget) {
   const source = widget.querySelector('a[href]');
   // in review (draft pages, docs/standardisation/widget.md): a stryker.com micro-app or the
   // Cvent calendar, embedded as it is
-  if (document.body.classList.contains('std-draft') && /^https:\/\/(microapp\.stryker\.com|www\.cvent\.com\/c\/calendar)\//.test(source?.href || '')) {
+  if (document.body.classList.contains('standardised') && /^https:\/\/(microapp\.stryker\.com|www\.cvent\.com\/c\/calendar)\//.test(source?.href || '')) {
     const { default: embed } = await import('./widget-microapp.js');
     await embed(widget, source);
     return;

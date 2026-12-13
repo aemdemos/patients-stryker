@@ -6,10 +6,10 @@
  * 12px / 7px around its text and the gold line under the active one); the shared tab button
  * repeats that spacing around the label, which made corp tabs 58px high.
  *
- * In review: draft pages only (body.std-draft, scripts/corp.js). Real corp pages render as
+ * In review: draft pages only (body.standardised, scripts/corp.js). Real corp pages render as
  * before.
  */
 
-body.corp.std-draft .tabs .tabs-tab {
+body.corp.standardised .tabs .tabs-tab {
   padding-block: 0;
 }

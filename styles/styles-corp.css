@@ -431,7 +431,7 @@ body:where(.corp):has(main .hero-carousel) header {
 /* in review (draft pages): a Text style size on a heading's words is their size, also for the
    Bold + Italic gold words in it (styles.css gives `h2 em strong` the compact label size; LUCAS 3
    "Product highlights", 36.75px on stryker.com) */
-body.corp.std-draft main :is(h1, h2, h3, h4, h5, h6) span.text-marker:is(.ts-s, .ts-l, .ts-xl, .ts-xxl, .ts-xxxl, .ts-xxxxl, .ts-hl15, .ts-hl2, .ts-hl3, .ts-hl45) :is(em, strong) {
+body.corp.standardised main :is(h1, h2, h3, h4, h5, h6) span.text-marker:is(.ts-s, .ts-l, .ts-xl, .ts-xxl, .ts-xxxl, .ts-xxxxl, .ts-hl15, .ts-hl2, .ts-hl3, .ts-hl45) :is(em, strong) {
   font-size: inherit;
 }
 
@@ -544,8 +544,8 @@ body.corp.std-draft main :is(h1, h2, h3, h4, h5, h6) span.text-marker:is(.ts-s, 
 /* a bold link inside a sentence (scripts.js decorateButtons: .link-inline) is a bold teal text
    link, as on stryker.com (<b><a> in the text, e.g. "Stryker's LIFELINKcentral AED program
    manager offers:"), not the teal button the global strong > a rule paints; bold + underline
-   links keep their own look. In review: draft pages only (body.std-draft, scripts/corp.js) */
-body.corp.std-draft main strong > a.link-inline:any-link:not(:has(u)) {
+   links keep their own look. In review: draft pages only (body.standardised, scripts/corp.js) */
+body.corp.standardised main strong > a.link-inline:any-link:not(:has(u)) {
   display: inline;
   max-width: none;
   border: 0;
@@ -559,13 +559,13 @@ body.corp.std-draft main strong > a.link-inline:any-link:not(:has(u)) {
   text-transform: none;
 }
 
-body.corp.std-draft main strong > a.link-inline:any-link:not(:has(u)):is(:hover, :focus-visible) {
+body.corp.standardised main strong > a.link-inline:any-link:not(:has(u)):is(:hover, :focus-visible) {
   color: var(--color-primary-pressed);
 }
 
 /* …in the font of the sentence around it (stryker.com <a><b>: Humanist bold in body copy), not
    the Futura of a <strong> (bold + underline links set their own font) */
-body.corp.std-draft main strong:has(> a.link-inline:any-link) {
+body.corp.standardised main strong:has(> a.link-inline:any-link) {
   font-family: inherit;
 }
 
@@ -597,7 +597,7 @@ body.corp.std-draft main strong:has(> a.link-inline:any-link) {
 /* gold rule (Text style look rule-gold, in review on draft pages): the heading draws a gold
    rule under it, the title keeping its own colour (stryker.com feature titles: a Futura title
    over a gold rule), whether or not the heading is underlined */
-:where(body.corp.std-draft) main :is(h1, h2, h3, h4, h5, h6):has(span.text-marker.rule-gold) {
+:where(body.corp.standardised) main :is(h1, h2, h3, h4, h5, h6):has(span.text-marker.rule-gold) {
   padding-bottom: var(--heading-underline-gap);
   border-bottom: 1px solid var(--color-accent);
 }
@@ -1788,14 +1788,14 @@ body.corp .back-to-top.visible {
   }
 }
 
-/* ---- section layout (in review: draft pages only, body.std-draft; docs/standardisation/
+/* ---- section layout (in review: draft pages only, body.standardised; docs/standardisation/
    section-layout.md). Blocks side by side are separate blocks in one `flex` section:
    `flex` equal parts, `flex-67-33` / `flex-33-67` (above) wide + narrow / narrow + wide,
    `flex-row-mobile` side by side on phones too. stryker.com column rows (cols2, cols3, cols4):
    top-aligned, one 30px gutter, side by side from 841px (EDS 600px), stacked on phones;
    three and four parts two per row until 1024px (EDS 900px) */
 @media (width >= 600px) {
-  body.corp.std-draft main > .section.flex:not(.flex-67-33, .flex-33-67, .flex-row-mobile) {
+  body.corp.standardised main > .section.flex:not(.flex-67-33, .flex-33-67, .flex-row-mobile) {
     display: flex;
     flex-wrap: wrap;
     align-items: flex-start;
@@ -1806,31 +1806,31 @@ body.corp .back-to-top.visible {
     padding-inline: var(--container-gutter);
   }
 
-  body.corp.std-draft main > .section.flex:not(.flex-67-33, .flex-33-67, .flex-row-mobile) > div {
+  body.corp.standardised main > .section.flex:not(.flex-67-33, .flex-33-67, .flex-row-mobile) > div {
     flex: 1 1 0;
     min-width: 0;
     margin: 0;
     padding-inline: 0;
   }
 
-  body.corp.std-draft main > .section.flex:not(.flex-67-33, .flex-33-67, .flex-row-mobile) > div:empty {
+  body.corp.standardised main > .section.flex:not(.flex-67-33, .flex-33-67, .flex-row-mobile) > div:empty {
     display: none;
   }
 
-  body.corp.std-draft main > .section.flex:not(.flex-67-33, .flex-33-67, .flex-row-mobile):has(> div:nth-child(3 of :not(:empty))) > div {
+  body.corp.standardised main > .section.flex:not(.flex-67-33, .flex-33-67, .flex-row-mobile):has(> div:nth-child(3 of :not(:empty))) > div {
     flex: 0 0 calc((100% - 2 * var(--container-gutter)) / 2);
   }
 }
 
 @media (width >= 900px) {
-  body.corp.std-draft main > .section.flex:not(.flex-67-33, .flex-33-67, .flex-row-mobile):has(> div:nth-child(3 of :not(:empty))) > div {
+  body.corp.standardised main > .section.flex:not(.flex-67-33, .flex-33-67, .flex-row-mobile):has(> div:nth-child(3 of :not(:empty))) > div {
     flex: 1 1 0;
   }
 }
 
 /* a wide column of several parts (scripts/corp.js groups them: a text and the accordion
    under it beside a box) keeps the parts' own spacing */
-body.corp.std-draft main > .section.flex > .flex-column > div {
+body.corp.standardised main > .section.flex > .flex-column > div {
   max-width: none;
   margin: 0;
   padding-inline: 0;
@@ -1839,49 +1839,49 @@ body.corp.std-draft main > .section.flex > .flex-column > div {
 /* `flex-row-mobile` (with `flex`): the row stays side by side on phones too — on stryker.com
    the social icons of a business unit's contact aside (310 icons in 227 rows), 35px (48px
    from 600px) and 30px apart; each part (or each line of the text) is one item of the row */
-body.corp.std-draft main .section.flex.flex-row-mobile {
+body.corp.standardised main .section.flex.flex-row-mobile {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
   gap: calc(2 * var(--container-gutter));
 }
 
-body.corp.std-draft main .section.flex.flex-row-mobile > div {
+body.corp.standardised main .section.flex.flex-row-mobile > div {
   flex: 0 1 auto;
   min-width: 0;
   margin: 0;
 }
 
-body.corp.std-draft main .section.flex.flex-row-mobile > div:empty {
+body.corp.standardised main .section.flex.flex-row-mobile > div:empty {
   display: none;
 }
 
-body.corp.std-draft main .section.flex.flex-row-mobile > .default-content-wrapper {
+body.corp.standardised main .section.flex.flex-row-mobile > .default-content-wrapper {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
   gap: calc(2 * var(--container-gutter));
 }
 
-body.corp.std-draft main .section.flex.flex-row-mobile > .default-content-wrapper > * {
+body.corp.standardised main .section.flex.flex-row-mobile > .default-content-wrapper > * {
   margin: 0;
 }
 
-body.corp.std-draft main .section.flex.flex-row-mobile img {
+body.corp.standardised main .section.flex.flex-row-mobile img {
   display: block;
   width: var(--corp-row-icon-size);
   height: auto;
 }
 
 @media (width >= 600px) {
-  body.corp.std-draft main .section.flex.flex-row-mobile img {
+  body.corp.standardised main .section.flex.flex-row-mobile img {
     width: var(--corp-social-icon-size-l);
   }
 }
 
 @media (width >= 900px) {
   /* the section's own 15px edge (styles.css flex), not the parts' too */
-  body.corp.std-draft main .section.flex.flex-row-mobile > div {
+  body.corp.standardised main .section.flex.flex-row-mobile > div {
     padding-inline: 0;
   }
 }
@@ -1889,6 +1889,6 @@ body.corp.std-draft main .section.flex.flex-row-mobile img {
 /* video frames (in review, draft pages): a Dynamic Media video has no frame unless its Video
    block has the Black border option (docs/standardisation/video.md) — also inside Columns cells
    and cards, where the site-wide default would draw one */
-body.corp.std-draft main .dm-video:not(.video.border .dm-video) {
+body.corp.standardised main .dm-video:not(.video.border .dm-video) {
   border: 0;
 }

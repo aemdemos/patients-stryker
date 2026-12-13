@@ -91,7 +91,7 @@ async function procareTile(main) {
 }
 
 export default function decorate(doc) {
-  if (!doc.body.classList.contains('std-draft')) return;
+  if (!doc.body.classList.contains('standardised')) return;
   // a stryker.com news article reviewed as the standard pages: its date line at the top
   // (`first-published`, as on the news pages; stryker.com .c-publish-date "26-Aug-2021")
   if (getMetadata('first-published')) decorateFirstPublished(doc);

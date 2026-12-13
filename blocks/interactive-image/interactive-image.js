@@ -19,8 +19,8 @@ function placeOf(text) {
 }
 
 export default function decorate(block) {
-  // in review: only draft pages render it (body.std-draft, scripts/corp.js)
-  if (!document.body.classList.contains('std-draft')) return;
+  // in review: only draft pages render it (body.standardised, scripts/corp.js)
+  if (!document.body.classList.contains('standardised')) return;
   const rows = [...block.children];
   const imageRow = rows.find((row) => row.querySelector('picture, img'));
   if (!imageRow) return;
