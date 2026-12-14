@@ -35,6 +35,14 @@ import previewTextMarkers from './span-markers-canvas.js';
 const CORP_BLOCK_STYLES = ['accordion', 'columns', 'marketo-form', 'panel', 'video', 'statistics', 'table', 'tabs', 'sticky-nav'];
 
 /**
+ * The pages that show the standardised look without the `standardised` metadata: the review
+ * pages the customer reviews (the review folder and five product pages next to it), their
+ * fragments, and the authoring panels' previews. Other drafts render as before. The authoring
+ * panels' note reads the same list (tools/review-pages.js).
+ */
+const STANDARDISED_PATHS = /^\/(tools\/|us\/en\/drafts\/(standardisation\/|fragments\/|(mako-smartrobotics-overview|connected-or-operating-system|tpx-hd|pangea|lifepak-35)$))/;
+
+/**
  * Marks the page as corp and loads the corp global styles before the page appears.
  * @param {Document} doc The document
  */
@@ -42,10 +50,10 @@ export async function loadEager(doc) {
   doc.body.classList.add('corp');
   // the standardised blocks and styles (body.standardised): on pages whose metadata says
   // `standardised: true` (pages imported with the standardised build, at their real address),
-  // and always on the review pages and the authoring panels' previews (the drafts and tools
-  // folders, and the site's review folder /us/en/drafts/). Every other page renders as before.
+  // and always on the review pages, their fragments and the authoring panels' previews
+  // (STANDARDISED_PATHS). Every other page, other drafts included, renders as before.
   const standardisedPage = getMetadata('standardised').trim().toLowerCase() === 'true';
-  if (standardisedPage || /^\/(drafts|tools|us\/en\/drafts)\//.test(window.location.pathname)) {
+  if (standardisedPage || STANDARDISED_PATHS.test(window.location.pathname)) {
     doc.body.classList.add('standardised');
   }
   // stryker.com procedure pages (template: procedure-detail-corp, e.g. Complex Instability) are
