@@ -2425,6 +2425,13 @@ body:where(.corp).standardised.baseline-grid main :is(p, li) {
   line-height: round(up, 1.5em, var(--grid-step));
 }
 
+/* …and the smaller Text style sizes inside them (Small 0.8×, Large 1.25×): text × 1.5 on their own
+   size, rounded up to the step (otherwise they take the paragraph's line height, e.g. 20px Large
+   text on 24px instead of 32px) */
+body:where(.corp).standardised.baseline-grid main span.text-marker:is(.ts-s, .ts-l) {
+  line-height: round(up, 1.5em, var(--grid-step));
+}
+
 body:where(.corp).standardised.baseline-grid main :is(h1, h2, h3, h4, h5, h6),
 body:where(.corp).standardised.baseline-grid main span.text-marker:is(.ts-xl, .ts-xxl, .ts-xxxl, .ts-xxxxl, .ts-hl15, .ts-hl2, .ts-hl3, .ts-hl45) {
   line-height: round(up, 1.125em, var(--grid-step));
