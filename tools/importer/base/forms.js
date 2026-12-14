@@ -282,6 +282,7 @@ function videoCarousels(document) {
 // The hero carousel of image slides → `Hero Corp (image-slide)` (the existing parser), once the
 // page is built and before its images become Dynamic Media links.
 function heroSlides(main, document) {
+  document.body.setAttribute('data-keep-hero-copy', '');
   main.querySelectorAll('.c-autocarousel').forEach((el) => heroImageSlide(el, { document }));
 }
 

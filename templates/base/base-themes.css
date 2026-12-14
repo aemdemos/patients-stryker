@@ -49,11 +49,8 @@ body.base.legal main > .section > .columns-wrapper:has(> .columns.color-heads) +
   padding-top: var(--corp-blank-line);
 }
 
-/* a bold page title with no Large Headline size (source Futura bold 28px, gold when also italic) */
+/* a bold page title with no Large Headline size: the title's lines and the gap under it */
 body.base.legal main > .section:first-child:not(.headline-2-5vw) > .default-content-wrapper > h1:has(strong) {
-  font-family: var(--display-font-family);
-  font-size: var(--heading-font-size-xxl);
-  font-weight: var(--font-weight-bold);
   line-height: var(--corp-heading-line-height-title-underline);
   padding-bottom: 0;
 }
@@ -237,22 +234,18 @@ body.base.patents main > .section.columns-container:first-child .columns .column
   }
 }
 
-/* trademarks: the title is an H1 set as the source H2 (Futura 21px, 24.5px from 600px), the intro is
-   Egyptienne w500 17.5px (21px from 600px) at 1.375, and the table follows 15px closer than the shared
-   section gap; "Last Updated" sits 60px below the table */
+/* trademarks: the title and intro spacing (their sizes are Text style runs), the intro at 1.375, and the
+   table follows 15px closer than the shared section gap; "Last Updated" sits 60px below the table */
 body.base.patents main > .section:first-child:not(.columns-container) > .default-content-wrapper {
   padding-bottom: var(--space-block);
 }
 
 body.base.patents main > .section:first-child:not(.columns-container) > .default-content-wrapper > h1 {
   margin-bottom: var(--space-block-l);
-  font-size: var(--heading-font-size-l);
   line-height: var(--heading-line-height);
 }
 
 body.base.patents main > .section:first-child:not(.columns-container) > .default-content-wrapper > p {
-  font-size: var(--body-font-size-l);
-  font-weight: 500;
   line-height: var(--paragraph-line-height);
 }
 
@@ -269,14 +262,6 @@ body.base.patents main > .section.table-container {
 }
 
 @media (width >= 600px) {
-  body.base.patents main > .section:first-child:not(.columns-container) > .default-content-wrapper > h1 {
-    font-size: var(--heading-font-size-xl);
-  }
-
-  body.base.patents main > .section:first-child:not(.columns-container) > .default-content-wrapper > p {
-    font-size: var(--body-font-size-xl);
-  }
-
   body.base.patents main > .section:first-child:not(.columns-container) > .default-content-wrapper > p:not(:last-child) {
     margin-bottom: var(--corp-patents-intro-gap);
   }
@@ -342,7 +327,6 @@ body.base.people main > .section.disclaimer {
 
 /* webinar theme: webinars and on-demand videos (#519) */
 body.base.webinar {
-  --webinar-h2-thank-you: 30.625px; /* measured: the 1.25em "Thank you for registering" h2 from 600px */
   --webinar-title-offset: calc(2vw - 0.6px); /* measured: the webinar title sits 2% of the 30px-padded container (10px header gap added) under the header */
   --webinar-thank-you-offset-s: 21px; /* measured: the thank-you title sits 31px (41px from 600px) under the header, less the 10px header gap */
   --webinar-thank-you-offset: 31px;
@@ -385,12 +369,7 @@ body.base.webinar main > .section > .default-content-wrapper h2 {
   border-bottom: 0;
 }
 
-/* thank-you: the h2 is 1.25x the h2 (26.25px, 30.625px from 600px) */
-body.base.webinar main > .section.h1-1-5 > .default-content-wrapper h2 {
-  font-size: var(--heading-font-size-l-scaled);
-}
-
-/* page hero: the gold title 10px above the subhead (24.5px at every width); the hero ends in a content-width rule one heading gap under its text
+/* page hero: the gold title 10px above the subhead; the hero ends in a content-width rule one heading gap under its text
    (`separator`), with the video 20px (30px from 600px) under the rule */
 body.base.webinar main > .section:first-child:has(+ .section.separator) {
   margin-bottom: 0;
@@ -399,10 +378,6 @@ body.base.webinar main > .section:first-child:has(+ .section.separator) {
 body.base.webinar main > .section:first-child:has(+ .section.separator) h1 {
   margin-bottom: var(--space-block-s);
   line-height: var(--webinar-hero-title-line-height-s);
-}
-
-body.base.webinar main > .section:first-child:has(+ .section.separator) h2 {
-  font-size: var(--heading-font-size-xl);
 }
 
 body.base.webinar main > .section.separator {
@@ -430,11 +405,8 @@ body.base.webinar main > .section.back-link p img {
   height: auto;
 }
 
-/* index copy: the intro and the webinar copy 17.5px (the speaker in Egyptienne), the webinar
-   titles under the panel labels (Bold h3, 14px; 17.5px from 600px) with a 1px black frame on
-   the thumbnails */
+/* index copy: the intro and the register link lines (their size is a Text style run) */
 body.base.webinar main > .section.back-link + .section > .default-content-wrapper p {
-  font-size: var(--body-font-size-l);
   line-height: var(--body-line-height-l);
 }
 
@@ -461,20 +433,12 @@ body.base.webinar main > .section.separator + .section.serif p {
     margin-bottom: calc(var(--corp-large-headline-offset) + var(--webinar-index-title-gap));
   }
 
-  body.base.webinar main > .section.h1-1-5 > .default-content-wrapper h2 {
-    font-size: var(--webinar-h2-thank-you);
-  }
-
   body.base.webinar main > .section.separator {
     margin-bottom: var(--space-section);
   }
 
   body.base.webinar main > .section.separator > div:first-child {
     padding-top: var(--space-section);
-  }
-
-  body.base.webinar main > .section.separator + .section.serif p {
-    font-size: var(--body-font-size-xl);
   }
 }
 

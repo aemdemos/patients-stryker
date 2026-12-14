@@ -3212,7 +3212,8 @@ var CustomImportScript = (() => {
     const lineEls = [...overlay.querySelectorAll(".line")];
     let lines = headings.length ? headings : [...overlay.querySelectorAll(".line, p")];
     const product = STD_DRAFT_IMPORT && stdProductPage(document);
-    if (headings.length && lineEls.length && product) {
+    const keepCopy = STD_DRAFT_IMPORT && document.body.hasAttribute("data-keep-hero-copy");
+    if (headings.length && lineEls.length && (product || keepCopy)) {
       lines = lineEls.flatMap((line) => {
         const parts = [...line.querySelectorAll("h1, h2, h3, h4, h5, h6, p")].filter((el) => !el.parentElement.closest("h1, h2, h3, h4, h5, h6, p"));
         return parts.length ? parts : [line];

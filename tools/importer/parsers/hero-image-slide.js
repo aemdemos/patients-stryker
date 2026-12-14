@@ -49,9 +49,13 @@ function headline(overlay, document) {
   const lineEls = [...overlay.querySelectorAll('.line')];
   let lines = headings.length ? headings : [...overlay.querySelectorAll('.line, p')];
   const product = STD_DRAFT_IMPORT && stdProductPage(document);
-  if (headings.length && lineEls.length && product) {
-    // in review (product pages): every heading and paragraph of each line, in order (TPX HD's
-    // "Total Joint and Trauma" heading and its "Prepares you to perform at your best" line)
+  // base-template pages (base/forms.js sets data-keep-hero-copy): the copy of a line is kept
+  // like on product pages — the Code of Conduct intro paragraph sits in the H1's line
+  const keepCopy = STD_DRAFT_IMPORT && document.body.hasAttribute('data-keep-hero-copy');
+  if (headings.length && lineEls.length && (product || keepCopy)) {
+    // in review (product pages and base pages): every heading and paragraph of each line, in
+    // order (TPX HD's "Total Joint and Trauma" heading and its "Prepares you to perform at your
+    // best" line)
     lines = lineEls.flatMap((line) => {
       const parts = [...line.querySelectorAll('h1, h2, h3, h4, h5, h6, p')]
         .filter((el) => !el.parentElement.closest('h1, h2, h3, h4, h5, h6, p'));

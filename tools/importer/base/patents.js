@@ -9,7 +9,7 @@ import dmImagesTransformer from '../transformers/patients-stryker-dm-images.js';
 const PAGE_TEMPLATE = {
   name: 'base',
   group: 'patents',
-  description: 'www.stryker.com patents and trademarks pages (#518). Patents index: Columns (columns-50-50, stack) hero [gold H1 (bold + italic) + notice | image], the product-line links as plain paragraphs in a `separator` section, the document code in a `disclaimer` section. Patents tables and trademarks: each source table as one `Table (no-header, mobile-stacked)` (columns empty in every row dropped); trademarks first has its H1 and description in a `serif, p-1-5, width-50` section. `published` from the source date with `last-updated: show`.',
+  description: 'www.stryker.com patents and trademarks pages (#518). Patents index: Columns (columns-50-50, stack) hero [gold H1 (bold + italic) + notice | image], the product-line links as plain paragraphs in a `separator` section, the document code in a `disclaimer` section. Patents tables and trademarks: each source table as one `Table (no-header, mobile-stacked)` (columns empty in every row dropped); trademarks first has its H1 and description (Text style runs) in a `width-50` section. `published` from the source date with `last-updated: show`.',
   urls: [
     'https://www.stryker.com/us/en/about/patents.html',
     'https://www.stryker.com/us/en/about/patents/Spine-patents.html',
@@ -108,7 +108,7 @@ function linkList(document, src) {
   });
 }
 
-/** .c-longtexthero → bold H1 + description paragraphs in a `serif, p-1-5, width-50` section */
+/** .c-longtexthero → bold H1 (Text style `small`) + description paragraphs (Text style `xl serif`) in a `width-50` section */
 function longTextHero(document, src) {
   const component = src.querySelector('.c-longtexthero');
   if (!component) return [];
@@ -118,14 +118,14 @@ function longTextHero(document, src) {
     const h1 = document.createElement('h1');
     const strong = document.createElement('strong');
     strong.textContent = text(title);
-    h1.append(strong);
+    h1.append(':start-s:', strong, ':end:');
     nodes.push(h1);
   }
   component.querySelectorAll('.description p').forEach((p) => {
-    if (text(p)) nodes.push(para(document, text(p)));
+    if (text(p)) nodes.push(para(document, `:start-xl-serif:${text(p)}:end:`));
   });
   if (!nodes.length) return [];
-  return [...nodes, sectionMetadata(document, 'serif, p-1-5, width-50'), document.createElement('hr')];
+  return [...nodes, sectionMetadata(document, 'width-50'), document.createElement('hr')];
 }
 
 /** .c-patenttables → Table (no-header, mobile-stacked); columns empty in every row are dropped */

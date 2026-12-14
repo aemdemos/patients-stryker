@@ -16605,10 +16605,10 @@ var CustomImportScript = (() => {
     while (run.length && loose(run[0])) run.shift();
     while (run.length && loose(run[run.length - 1])) run.pop();
     if (!run.length || !run.some((n) => n.textContent.trim())) return;
-    const mark = root.ownerDocument.createElement("span");
-    mark.className = "gold-text";
-    run[0].before(mark);
-    mark.append(...run);
+    const mark2 = root.ownerDocument.createElement("span");
+    mark2.className = "gold-text";
+    run[0].before(mark2);
+    mark2.append(...run);
   }
   function goldBoldItalic(root) {
     const doc = root.ownerDocument;
@@ -16618,22 +16618,22 @@ var CustomImportScript = (() => {
       }
       return false;
     };
-    root.querySelectorAll("span.gold-text").forEach((mark) => {
+    root.querySelectorAll("span.gold-text").forEach((mark2) => {
       const texts = [];
-      const walker = doc.createTreeWalker(mark, 4);
+      const walker = doc.createTreeWalker(mark2, 4);
       for (let t = walker.nextNode(); t; t = walker.nextNode()) {
         if (t.textContent.trim()) texts.push(t);
       }
       if (!texts.length || texts.every((t) => inside(t, "STRONG") && inside(t, "EM"))) return;
       const em = doc.createElement("em");
-      em.append(...mark.childNodes);
-      if (inside(mark, "STRONG")) {
-        mark.append(em);
+      em.append(...mark2.childNodes);
+      if (inside(mark2, "STRONG")) {
+        mark2.append(em);
         return;
       }
       const strong = doc.createElement("strong");
       strong.append(em);
-      mark.append(strong);
+      mark2.append(strong);
     });
   }
   function regularText(el3, root) {
@@ -17624,11 +17624,11 @@ var CustomImportScript = (() => {
       const bold = span.closest(".futura-bold");
       if (!GOLD.test(ownColour(span)) || !/^[“”"‘’']+$/.test(text(span)) || text(bold) === text(span)) return;
       const atStart = text(bold).startsWith(text(span));
-      const mark = doc.createElement("span");
-      mark.className = "futura-bold";
-      mark.append(span);
-      if (atStart) bold.before(mark);
-      else bold.after(mark);
+      const mark2 = doc.createElement("span");
+      mark2.className = "futura-bold";
+      mark2.append(span);
+      if (atStart) bold.before(mark2);
+      else bold.after(mark2);
     });
     tagGoldText(box);
     box.querySelectorAll(".futura-bold").forEach((span) => {
@@ -17656,12 +17656,12 @@ var CustomImportScript = (() => {
       }
     });
     box.querySelectorAll("em").forEach((em) => {
-      const mark = em.firstElementChild;
-      if (!mark || mark.tagName !== "STRONG" || em.childNodes.length !== 1) return;
+      const mark2 = em.firstElementChild;
+      if (!mark2 || mark2.tagName !== "STRONG" || em.childNodes.length !== 1) return;
       const next = em.nextSibling;
       const prev = em.previousSibling;
       const inner = doc.createElement("em");
-      while (mark.firstChild) inner.append(mark.firstChild);
+      while (mark2.firstChild) inner.append(mark2.firstChild);
       if (next && next.nodeName === "STRONG") {
         next.prepend(inner);
         em.remove();
@@ -17669,7 +17669,7 @@ var CustomImportScript = (() => {
         prev.append(inner);
         em.remove();
       } else {
-        mark.append(...inner.childNodes);
+        mark2.append(...inner.childNodes);
       }
     });
     [...box.querySelectorAll("em, strong")].reverse().forEach((el3) => {
@@ -17801,13 +17801,13 @@ var CustomImportScript = (() => {
     return [...container.querySelectorAll(TEXT)].filter((c) => !c.parentElement.closest(TEXT) && text(c)).flatMap((c) => {
       tagColourText(c, LIGHT_GRAY, "color-light-gray");
       const colour = boxColour(c);
-      const mark = (nodes2) => {
+      const mark2 = (nodes2) => {
         nodes2.forEach((n) => {
           if (colour) n.heroBox = colour;
         });
         return nodes2;
       };
-      if (c.matches(".c-largeheadline")) return mark(headlineNodes(c, doc));
+      if (c.matches(".c-largeheadline")) return mark2(headlineNodes(c, doc));
       if (c.matches(".buttonset, .c-curatedcta")) return buttonNodes(c, doc);
       c.querySelectorAll('[class*="fontsize-"]').forEach((span) => {
         const vw = (/\bfontsize-(\d+(?:-\d+)?)-?vw\b/.exec(span.className) || [])[1];
@@ -17827,7 +17827,7 @@ var CustomImportScript = (() => {
       });
       const { nodes } = richTextNodes(c, doc);
       nodes.forEach(tagCopy2);
-      return mark(nodes);
+      return mark2(nodes);
     });
   }
   function heroTextRows(nodes) {
@@ -23203,7 +23203,7 @@ var CustomImportScript = (() => {
       const unit = last.matches(".colctrl") && last.parentElement && /\bcols/.test(last.parentElement.className) ? last.parentElement : last;
       unit.setAttribute("data-row-end", String(Number(unit.getAttribute("data-row-end") || 0) + 1));
     });
-    const mark = (el3) => el3.setAttribute("data-row-end", String(Number(el3.getAttribute("data-row-end") || 0) + 1));
+    const mark2 = (el3) => el3.setAttribute("data-row-end", String(Number(el3.getAttribute("data-row-end") || 0) + 1));
     main.querySelectorAll(".colctrl").forEach((colctrl) => {
       if (hasContent(colctrl) || colctrl.querySelector(".c-section-separator, .sectionseparator, hr")) return;
       const wrapper = colctrl.parentElement && /\bcols/.test(colctrl.parentElement.className) ? colctrl.parentElement : colctrl;
@@ -23211,12 +23211,12 @@ var CustomImportScript = (() => {
       while (prev && !hasContent(prev)) prev = prev.previousElementSibling;
       if (!prev) return;
       if (/\bcols/.test(prev.className) && prev.querySelector(":scope > .colctrl")) {
-        mark(prev);
+        mark2(prev);
         return;
       }
       const parts = [...prev.querySelectorAll(COMPONENT2)].filter((el3) => !el3.parentElement.closest(COMPONENT2) && hasContent(el3));
       const last = parts[parts.length - 1] || (prev.matches(COMPONENT2) ? prev : null);
-      if (last) mark(last);
+      if (last) mark2(last);
     });
   }
   var TILE_MEDIA = 'img, picture, video, iframe, a[href*="/is/content/"], a[href*="/is/image/"], a[href*="youtube.com/"], a[href*="youtu.be/"]';
@@ -25062,7 +25062,7 @@ var CustomImportScript = (() => {
   var PAGE_TEMPLATE2 = {
     name: "base",
     group: "patents",
-    description: "www.stryker.com patents and trademarks pages (#518). Patents index: Columns (columns-50-50, stack) hero [gold H1 (bold + italic) + notice | image], the product-line links as plain paragraphs in a `separator` section, the document code in a `disclaimer` section. Patents tables and trademarks: each source table as one `Table (no-header, mobile-stacked)` (columns empty in every row dropped); trademarks first has its H1 and description in a `serif, p-1-5, width-50` section. `published` from the source date with `last-updated: show`.",
+    description: "www.stryker.com patents and trademarks pages (#518). Patents index: Columns (columns-50-50, stack) hero [gold H1 (bold + italic) + notice | image], the product-line links as plain paragraphs in a `separator` section, the document code in a `disclaimer` section. Patents tables and trademarks: each source table as one `Table (no-header, mobile-stacked)` (columns empty in every row dropped); trademarks first has its H1 and description (Text style runs) in a `width-50` section. `published` from the source date with `last-updated: show`.",
     urls: [
       "https://www.stryker.com/us/en/about/patents.html",
       "https://www.stryker.com/us/en/about/patents/Spine-patents.html",
@@ -25154,14 +25154,14 @@ var CustomImportScript = (() => {
       const h1 = document.createElement("h1");
       const strong = document.createElement("strong");
       strong.textContent = text5(title);
-      h1.append(strong);
+      h1.append(":start-s:", strong, ":end:");
       nodes.push(h1);
     }
     component.querySelectorAll(".description p").forEach((p) => {
-      if (text5(p)) nodes.push(para(document, text5(p)));
+      if (text5(p)) nodes.push(para(document, `:start-xl-serif:${text5(p)}:end:`));
     });
     if (!nodes.length) return [];
-    return [...nodes, sectionMetadata(document, "serif, p-1-5, width-50"), document.createElement("hr")];
+    return [...nodes, sectionMetadata(document, "width-50"), document.createElement("hr")];
   }
   function tables2(document, src) {
     return [...src.querySelectorAll(".c-patenttables table")].map((table) => {
@@ -25231,7 +25231,7 @@ var CustomImportScript = (() => {
   var PAGE_TEMPLATE3 = {
     name: "base",
     group: "webinar",
-    description: "www.stryker.com webinars and on-demand videos (#519). Webinar: H1 + speaker in a `serif` section, the description in a `p-1-25` section, then the Video block (`Video (border)` unless the source hides the border). Thank-you: gold H1 (bold + italic) + H2 in a `h1-1-5, h-serif` section, the paragraph in `p-1-25`, then the Video. Page hero: gold H1 (+ H2) in a `h-serif` section, `Video (border)` in a `separator` section, the speaker byline in a `serif, p-1-25` section, then the description as body copy. Index: Back link + linked FocusRN wordmark in a `back-link, image-link` section, H1 + intro + register link (a bold underlined link, the link-strong convention), then one `accordion-panel, image-link, large-labels` section per accordion panel (H2 label + one Columns 3-up row, Bold H3 webinar titles). The source document code closes the page as a `disclaimer` section; `published` and `last-updated: show` from the source date.",
+    description: "www.stryker.com webinars and on-demand videos (#519). Webinar: H1 + speaker in a `serif` section, the description in a `p-1-25` section, then the Video block (`Video (border)` unless the source hides the border). Thank-you: gold H1 (bold + italic) + H2 in a `h1-1-5, h-serif` section, the paragraph in `p-1-25`, then the Video. Page hero: gold H1 (+ H2) in a `h-serif` section, `Video (border)` in a `separator` section, the speaker byline in a `serif` section (Text style `xl`), then the description as body copy. Index: Back link + linked FocusRN wordmark in a `back-link, image-link` section, H1 + intro + register link (a bold underlined link, the link-strong convention), then one `accordion-panel, image-link, large-labels` section per accordion panel (H2 label + one Columns 3-up row, Bold H3 webinar titles). The source document code closes the page as a `disclaimer` section; `published` and `last-updated: show` from the source date.",
     urls: [
       "https://www.stryker.com/us/en/emergency-care/webinars/ems1-webinar_with-or-without-capnography/webinar.html",
       "https://www.stryker.com/us/en/emergency-care/webinars/improving-cognitive-offloading-for-nurses/webinar.html",
@@ -25305,6 +25305,11 @@ var CustomImportScript = (() => {
     });
     return out;
   }
+  function mark(node, words) {
+    node.prepend(`:start-${words}:`);
+    node.append(":end:");
+    return node;
+  }
   function isGold(source) {
     return GOLD2.test(source.getAttribute("style") || "") || [...source.querySelectorAll("[style]")].some((s) => GOLD2.test(s.getAttribute("style")));
   }
@@ -25336,7 +25341,7 @@ var CustomImportScript = (() => {
     const thankYou = h1 && isGold(h1);
     if (thankYou) {
       out.push(heading(document, h1, "h1"));
-      rest.filter((n) => /^H/.test(n.tagName)).forEach((n) => out.push(el2(document, "h2", text6(n))));
+      rest.filter((n) => /^H/.test(n.tagName)).forEach((n) => out.push(mark(el2(document, "h2", text6(n)), "l")));
       out.push(sectionMetadata2(document, "h1-1-5, h-serif"), el2(document, "hr"));
       rest.filter((n) => n.matches("p")).forEach((n) => out.push(inline(document, n)));
       out.push(sectionMetadata2(document, "p-1-25"), el2(document, "hr"));
@@ -25366,8 +25371,8 @@ var CustomImportScript = (() => {
     const speakers = desc.filter((n) => /^H/.test(n.tagName));
     const copy = desc.filter((n) => !/^H/.test(n.tagName));
     if (speakers.length) {
-      out.push(el2(document, "hr"), ...speakers.map((n) => inline(document, n)));
-      out.push(sectionMetadata2(document, "serif, p-1-25"));
+      out.push(el2(document, "hr"), ...speakers.map((n) => mark(inline(document, n), "xl")));
+      out.push(sectionMetadata2(document, "serif"));
     }
     if (copy.length) out.push(el2(document, "hr"), ...copy.map((n) => inline(document, n)));
     return out;
@@ -25414,9 +25419,9 @@ var CustomImportScript = (() => {
         const strong = document.createElement("strong");
         strong.append(a);
         p.append(strong);
-        out.push(p);
+        out.push(mark(p, "l"));
       } else if (/^H/.test(n.tagName)) out.push(el2(document, n.tagName.toLowerCase(), text6(n)));
-      else out.push(inline(document, n));
+      else out.push(mark(inline(document, n), "l"));
     });
     out.push(sectionMetadata2(document, "h1-1-5"));
     src.querySelectorAll(".c-accordion .panel").forEach((panel) => {
@@ -26533,7 +26538,8 @@ var CustomImportScript = (() => {
     const lineEls = [...overlay.querySelectorAll(".line")];
     let lines = headings.length ? headings : [...overlay.querySelectorAll(".line, p")];
     const product = STD_DRAFT_IMPORT && stdProductPage(document);
-    if (headings.length && lineEls.length && product) {
+    const keepCopy = STD_DRAFT_IMPORT && document.body.hasAttribute("data-keep-hero-copy");
+    if (headings.length && lineEls.length && (product || keepCopy)) {
       lines = lineEls.flatMap((line) => {
         const parts = [...line.querySelectorAll("h1, h2, h3, h4, h5, h6, p")].filter((el3) => !el3.parentElement.closest("h1, h2, h3, h4, h5, h6, p"));
         return parts.length ? parts : [line];
@@ -27086,6 +27092,7 @@ var CustomImportScript = (() => {
     });
   }
   function heroSlides(main, document) {
+    document.body.setAttribute("data-keep-hero-copy", "");
     main.querySelectorAll(".c-autocarousel").forEach((el3) => parse3(el3, { document }));
   }
   function headlineOutOfHero(main) {

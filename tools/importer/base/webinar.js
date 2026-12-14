@@ -11,7 +11,7 @@ import { videoLink } from '../parsers/video.js';
 const PAGE_TEMPLATE = {
   name: 'base',
   group: 'webinar',
-  description: 'www.stryker.com webinars and on-demand videos (#519). Webinar: H1 + speaker in a `serif` section, the description in a `p-1-25` section, then the Video block (`Video (border)` unless the source hides the border). Thank-you: gold H1 (bold + italic) + H2 in a `h1-1-5, h-serif` section, the paragraph in `p-1-25`, then the Video. Page hero: gold H1 (+ H2) in a `h-serif` section, `Video (border)` in a `separator` section, the speaker byline in a `serif, p-1-25` section, then the description as body copy. Index: Back link + linked FocusRN wordmark in a `back-link, image-link` section, H1 + intro + register link (a bold underlined link, the link-strong convention), then one `accordion-panel, image-link, large-labels` section per accordion panel (H2 label + one Columns 3-up row, Bold H3 webinar titles). The source document code closes the page as a `disclaimer` section; `published` and `last-updated: show` from the source date.',
+  description: 'www.stryker.com webinars and on-demand videos (#519). Webinar: H1 + speaker in a `serif` section, the description in a `p-1-25` section, then the Video block (`Video (border)` unless the source hides the border). Thank-you: gold H1 (bold + italic) + H2 in a `h1-1-5, h-serif` section, the paragraph in `p-1-25`, then the Video. Page hero: gold H1 (+ H2) in a `h-serif` section, `Video (border)` in a `separator` section, the speaker byline in a `serif` section (Text style `xl`), then the description as body copy. Index: Back link + linked FocusRN wordmark in a `back-link, image-link` section, H1 + intro + register link (a bold underlined link, the link-strong convention), then one `accordion-panel, image-link, large-labels` section per accordion panel (H2 label + one Columns 3-up row, Bold H3 webinar titles). The source document code closes the page as a `disclaimer` section; `published` and `last-updated: show` from the source date.',
   urls: [
     'https://www.stryker.com/us/en/emergency-care/webinars/ems1-webinar_with-or-without-capnography/webinar.html',
     'https://www.stryker.com/us/en/emergency-care/webinars/improving-cognitive-offloading-for-nurses/webinar.html',
@@ -99,6 +99,13 @@ function inline(document, source, tag = 'p') {
   return out;
 }
 
+/** the element's content as one Text style run (`:start-<words>:` … `:end:`) */
+function mark(node, words) {
+  node.prepend(`:start-${words}:`);
+  node.append(':end:');
+  return node;
+}
+
 /** whether the element or a descendant is styled gold (#ffb500) */
 function isGold(source) {
   return GOLD.test(source.getAttribute('style') || '')
@@ -146,7 +153,7 @@ function layoutA(document, src) {
   const thankYou = h1 && isGold(h1);
   if (thankYou) {
     out.push(heading(document, h1, 'h1'));
-    rest.filter((n) => /^H/.test(n.tagName)).forEach((n) => out.push(el(document, 'h2', text(n))));
+    rest.filter((n) => /^H/.test(n.tagName)).forEach((n) => out.push(mark(el(document, 'h2', text(n)), 'l')));
     out.push(sectionMetadata(document, 'h1-1-5, h-serif'), el(document, 'hr'));
     rest.filter((n) => n.matches('p')).forEach((n) => out.push(inline(document, n)));
     out.push(sectionMetadata(document, 'p-1-25'), el(document, 'hr'));
@@ -164,7 +171,7 @@ function layoutA(document, src) {
 }
 
 /** B: page hero (gold H1, H2) → `h-serif`; the hero rule → `separator` with the video, then the
- * speaker byline after the video → `serif, p-1-25` and the description as body copy */
+ * speaker byline after the video → `serif` (Text style `xl`) and the description as body copy */
 function layoutB(document, src) {
   const hero = src.querySelector('.c-page-hero');
   const out = [];
@@ -181,8 +188,8 @@ function layoutB(document, src) {
   const speakers = desc.filter((n) => /^H/.test(n.tagName));
   const copy = desc.filter((n) => !/^H/.test(n.tagName));
   if (speakers.length) {
-    out.push(el(document, 'hr'), ...speakers.map((n) => inline(document, n)));
-    out.push(sectionMetadata(document, 'serif, p-1-25'));
+    out.push(el(document, 'hr'), ...speakers.map((n) => mark(inline(document, n), 'xl')));
+    out.push(sectionMetadata(document, 'serif'));
   }
   if (copy.length) out.push(el(document, 'hr'), ...copy.map((n) => inline(document, n)));
   return out;
@@ -239,9 +246,9 @@ function layoutC(document, src) {
       const strong = document.createElement('strong');
       strong.append(a);
       p.append(strong);
-      out.push(p);
+      out.push(mark(p, 'l'));
     } else if (/^H/.test(n.tagName)) out.push(el(document, n.tagName.toLowerCase(), text(n)));
-    else out.push(inline(document, n));
+    else out.push(mark(inline(document, n), 'l'));
   });
   // the 42px title (h1 > span.fontsize-1-5em on stryker.com)
   out.push(sectionMetadata(document, 'h1-1-5'));
