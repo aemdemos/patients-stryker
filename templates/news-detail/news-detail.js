@@ -46,7 +46,7 @@ function firstPublished() {
  * shift the layout.
  * @param {Document} doc The document
  */
-function decorateFirstPublished(doc) {
+export function decorateFirstPublished(doc) {
   const value = firstPublished();
   const main = doc.querySelector('main');
   if (!value || !main) return;

@@ -54,7 +54,7 @@ function decorateYouTube(block) {
 
 // the box variants (columns-corp.css): which cells hold a coloured text box, and whether the
 // box is the cell's text (`-last`, `-2`, `-all`) or only its first line (`-lead`)
-const BOX_VARIANT = /\b(?:(?:gray|purple)-last|gray-2|(?:gray|boxed|blue)-all|(?:gold|dark)-lead)\b/;
+const BOX_VARIANT = /\b(?:(?:gray|purple)-last|gray-2|(?:gray|boxed|blue)-all|(?:gold|dark|blue|white)-lead)\b/;
 // variants that include a box variant (their CSS groups with it, columns-corp.css): jr45
 // faculty and MIS product details (grey last cell), CLOUT grey cards (every cell), SKILL
 // NeuroElite gold lead bar
@@ -64,32 +64,57 @@ const BOX_BUNDLES = {
   'gray-cards': 'gray-all',
   'gold-lead-copy': 'gold-lead',
 };
+// the standard choices (Block options panel): a box colour, in the last cell unless box-first /
+// box-all says otherwise
+const BOX_COLOUR = /\bbox-(?:white|gray|gold|blue|purple|teal|dark|dark-blue-gradient|dark-purple-gradient)\b/;
 const MEDIA = '.columns-img-col, .columns-youtube, .dm-video-wrapper';
 
 /**
  * Box variants: the boxed part of a cell, its text below any image or video it opens with
  * (or, for `-lead`, its first line of text), goes in a div.columns-box, as the source's
- * coloured text box. Cells without text are left as they are.
+ * coloured text box. Cells without text are left as they are. The standard choices
+ * (box-white … box-dark-purple-gradient, with box-first / box-all) box the cell's text the same
+ * way; the older combined names (gray-last, boxed-all …) keep working.
  * @param {Element} block The columns block
  */
 function decorateBoxes(block) {
   const bundle = Object.keys(BOX_BUNDLES).find((name) => block.classList.contains(name));
   const match = block.className.match(BOX_VARIANT);
-  if (!match && !bundle) return;
-  const variant = match ? match[0] : BOX_BUNDLES[bundle];
+  let variant = match ? match[0] : BOX_BUNDLES[bundle];
+  const standard = !variant && BOX_COLOUR.test(block.className);
+  if (standard) {
+    variant = ['box-all', 'box-first'].find((c) => block.classList.contains(c)) || 'box-last';
+  }
+  if (!variant) return;
+  const boxEnd = block.classList.contains('box-end');
   [...block.children].forEach((row) => {
     const cells = [...row.children];
     let targets = cells;
     if (variant.endsWith('-last')) targets = cells.slice(-1);
+    else if (variant === 'box-first') targets = cells.slice(0, 1);
     else if (variant.endsWith('-2')) targets = cells.slice(1, 2);
     targets.filter((cell) => cell.textContent.trim()).forEach((cell) => {
-      const content = [...cell.children];
-      const start = content.findIndex((el) => !el.matches(MEDIA) && el.textContent.trim());
+      // a cell's content, with the standard choices its loose text included: a cell with one
+      // paragraph holds its text without the <p> (EDS unwraps it), which is boxed the same way
+      // (the older names keep boxing elements only, as on the pages that use them today)
+      const content = (standard ? [...cell.childNodes] : [...cell.children])
+        .filter((n) => n.nodeType === Node.ELEMENT_NODE || n.textContent.trim());
+      const isElement = (n) => n.nodeType === Node.ELEMENT_NODE;
+      const start = content
+        .findIndex((n) => !(isElement(n) && n.matches(MEDIA)) && n.textContent.trim());
       if (start < 0) return;
       // the box ends at the next image or video (jr45: the "Watch …" box above the episode video)
-      const isMedia = (el) => el.matches(MEDIA) || !!el.querySelector(MEDIA);
-      const end = content.findIndex((el, i) => i > start && isMedia(el));
-      const nodes = variant.endsWith('-lead') ? [content[start]] : content.slice(start, end < 0 ? undefined : end);
+      const isMedia = (n) => isElement(n) && (n.matches(MEDIA) || !!n.querySelector(MEDIA));
+      let end = content.findIndex((el, i) => i > start && isMedia(el));
+      // `box-end`: the box ends at the line (a horizontal rule) the author puts in the cell; the
+      // text after it sits below the box (stryker.com Complex Instability: the quote, name and
+      // place boxed, the consultant note under it). The line itself isn't shown.
+      const rule = boxEnd ? content.findIndex((el, i) => i > start && isElement(el) && el.tagName === 'HR') : -1;
+      if (rule > 0 && (end < 0 || rule < end)) {
+        end = rule;
+        content[rule].remove();
+      }
+      const nodes = variant.endsWith('-lead') && rule < 0 ? [content[start]] : content.slice(start, end < 0 ? undefined : end);
       const box = document.createElement('div');
       box.className = 'columns-box';
       nodes[0].before(box);

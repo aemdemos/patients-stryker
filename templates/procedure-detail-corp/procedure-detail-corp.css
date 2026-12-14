@@ -1,0 +1,6 @@
+/*
+ * procedure-detail-corp — www.stryker.com procedure pages (`template: procedure-detail-corp`).
+ * They share the product pages' rules (templates/product-detail/product-detail.css, loaded by
+ * procedure-detail-corp.js; body.product-detail). Rules that only procedure pages need go here,
+ * scoped body.procedure-detail-corp. None so far: Complex Instability matches the product layout.
+ */

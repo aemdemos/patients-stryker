@@ -1,4 +1,3 @@
-/* eslint-disable */
 var CustomImportScript = (() => {
   var __defProp = Object.defineProperty;
   var __defProps = Object.defineProperties;
@@ -41,6 +40,721 @@ var CustomImportScript = (() => {
     default: () => import_text_only_default
   });
 
+  // tools/importer/transformers/corp-text-markers.js
+  var STD_DRAFT_IMPORT = typeof STD_DRAFT !== "undefined" && STD_DRAFT === true;
+  var STD_REVIEW_IMPORT = STD_DRAFT_IMPORT && typeof STD_REVIEW_PAGES !== "undefined" && STD_REVIEW_PAGES === true;
+  function stdProductPage(doc) {
+    var _a;
+    return STD_DRAFT_IMPORT && ((_a = doc == null ? void 0 : doc.body) == null ? void 0 : _a.getAttribute("data-template")) === "product-detail";
+  }
+  function stdReviewPage(doc) {
+    return STD_REVIEW_IMPORT && stdProductPage(doc);
+  }
+  var SIZE_WORDS = {
+    "0-8": "s",
+    "1-25": "l",
+    "1-5": "xl",
+    "1-75": "xxl",
+    2: "xxxl",
+    "2-5": "xxxxl"
+  };
+  var COLOURS = ["gold", "white", "blue", "purple", "teal", "grey", "light-gray"];
+  var EXTRA_COLOURS = {
+    black: "black",
+    "dark-gold": "darkgold",
+    "mid-grey": "midgrey",
+    "pale-grey": "palegrey",
+    // the rarer text colours authors set on stryker.com, at their exact values
+    charcoal: "charcoal",
+    jet: "jet",
+    black54: "black54",
+    dimgrey: "dimgrey",
+    steelgrey: "steelgrey",
+    smoke: "smoke",
+    mist: "mist",
+    plum: "plum",
+    petrol: "petrol",
+    ocean: "ocean"
+  };
+  var SIZE_SET = /* @__PURE__ */ new Set([...Object.values(SIZE_WORDS), "hl15", "hl2", "hl3", "hl45"]);
+  var COLOUR_SET = /* @__PURE__ */ new Set([...COLOURS, ...Object.values(EXTRA_COLOURS)]);
+
+  // tools/importer/slide-position.js
+  var SLIDE_SIDES = { "text-left": [6, 50], "text-right": [55, 5], "text-wide": [5, 5] };
+  var SLIDE_HEIGHTS = {
+    "text-top": 5,
+    "text-upper": 18,
+    "text-middle": 30,
+    "text-lower": 45
+  };
+  function slidePosition(left, right, top, inset = 0) {
+    const options = [];
+    let shift = 0;
+    if (left !== null && right !== null) {
+      const start = left + (100 - left - right) * inset / 100;
+      const distance = ([l2, r2]) => inset > 0 ? Math.abs(l2 - start) : Math.abs(l2 - left) + Math.abs(r2 - right);
+      const [side, [l, r]] = Object.entries(SLIDE_SIDES).map((entry) => [entry, distance(entry[1])]).sort((a, b) => a[1] - b[1])[0][0];
+      options.push(side);
+      shift = Math.max(shift, Math.abs(l - left), Math.abs(r - right));
+    }
+    if (top !== null) {
+      const [height, t] = Object.entries(SLIDE_HEIGHTS).sort((a, b) => Math.abs(a[1] - top) - Math.abs(b[1] - top))[0];
+      options.push(height);
+      shift = Math.max(shift, Math.abs(t - top));
+    }
+    return { options, shift };
+  }
+
+  // tools/importer/hero-corp-std-import.js
+  var BOXES = {
+    "bg-white": "box-white",
+    "bg-gold": "box-gold",
+    "bg-blue": "box-blue",
+    "bg-light-gray": "box-gray",
+    "bg-dark-gray": "box-dark",
+    "bg-golden-gradient": "box-gold-gradient",
+    "bg-dark-purple-gradient": "box-purple-gradient",
+    "bg-dark-blue-gradient": "box-blue-gradient",
+    "bg-purple": "box-purple",
+    "bg-teal": "box-teal",
+    "bg-black": "box-black",
+    "bg-lighter-gray": "box-pale-gray",
+    "bg-gray": "box-mid-gray",
+    "bg-orange": "box-dark-gold",
+    "bg-gray-gradient": "box-gray-gradient",
+    "bg-dark-teal-gradient": "box-teal-gradient",
+    "bg-dark-orange-gradient": "box-orange-gradient"
+  };
+  var COLOURS2 = [
+    [/^(#ffb500|rgba?\(\s*255\s*,\s*181\s*,\s*0\s*(,\s*1\s*)?\))$/i, "gold"],
+    [/^(#fff(fff)?|white|rgba?\(\s*255\s*,\s*255\s*,\s*255\s*(,\s*1\s*)?\))$/i, "white"],
+    [/^(#edeeec|rgba?\(\s*237\s*,\s*238\s*,\s*236\s*(,\s*1\s*)?\))$/i, "light-gray"],
+    [/^(#1c5687|rgba?\(\s*28\s*,\s*86\s*,\s*135\s*(,\s*1\s*)?\))$/i, "blue"]
+  ];
+  var CLASS_COLOURS = {
+    "color-gold": "gold",
+    "color-white": "white",
+    "color-light-gray": "light-gray",
+    "color-blue": "blue"
+  };
+  function colourOf(node, stop) {
+    let el = node.nodeType === 1 ? node : node.parentElement;
+    while (el && el !== stop) {
+      const style2 = el.getAttribute && el.getAttribute("style") || "";
+      const m = style2.match(/(?:^|;)\s*color\s*:\s*([^;]+)/i);
+      if (m) {
+        const value = m[1].trim();
+        const hit = COLOURS2.find(([re]) => re.test(value));
+        return hit ? hit[1] : "other";
+      }
+      const cls = [...el.classList || []].find((c) => CLASS_COLOURS[c]);
+      if (cls) return CLASS_COLOURS[cls];
+      el = el.parentElement;
+    }
+    return "";
+  }
+  function colourOptions(headline2) {
+    const counts = { title: {}, subline: {} };
+    const doc = headline2.ownerDocument;
+    const walker = doc.createTreeWalker(headline2, 4);
+    let node = walker.nextNode();
+    while (node) {
+      const len = node.textContent.trim().length;
+      if (len) {
+        const bold = !!node.parentElement.closest(".futura-bold, b, strong");
+        const role = bold ? "title" : "subline";
+        const colour = colourOf(node, headline2) || "black";
+        counts[role][colour] = (counts[role][colour] || 0) + len;
+      }
+      node = walker.nextNode();
+    }
+    const uniform = STD_DRAFT_IMPORT && stdProductPage(doc);
+    return ["title", "subline"].flatMap((role) => {
+      const entries = Object.entries(counts[role]).sort((a, b) => b[1] - a[1]);
+      const [top] = entries;
+      if (uniform && entries.length > 1) return [];
+      return top && ["gold", "white", "light-gray", "blue"].includes(top[0]) ? [`${role}-${top[0]}`] : [];
+    });
+  }
+  function sizeBrackets(root) {
+    const doc = root.ownerDocument;
+    root.querySelectorAll('span[class*="fontsize-"]').forEach((span) => {
+      if (!span.textContent.trim()) return;
+      const cls = [...span.classList].find((c) => /^fontsize-/.test(c));
+      let tag = "";
+      let m = cls.match(/^fontsize-(\d+(?:-\d+)?)-?vw$/);
+      if (m) tag = `size-${m[1]}-vw`;
+      m = cls.match(/^fontsize-(\d+(?:-\d+)?)em$/);
+      if (m) tag = `text-${m[1]}`;
+      if (!tag || span.querySelector('span[class*="fontsize-"]')) return;
+      span.prepend(doc.createTextNode(`[[${tag}]`));
+      span.append(doc.createTextNode("]"));
+    });
+  }
+  function slideOptions({
+    left,
+    right,
+    top,
+    overlay,
+    headline: headline2,
+    inset = 0
+  }) {
+    const options = [...slidePosition(left, right, top, inset).options];
+    const boxed = headline2 && headline2.querySelector('.has-background[class*="bg-"]');
+    const bg = boxed && [...boxed.classList].find((c) => BOXES[c]) || overlay && BOXES[overlay.getAttribute("data-std-box")] && overlay.getAttribute("data-std-box");
+    if (bg) options.push(BOXES[bg]);
+    if (headline2) options.push(...colourOptions(headline2));
+    if (overlay && overlay.classList.contains("mobile_Bottom")) options.push("mobile-below");
+    if (overlay && (overlay.classList.contains("mobile-text-black") || overlay.querySelector(".mobile-text-black"))) options.push("mobile-text-black");
+    return options;
+  }
+  function dropColourTags(lines, colours) {
+    if (!colours.size) return;
+    const TOKEN = /\[\[([^\][]+)\]|\]/g;
+    lines.forEach((line) => {
+      const doc = line.ownerDocument;
+      const walker = doc.createTreeWalker(line, 4);
+      const nodes = [];
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) nodes.push(n);
+      const stack = [];
+      const edits = [];
+      nodes.forEach((node) => {
+        TOKEN.lastIndex = 0;
+        let m = TOKEN.exec(node.nodeValue);
+        while (m) {
+          if (m[1] !== void 0) {
+            const classes = m[1].split(",").map((c) => c.trim());
+            const kept = classes.filter((c) => !colours.has((c.match(/^color-(.+)$/) || [])[1]));
+            const token = {
+              node,
+              start: m.index,
+              end: m.index + m[0].length,
+              kept,
+              changed: kept.length !== classes.length
+            };
+            stack.push(token);
+            if (token.changed) edits.push(token);
+          } else if (stack.length) {
+            const open = stack.pop();
+            if (open.changed && !open.kept.length) {
+              edits.push({
+                node,
+                start: m.index,
+                end: m.index + 1,
+                kept: null,
+                changed: true
+              });
+            }
+          }
+          m = TOKEN.exec(node.nodeValue);
+        }
+      });
+      edits.reverse().forEach((e) => {
+        let out = "";
+        if (e.kept && e.kept.length) out = `[[${e.kept.join(",")}]`;
+        e.node.nodeValue = e.node.nodeValue.slice(0, e.start) + out + e.node.nodeValue.slice(e.end);
+      });
+    });
+  }
+  function takeStripe(element) {
+    const marked = element.closest("[data-std-stripe]") || element.querySelector("[data-std-stripe]");
+    if (marked) return marked.getAttribute("data-std-stripe");
+    let el = element;
+    for (let i = 0; el && i < 6; i += 1) {
+      let next = el.nextElementSibling;
+      while (next && !next.matches(".fullbleedpanel") && !next.textContent.trim() && !next.querySelector("img, iframe, [data-asset-path]")) next = next.nextElementSibling;
+      if (next) {
+        const panel = next.matches(".fullbleedpanel") ? next.querySelector(".c-full-bleed-panel") : null;
+        if (!panel || panel.textContent.replace(/[\s\u00a0]+/g, "") || panel.querySelector("img, iframe")) return "";
+        let stripe = "";
+        if (panel.classList.contains("bg-gold")) stripe = "stripe-gold";
+        else if (panel.classList.contains("bg-golden-gradient")) stripe = "stripe-gradient";
+        if (stripe) next.remove();
+        return stripe;
+      }
+      el = el.parentElement;
+    }
+    return "";
+  }
+  function slideVideo(slide) {
+    const asset = slide.querySelector('.c-standalone-video [data-asset-path], [data-asset-type^="video"][data-asset-path]');
+    const path = asset && asset.getAttribute("data-asset-path");
+    if (!path || path.startsWith("/content/dam/")) return "";
+    const base = "https://media-assets.stryker.com/is";
+    return `${base}/content/${path}.m3u8?poster=${base}/image/${path}?fit=constrain,1&wid=909&hei=511`;
+  }
+  function productSlide(slide, overlay) {
+    var _a;
+    const ef = slide.querySelector(".experienceFragment-ef");
+    const col = ef && ef.querySelector(".standaloneimage");
+    if (!overlay || !col) return false;
+    let offset = Number((col.className.match(/aem-GridColumn--offset--default--(\d+)/) || [])[1] || 0);
+    let width = Number((col.className.match(/aem-GridColumn--default--(\d+)/) || [])[1] || 0);
+    const block = col.parentElement && col.parentElement.parentElement;
+    const inner = Number(((_a = (col.parentElement && col.parentElement.className || "").match(/aem-Grid--default--(\d+)/)) == null ? void 0 : _a[1]) || 0);
+    if (block && block.matches(".buildingblock") && inner) {
+      const blockOffset = Number((block.className.match(/aem-GridColumn--offset--default--(\d+)/) || [])[1] || 0);
+      const blockWidth = Number((block.className.match(/aem-GridColumn--default--(\d+)/) || [])[1] || 0);
+      if (blockWidth) {
+        offset = blockOffset + offset * blockWidth / inner;
+        width = width * blockWidth / inner;
+      }
+    }
+    const dark = /\bbg-(?!white)[a-z-]+/.test(ef.className);
+    return offset >= 5 && width > 0 && offset + width <= 12 && !dark;
+  }
+  var cleanText = (value) => (value || "").replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
+  function introLine(el) {
+    const doc = el.ownerDocument;
+    const box = doc.createElement("div");
+    [...el.childNodes].forEach((n) => box.append(n.cloneNode(true)));
+    const sizeSpan = box.querySelector('[class*="fontsize-"]');
+    let size = sizeSpan ? (sizeSpan.className.match(/fontsize-(\d+(?:-\d+)?)em/) || [])[1] || "" : "";
+    let tagged = false;
+    let serif = !!box.querySelector(".urw-egyptienne");
+    let gold = !!box.querySelector('[style*="ffb500" i], [style*="255, 181, 0"], [style*="255,181,0"]');
+    const walker = doc.createTreeWalker(box, 4);
+    const texts = [];
+    for (let t = walker.nextNode(); t; t = walker.nextNode()) texts.push(t);
+    let open = 0;
+    texts.forEach((t) => {
+      t.nodeValue = t.nodeValue.replace(/\[\[([^\]]+)\]/g, (m, raw) => {
+        open += 1;
+        raw.split(",").map((c) => c.trim()).forEach((c) => {
+          const s = c.match(/^(?:text|size)-(\d+(?:-\d+)?)$/);
+          if (s && !size) {
+            [, size] = s;
+            tagged = true;
+          }
+          if (c === "serif") serif = true;
+          if (c === "color-gold") gold = true;
+        });
+        return "";
+      });
+    });
+    for (let i = texts.length - 1; i >= 0 && open > 0; i -= 1) {
+      while (open > 0 && texts[i].nodeValue.includes("]")) {
+        const at = texts[i].nodeValue.lastIndexOf("]");
+        texts[i].nodeValue = texts[i].nodeValue.slice(0, at) + texts[i].nodeValue.slice(at + 1);
+        open -= 1;
+      }
+    }
+    box.querySelectorAll("span, font").forEach((span) => span.replaceWith(...span.childNodes));
+    box.querySelectorAll("*").forEach((node) => {
+      [...node.attributes].forEach((attr) => {
+        if (!(node.tagName === "A" && attr.name === "href")) node.removeAttribute(attr.name);
+      });
+    });
+    return {
+      node: box,
+      size,
+      serif,
+      gold,
+      tagged
+    };
+  }
+  function introCopy(overlay) {
+    const doc = overlay.ownerDocument;
+    const lines = [...overlay.querySelectorAll("h1, h2, h3, p")].filter((el) => !el.parentElement.closest("h1, h2, h3, p") && !el.closest(".curatedcta, .buttonset, .c-curatedcta") && cleanText(el.textContent.replace(/\[\[[^\]]+\]|\]/g, "")));
+    let title = false;
+    return lines.map((el) => {
+      const line = introLine(el);
+      let tag = "p";
+      if (/^H[1-3]$/.test(el.tagName)) tag = title ? "h2" : "h1";
+      if (tag === "h1") title = true;
+      const out = doc.createElement(tag);
+      if (tag === "h1") {
+        line.node.querySelectorAll("strong, b").forEach((s) => s.replaceWith(...s.childNodes));
+        const strong = doc.createElement("strong");
+        const inner = line.gold ? doc.createElement("em") : strong;
+        while (line.node.firstChild) inner.append(line.node.firstChild);
+        if (inner !== strong) strong.append(inner);
+        out.append(strong);
+      } else {
+        while (line.node.firstChild) out.append(line.node.firstChild);
+      }
+      let size = Number((line.size || "1").replace("-", "."));
+      if (line.tagged) size = size * 14 / ({ h1: 28, h2: 24.5 }[tag] || 14);
+      const words = [];
+      if (Math.abs(size - 1) >= 0.1) words.push(`text-${String(Math.round(size * 100) / 100).replace(".", "-")}`);
+      if (line.serif && tag === "p") words.push("serif");
+      if (words.length) {
+        out.prepend(doc.createTextNode(`[[${words.join(",")}]`));
+        out.append(doc.createTextNode("]"));
+      }
+      return out;
+    });
+  }
+
+  // tools/importer/parsers/video.js
+  var DM_HOST = "https://media-assets.stryker.com";
+  function encodePath(path) {
+    return path.split("/").map((part) => encodeURIComponent(part)).join("/");
+  }
+  function videoLink(element, document) {
+    const a = document.createElement("a");
+    const dm = element.querySelector("[data-asset-path]");
+    if (dm) {
+      const assetPath = dm.getAttribute("data-asset-path");
+      const videoServer = dm.getAttribute("data-videoserver") || `${DM_HOST}/is/content/`;
+      const imageServer = dm.getAttribute("data-imageserver") || `${DM_HOST}/is/image/`;
+      const modifiers = dm.getAttribute("data-viewermodifiers") || "";
+      const modifierPoster = (modifiers.match(/(?:^|&)VideoPlayer\.posterimage=([^&]+)/i) || [])[1];
+      const poster = dm.getAttribute("data-posterimage") || modifierPoster && decodeURIComponent(modifierPoster.replace(/\+/g, " ")).trim() || assetPath;
+      a.href = `${videoServer}${encodePath(assetPath)}.m3u8?poster=${imageServer}${encodePath(poster)}?fit=constrain,1&wid=909&hei=511`;
+      a.textContent = (dm.getAttribute("data-asset-name") || assetPath.split("/").pop()).replace(/\.[a-z0-9]+$/i, "");
+      return a;
+    }
+    const iframe = element.querySelector('iframe[src*="youtube"], iframe[data-src*="youtube"]');
+    const src = iframe && (iframe.getAttribute("src") || iframe.getAttribute("data-src"));
+    const id = src && (src.match(/(?:embed\/|v=|youtu\.be\/)([\w-]{11})/) || [])[1];
+    if (!id) return null;
+    a.href = `https://www.youtube.com/watch?v=${id}`;
+    a.textContent = iframe.getAttribute("title") || a.href;
+    return a;
+  }
+  function videoOptions(element) {
+    var _a;
+    const box = element.closest(".c-standalone-video") || element.querySelector(".c-standalone-video") || element;
+    const options = [];
+    if (box.matches(".black-border, .gray-border") && !box.matches(".hide-border")) options.push("border");
+    const modifiers = ((_a = element.querySelector("[data-viewermodifiers]")) == null ? void 0 : _a.getAttribute("data-viewermodifiers")) || "";
+    if (/(?:^|&)VideoPlayer\.autoplay=1/i.test(modifiers)) options.push("autoplay");
+    if (/(?:^|&)VideoPlayer\.loop=1/i.test(modifiers)) options.push("loop");
+    return options;
+  }
+  function parse(element, { document }) {
+    const link2 = videoLink(element, document);
+    if (!link2) return;
+    const cells = [[link2]];
+    const options = STD_DRAFT_IMPORT ? videoOptions(element) : [];
+    const name = options.length ? `Video (${options.join(", ")})` : "Video";
+    element.replaceWith(WebImporter.Blocks.createBlock(document, { name, cells }));
+  }
+
+  // tools/block-options/options.js
+  var SECTION_OPTIONS = {
+    label: "Section",
+    // older section style names read as the standard choices (replaced when the author copies the
+    // section's style): today's bg-* bands are a background + full width, a dimensional box is a
+    // white background with a soft shadow, the old dividers are the line above
+    aliases: {
+      "bg-white": ["box-white", "full-bleed"],
+      "bg-light-gray": ["box-gray", "full-bleed"],
+      "light-gray": ["box-gray", "full-bleed"],
+      "bg-gold": ["box-gold", "full-bleed"],
+      gold: ["box-gold", "full-bleed"],
+      "bg-blue": ["box-blue", "full-bleed"],
+      blue: ["box-blue", "full-bleed"],
+      "bg-purple": ["box-purple", "full-bleed"],
+      purple: ["box-purple", "full-bleed"],
+      "bg-teal": ["box-teal", "full-bleed"],
+      "bg-dark-gray": ["box-dark", "full-bleed"],
+      dark: ["box-dark", "full-bleed"],
+      "bg-golden-gradient": ["box-gold-gradient", "full-bleed"],
+      "gold-gradient": ["box-gold-gradient", "full-bleed"],
+      "bg-dark-orange-gradient": ["box-orange-gradient", "full-bleed"],
+      "bg-dark-teal-gradient": ["box-teal-gradient", "full-bleed"],
+      "bg-gray-gradient": ["box-gray-gradient", "full-bleed"],
+      "bg-black": ["box-black", "full-bleed"],
+      "bg-lighter-gray": ["box-pale-gray", "full-bleed"],
+      "bg-orange": ["box-dark-gold", "full-bleed"],
+      "bg-dark-blue-gradient": ["box-blue-gradient", "full-bleed"],
+      "bg-dark-purple-gradient": ["box-purple-gradient", "full-bleed"],
+      "purple-gradient": ["box-purple-gradient", "full-bleed"],
+      // the same stryker.com colours under the older migration's names (exact, never the nearest):
+      // bg-silver and bg-gray are stryker.com's bg-gray (mid grey #b2b4ae), bg-dark-gold its
+      // bg-orange (#af6d04)
+      "bg-silver": ["box-mid-gray", "full-bleed"],
+      "bg-gray": ["box-mid-gray", "full-bleed"],
+      "gray-gradient": ["box-gray-gradient", "full-bleed"],
+      "bg-dark-gold": ["box-dark-gold", "full-bleed"],
+      boxed: ["box-white", "shadow"],
+      "shadow-box": ["box-white", "shadow"],
+      "gradient-inverse": ["gradient-reverse"],
+      "gradient-top-to-bottom": ["gradient-up"],
+      center: ["text-center"],
+      "col-8": ["narrow"],
+      "col-8-centre": ["narrow"],
+      "col-10": ["narrow"],
+      "column-10-12": ["narrow"],
+      // the line above is `divider`, the patients section style; `line-above` was its review name
+      "line-above": ["divider"],
+      separator: ["divider"],
+      "separator-row": ["divider"]
+    },
+    groups: [
+      {
+        id: "side",
+        label: "Side by side",
+        options: [
+          ["", "No (one under the other)"],
+          ["flex", "Equal parts", { needs: ["parts-2+"], hint: "The parts of the section side by side in equal widths from 600px" }],
+          ["flex flex-67-33", "Wide + narrow (2/3 + 1/3)", { needs: ["parts-2+"], hint: "The first parts two thirds wide, the last part one third" }],
+          ["flex flex-33-67", "Narrow + wide (1/3 + 2/3)", { needs: ["parts-2+"], hint: "The first part one third wide, the others two thirds" }]
+        ]
+      },
+      {
+        id: "side-phones",
+        label: "On phones",
+        flags: [
+          ["flex-row-mobile", "Side by side on phones too", { needs: ["flex"], hint: "The row never stacks (e.g. social icons)" }]
+        ]
+      },
+      {
+        id: "background",
+        label: "Background",
+        options: [
+          ["", "None"],
+          ["box-white", "White", { hint: "A white box around the section\u2019s content" }],
+          ["box-gray", "Light grey", { hint: "A light grey box around the section\u2019s content" }],
+          ["box-gold", "Gold", { hint: "A gold box around the section\u2019s content" }],
+          ["box-blue", "Blue", { hint: "A blue box, white text" }],
+          ["box-purple", "Purple", { hint: "A purple box, white text" }],
+          ["box-teal", "Teal", { hint: "A teal box, white text" }],
+          ["box-dark", "Dark grey", { hint: "A dark grey box, white text" }],
+          ["box-gold-gradient", "Gold gradient", { hint: "Dark gold into gold" }],
+          ["box-blue-gradient", "Dark slate gradient", { hint: "stryker.com dark blue gradient: dark grey into slate, so it looks close to dark grey; white text" }],
+          ["box-purple-gradient", "Purple gradient", { hint: "Dark grey into plum, white text" }],
+          ["box-black", "Black", { hint: "A black box around the section\u2019s content" }],
+          ["box-pale-gray", "Pale grey", { hint: "A pale grey box around the section\u2019s content" }],
+          ["box-mid-gray", "Mid grey", { hint: "A mid grey box around the section\u2019s content" }],
+          ["box-dark-gold", "Dark gold", { hint: "A dark gold box around the section\u2019s content, white text" }],
+          ["box-gray-gradient", "Grey gradient", { hint: "A grey gradient box around the section\u2019s content, white text" }],
+          ["box-teal-gradient", "Dark teal gradient", { hint: "A dark teal gradient box around the section\u2019s content, white text" }],
+          ["box-orange-gradient", "Dark orange gradient", { hint: "A dark orange gradient box around the section\u2019s content, white text" }]
+        ]
+      },
+      {
+        id: "background-look",
+        label: "The background",
+        flags: [
+          ["full-bleed", "Full width (a band, or the line)", { needs: ["background-or-divider"], hint: "The background, or the line above (divider), runs to the page edges; the content stays in the page width" }],
+          ["shadow", "Soft shadow", { needs: ["background"], hint: "A soft shadow around the box (stryker.com dimensional box)" }]
+        ]
+      },
+      {
+        id: "gradient",
+        label: "Gradient direction",
+        options: [
+          ["", "Left to right"],
+          ["gradient-reverse", "Right to left", { needs: ["gradient"] }],
+          ["gradient-up", "Bottom to top", { needs: ["gradient"] }]
+        ]
+      },
+      {
+        id: "text",
+        label: "Text and width",
+        flags: [
+          ["text-center", "Centred text", { hint: "The section\u2019s text centred" }],
+          ["narrow", "Narrow column", { hint: "The content in the centred 8/12 column from 600px (full width on phones)" }],
+          ["divider", "Line above (divider)", { hint: "A grey line above the section, as wide as the content; more space around it is a spacer section" }]
+        ]
+      },
+      {
+        id: "buttons",
+        label: "Buttons",
+        options: [
+          ["", "As authored (gold, teal)"],
+          ["btn-purple", "Purple", { needs: ["buttons"], hint: "The section\u2019s buttons in purple" }],
+          ["btn-blue", "Blue", { needs: ["buttons"], hint: "The section\u2019s buttons in blue" }],
+          ["btn-gray", "Grey", { needs: ["buttons"], hint: "The section\u2019s buttons in dark grey" }]
+        ]
+      },
+      {
+        // the contact links beside a form (contact-aside): stryker.com draws its buttons 4 per row
+        // at 98px (Sustainability, Sage) or 3 per row at 130px (Endoscopy: MOLLI)
+        id: "buttons-per-row",
+        label: "Buttons per row (contact links)",
+        options: [
+          ["", "4 per row (98px)"],
+          ["buttons-3", "3 per row (130px)", { needs: ["buttons"], hint: "The contact links beside a form: wider buttons, 3 per row (stryker.com Endoscopy)" }]
+        ]
+      },
+      {
+        id: "show",
+        label: "Show on",
+        options: [
+          ["", "Desktop and phones"],
+          ["desktop-only", "Desktop only", { hint: "Hidden on phones (under 600px)" }],
+          ["mobile-only", "Phones only", { hint: "Hidden from 600px" }]
+        ]
+      },
+      {
+        id: "role",
+        label: "Section is",
+        options: [
+          ["", "A normal section"],
+          ["tab-panel", "A tab", { needs: ["heading-first"], hint: "Its first heading is the tab label; tab sections in a row make one tab set" }],
+          ["accordion-panel", "An accordion panel", { needs: ["heading-first"], hint: "Its heading is the label; panel sections in a row make one accordion" }],
+          ["carousel", "A carousel slide", { needs: ["slide-block"], hint: "Slide sections in a row make one carousel" }]
+        ]
+      },
+      {
+        id: "accordion",
+        label: "Accordion panel",
+        flags: [
+          ["accordion-open", "Starts open", { needs: ["accordion-panel"], hint: "The panel is open when the page loads" }]
+        ]
+      },
+      {
+        id: "carousel",
+        label: "Carousel",
+        flags: [
+          ["autoplay", "Autoplay (5 seconds)", { needs: ["carousel"], hint: "The slides move on by themselves; set on the slides of one carousel" }],
+          ["fade", "Cross-fade", { needs: ["carousel"], hint: "The slides fade instead of sliding" }],
+          ["split", "Split slide", { needs: ["carousel", "columns-block"], hint: "An image beside a title on a coloured band (a Columns row)" }]
+        ]
+      },
+      {
+        id: "band",
+        label: "Split slide band",
+        options: [
+          ["", "Purple gradient (default)"],
+          ["box-blue-gradient", "Dark slate gradient", { needs: ["split"], hint: "stryker.com dark blue gradient: dark grey into slate, so it looks close to dark grey" }],
+          ["box-dark", "Dark grey", { needs: ["split"] }]
+        ]
+      }
+    ]
+  };
+
+  // tools/importer/transformers/long-page-detail-corp-article.js
+  var COMPONENTS = [
+    ".c-autocarousel",
+    ".c-standalone-image",
+    ".c-rich-text-editor",
+    ".c-standalone-video",
+    ".c-curatedcta",
+    // a Button Set (.buttonset > .button-group > a.btn) imports like a Curated CTA (as in
+    // news-detail-sections.js on main, f4ab244)
+    ".buttonset",
+    ".c-largeheadline",
+    ".c-section-title",
+    ".c-customizeable",
+    ".c-section-separator",
+    ".sectionseparator"
+  ].join(", ");
+  var KEEP_ATTRS = __spreadValues({
+    // data-btn-style: the section style a link asks for (buildArticle adds it to its section);
+    // data-blank-before: a blank line above its button on the source (the semantic transformer's
+    // Columns `button-gap`)
+    A: ["href", "data-btn-style", "data-blank-before"],
+    IMG: ["src", "alt"],
+    TD: ["colspan", "rowspan"],
+    TH: ["colspan", "rowspan"]
+  }, STD_DRAFT_IMPORT ? { P: ["data-section-style"], LI: ["data-section-style"] } : {});
+  var GOLD = /^(?:#ffb500|rgb\(\s*255\s*,\s*181\s*,\s*0\s*\))$/i;
+  function ownColour(el) {
+    const m = (el.getAttribute("style") || "").match(/(?:^|;)\s*color\s*:\s*([^;]+)/i);
+    return m ? m[1].trim() : "";
+  }
+  function bracketTag(nodes, classes, root) {
+    const doc = root.ownerDocument;
+    const run = [...nodes];
+    const loose = (n) => n.nodeName === "BR" || n.nodeType === 3 && !n.textContent.trim();
+    while (run.length && loose(run[0])) run.shift();
+    while (run.length && loose(run[run.length - 1])) run.pop();
+    if (!run.length || !run.some((n) => n.textContent.trim())) return;
+    const open = doc.createTextNode(`[[${classes}]`);
+    const close = doc.createTextNode("]");
+    run[0].before(open);
+    run[run.length - 1].after(close);
+    const edge = (n, dir) => {
+      let s = n[dir];
+      while (s && s.nodeType === 3 && !s.textContent.trim()) s = s[dir];
+      return s;
+    };
+    let parent = open.parentElement;
+    while (parent && parent !== root && parent === close.parentElement && !parent.matches("p, li, h1, h2, h3, h4, h5, h6, a, div") && !edge(open, "previousSibling") && !edge(close, "nextSibling")) {
+      parent.before(open);
+      parent.after(close);
+      parent = open.parentElement;
+    }
+  }
+  var STD_COLOURS = {
+    "1c5687": "blue",
+    "85458a": "purple",
+    "4c7d7a": "teal",
+    545857: "grey",
+    ffffff: "white",
+    edeeec: "light-gray",
+    af6d04: "dark-gold",
+    b2b4ae: "mid-grey",
+    dfe1de: "pale-grey",
+    // the rarer text colours authors set on stryker.com, kept at their exact values (Stryker's
+    // content export: charcoal on 59 pages, the others on one to 14 pages each)
+    323232: "charcoal",
+    212121: "jet",
+    "000000@54": "black54",
+    545454: "dimgrey",
+    "8b8b8b": "steelgrey",
+    f0f0f0: "smoke",
+    ebebeb: "mist",
+    "954f72": "plum",
+    "005274": "petrol",
+    "005293": "ocean"
+  };
+  function hexOf(value) {
+    const v = (value || "").trim().toLowerCase();
+    let m = v.match(/^#([0-9a-f]{3})$/);
+    if (m) return m[1].split("").map((c) => c + c).join("");
+    m = v.match(/^#([0-9a-f]{6})$/);
+    if (m) return m[1];
+    m = v.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([\d.]+))?/);
+    if (!m) return "";
+    const hex = m.slice(1, 4).map((n) => Number(n).toString(16).padStart(2, "0")).join("");
+    const alpha = m[4] === void 0 ? 1 : Number(m[4]);
+    return alpha < 1 ? `${hex}@${Math.round(alpha * 100)}` : hex;
+  }
+  function tagStdColours(root, { gold = false } = {}) {
+    const coloured = (el) => ownColour(el) !== "";
+    const nearest = (node) => {
+      for (let el = node.parentElement; el && el !== root; el = el.parentElement) {
+        if (el.matches('[style*="color"]') && coloured(el)) return el;
+      }
+      return null;
+    };
+    const owners = /* @__PURE__ */ new Set();
+    const walker = root.ownerDocument.createTreeWalker(root, 4);
+    for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+      const owner = t.nodeValue.trim() && nearest(t);
+      if (owner) owners.add(owner);
+    }
+    const tagged = [];
+    const depth = (el) => {
+      let n = 0;
+      for (let e = el; e && e !== root; e = e.parentElement) n += 1;
+      return n;
+    };
+    [...owners].sort((x, y) => depth(x) - depth(y)).forEach((el) => {
+      const hex = hexOf(ownColour(el));
+      const goldRun = GOLD.test(ownColour(el)) && (gold || el.hasAttribute("data-gold-regular"));
+      el.removeAttribute("data-gold-regular");
+      const name = (goldRun ? "gold" : STD_COLOURS[hex]) || (hex === "000000" && tagged.some((t) => t.contains(el)) ? "black" : "");
+      if (!name || !goldRun && GOLD.test(ownColour(el))) return;
+      bracketTag([el], `color-${name}`, root);
+      tagged.push(el);
+    });
+  }
+  var STD_TEMPLATE_LOOKS = [
+    "disclaimer",
+    "references-spaced",
+    "references-body-lines",
+    "contact-aside",
+    "connect-band",
+    "bu-resources",
+    "talent-banner",
+    "curated-cta",
+    "back-link",
+    "link-list",
+    "cta-inset",
+    "standalone-url"
+  ];
+  var STD_SECTION_STYLES = /* @__PURE__ */ new Set([
+    ...SECTION_OPTIONS.groups.flatMap((g) => (g.options || g.flags).flatMap(([value]) => value.split(/[\s,]+/))).filter(Boolean),
+    ...STD_TEMPLATE_LOOKS
+  ]);
+
   // tools/importer/parsers/hero-image-slide.js
   function copyImage(source, document) {
     const img = document.createElement("img");
@@ -56,14 +770,54 @@ var CustomImportScript = (() => {
     const headings = [...overlay.querySelectorAll("h1, h2, h3, h4, h5, h6")];
     const lineEls = [...overlay.querySelectorAll(".line")];
     let lines = headings.length ? headings : [...overlay.querySelectorAll(".line, p")];
-    if (headings.length && lineEls.length) {
+    const product = STD_DRAFT_IMPORT && stdProductPage(document);
+    if (headings.length && lineEls.length && product) {
+      lines = lineEls.flatMap((line) => {
+        const parts = [...line.querySelectorAll("h1, h2, h3, h4, h5, h6, p")].filter((el) => !el.parentElement.closest("h1, h2, h3, h4, h5, h6, p"));
+        return parts.length ? parts : [line];
+      });
+    } else if (!headings.length && lineEls.length && product && stdReviewPage(document)) {
+      lines = lineEls.flatMap((line) => {
+        const parts = [...line.querySelectorAll("p")].filter((el) => !el.parentElement.closest("p"));
+        return parts.length ? parts : [line];
+      });
+    } else if (headings.length && lineEls.length) {
       lines = lineEls.map((line) => line.querySelector("h1, h2, h3, h4, h5, h6") || line);
+    } else if (STD_DRAFT_IMPORT && headings.length) {
+      lines = [...overlay.querySelectorAll("h1, h2, h3, h4, h5, h6, p")].filter((el) => !el.parentElement.closest("h1, h2, h3, h4, h5, h6, p") && !el.closest(".curatedcta, .buttonset, .c-curatedcta") && !(el.tagName === "P" && el.querySelector("a") && clean(el.textContent) === clean(el.querySelector("a").textContent)));
     }
     lines.forEach((line) => {
       if (!clean(line.textContent)) return;
       const el = document.createElement(/^H[1-6]$/.test(line.tagName) ? line.tagName.toLowerCase() : "p");
       const box = document.createElement("div");
       box.innerHTML = line.innerHTML;
+      if (STD_DRAFT_IMPORT) sizeBrackets(box);
+      if (product) tagStdColours(box, { gold: true });
+      if (product && el.tagName === "H1") {
+        const STEPS = ["1-25", "1-5", "1-75", "2", "2-5"];
+        const off = (step2, f) => Math.abs(Math.log(Number(step2.replace("-", ".")) / f));
+        const step = (f) => STEPS.reduce((x, y) => off(y, f) < off(x, f) ? y : x);
+        let sized = /\[\[size-/.test(box.textContent);
+        const walker = document.createTreeWalker(box, 4);
+        for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+          t.nodeValue = t.nodeValue.replace(/\[\[text-(\d+(?:-\d+)?)\]/g, (all, n) => {
+            sized = true;
+            return `[[text-${step(2 * Number(n.replace("-", ".")))}]`;
+          });
+        }
+        if (!sized) {
+          box.prepend(document.createTextNode("[[text-2]"));
+          box.append(document.createTextNode("]"));
+        }
+      }
+      if (product && el.tagName === "P" && !box.querySelector(".urw-egyptienne") && !line.closest(".largeheadline, .c-largeheadline")) {
+        const squash2 = (v) => v.replace(/\[\[[^\][]*\]|\]/g, "").replace(/[\s\u00a0]+/g, "");
+        const bold = [...box.querySelectorAll("span.futura-bold, b")].filter((b) => !b.parentElement.closest("span.futura-bold, b"));
+        if (squash2(bold.map((b) => b.textContent).join("")) !== squash2(box.textContent)) {
+          box.prepend(document.createTextNode("[[body-font]"));
+          box.append(document.createTextNode("]"));
+        }
+      }
       box.querySelectorAll("span.futura-bold, b").forEach((span) => {
         const strong = document.createElement("strong");
         while (span.firstChild) strong.append(span.firstChild);
@@ -86,17 +840,141 @@ var CustomImportScript = (() => {
     });
     return out;
   }
+  function xfSlideCopy(slide, overlay, document) {
+    if (overlay && clean(overlay.textContent)) return [];
+    const xf = slide.querySelector(".experienceFragment-ef") || slide.querySelector(".experienceFragment-ef-mobile");
+    const texts = xf ? [...xf.querySelectorAll(".c-rich-text-editor")] : [];
+    const LEVEL = {
+      H1: 2,
+      H2: 1.75,
+      H3: 1.5,
+      H4: 1.25
+    };
+    const STEPS = ["1-25", "1-5", "1-75", "2", "2-5"];
+    const step = (factor) => STEPS.reduce((x, y) => Math.abs(Math.log(Number(y.replace("-", ".")) / factor)) < Math.abs(Math.log(Number(x.replace("-", ".")) / factor)) ? y : x);
+    const sized = (line) => {
+      if (!LEVEL[line.tagName]) return;
+      const walker = document.createTreeWalker(line, 4);
+      for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+        const m = t.nodeValue.match(/\[\[text-(\d+(?:-\d+)?)\]/);
+        if (m) {
+          t.nodeValue = t.nodeValue.replace(m[0], `[[text-${step(LEVEL[line.tagName] * Number(m[1].replace("-", ".")))}]`);
+          return;
+        }
+      }
+      line.prepend(document.createTextNode(`[[text-${step(LEVEL[line.tagName])}]`));
+      line.append(document.createTextNode("]"));
+    };
+    return texts.flatMap((rich) => headline(rich, document)).map((line) => {
+      sized(line);
+      if (!/^H[23]$/.test(line.tagName)) return line;
+      const bold = [...line.querySelectorAll("strong")].map((b) => b.textContent).join("");
+      const plain = clean(line.textContent.replace(/\[\[[^\][]+\]|\]/g, ""));
+      if (clean(bold.replace(/\[\[[^\][]+\]|\]/g, "")) === plain) return line;
+      line.querySelectorAll("strong").forEach((b) => {
+        b.prepend(document.createTextNode("[[std-sans]"));
+        b.append(document.createTextNode("]"));
+      });
+      line.prepend(document.createTextNode("[[serif]"));
+      line.append(document.createTextNode("]"));
+      return line;
+    });
+  }
+  function measuredTextTop(slide, overlay, { top, left, right, padTop }) {
+    const doc = overlay.ownerDocument;
+    const box = slide.getBoundingClientRect();
+    const view = doc.defaultView;
+    if (box.height && view && view.getComputedStyle(overlay).position === "absolute") {
+      const walker = doc.createTreeWalker(overlay, 4);
+      const tops = [];
+      for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+        if (t.nodeValue.trim()) {
+          const range = doc.createRange();
+          range.selectNodeContents(t);
+          const rect = range.getBoundingClientRect();
+          if (rect.height > 0) tops.push(rect.top);
+        }
+      }
+      const at = tops.length ? (Math.min(...tops) - box.top) / box.height * 100 : -1;
+      if (at >= 0 && at <= 100) return Math.round(at * 10) / 10;
+    }
+    const img = slide.querySelector(".experienceFragment-ef img") || slide.querySelector("img");
+    const w = img && (img.naturalWidth || Number(img.getAttribute("width"))) || 1440;
+    const h = img && (img.naturalHeight || Number(img.getAttribute("height"))) || 488;
+    const width = 100 - (left || 0) - (right || 0);
+    return Math.round(((top || 0) + padTop * width * w / (100 * h)) * 10) / 10;
+  }
   function percent(style2, re) {
     const m = style2.match(re);
     return m ? String(parseFloat(m[1])).replace(".", "-") : null;
   }
-  function parse(element, { document }) {
+  function parse2(element, context) {
+    var _a;
+    const { document } = context;
+    const slides = [...element.querySelectorAll(".carouselslide:not(.slick-cloned)")];
+    if (STD_DRAFT_IMPORT && slides.length > 1 && !element.hasAttribute("data-std-slide")) {
+      const settings = element.querySelector(".slider-wrapper") || element;
+      const styles2 = ["carousel"];
+      if (settings.getAttribute("data-autoplay") === "true") styles2.push("autoplay");
+      if (settings.getAttribute("data-transition") === "true") styles2.push("fade");
+      const out = [document.createElement("hr")];
+      slides.forEach((one) => {
+        const holder = document.createElement("div");
+        const single = document.createElement("div");
+        single.setAttribute("data-std-slide", "");
+        single.append(one.cloneNode(true));
+        holder.append(single);
+        parse2(single, context);
+        const colour = ["btn-gray", "btn-blue", "btn-purple"].find((c) => one.querySelector(`.curatedcta a.${c}`));
+        const own = colour ? [...styles2, colour] : styles2;
+        out.push(...holder.childNodes, WebImporter.Blocks.createBlock(document, {
+          name: "Section Metadata",
+          cells: { style: own.join(", ") }
+        }), document.createElement("hr"));
+      });
+      element.replaceWith(...out);
+      return;
+    }
     const slide = element.querySelector(".carouselslide:not(.slick-cloned)") || element;
     const desktop = slide.querySelector(".experienceFragment-ef img");
     const mobile = slide.querySelector(".experienceFragment-ef-mobile img");
     const overlay = slide.querySelector(".overlayparsys");
-    const first = desktop || mobile || slide.querySelector("img");
+    let first = desktop || mobile || slide.querySelector("img");
+    let ambient = "";
+    if (!first && stdReviewPage(document)) {
+      const link2 = [...slide.querySelectorAll('table a[href*=".m3u8"]')].map((a) => a.getAttribute("href").match(/\/is\/content\/(.+?)\.m3u8/)).find(Boolean);
+      const path = ((_a = slide.querySelector("[data-asset-path]")) == null ? void 0 : _a.getAttribute("data-asset-path")) || (link2 ? decodeURIComponent(link2[1]) : "");
+      if (path && !path.startsWith("/content/dam/")) {
+        const base = "https://media-assets.stryker.com/is";
+        ambient = `${base}/content/${path}.m3u8?poster=${base}/image/${path}?fit=constrain,1&wid=909&hei=511`;
+        first = document.createElement("img");
+        first.setAttribute("src", `${base}/image/${path}?$max_width_1440$`);
+        first.setAttribute("alt", "");
+      }
+    }
     if (!first) return;
+    if (stdProductPage(document) && productSlide(slide, overlay)) {
+      const copy = introCopy(overlay);
+      overlay.querySelectorAll(".curatedcta a.btn[href]").forEach((btn) => {
+        const p = document.createElement("p");
+        const strong = document.createElement("strong");
+        const a = document.createElement("a");
+        a.setAttribute("href", btn.getAttribute("href"));
+        a.textContent = clean(btn.textContent);
+        if (btn.classList.contains("btn-gold")) {
+          const em = document.createElement("em");
+          em.append(a);
+          strong.append(em);
+        } else strong.append(a);
+        p.append(strong);
+        copy.push(p);
+      });
+      element.replaceWith(WebImporter.Blocks.createBlock(document, {
+        name: "Hero Corp (page-hero, no-rule, mobile-below)",
+        cells: [[copy], [copyImage(desktop || first, document)]]
+      }));
+      return;
+    }
     const variants = ["image-slide"];
     const cells = [[copyImage(first, document)]];
     if (desktop && mobile) cells.push([copyImage(mobile, document)]);
@@ -108,7 +986,11 @@ var CustomImportScript = (() => {
         const a = document.createElement("a");
         a.setAttribute("href", btn.getAttribute("href"));
         a.textContent = clean(btn.textContent);
-        strong.append(a);
+        if (STD_DRAFT_IMPORT && btn.classList.contains("btn-gold")) {
+          const em = document.createElement("em");
+          em.append(a);
+          strong.append(em);
+        } else strong.append(a);
         p.append(strong);
         lines.push(p);
       });
@@ -140,6 +1022,67 @@ var CustomImportScript = (() => {
           else variants.push(token);
         }
       }
+    }
+    if (STD_DRAFT_IMPORT && overlay) {
+      const style2 = overlay.getAttribute("style") || "";
+      const num = (re) => {
+        const m = style2.match(re);
+        return m ? parseFloat(m[1]) : null;
+      };
+      const padded = stdProductPage(document) && overlay.querySelector('.largeheadline[style*="padding-left"]');
+      const inset = padded ? parseFloat(((padded.getAttribute("style") || "").match(/padding-left:\s*(\d+(?:\.\d+)?)%/i) || [])[1] || "0") : 0;
+      const paddedTop = stdProductPage(document) && overlay.querySelector('.largeheadline[style*="padding-top"]');
+      const padTop = paddedTop ? parseFloat(((paddedTop.getAttribute("style") || "").match(/padding-top:\s*(\d+(?:\.\d+)?)%/i) || [])[1] || "0") : 0;
+      const top = num(/top:\s*(\d+(?:\.\d+)?)%/i);
+      const left = num(/margin-left:\s*(\d+(?:\.\d+)?)%/i);
+      const right = num(/width:\s*calc\(\s*100%\s*-\s*[\d.]+%\s*-\s*(\d+(?:\.\d+)?)%\s*\)/i);
+      const buttonTop = stdProductPage(document) && overlay.hasAttribute("data-std-text-top") ? Number(overlay.getAttribute("data-std-text-top")) : null;
+      let textTop = padTop > 0 ? measuredTextTop(slide, overlay, {
+        top,
+        left,
+        right,
+        padTop
+      }) : null;
+      if (buttonTop !== null) textTop = buttonTop;
+      const options = slideOptions({
+        left,
+        right,
+        top: textTop !== null ? textTop : top,
+        overlay,
+        headline: overlay.querySelector(".c-largeheadline") || overlay,
+        inset
+      });
+      const colours = new Set(options.map((o) => (o.match(/^(?:title|subline)-(.+)$/) || [])[1]).filter(Boolean));
+      if (options.some((o) => /^box-(blue|dark|purple-gradient|blue-gradient)$/.test(o))) colours.add("white");
+      const copy = cells[cells.length - 1];
+      if (copy && Array.isArray(copy[0])) dropColourTags(copy[0], colours);
+      const lead = stdReviewPage(document) ? xfSlideCopy(slide, overlay, document) : [];
+      if (lead.length) {
+        cells.push([lead]);
+        const placed = [
+          "text-left",
+          "text-right",
+          "text-wide",
+          "text-top",
+          "text-upper",
+          "text-middle",
+          "text-lower",
+          "mobile-below",
+          "mobile-above"
+        ];
+        options.splice(0, options.length, ...options.filter((o) => !placed.includes(o)), "text-right", "text-top", "mobile-above");
+      }
+      const video = slideVideo(slide) || ambient;
+      if (video) {
+        const a = document.createElement("a");
+        a.setAttribute("href", video);
+        a.textContent = video;
+        cells.unshift([a]);
+        options.push("video-background");
+      }
+      const stripe = takeStripe(element);
+      if (stripe) options.push(stripe);
+      variants.splice(1, variants.length - 1, ...options);
     }
     element.replaceWith(WebImporter.Blocks.createBlock(document, {
       name: `Hero Corp (${variants.join(", ")})`,
@@ -186,8 +1129,10 @@ var CustomImportScript = (() => {
     if (title && clean2(title.textContent)) {
       const h3 = document.createElement("h3");
       const titleLink = title.querySelector("a[href]");
-      if (titleLink) h3.append(link(document, titleLink, clean2(titleLink.textContent)));
-      else h3.textContent = clean2(title.textContent);
+      const sans = stdProductPage(document) && title.classList.contains("futura-bold");
+      const words = (t) => sans ? `[[futura-bold]${t}]` : t;
+      if (titleLink) h3.append(link(document, titleLink, words(clean2(titleLink.textContent))));
+      else h3.textContent = words(clean2(title.textContent));
       body.push(h3);
     }
     item.querySelectorAll(".desc-container > p, :scope > p.description").forEach((source) => {
@@ -210,7 +1155,7 @@ var CustomImportScript = (() => {
     }
     return body;
   }
-  function parse2(element, { document, linkOnly = false }) {
+  function parse3(element, { document, linkOnly = false }) {
     const items = [...element.querySelectorAll(".item")].filter((item) => item.querySelector("img, h3"));
     if (!items.length) return;
     const cells = items.map((item) => {
@@ -244,7 +1189,7 @@ var CustomImportScript = (() => {
     const blank = (source.getAttribute("target") || "").toLowerCase() === "_blank";
     return isPdf || blank ? `${href}#_blank` : href;
   }
-  function parse3(element, { document }) {
+  function parse4(element, { document }) {
     const items = [...element.querySelectorAll(".item")];
     const rows = items.map((item) => {
       const title = item.querySelector(".title, h5, h4");
@@ -274,40 +1219,6 @@ var CustomImportScript = (() => {
     const sixUp = items.some((item) => /\bcol-md-2\b/.test(item.className));
     const name = sixUp ? "Cards Corp (resources, six-up)" : "Cards Corp (resources)";
     element.replaceWith(WebImporter.Blocks.createBlock(document, { name, cells: rows }));
-  }
-
-  // tools/importer/parsers/video.js
-  var DM_HOST = "https://media-assets.stryker.com";
-  function encodePath(path) {
-    return path.split("/").map((part) => encodeURIComponent(part)).join("/");
-  }
-  function videoLink(element, document) {
-    const a = document.createElement("a");
-    const dm = element.querySelector("[data-asset-path]");
-    if (dm) {
-      const assetPath = dm.getAttribute("data-asset-path");
-      const videoServer = dm.getAttribute("data-videoserver") || `${DM_HOST}/is/content/`;
-      const imageServer = dm.getAttribute("data-imageserver") || `${DM_HOST}/is/image/`;
-      const modifiers = dm.getAttribute("data-viewermodifiers") || "";
-      const modifierPoster = (modifiers.match(/(?:^|&)VideoPlayer\.posterimage=([^&]+)/i) || [])[1];
-      const poster = dm.getAttribute("data-posterimage") || modifierPoster && decodeURIComponent(modifierPoster.replace(/\+/g, " ")).trim() || assetPath;
-      a.href = `${videoServer}${encodePath(assetPath)}.m3u8?poster=${imageServer}${encodePath(poster)}?fit=constrain,1&wid=909&hei=511`;
-      a.textContent = (dm.getAttribute("data-asset-name") || assetPath.split("/").pop()).replace(/\.[a-z0-9]+$/i, "");
-      return a;
-    }
-    const iframe = element.querySelector('iframe[src*="youtube"], iframe[data-src*="youtube"]');
-    const src = iframe && (iframe.getAttribute("src") || iframe.getAttribute("data-src"));
-    const id = src && (src.match(/(?:embed\/|v=|youtu\.be\/)([\w-]{11})/) || [])[1];
-    if (!id) return null;
-    a.href = `https://www.youtube.com/watch?v=${id}`;
-    a.textContent = iframe.getAttribute("title") || a.href;
-    return a;
-  }
-  function parse4(element, { document }) {
-    const link2 = videoLink(element, document);
-    if (!link2) return;
-    const cells = [[link2]];
-    element.replaceWith(WebImporter.Blocks.createBlock(document, { name: "Video", cells }));
   }
 
   // tools/importer/transformers/news-representative-normalise.js
@@ -829,6 +1740,25 @@ var CustomImportScript = (() => {
     return entry.fragment || xfToFragmentPath(xf);
   }
 
+  // tools/importer/social-share-std-import.js
+  var ICONS = {
+    facebook: "facebook",
+    linkedin: "linkedin",
+    email: "email",
+    "copy-url": "copy-link"
+  };
+  function shareRowBlock(component, doc) {
+    const icons = [...component.querySelectorAll("a.social-icon, .social-icon")].map((a) => Object.keys(ICONS).find((name) => a.classList.contains(name))).filter(Boolean).map((name) => [`:${ICONS[name]}:`]);
+    const options = [
+      component.classList.contains("syk-social-share-g") ? "gray" : "",
+      component.classList.contains("syk-social-share-ra") ? "right" : ""
+    ].filter(Boolean);
+    return WebImporter.Blocks.createBlock(doc, {
+      name: options.length ? `Social Share Corp (${options.join(", ")})` : "Social Share Corp",
+      cells: icons.length ? icons : [[":facebook:"], [":linkedin:"], [":email:"], [":copy-link:"]]
+    });
+  }
+
   // tools/importer/transformers/news-basic-pages.js
   var NEWS = /^\/us\/en\/(about\/news|emergency-care\/news|sage\/news)\//;
   var text2 = (el) => (el.textContent || "").replace(/[\s\u00a0]+/g, " ").trim();
@@ -1033,7 +1963,7 @@ var CustomImportScript = (() => {
 
   // tools/importer/transformers/news-detail-sections.js
   var SOURCE_ORIGIN2 = "https://www.stryker.com";
-  var COMPONENTS = [
+  var COMPONENTS2 = [
     ".c-autocarousel",
     // a Full Width Image (.fullWidthImage: the container-wide image, e.g. Eli's osteoid
     // osteoma story), before its parts are taken for components
@@ -1060,7 +1990,9 @@ var CustomImportScript = (() => {
     ".c-accordion:not(.edit-header)",
     // a Curated Link List (e.g. the "Learn more" links under the police car AED article)
     ".c-curated-link-list",
-    ".xf-fragment"
+    ".xf-fragment",
+    // in review (staging build only): the share row (social-share-std-import.js)
+    ...STD_DRAFT_IMPORT ? [".c-socialsharing"] : []
   ].join(", ");
   var SHARED_XF_SIGNATURES = [
     ["Connect with us Have feedback", "/content/experience-fragments/stryker/sustainability-solutions/en/contact_information/header/master"],
@@ -1152,7 +2084,7 @@ var CustomImportScript = (() => {
     ["and delivery departments and operating rooms are hectic", "/content/experience-fragments/stryker/surgical-technologies/en/news/addressing_or_and_l_/carousel/master"]
   ];
   var BLOCK_TAGS = /* @__PURE__ */ new Set(["P", "H1", "H2", "H3", "H4", "H5", "H6", "UL", "OL", "TABLE", "BLOCKQUOTE"]);
-  var KEEP_ATTRS = {
+  var KEEP_ATTRS2 = {
     A: ["href"],
     IMG: ["src", "alt"],
     TD: ["colspan", "rowspan"],
@@ -1208,15 +2140,15 @@ var CustomImportScript = (() => {
     const font = FONT_STYLES.find(([cls]) => covers(cls));
     return [size && size[1], font && font[1]].filter(Boolean).join(", ");
   }
-  var GOLD = /^(?:#ffb500|rgb\(\s*255\s*,\s*181\s*,\s*0\s*\))$/i;
-  function ownColour(el) {
+  var GOLD2 = /^(?:#ffb500|rgb\(\s*255\s*,\s*181\s*,\s*0\s*\))$/i;
+  function ownColour2(el) {
     const m = (el.getAttribute("style") || "").match(/(?:^|;)\s*color\s*:\s*([^;]+)/i);
     return m ? m[1].trim() : "";
   }
   function hasOtherColour(node) {
     if (node.nodeType !== 1) return false;
-    const coloured = [node, ...node.querySelectorAll('[style*="color"]')].filter((el) => ownColour(el) && !GOLD.test(ownColour(el)));
-    return coloured.some((el) => [...el.childNodes].some((child) => child.nodeType === 3 ? child.textContent.trim() : !ownColour(child) && text3(child)));
+    const coloured = [node, ...node.querySelectorAll('[style*="color"]')].filter((el) => ownColour2(el) && !GOLD2.test(ownColour2(el)));
+    return coloured.some((el) => [...el.childNodes].some((child) => child.nodeType === 3 ? child.textContent.trim() : !ownColour2(child) && text3(child)));
   }
   function tagTextSize(root) {
     const squash2 = (value) => value.replace(/[\s\u00a0]+/g, "");
@@ -1268,7 +2200,7 @@ var CustomImportScript = (() => {
     const tagged = /* @__PURE__ */ new Set();
     const wrap2 = (nodes) => markGold(nodes, root);
     root.querySelectorAll('[style*="color"]').forEach((el) => {
-      if (!GOLD.test(ownColour(el)) || [...tagged].some((t) => t.contains(el))) return;
+      if (!GOLD2.test(ownColour2(el)) || [...tagged].some((t) => t.contains(el))) return;
       tagged.add(el);
       if (!hasOtherColour(el)) {
         wrap2([el]);
@@ -1335,7 +2267,7 @@ var CustomImportScript = (() => {
       a.setAttribute("href", newTabHref(a, absoluteAsset(a.getAttribute("href"))));
     });
     root.querySelectorAll("*").forEach((el) => {
-      const keep = KEEP_ATTRS[el.tagName] || [];
+      const keep = KEEP_ATTRS2[el.tagName] || [];
       [...el.attributes].forEach((attr) => {
         if (!keep.includes(attr.name)) el.removeAttribute(attr.name);
       });
@@ -1454,7 +2386,7 @@ var CustomImportScript = (() => {
     if (!titleStyle || !box.querySelector(".futura-bold, b")) return null;
     const goldOf = (node) => {
       const el = node.parentElement && node.parentElement.closest('[style*="color"]');
-      return !!el && box.contains(el) && GOLD.test(ownColour(el));
+      return !!el && box.contains(el) && GOLD2.test(ownColour2(el));
     };
     const runs = [];
     const walker = doc.createTreeWalker(box, 4);
@@ -1893,7 +2825,7 @@ var CustomImportScript = (() => {
     }
     box.querySelectorAll('.futura-bold [style*="color"]').forEach((span) => {
       const bold = span.closest(".futura-bold");
-      if (!GOLD.test(ownColour(span)) || !/^[“”"‘’']+$/.test(text3(span)) || text3(bold) === text3(span)) return;
+      if (!GOLD2.test(ownColour2(span)) || !/^[“”"‘’']+$/.test(text3(span)) || text3(bold) === text3(span)) return;
       const atStart = text3(bold).startsWith(text3(span));
       const mark = doc.createElement("span");
       mark.className = "futura-bold";
@@ -2174,7 +3106,7 @@ var CustomImportScript = (() => {
     if (!lines.length) return null;
     const gold = [...lines].some((line) => {
       for (let e = line.parentElement; e && e !== holder.parentElement; e = e.parentElement) {
-        if (ownColour(e)) return GOLD.test(ownColour(e));
+        if (ownColour2(e)) return GOLD2.test(ownColour2(e));
       }
       return false;
     });
@@ -2248,7 +3180,7 @@ var CustomImportScript = (() => {
     });
   }
   function cellNodes(cell, doc) {
-    const selector = COMPONENTS;
+    const selector = COMPONENTS2;
     return [...cell.querySelectorAll(selector)].filter((el) => !el.parentElement.closest(selector)).flatMap((component) => {
       if (component.matches(".c-rich-text-editor")) return richTextNodes(component, doc).nodes;
       if (component.matches(".c-standalone-image")) return imageNodes(component, doc);
@@ -2293,7 +3225,7 @@ var CustomImportScript = (() => {
     const doc = element.ownerDocument;
     const main = doc.querySelector('[role="main"]') || element;
     spacedSubheadTexts = rawSpacedSubheads(payload && payload.html);
-    const componentSelector = xf ? `${COMPONENTS}, .xf-columns, .xf-fragment` : COMPONENTS;
+    const componentSelector = xf ? `${COMPONENTS2}, .xf-columns, .xf-fragment` : COMPONENTS2;
     const inlinedXf = markSharedFragments(main, doc);
     const hasForm = !!main.querySelector(".c-marketo-form form[data-marketo-form-id]");
     const sections = [];
@@ -2477,6 +3409,11 @@ var CustomImportScript = (() => {
     let fullWidthLead = false;
     components.forEach((component) => {
       if (consumed.has(component)) return;
+      if (component.matches(".c-socialsharing")) {
+        if (!current || current === title) startSection("body");
+        current.nodes.push(shareRowBlock(component, doc));
+        return;
+      }
       const isFirst = current === title;
       const split = component.matches(".c-standalone-image, .c-rich-text-editor") && photoTextRow(component);
       if (split) {
@@ -2722,7 +3659,7 @@ var CustomImportScript = (() => {
         const textAside = videoTextAside(component);
         const boxedText = textAside && textAside.querySelector('.has-background, [class*="bg-light-gray"]') && richTextNodes(textAside, doc).nodes;
         if (boxedText && boxedText.length) {
-          consumed.add(textAside.closest(COMPONENTS) || textAside);
+          consumed.add(textAside.closest(COMPONENTS2) || textAside);
           const h3 = rename(boxedText[0], "h3");
           if (!h3.querySelector("em")) {
             const em = doc.createElement("em");
@@ -2738,7 +3675,7 @@ var CustomImportScript = (() => {
         }
         const textColumns = textAside && videoTextColumns(component, textAside, doc);
         if (textColumns) {
-          consumed.add(textAside.closest(COMPONENTS) || textAside);
+          consumed.add(textAside.closest(COMPONENTS2) || textAside);
           element.setAttribute("data-news-theme", "full-width");
           startSection("columns", textColumns.copy || void 0).nodes.push(textColumns.block);
           current = null;
@@ -6192,11 +7129,11 @@ var CustomImportScript = (() => {
     ]
   };
   var parsers = {
-    "hero-image-slide": parse,
-    video: parse4,
+    "hero-image-slide": parse2,
+    video: parse,
     // related cards as page links, filled from the query index (cards-corp-teaser.js)
-    "cards-corp-teaser": (element, options) => parse2(element, __spreadProps(__spreadValues({}, options), { linkOnly: true })),
-    "cards-corp-resources": parse3
+    "cards-corp-teaser": (element, options) => parse3(element, __spreadProps(__spreadValues({}, options), { linkOnly: true })),
+    "cards-corp-resources": parse4
   };
   var transformers = [
     transform,

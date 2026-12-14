@@ -56,6 +56,8 @@
  */
 
 import { videoLink } from '../parsers/video.js';
+import { STD_DRAFT_IMPORT, stdProductPage, stdReviewPage } from './corp-text-markers.js';
+import { SECTION_OPTIONS } from '../../block-options/options.js';
 
 const SOURCE_ORIGIN = 'https://www.stryker.com';
 
@@ -80,7 +82,13 @@ const KEEP_ATTRS = {
   // data-btn-style: the section style a link asks for (buildArticle adds it to its section);
   // data-blank-before: a blank line above its button on the source (the semantic transformer's
   // Columns `button-gap`)
-  A: ['href', 'data-btn-style', 'data-blank-before'], IMG: ['src', 'alt'], TD: ['colspan', 'rowspan'], TH: ['colspan', 'rowspan'],
+  A: ['href', 'data-btn-style', 'data-blank-before'],
+  IMG: ['src', 'alt'],
+  TD: ['colspan', 'rowspan'],
+  TH: ['colspan', 'rowspan'],
+  // review build: data-section-style, the section style a paragraph asks for (a plain-bold
+  // label: reviewPlainBoldLabels, buildArticle adds it to its section)
+  ...(STD_DRAFT_IMPORT ? { P: ['data-section-style'], LI: ['data-section-style'] } : {}),
 };
 
 function text(el) {
@@ -142,6 +150,11 @@ const HEADING_SIZES = [
   ['H1', 'fontsize-h4-2-5', 'h4-2-5'],
 ];
 
+// review build: the heading sizes of the review pages (before main's Heading 3 entry: a
+// Heading 3 in a size span is a Text style size there, headingSpanSizes)
+const headingSizes = () => (STD_DRAFT_IMPORT
+  ? HEADING_SIZES.filter(([tag]) => tag !== 'H3') : HEADING_SIZES);
+
 // the size tags a Heading 2 / 3 can hold (relative to the heading, template CSS)
 const HEADING_TAGS = ['text-1-25', 'text-1-5', 'text-1-75', 'text-2'];
 // source size spans on part of a line → the bracket size tags (styles-corp.css: text-1-25;
@@ -168,6 +181,9 @@ const SIZE_FACTORS = {
   'fontsize-2-5em': 2.5,
   'fontsize-3-5em': 3.5,
 };
+// review build: source sizes the review pages' copy does not take as a copy size (3.5em: only
+// nested sizes, which the review build sets as the nearest step)
+const REVIEW_UNUSED_SIZES = ['fontsize-3-5em'];
 
 /**
  * The copy section styles of a rich-text fragment: when the whole text of every
@@ -187,15 +203,34 @@ function copyStyles(root) {
     const spans = [...el.querySelectorAll(`.${cls}`)].filter((span) => !span.parentElement.closest(`.${cls}`));
     return squash(spans.map((span) => span.textContent).join('')) === squash(el.textContent);
   });
-  // nested size spans multiply, as on the source (TEACH talks "Course overview": a 1.5em
-  // span in a 1.75em span is 2.625em): the nearest size style; none when they cancel out
-  const covering = SIZE_STYLES.filter(([cls]) => covers(cls));
-  let size = covering[0];
-  if (covering.length > 1) {
-    const factor = covering.reduce((f, [cls]) => f * SIZE_FACTORS[cls], 1);
-    const nearest = SIZE_STYLES.reduce((best, entry) => (Math.abs(SIZE_FACTORS[entry[0]] - factor)
-      < Math.abs(SIZE_FACTORS[best[0]] - factor) ? entry : best));
-    size = Math.abs(factor - 1) < Math.abs(SIZE_FACTORS[nearest[0]] - factor) ? undefined : nearest;
+  let size;
+  if (STD_DRAFT_IMPORT) {
+    // review build: the copy sizes of the review pages (the steps of docs/standardisation)
+    const steps = SIZE_STYLES.filter(([cls]) => !REVIEW_UNUSED_SIZES.includes(cls));
+    size = steps.find(([cls]) => covers(cls));
+    // product pages: size spans right inside each other multiply, as on stryker.com (Pangea
+    // "anatomic plates": 1.5em in 2em = 3×) → the nearest copy size
+    const nested = stdProductPage(root.ownerDocument || root)
+      ? steps.filter(([cls, style]) => /^p-\d/.test(style) && covers(cls)) : [];
+    if (nested.length > 1) {
+      const em = ([, style]) => Number(style.slice(2).replace('-', '.'));
+      const product = nested.reduce((p, s) => p * em(s), 1);
+      const off = (s) => Math.abs(Math.log(em(s) / product));
+      size = steps.filter(([, style]) => /^p-\d/.test(style))
+        .reduce((a, b) => (off(b) < off(a) ? b : a));
+    }
+  } else {
+    // nested size spans multiply, as on the source (TEACH talks "Course overview": a 1.5em
+    // span in a 1.75em span is 2.625em): the nearest size style; none when they cancel out
+    const covering = SIZE_STYLES.filter(([cls]) => covers(cls));
+    [size] = covering;
+    if (covering.length > 1) {
+      const factor = covering.reduce((f, [cls]) => f * SIZE_FACTORS[cls], 1);
+      const nearest = SIZE_STYLES.reduce((best, entry) => (Math.abs(SIZE_FACTORS[entry[0]] - factor)
+        < Math.abs(SIZE_FACTORS[best[0]] - factor) ? entry : best));
+      const cancelled = Math.abs(factor - 1) < Math.abs(SIZE_FACTORS[nearest[0]] - factor);
+      size = cancelled ? undefined : nearest;
+    }
   }
   // the running font: Futura bold words (span.futura-bold → <strong>, Futura in any
   // section) don't count, e.g. room-design "Design your OR with Stryker and" (serif) + "see
@@ -217,6 +252,32 @@ function copyStyles(root) {
  * dropped, attributes stripped, empty paragraphs removed. Returns whether every
  * paragraph of the fragment is centred and its copy section styles (copyStyles).
  */
+/** The text beside a node on its line (up to a line break), squashed (reviewPlainBoldLabels). */
+function sameLineText(node, direction) {
+  let value = '';
+  let sibling = node[direction];
+  while (sibling && sibling.nodeName !== 'BR') {
+    value += sibling.textContent;
+    sibling = sibling[direction];
+  }
+  return value.replace(/[\s\u00a0]+/g, '');
+}
+
+/**
+ * Review build (as before the merge with main): a paragraph or list item holding a plain-bold
+ * label alone on its line gets the `body-font-bold` section style.
+ */
+function reviewPlainBoldLabels(root, wholeParagraphs) {
+  [...root.querySelectorAll('b')].forEach((b) => {
+    if (b.closest('.futura-bold') || b.querySelector('.futura-bold') || b.parentElement.closest('b')) return;
+    if (!text(b) || sameLineText(b, 'previousSibling') || sameLineText(b, 'nextSibling')) return;
+    const block = b.closest('p, li, h1, h2, h3, h4, h5, h6');
+    if (!block || block.matches('h1, h2, h3, h4, h5, h6')) return;
+    if (!wholeParagraphs && text(block) === text(b)) return;
+    block.setAttribute('data-section-style', 'body-font-bold');
+  });
+}
+
 /**
  * Plain bold (<b>) is in the body font on the source (Humanist bold), while bold is Futura on
  * the site: a label on a line of its own ("For investor inquiries:"), beside Futura bold
@@ -228,6 +289,10 @@ function copyStyles(root) {
  * unless wholeParagraphs is set (small print, which stays one section).
  */
 function tagPlainBoldLabels(root, wholeParagraphs) {
+  if (STD_DRAFT_IMPORT) {
+    reviewPlainBoldLabels(root, wholeParagraphs);
+    return;
+  }
   const doc = root.ownerDocument;
   [...root.querySelectorAll('b')].forEach((b) => {
     if (b.closest('.futura-bold, .standalone-link') || b.querySelector('.futura-bold') || b.parentElement.closest('b')) return;
@@ -319,8 +384,14 @@ function bracketTag(nodes, classes, root) {
  * that holds the whole paragraph is left to the p-1-25 section style (copyStyles).
  */
 function tagTextSize(root) {
-  const squash = (value) => value.replace(/[\s\u00a0]+/g, '');
-  SIZE_TAGS.forEach(([cls, tag]) => {
+  // (review build, product pages: nor do the colour tags written before, Mako "Learn more
+  // about Mako Total Knee", a teal link all in a 1.25em span)
+  const product = stdReviewPage(root.ownerDocument);
+  const squash = (value) => (product ? value.replace(/\[\[[^\][]+\]|\]/g, '') : value)
+    .replace(/[\s\u00a0]+/g, '');
+  // (review build: the size tags of the review pages, before main's 0.8em tag)
+  const tags = STD_DRAFT_IMPORT ? SIZE_TAGS.filter(([cls]) => cls !== 'fontsize-8em') : SIZE_TAGS;
+  tags.forEach(([cls, tag]) => {
     [...root.querySelectorAll(`.${cls}`)].forEach((span) => {
       if (span.parentElement.closest(`.${cls}`) || !text(span)) return;
       // a Heading 4 all in a 1.25em / 1.5em span (Mako surgeon campaign "Cut less", "For more
@@ -332,9 +403,10 @@ function tagTextSize(root) {
       }
       // a size span inside a Heading 2 / 3 (not the heading's own size style): its tag, sized
       // relative to the heading (template CSS; build-your-asc "ASC New Build Playbook" 1.75em)
-      const heading = span.closest('h2, h3');
+      // (not in the review build: there a heading's size is its Text style size, headingSpanSizes)
+      const heading = !STD_DRAFT_IMPORT && span.closest('h2, h3');
       if (heading) {
-        const own = HEADING_SIZES.filter(([t]) => t === heading.tagName).map(([, c]) => c);
+        const own = headingSizes().filter(([t]) => t === heading.tagName).map(([, c]) => c);
         if (!own.includes(cls) && HEADING_TAGS.includes(tag)) {
           bracketTag([...span.childNodes], tag, root);
         }
@@ -345,6 +417,11 @@ function tagTextSize(root) {
       if (squash(block.textContent) === squash(span.textContent)) return;
       // the span's content without the line breaks (alone or in formatting) at its ends, so they
       // stay outside the tag (TEACH talks: "View more information<br>[[text-0-8]• TSA…]")
+      // (review build: the span itself, as before the merge)
+      if (STD_DRAFT_IMPORT) {
+        bracketTag([span], tag, root);
+        return;
+      }
       const nodes = [...span.childNodes];
       const blank = (n) => !n.textContent.trim() && !(n.nodeType === 1 && n.querySelector('img'));
       while (nodes.length && blank(nodes[0])) nodes.shift();
@@ -354,6 +431,107 @@ function tagTextSize(root) {
   });
 }
 
+/**
+ * Wraps a run of sibling nodes in a `span.gold-text` marker (line breaks and spaces at
+ * either end stay outside).
+ */
+function markGold(nodes, root) {
+  const run = [...nodes];
+  const loose = (n) => n.nodeName === 'BR' || (n.nodeType === 3 && !n.textContent.trim());
+  while (run.length && loose(run[0])) run.shift();
+  while (run.length && loose(run[run.length - 1])) run.pop();
+  if (!run.length || !run.some((n) => n.textContent.trim())) return;
+  const mark = root.ownerDocument.createElement('span');
+  mark.className = 'gold-text';
+  run[0].before(mark);
+  mark.append(...run);
+}
+
+/**
+ * The gold runs (span.gold-text, tagGoldText) as Bold + Italic: inside a bold run only the
+ * italic is added, elsewhere both (bold inside the run then merges into it). Runs already
+ * Bold + Italic throughout stay as they are. Call once the source bold is <strong>.
+ */
+function goldBoldItalic(root) {
+  const doc = root.ownerDocument;
+  const inside = (node, tag) => {
+    for (let el = node.parentElement; el && el !== root; el = el.parentElement) {
+      if (el.tagName === tag) return true;
+    }
+    return false;
+  };
+  root.querySelectorAll('span.gold-text').forEach((mark) => {
+    const texts = [];
+    const walker = doc.createTreeWalker(mark, 4);
+    for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+      if (t.textContent.trim()) texts.push(t);
+    }
+    if (!texts.length || texts.every((t) => inside(t, 'STRONG') && inside(t, 'EM'))) return;
+    const em = doc.createElement('em');
+    em.append(...mark.childNodes);
+    if (inside(mark, 'STRONG')) {
+      mark.append(em);
+      return;
+    }
+    const strong = doc.createElement('strong');
+    strong.append(em);
+    mark.append(strong);
+  });
+}
+
+/**
+ * Whether all the text of a gold element is regular weight (no Futura bold, b or strong on it
+ * or inside it).
+ */
+function regularText(el, root) {
+  const walker = root.ownerDocument.createTreeWalker(el, 4);
+  for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+    const bold = t.nodeValue.trim() && t.parentElement.closest('.futura-bold, b, strong');
+    if (bold && root.contains(bold)) return false;
+  }
+  return true;
+}
+
+/**
+ * @param {Element} root The rich text
+ * @param {{ regular: boolean }} options regular (review build, product pages): gold text in the
+ *   regular weight is the gold Text style colour (tagStdColours), not Bold + Italic (Mako's gold
+ *   "click here" link inside a sentence)
+ */
+function markGoldRuns(root, { regular = false } = {}) {
+  const tagged = new Set();
+  const wrap = (nodes) => markGold(nodes, root);
+  // `tagged`: the nodes already inside a gold tag (a gold element in them needs no tag of its own)
+  const wrapRun = (nodes) => {
+    nodes.filter((n) => n.nodeType === 1).forEach((n) => tagged.add(n));
+    wrap(nodes);
+  };
+  root.querySelectorAll('[style*="color"]').forEach((el) => {
+    if (!GOLD.test(ownColour(el)) || [...tagged].some((t) => t.contains(el))) return;
+    if (regular && !hasOtherColour(el) && regularText(el, root)) {
+      el.setAttribute('data-gold-regular', '');
+      return;
+    }
+    if (!hasOtherColour(el)) {
+      wrapRun([el]);
+      return;
+    }
+    // mixed: each run of children without another colour; a gold element inside a child in
+    // another colour gets its own tag (jr45 season 3 February: gold "knee procedures" in a
+    // black span in a gold span)
+    let run = [];
+    [...el.childNodes].forEach((child) => {
+      if (hasOtherColour(child)) {
+        wrapRun(run);
+        run = [];
+      } else run.push(child);
+    });
+    wrapRun(run);
+  });
+}
+
+/** Other builds: the text in one colour (`own`) → its bracket tag (the semantic transformer
+ * turns it into the formatting). */
 function tagColourText(root, own, tag) {
   const tagged = new Set();
   const wrap = (nodes) => bracketTag(nodes, tag, root);
@@ -382,14 +560,253 @@ function tagColourText(root, own, tag) {
   });
 }
 
-/** Gold text → `[[color-gold]…]`, purple → `[[color-purple]…]`. */
-function tagGoldText(root) {
+// in review (product pages): inline text colours that are standard Text style colours (exact
+// stryker.com values; corp-text-markers.js turns the tag into the colour word). Gold is Bold +
+// Italic (tagGoldText); black and charcoal (#323232, typed by authors) are the default text
+const STD_COLOURS = {
+  '1c5687': 'blue',
+  '85458a': 'purple',
+  '4c7d7a': 'teal',
+  545857: 'grey',
+  ffffff: 'white',
+  edeeec: 'light-gray',
+  af6d04: 'dark-gold',
+  b2b4ae: 'mid-grey',
+  dfe1de: 'pale-grey',
+  // the rarer text colours authors set on stryker.com, kept at their exact values (Stryker's
+  // content export: charcoal on 59 pages, the others on one to 14 pages each)
+  323232: 'charcoal',
+  212121: 'jet',
+  '000000@54': 'black54',
+  545454: 'dimgrey',
+  '8b8b8b': 'steelgrey',
+  f0f0f0: 'smoke',
+  ebebeb: 'mist',
+  '954f72': 'plum',
+  '005274': 'petrol',
+  '005293': 'ocean',
+};
+
+function hexOf(value) {
+  const v = (value || '').trim().toLowerCase();
+  let m = v.match(/^#([0-9a-f]{3})$/);
+  if (m) return m[1].split('').map((c) => c + c).join('');
+  m = v.match(/^#([0-9a-f]{6})$/);
+  if (m) return m[1];
+  m = v.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([\d.]+))?/);
+  if (!m) return '';
+  const hex = m.slice(1, 4).map((n) => Number(n).toString(16).padStart(2, '0')).join('');
+  // a see-through colour keeps its opacity (rgba(0, 0, 0, 0.54) is not black)
+  const alpha = m[4] === undefined ? 1 : Number(m[4]);
+  return alpha < 1 ? `${hex}@${Math.round(alpha * 100)}` : hex;
+}
+
+/**
+ * Each run in a standard (non-gold) colour gets its colour tag (review build, product pages).
+ * A text takes its nearest colour: an element is tagged only when some of its own text is in
+ * its colour (a white span whose text is all in a black span inside it, "How can we help
+ * you?" on SafeAir, is black text); black is tagged only inside another tagged colour.
+ */
+export function tagStdColours(root, { gold = false } = {}) {
+  const coloured = (el) => ownColour(el) !== '';
+  const nearest = (node) => {
+    for (let el = node.parentElement; el && el !== root; el = el.parentElement) {
+      if (el.matches('[style*="color"]') && coloured(el)) return el;
+    }
+    return null;
+  };
+  const owners = new Set();
+  const walker = root.ownerDocument.createTreeWalker(root, 4);
+  for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+    const owner = t.nodeValue.trim() && nearest(t);
+    if (owner) owners.add(owner);
+  }
+  const tagged = [];
+  const depth = (el) => {
+    let n = 0;
+    for (let e = el; e && e !== root; e = e.parentElement) n += 1;
+    return n;
+  };
+  // outer colours first, so a black run inside a tagged colour knows it is inside one
+  [...owners].sort((x, y) => depth(x) - depth(y)).forEach((el) => {
+    const hex = hexOf(ownColour(el));
+    // gold too where the caller has no Bold + Italic step (banner headlines)
+    const goldRun = GOLD.test(ownColour(el)) && (gold || el.hasAttribute('data-gold-regular'));
+    el.removeAttribute('data-gold-regular');
+    const name = (goldRun ? 'gold' : STD_COLOURS[hex])
+      || (hex === '000000' && tagged.some((t) => t.contains(el)) ? 'black' : '');
+    if (!name || (!goldRun && GOLD.test(ownColour(el)))) return;
+    bracketTag([el], `color-${name}`, root);
+    tagged.push(el);
+  });
+}
+
+/**
+ * Gold text → `[[color-gold]…]`, purple → `[[color-purple]…]`, dark grey → `[[color-grey]…]`.
+ * Review build: the gold runs as before (markGoldRuns: Bold + Italic, goldBoldItalic; the other
+ * colours are tagStdColours').
+ */
+function tagGoldText(root, options) {
+  if (STD_DRAFT_IMPORT) {
+    markGoldRuns(root, options);
+    return;
+  }
   tagColourText(root, GOLD, 'color-gold');
   tagColourText(root, PURPLE, 'color-purple');
   tagColourText(root, DARK_GREY, 'color-grey');
 }
 
+function reviewCleanRichText(root, { wholeParagraphs = false } = {}) {
+  const blocks = [...root.querySelectorAll('p, h1, h2, h3, h4, h5, h6, li')].filter((el) => text(el));
+  const centred = blocks.length > 0
+    && blocks.every((el) => /text-align:\s*center/i.test(el.getAttribute('style') || ''));
+  const size = copyStyles(root);
+  const doc = root.ownerDocument;
+  // links without an address (<a> wrappers, e.g. a Large Headline title) are plain text
+  root.querySelectorAll('a:not([href]), a[href=""]').forEach(unwrap);
+
+  // a line break typed inside the formatting ("<span class=futura-bold>About Stryker<br></span>",
+  // possibly followed by empty size spans, or nested: <b><span>…<br></span></b>) belongs
+  // after it: inside <strong> it would be lost on import, merging the label into the next
+  // line. Innermost formatting first, so the break moves out of every level; done before
+  // the plain-bold labels are found (a "<b>About Stryker<br></b>" label is on its own line).
+  // A space typed at the end of the formatting ("2023&nbsp;</span>–") stays between the words.
+  const emptyElement = (node) => node.nodeType === 1 && node.nodeName !== 'BR'
+    && !node.textContent.trim() && !node.querySelector('img, br');
+  const trailingSpace = /[\s\u00a0]+$/;
+  // A coloured span counts too: it becomes a bracket tag around the bold (the neurosurgical
+  // events card titles, "<span style=color:#ffb500>…Series<br></span>").
+  [...root.querySelectorAll('span.futura-bold, span[style*="color"], b, i, em, strong')].reverse().forEach((el) => {
+    let last = el.lastChild;
+    while (last && (last.nodeName === 'BR' || emptyElement(last)
+      || (last.nodeType === 3 && !last.textContent.trim()))) {
+      if (emptyElement(last)) {
+        // an empty element that only held a space (e.g. <sup>&nbsp;</sup>) keeps the space
+        if (/[\s\u00a0]/.test(last.textContent) && !(el.nextSibling && /^[\s\u00a0]/.test(el.nextSibling.textContent))) {
+          el.after(doc.createTextNode(' '));
+        }
+        last.remove();
+      } else el.after(last);
+      last = el.lastChild;
+    }
+    if (last && last.nodeType === 3 && trailingSpace.test(last.textContent)) {
+      last.textContent = last.textContent.replace(trailingSpace, '');
+      el.after(doc.createTextNode(' '));
+    }
+  });
+  tagPlainBoldLabels(root, wholeParagraphs);
+  tagGoldText(root, { regular: stdReviewPage(doc) });
+  if (stdProductPage(doc)) tagStdColours(root);
+  tagTextSize(root);
+  // in review (product pages): a list item that is only a link, bold inside it (Pangea's
+  // "Hospital resources": <li><a><b>Pangea Product Brochure</b></a></li>, a bold teal text link
+  // on stryker.com), is a plain link: a bold link alone is a button by the authoring
+  // conventions, and there is no bold text link convention
+  if (stdProductPage(doc)) {
+    root.querySelectorAll('li').forEach((li) => {
+      const links = li.querySelectorAll('a[href]');
+      if (links.length !== 1 || text(li) !== text(links[0])) return;
+      links[0].querySelectorAll('b, strong').forEach((bold) => bold.replaceWith(...bold.childNodes));
+    });
+  }
+
+  // standalone links (span.standalone-link: Futura bold, uppercase, teal, with a
+  // triangle — e.g. "Read the full report") → bold + underline link, the authoring
+  // convention for that CTA (a.link-strong): <strong><a><u>text</u></a></strong>
+  const standalone = new Set();
+  root.querySelectorAll('.standalone-link').forEach((span) => {
+    const a = span.closest('a') || span.querySelector('a');
+    if (a) standalone.add(a);
+  });
+  standalone.forEach((a) => {
+    const u = doc.createElement('u');
+    while (a.firstChild) u.append(a.firstChild);
+    a.append(u);
+    const strong = doc.createElement('strong');
+    a.replaceWith(strong);
+    strong.append(a);
+  });
+
+  // a Futura bold link alone on its line (Mako refreshers "REGISTER": teal Futura bold
+  // text, not a button, no arrow) → bold + underline link, as the standalone links above (a
+  // bold link alone would become a button), in a section with the `no-arrow` style
+  const squashed = (el) => el.textContent.replace(/[\s\u00a0]+/g, '');
+  root.querySelectorAll('.futura-bold a[href], a[href] .futura-bold').forEach((el) => {
+    const a = el.closest('a[href]');
+    const block = a.closest('p, li');
+    if (standalone.has(a) || a.querySelector('u, img') || !block || !squashed(a)
+      || squashed(block) !== squashed(a)) return;
+    standalone.add(a);
+    a.setAttribute('data-btn-style', 'no-arrow');
+    const u = doc.createElement('u');
+    while (a.firstChild) u.append(a.firstChild);
+    a.append(u);
+  });
+
+  // staging build (draft pages): a Heading 2 that is Futura bold throughout, in no size of its own,
+  // is a plain Heading 2 (already Futura bold on corp pages); Bold on all of it would make it the
+  // 35px display heading of Columns (h2.columns-bold, the 2.5x Futura bold lines), e.g. the
+  // 24.5px "Our educational programs prepare you for what's next" of the Neuroelite program
+  if (STD_DRAFT_IMPORT) {
+    const squash = (t) => (t || '').replace(/[\s\u00a0]+/g, '');
+    root.querySelectorAll('h2').forEach((h) => {
+      const bolds = [...h.querySelectorAll('span.futura-bold')]
+        .filter((el) => !el.parentElement.closest('.futura-bold'));
+      const sized = h.querySelector('[class*="fontsize-"]') || h.closest('[class*="fontsize-"]')
+        || /\[\[[^\]]*\b(text|headline|size)-/.test(h.textContent)
+        // a coloured heading (gold → Bold + Italic) keeps its Bold
+        || h.querySelector('[style*="color"]') || h.closest('[style*="color"]');
+      if (!sized && bolds.length && squash(bolds.map((el) => el.textContent).join('')) === squash(h.textContent)) {
+        bolds.forEach(unwrap);
+      }
+    });
+  }
+  // span.futura-bold → <strong>: on corp pages <strong> is Futura bold in the text colour
+  // (styles-corp.css); gold text → Bold + Italic (gold, the authoring convention).
+  // <b> → <strong>.
+  // review build, product pages: a Futura bold run stays Futura bold inside an Egyptienne line
+  // (stryker.com large headlines: "<span class=futura-bold>SafeAir</span> smoke evacuation"):
+  // its own tag, which corp-text-markers.js turns into the `sans` word only inside a serif or
+  // body run (elsewhere Bold is Futura already)
+  if (stdProductPage(root.ownerDocument)) {
+    root.querySelectorAll('span.futura-bold').forEach((el) => {
+      if (el.parentElement.closest('.futura-bold') || !el.textContent.trim()) return;
+      el.prepend(root.ownerDocument.createTextNode('[[std-sans]'));
+      el.append(root.ownerDocument.createTextNode(']'));
+    });
+  }
+  root.querySelectorAll('span.futura-bold').forEach((el) => rename(el, 'strong'));
+  root.querySelectorAll('b').forEach((el) => rename(el, 'strong'));
+  root.querySelectorAll('i').forEach((el) => rename(el, 'em'));
+  goldBoldItalic(root);
+  root.querySelectorAll('span, font').forEach(unwrap);
+  // bold inside bold (e.g. <b><span class="futura-bold">) is one bold run
+  root.querySelectorAll('strong strong, em em').forEach(unwrap);
+  // a heading that is bold throughout keeps the bold (Futura); empty formatting goes
+  root.querySelectorAll('strong, em').forEach((el) => { if (!el.textContent.trim() && !el.querySelector('img, br')) el.remove(); });
+
+  root.querySelectorAll('a[href]').forEach((a) => {
+    a.setAttribute('href', newTabHref(a, absoluteAsset(a.getAttribute('href'))));
+  });
+  root.querySelectorAll('*').forEach((el) => {
+    const keep = KEEP_ATTRS[el.tagName] || [];
+    [...el.attributes].forEach((attr) => {
+      if (!keep.includes(attr.name)) el.removeAttribute(attr.name);
+    });
+  });
+
+  // trailing <br> and empty paragraphs (&nbsp; spacers)
+  root.querySelectorAll('p, h1, h2, h3, h4, h5, h6, li').forEach((el) => {
+    while (el.lastChild && (el.lastChild.nodeName === 'BR' || (el.lastChild.nodeType === 3 && !el.lastChild.textContent.trim()))) {
+      el.lastChild.remove();
+    }
+    if (!text(el) && !el.querySelector('img')) el.remove();
+  });
+  return { centred, size };
+}
+
 function cleanRichText(root, { wholeParagraphs = false } = {}) {
+  if (STD_DRAFT_IMPORT) return reviewCleanRichText(root, { wholeParagraphs });
   const blocks = [...root.querySelectorAll('p, h1, h2, h3, h4, h5, h6, li')].filter((el) => text(el));
   const centred = blocks.length > 0
     && blocks.every((el) => /text-align:\s*center/i.test(el.getAttribute('style') || ''));
@@ -431,8 +848,20 @@ function cleanRichText(root, { wholeParagraphs = false } = {}) {
     }
   });
   tagPlainBoldLabels(root, wholeParagraphs);
-  tagGoldText(root);
+  tagGoldText(root, { regular: stdReviewPage(doc) });
+  if (stdProductPage(doc)) tagStdColours(root);
   tagTextSize(root);
+  // in review (product pages): a list item that is only a link, bold inside it (Pangea's
+  // "Hospital resources": <li><a><b>Pangea Product Brochure</b></a></li>, a bold teal text link
+  // on stryker.com), is a plain link: a bold link alone is a button by the authoring
+  // conventions, and there is no bold text link convention
+  if (stdProductPage(doc)) {
+    root.querySelectorAll('li').forEach((li) => {
+      const links = li.querySelectorAll('a[href]');
+      if (links.length !== 1 || text(li) !== text(links[0])) return;
+      links[0].querySelectorAll('b, strong').forEach((bold) => bold.replaceWith(...bold.childNodes));
+    });
+  }
 
   // standalone links (span.standalone-link: Futura bold, uppercase, teal, with a
   // triangle — e.g. "Read the full report") → bold + underline link, the authoring
@@ -486,12 +915,43 @@ function cleanRichText(root, { wholeParagraphs = false } = {}) {
     a.append(u);
   });
 
+  // staging build (draft pages): a Heading 2 that is Futura bold throughout, in no size of its own,
+  // is a plain Heading 2 (already Futura bold on corp pages); Bold on all of it would make it the
+  // 35px display heading of Columns (h2.columns-bold, the 2.5x Futura bold lines), e.g. the
+  // 24.5px "Our educational programs prepare you for what's next" of the Neuroelite program
+  if (STD_DRAFT_IMPORT) {
+    const squash = (t) => (t || '').replace(/[\s\u00a0]+/g, '');
+    root.querySelectorAll('h2').forEach((h) => {
+      const bolds = [...h.querySelectorAll('span.futura-bold')]
+        .filter((el) => !el.parentElement.closest('.futura-bold'));
+      const sized = h.querySelector('[class*="fontsize-"]') || h.closest('[class*="fontsize-"]')
+        || /\[\[[^\]]*\b(text|headline|size)-/.test(h.textContent)
+        // a coloured heading (gold → Bold + Italic) keeps its Bold
+        || h.querySelector('[style*="color"]') || h.closest('[style*="color"]');
+      if (!sized && bolds.length && squash(bolds.map((el) => el.textContent).join('')) === squash(h.textContent)) {
+        bolds.forEach(unwrap);
+      }
+    });
+  }
   // span.futura-bold → <strong>: on corp pages <strong> is Futura bold in the text colour
   // (styles-corp.css). (news-detail-sections.js makes it <strong><em> for its own template
   // CSS; without it bold + italic renders gold, the authoring convention.) <b> → <strong>.
+  // review build, product pages: a Futura bold run stays Futura bold inside an Egyptienne line
+  // (stryker.com large headlines: "<span class=futura-bold>SafeAir</span> smoke evacuation"):
+  // its own tag, which corp-text-markers.js turns into the `sans` word only inside a serif or
+  // body run (elsewhere Bold is Futura already)
+  if (stdProductPage(root.ownerDocument)) {
+    root.querySelectorAll('span.futura-bold').forEach((el) => {
+      if (el.parentElement.closest('.futura-bold') || !el.textContent.trim()) return;
+      el.prepend(root.ownerDocument.createTextNode('[[std-sans]'));
+      el.append(root.ownerDocument.createTextNode(']'));
+    });
+  }
   root.querySelectorAll('span.futura-bold').forEach((el) => rename(el, 'strong'));
   root.querySelectorAll('b').forEach((el) => rename(el, 'strong'));
   root.querySelectorAll('i').forEach((el) => rename(el, 'em'));
+  // review build: the gold runs (markGoldRuns) → Bold + Italic
+  if (STD_DRAFT_IMPORT) goldBoldItalic(root);
   root.querySelectorAll('span, font').forEach(unwrap);
   // bold inside bold (e.g. <b><span class="futura-bold">) is one bold run
   root.querySelectorAll('strong strong, em em').forEach(unwrap);
@@ -569,6 +1029,9 @@ const LABEL_HEADING = /^(about stryker|media contacts?|contacts?|investor contac
 function labelHeadingsToParagraphs(root) {
   root.querySelectorAll('h2, h3, h4, h5, h6').forEach((h) => {
     if (!LABEL_HEADING.test(text(h))) return;
+    // product pages: an underlined heading is a section title ("Contact", SafeAir), not a
+    // press-release label
+    if (stdProductPage(root.ownerDocument) && h.querySelector('u')) return;
     const p = root.ownerDocument.createElement('p');
     while (h.firstChild) p.append(h.firstChild);
     // the heading's own size span (e.g. fontsize-8em) is not copy size: the label is 14px
@@ -585,6 +1048,59 @@ function labelHeadingsToParagraphs(root) {
 }
 
 /**
+ * In review (staging build only): an element's words without its footnote numbers, so a size
+ * span around a heading's words counts as the whole heading when a <sup> follows it (LUCAS 3
+ * "Shown to improve CPR quality, on the move and over long durations⁵⁻⁸"); other builds: its text.
+ */
+function footnoteFree(el) {
+  if (!STD_DRAFT_IMPORT) return el.textContent;
+  const copy = el.cloneNode(true);
+  copy.querySelectorAll('sup').forEach((sup) => sup.remove());
+  return copy.textContent;
+}
+
+/**
+ * In review (staging build only): the size of a heading whose whole text is in one source size
+ * span (e.g. LIFEPAK 35's h3 "The big, tough touchscreen" in span.fontsize-1-25em, 26.25px), as
+ * its Text style size tag (`text-1-25`), for headings in a column row's cells (rowCopyStyle).
+ * @param {Element} root The rich text
+ * @returns {Map<Element, string>} The headings and their size tags
+ */
+function headingSpanSizes(root) {
+  const squash = (value) => value.replace(/[\s\u00a0]+/g, '');
+  const sizes = new Map();
+  root.querySelectorAll('h1, h2, h3, h4, h5, h6').forEach((h) => {
+    const spans = [...h.querySelectorAll('[class*="fontsize-"]')]
+      .filter((span) => /\bfontsize-\d+(?:-\d+)?em\b/.test(span.className)
+        && !span.parentElement.closest('[class*="fontsize-"]'));
+    const classes = new Set(spans.map((span) => span.className.match(/\bfontsize-(\d+(?:-\d+)?)em\b/)[1]));
+    if (classes.size !== 1 || squash(spans.map(footnoteFree).join('')) !== squash(footnoteFree(h))) return;
+    let [n] = [...classes];
+    // review build, product pages: size spans nested around the whole text multiply, as on
+    // stryker.com (Mako "More applications in a single system": 1.5em in 1em, 31.5px)
+    if (spans.length === 1 && stdReviewPage(root.ownerDocument)) {
+      let factor = 1;
+      let span = spans[0];
+      while (span) {
+        const m = span.className.match(/\bfontsize-(\d+)(?:-(\d+))?em\b/);
+        if (m) factor *= m[1] === '8' && !m[2] ? 0.8 : Number(`${m[1]}.${m[2] || 0}`);
+        const outer = span;
+        span = [...outer.querySelectorAll('[class*="fontsize-"]')]
+          .find((inner) => /\bfontsize-\d+(?:-\d+)?em\b/.test(inner.className)
+            && squash(footnoteFree(inner)) === squash(footnoteFree(h))
+            && inner.parentElement.closest('[class*="fontsize-"]') === outer);
+      }
+      const STEPS = ['0-8', '1', '1-25', '1-5', '1-75', '2', '2-5'];
+      const off = (step) => Math.abs(Math.log(Number(step.replace('-', '.')) / factor));
+      n = STEPS.reduce((x, y) => (off(y) < off(x) ? y : x)).replace('0-8', '8');
+      if (n === '1') return;
+    }
+    sizes.set(h, `text-${n === '8' ? '0-8' : n}`);
+  });
+  return sizes;
+}
+
+/**
  * h2 headings the source sets at 0.8em (the whole text in span.fontsize-8em, e.g. a news
  * subtitle): their own section with the `h2-0-8` style (styles-corp.css).
  */
@@ -593,10 +1109,10 @@ function smallHeadings(root) {
   const styles = new Map();
   root.querySelectorAll('h1, h2, h3').forEach((h) => {
     if (!text(h)) return;
-    const match = HEADING_SIZES.find(([tag, cls]) => {
+    const match = headingSizes().find(([tag, cls]) => {
       if (h.tagName !== tag) return false;
       const spans = [...h.querySelectorAll(`.${cls}`)].filter((span) => !span.parentElement.closest(`.${cls}`));
-      return squash(spans.map((span) => span.textContent).join('')) === squash(h.textContent);
+      return squash(spans.map(footnoteFree).join('')) === squash(footnoteFree(h));
     });
     if (match) styles.set(h, match[2]);
   });
@@ -721,7 +1237,50 @@ function blockNodes(container, doc) {
   return nodes;
 }
 
+function reviewRichTextNodes(component, doc) {
+  const box = doc.createElement('div');
+  const source = component.querySelector(':scope > div') || component;
+  box.innerHTML = source.innerHTML;
+  labelHeadingsToParagraphs(box);
+  splitStyledLeads(box);
+  const plainBold = plainBoldParagraphs(box);
+  const serifHeads = serifHeadings(box);
+  const smallHeads = smallHeadings(box);
+  const spanSizes = STD_DRAFT_IMPORT ? headingSpanSizes(box) : new Map();
+  // copy styles per top-level element, so one serif lead paragraph in an otherwise
+  // plain rich text keeps its font (its own section)
+  const elementStyles = new Map([...box.children].map((el) => [el, copyStyles(el)]));
+  const { centred, size } = cleanRichText(box);
+  const nodes = blockNodes(box, doc);
+  nodes.forEach((node) => {
+    if (plainBold.has(node)) node.boldBody = true;
+    if (serifHeads.has(node)) node.serifHeading = true;
+    if (smallHeads.has(node)) node.headingStyle = smallHeads.get(node);
+    if (spanSizes.has(node)) node.stdHeadingSize = spanSizes.get(node);
+    // in review: a heading the section styles don't size keeps its size as a size tag
+    // (Text style marker), wherever it goes (Isolibrium "Stryker's Financial Guarantees")
+    // (h1-h3: an h4-h6 label gets its size from the label styles already)
+    if (node.stdHeadingSize && !node.headingStyle && /^H[1-3]$/.test(node.tagName)) {
+      node.prepend(doc.createTextNode(`[[${node.stdHeadingSize}]`));
+      node.append(doc.createTextNode(']'));
+    }
+  });
+  // elements without copy of their own (headings, images) follow the copy around them
+  let last = null;
+  nodes.forEach((node) => {
+    const style = elementStyles.get(node);
+    node.copyStyle = style === undefined || style === null ? last : style;
+    if (node.copyStyle !== null) last = node.copyStyle;
+  });
+  const first = nodes.find((node) => node.copyStyle !== null);
+  nodes.forEach((node) => {
+    if (node.copyStyle === null) node.copyStyle = first ? first.copyStyle : (size || '');
+  });
+  return { nodes, centred, size };
+}
+
 function richTextNodes(component, doc) {
+  if (STD_DRAFT_IMPORT) return reviewRichTextNodes(component, doc);
   const box = doc.createElement('div');
   const source = component.querySelector(':scope > div') || component;
   box.innerHTML = source.innerHTML;
@@ -754,6 +1313,7 @@ function richTextNodes(component, doc) {
   const plainBold = plainBoldParagraphs(box);
   const serifHeads = serifHeadings(box);
   const smallHeads = smallHeadings(box);
+  const spanSizes = STD_DRAFT_IMPORT ? headingSpanSizes(box) : new Map();
   // copy styles per top-level element, so one serif lead paragraph in an otherwise
   // plain rich text keeps its font (its own section)
   const elementStyles = new Map([...box.children].map((el) => [el, copyStyles(el)]));
@@ -763,6 +1323,14 @@ function richTextNodes(component, doc) {
     if (plainBold.has(node)) node.boldBody = true;
     if (serifHeads.has(node)) node.serifHeading = true;
     if (smallHeads.has(node)) node.headingStyle = smallHeads.get(node);
+    if (spanSizes.has(node)) node.stdHeadingSize = spanSizes.get(node);
+    // in review: a heading the section styles don't size keeps its size as a size tag
+    // (Text style marker), wherever it goes (Isolibrium "Stryker's Financial Guarantees")
+    // (h1-h3: an h4-h6 label gets its size from the label styles already)
+    if (node.stdHeadingSize && !node.headingStyle && /^H[1-3]$/.test(node.tagName)) {
+      node.prepend(doc.createTextNode(`[[${node.stdHeadingSize}]`));
+      node.append(doc.createTextNode(']'));
+    }
   });
   // elements without copy of their own (headings, images) follow the copy around them
   let last = null;
@@ -797,7 +1365,38 @@ function imageColumnStyle(component) {
   return match[1] === '4' ? 'image-1-3' : 'image-1-2';
 }
 
+function reviewImageNodes(component, doc) {
+  const nodes = [...component.querySelectorAll('img')].map((source) => {
+    const img = doc.createElement('img');
+    img.setAttribute('src', source.getAttribute('src'));
+    img.setAttribute('alt', source.getAttribute('alt') || '');
+    const p = doc.createElement('p');
+    p.append(img);
+    return p;
+  });
+  // the image's caption heading (.title-content h4.title, Futura bold under the image)
+  // follows it as a Heading 4 (news-detail.css sets the source h4)
+  if (nodes.length) {
+    component.querySelectorAll('.title-content :is(h2, h3, h4, h5)').forEach((title) => {
+      if (!text(title)) return;
+      const h4 = doc.createElement('h4');
+      h4.textContent = text(title);
+      nodes.push(h4);
+    });
+    // …and its caption line (p.u-white-space-pre: "Professor Ton Tran and patient" under the
+    // photo, A humbling exchange), its paragraph, as in the other builds
+    component.querySelectorAll('.c-standalone-image-content > p.u-white-space-pre').forEach((caption) => {
+      if (!text(caption)) return;
+      const p = doc.createElement('p');
+      p.textContent = text(caption);
+      nodes.push(p);
+    });
+  }
+  return nodes;
+}
+
 function imageNodes(component, doc) {
+  if (STD_DRAFT_IMPORT) return reviewImageNodes(component, doc);
   const nodes = [...component.querySelectorAll('img')].map((source) => {
     const img = doc.createElement('img');
     img.setAttribute('src', source.getAttribute('src'));
@@ -846,7 +1445,9 @@ function buttonNodes(component, doc) {
     a.textContent = text(source);
     // purple / blue source buttons (a.btn-purple, a.btn-blue): a bold link in a section with
     // the btn-purple / btn-blue style (authoring conventions); marked here, set on the section
-    const colour = ['btn-purple', 'btn-blue'].find((cls) => source.classList.contains(cls));
+    // (review build: grey too, a.btn-gray, the product pages' "Contact us")
+    const colours = STD_DRAFT_IMPORT ? ['btn-purple', 'btn-blue', 'btn-gray'] : ['btn-purple', 'btn-blue'];
+    const colour = colours.find((cls) => source.classList.contains(cls));
     if (colour) a.setAttribute('data-btn-style', colour);
     // a blank line above the Button Set on the source (markBlankBeforeButtons): carried to the
     // Columns `button-gap` variant by the semantic transformer
@@ -898,8 +1499,28 @@ function headlineTag(el) {
   const bold = [...el.querySelectorAll('.futura-bold, b, strong')]
     .filter((b) => !b.parentElement.closest('.futura-bold, b, strong'))
     .map((b) => b.textContent).join('');
-  const serif = squash(bold) !== squash(el.textContent);
-  return [size ? `headline-${size}` : '', serif ? 'serif' : ''].filter(Boolean).join(',');
+  // review build, product pages: a Heading 4-6 line is Futura bold on stryker.com unless set in
+  // Egyptienne (Mako "Integrated with the Q Guidance System", an h4 at 2.5vw)
+  const minor = el.matches('h4, h5, h6') ? el : el.querySelector(':scope > h4, :scope > h5, :scope > h6');
+  const futuraHeading = !!minor && STD_DRAFT_IMPORT && stdReviewPage(el.ownerDocument)
+    && !minor.querySelector('.urw-egyptienne');
+  const serif = squash(bold) !== squash(el.textContent) && !futuraHeading;
+  // …its text Futura bold: Bold (the authoring conventions)
+  if (futuraHeading && squash(bold) !== squash(minor.textContent)) {
+    const wrap = el.ownerDocument.createElement('span');
+    wrap.className = 'futura-bold';
+    wrap.append(...minor.childNodes);
+    minor.append(wrap);
+  }
+  // in review (product pages): a heading line without a size of its own keeps the large
+  // headline's size for its level (stryker.com: h1 28px, h2 24.5px, h3 21px, h4 17.5px; TPX HD
+  // "Introducing TPX HD…" is an h3 at 21px)
+  const LEVEL_SIZES = {
+    H1: 'text-2', H2: 'text-1-75', H3: 'text-1-5', H4: 'text-1-25',
+  };
+  const levelSize = !size && STD_DRAFT_IMPORT && stdProductPage(el.ownerDocument)
+    ? LEVEL_SIZES[el.tagName] : '';
+  return [size ? `headline-${size}` : levelSize || '', serif ? 'serif' : ''].filter(Boolean).join(',');
 }
 
 /**
@@ -922,7 +1543,97 @@ function blankLineAfter(p, doc) {
  * in the first line), giving its text. The lines become divs first: cleanRichText unwraps
  * spans, which would empty them.
  */
+function reviewHeadlineNodes(component, doc) {
+  const box = doc.createElement('div');
+  box.innerHTML = component.innerHTML;
+  const BLOCKS = 'h1, h2, h3, h4, h5, h6, p';
+  const lines = [...box.querySelectorAll('.line')];
+  const segments = (lines.length ? lines : [box]).flatMap((line) => {
+    const blocks = [...line.querySelectorAll(BLOCKS)]
+      .filter((block) => text(block) && !block.parentElement.closest(BLOCKS));
+    return blocks.length > 1 ? blocks : [line];
+  });
+  const tags = segments.map(headlineTag);
+  const centredSegments = segments.map((segment) => segment !== box && centredLine(segment));
+  // a heading other than h1 in the line (rep-portal "Rep portal" h2): marked, so a page
+  // title keeps it as a heading of its own
+  const levels = segments.map((segment) => (/^H[2-6]$/.test(segment.tagName) ? segment.tagName.toLowerCase() : ''));
+  // a line that is copy (a paragraph in the headline, e.g. courses "Your opportunity to learn
+  // is here." under "Events"): not part of a page title
+  const copy = segments.map((segment) => segment.tagName === 'P' || !!segment.querySelector('p'));
+  const parts = segments.map((segment) => (segment === box ? box : rename(segment, 'div')));
+  // blocks inside a line (a div or paragraph, e.g. "Together with our customers…") become
+  // its text, a line break between them: the bracket tag must wrap the whole line
+  // (no break when the block before already ends with one, e.g. courses "Your opportunity
+  // to learn is here.<br>")
+  const endsWithBreak = (node) => {
+    let last = node;
+    while (last && last.nodeType === 1 && last.nodeName !== 'BR') {
+      let child = last.lastChild;
+      while (child && child.nodeType === 3 && !child.textContent.trim()) {
+        child = child.previousSibling;
+      }
+      last = child;
+    }
+    return !!last && last.nodeName === 'BR';
+  };
+  parts.forEach((part) => part.querySelectorAll(`${BLOCKS}, div`).forEach((block) => {
+    let prev = block.previousSibling;
+    while (prev && prev.nodeType === 3 && !prev.textContent.trim()) prev = prev.previousSibling;
+    const needsBreak = prev && !endsWithBreak(prev) && text(block);
+    if (needsBreak) block.before(doc.createElement('br'));
+    unwrap(block);
+  }));
+  // a line that opens with a blank line (a line break or an empty paragraph before its text:
+  // courses "Every day…", biologics "We are excited…"), and the size the source sets the
+  // blank line in (the fontsize-Nvw span around the break; '' for none): cleaning drops it
+  const sizeOf = (tag) => (/\bheadline-(\d+(?:-\d+)?)\b/.exec(tag || '') || [])[1] || '';
+  const leadingBlank = parts.map((part) => {
+    if (part === box) return null;
+    const walker = doc.createTreeWalker(part, 5); // NodeFilter.SHOW_ELEMENT | SHOW_TEXT
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      if (n.nodeName === 'BR') {
+        const sized = n.parentElement.closest('[class*="fontsize-"]');
+        return sized && part.contains(sized)
+          ? (/\bfontsize-(\d+(?:-\d+)?)-?vw\b/.exec(sized.className) || [])[1] || '' : '';
+      }
+      if (n.nodeType === 3 ? text(n) : n.matches('img, picture')) return null;
+    }
+    return null;
+  });
+  cleanRichText(box);
+  let previous = null;
+  let previousIndex = -1;
+  return parts.map((part, i) => {
+    if (!text(part)) return null;
+    const p = doc.createElement('p');
+    while (part.firstChild) p.append(part.firstChild);
+    while (p.firstChild && (p.firstChild.nodeName === 'BR' || (p.firstChild.nodeType === 3 && !text(p.firstChild)))) {
+      p.firstChild.remove();
+    }
+    // the blank line at the size it is set in: the end of the line before when that line has
+    // the size and the same alignment (courses: a 2vw break below the 2vw line), else the
+    // start of this line (biologics: an empty 1.5vw paragraph above the 1.5vw intro)
+    const blank = leadingBlank[i] !== null && previous;
+    const onPrevious = blank && leadingBlank[i] === sizeOf(tags[previousIndex])
+      && centredSegments[previousIndex] === centredSegments[i];
+    if (blank && !onPrevious) p.prepend(doc.createElement('br'));
+    if (tags[i]) {
+      p.prepend(doc.createTextNode(`[[${tags[i]}]`));
+      p.append(doc.createTextNode(']'));
+    }
+    if (levels[i]) p.headingLevel = levels[i];
+    if (copy[i]) p.copyLine = true;
+    if (centredSegments[i]) p.centredLine = true;
+    if (onPrevious) blankLineAfter(previous, doc);
+    previous = p;
+    previousIndex = i;
+    return p;
+  }).filter(Boolean);
+}
+
 function headlineNodes(component, doc) {
+  if (STD_DRAFT_IMPORT) return reviewHeadlineNodes(component, doc);
   const box = doc.createElement('div');
   box.innerHTML = component.innerHTML;
   const BLOCKS = 'h1, h2, h3, h4, h5, h6, p';
@@ -1042,6 +1753,8 @@ function boxStyles(headline) {
   if (whiteBox(headline)) return 'headline-box';
   const box = headline.querySelector('.has-background');
   const bg = ((box && box.className.match(/\bbg-([a-z-]+)\b/)) || [])[1] || '';
+  // in review: the box's exact stryker.com colour (SECTION_OPTIONS aliases bg-…)
+  if (STD_DRAFT_IMPORT && bg && SECTION_OPTIONS.aliases[`bg-${bg}`]) return `headline-box, bg-${bg}`;
   if (/^(gold|golden-gradient)$/.test(bg)) return 'headline-box, gold';
   if (bg === 'gray-gradient') return 'headline-box, gray-gradient';
   if (bg === 'purple') return 'headline-box, purple';
@@ -1164,12 +1877,15 @@ function quoteNodes(headline, doc) {
   box.querySelectorAll('.futura-bold').forEach((span) => {
     const strong = doc.createElement('strong');
     while (span.firstChild) strong.append(span.firstChild);
-    if (/^[“”"‘’']+$/.test(text(strong))) {
+    // (review build: a gold one, markGoldRuns)
+    if (/^[“”"‘’']+$/.test(text(strong)) && (!STD_DRAFT_IMPORT || strong.querySelector('.gold-text'))) {
       const em = doc.createElement('em');
       em.append(strong);
       span.replaceWith(em);
     } else span.replaceWith(strong);
   });
+  // review build: the gold runs → Bold + Italic
+  if (STD_DRAFT_IMPORT) goldBoldItalic(box);
   box.querySelectorAll('span, font').forEach(unwrap);
   box.querySelectorAll('strong strong').forEach(unwrap);
   // bold runs that touch are one run (two would merge on import and take the paragraph
@@ -1489,7 +2205,206 @@ function heroSlide(component, doc) {
  *   sections built from that component ('' for none); a component with another style than
  *   the current section's starts a new section (e.g. `column-10-12`, long-page-detail-corp)
  */
-export default function buildArticle(element, { keep = '', spacer = true, componentStyle = null } = {}) {
+/**
+ * Review build of the shared fragments (docs/standardisation/fragment.md): the copy size of a
+ * section (`p-1-25` …) becomes a Text style size on each of its paragraphs and list items, as
+ * a fragment can't count on a section style of the page it is placed in; consecutive linked
+ * icons (a social icon row, each its own `image-link` section) become one row that stays side
+ * by side (`flex, flex-row-mobile, image-link`, the Section layout style).
+ * @param {Object[]} sections The article sections
+ */
+function stdFragmentText(sections) {
+  const sizes = new Map(SIZE_STYLES.filter(([, style]) => /^p-\d/.test(style))
+    .map(([cls, style]) => [style, (SIZE_TAGS.find(([c]) => c === cls) || [])[1]]));
+  sections.forEach((section) => {
+    const styles = (section.style || '').split(', ').filter(Boolean);
+    const size = styles.find((st) => sizes.get(st));
+    if (!size) return;
+    section.nodes.filter((n) => n.nodeType === 1).forEach((node) => {
+      const lines = node.matches('p, li') ? [node] : [...node.querySelectorAll('p, li')];
+      lines.filter((line) => text(line) && !line.querySelector('p, li'))
+        .forEach((line) => bracketTag([...line.childNodes], sizes.get(size), line));
+    });
+    section.style = styles.filter((st) => st !== size).join(', ') || undefined;
+  });
+  // an icon: the image's alt, repeated as the text of its link line, names an icon or logo
+  const isIcon = (section) => /^image-link(, center)?$/.test(section.style || '')
+    && section.nodes.length === 2
+    && (/\b(icon|logo)\b/i.test(text(section.nodes[1]))
+      // (review build: a social network's logo named after its file, e.g. "LinkedIn_100x100",
+      // "f_logo_RGB-Blue_1024": the Sage contact aside)
+      || (STD_DRAFT_IMPORT && /(^|[\s_-])(icon|logo|linkedin|facebook|twitter|instagram|youtube)([\s_-]|$)/i.test(text(section.nodes[1]))));
+  for (let i = 0; i < sections.length - 1; i += 1) {
+    if (isIcon(sections[i]) && isIcon(sections[i + 1])) {
+      let n = i + 1;
+      while (sections[n] && isIcon(sections[n])) {
+        sections[i].nodes.push(...sections[n].nodes);
+        n += 1;
+      }
+      sections.splice(i + 1, n - i - 1);
+      sections[i].style = 'flex, flex-row-mobile, image-link';
+    }
+  }
+}
+
+/*
+ * Review build (docs/standardisation/how-we-standardised.md section 9): a section keeps only
+ * the standard section styles (Block options → Section: side by side, roles, backgrounds, text
+ * alignment, width, line, buttons, show on) and the template / shared-part looks. Older names
+ * are written as their standard ones (SECTION_OPTIONS aliases); whole-section fonts and sizes
+ * become Text style on the lines they styled (bracket tags, then markers, corp-text-markers.js);
+ * spacing styles go (the standard gap). Anything else is left out.
+ */
+const STD_TEMPLATE_LOOKS = ['disclaimer', 'references-spaced', 'references-body-lines',
+  'contact-aside', 'connect-band', 'bu-resources', 'talent-banner', 'curated-cta', 'back-link',
+  'link-list', 'cta-inset', 'standalone-url'];
+const STD_SECTION_STYLES = new Set([
+  ...SECTION_OPTIONS.groups.flatMap((g) => (g.options || g.flags)
+    .flatMap(([value]) => value.split(/[\s,]+/))).filter(Boolean),
+  ...STD_TEMPLATE_LOOKS,
+]);
+// whole-section text looks → [the lines they style (as the section-style CSS targets them),
+// the bracket class those lines get]; a line that has its own tag for the property keeps it
+// (spacing styles — spacer, padding-*, margin-*, no-gap … — are not standard: they go)
+const SIZE_CLASS = (n) => (n === '1' ? '' : `text-${n === '8' ? '0-8' : n}`);
+const STD_TEXT_LOOKS = [
+  [/^p-(\d+(?:-\d+)?)$/, () => 'p, li', (m) => SIZE_CLASS(m[1]), 'size'],
+  [/^h([1-6])-(\d+(?:-\d+)?)$/, (m) => `h${m[1]}`, (m) => SIZE_CLASS(m[2]), 'size'],
+  [/^h-(\d+(?:-\d+)?)$/, () => 'h2, h3', (m) => SIZE_CLASS(m[1]), 'size'],
+  [/^label-(\d+(?:-\d+)?)$/, () => 'p:has(> strong:only-child)', (m) => SIZE_CLASS(m[1]),
+    'size'],
+  [/^h-serif$/, () => 'h2, h3', () => 'serif', 'font'],
+  [/^serif$/, () => 'p, li', () => 'serif', 'font'],
+  [/^bold-body$/, () => 'p, li', () => 'body-font', 'bold'],
+];
+const TAGGED = {
+  size: /\[\[[^\]]*\b(text|size|headline)-\d/,
+  font: /\[\[[^\]]*\b(serif|body-font|futura-bold)\b/,
+  bold: /\[\[[^\]]*\bbody-font\b/,
+};
+
+/** the bold runs (strong / b) of a line in the body font (Text style), as `bold-body` did */
+function bodyFontBold(line) {
+  [...line.querySelectorAll('strong, b')].filter((b) => !b.parentElement.closest('strong, b'))
+    .forEach((b) => bracketTag([b], 'body-font', line));
+}
+
+/**
+ * The standard section styles of a section (review build); its text looks become Text style.
+ * @param {Object} section The section ({ style, nodes })
+ * @param {Element[]} labels Plain-bold label lines marked body-font-bold
+ * @returns {string} The styles to write ('' for none)
+ */
+function stdSectionStyle(section, labels) {
+  const styles = (section.style || '').split(',').map((st) => st.trim()).filter(Boolean);
+  const elements = section.nodes.filter((n) => n.nodeType === 1 && n.tagName !== 'TABLE');
+  const lines = (selector) => elements
+    .flatMap((n) => [...(n.matches(selector) ? [n] : []), ...n.querySelectorAll(selector)])
+    .filter((line) => !line.closest('table') && text(line) && !line.querySelector('p, li'));
+  const out = [];
+  const boxed = styles.includes('headline-box');
+  styles.forEach((st) => {
+    if (st === 'headline-box') {
+      // a Large Headline in a box: the box at the content width (a white box when no colour).
+      // Product pages: a white box on the white page is no box, its text at the content edge
+      // (stryker.com bg-white headlines draw nothing; Pangea "Related products", "Contact us")
+      const coloured = styles.some((o) => o !== st && SECTION_OPTIONS.aliases[o]);
+      const doc = elements[0] && elements[0].ownerDocument;
+      if (!coloured && !stdProductPage(doc)) out.push('box-white');
+      return;
+    }
+    if (st === 'body-font-bold') {
+      labels.forEach(bodyFontBold);
+      return;
+    }
+    // a rule across the window: the line above (divider) at full width
+    if (st === 'separator-full') {
+      out.push('divider', 'full-bleed');
+      return;
+    }
+    const look = STD_TEXT_LOOKS.find(([re]) => re.test(st));
+    if (look) {
+      const [re, selector, cls, prop] = look;
+      const m = st.match(re);
+      const tag = cls(m);
+      if (tag) {
+        const own = (line) => TAGGED[prop].test(line.textContent);
+        lines(selector(m)).filter((line) => !own(line)).forEach((line) => {
+          if (prop === 'bold') bodyFontBold(line);
+          else bracketTag([...line.childNodes], tag, line);
+        });
+      }
+      return;
+    }
+    const alias = SECTION_OPTIONS.aliases[st];
+    // product pages: every text section at the one content width, no narrow column (stryker.com's
+    // centred 8/12 or 10/12 columns of a news article are the page's content width); an image
+    // alone keeps it (the Mako hero family image)
+    const productDoc = section.nodes[0] && section.nodes[0].ownerDocument;
+    const words = section.nodes.some((n) => text(n).replace(/https?:\/\/\S+/g, '').trim()
+      && !(n.nodeType === 1 && n.matches('p') && n.querySelector('a[href*="/is/image/"], a[href*="/is/content/"], img')
+        && text(n) === text(n.querySelector('a') || n)));
+    if (alias && alias.includes('narrow') && stdProductPage(productDoc) && words) return;
+    // a coloured headline box stays at the content width (no full-bleed)
+    if (alias) out.push(...(boxed ? alias.filter((a) => a !== 'full-bleed') : alias));
+    // (`cta-inset` is a long-page-detail-corp template look: product pages have no style for it)
+    else if (STD_SECTION_STYLES.has(st)
+      && !(st === 'cta-inset' && stdProductPage(elements[0] && elements[0].ownerDocument))) out.push(st);
+  });
+  return [...new Set(out)].join(', ');
+}
+
+/**
+ * Review build: the empty `spacer` sections go (the standard gap); a jump-bar anchor they
+ * held moves to the section that follows them.
+ * @param {Object[]} sections The article sections
+ */
+function stdDropSpacers(sections) {
+  for (let i = sections.length - 1; i >= 0; i -= 1) {
+    const sec = sections[i];
+    if (sec.kind === 'spacer' && !sec.nodes.length && !sec.keepSpacer) {
+      const next = sections.slice(i + 1).find((s) => s.nodes.length);
+      if (sec.anchor && next) next.anchor = [sec.anchor, next.anchor].filter(Boolean).join(', ');
+      // a rule the spacer carried goes to the next section too
+      if (/\b(separator|divider)\b/.test(sec.style || '') && next) {
+        // (a rule across the window stays across the window)
+        const full = /\bseparator-full\b/.test(sec.style) ? 'separator, separator-full' : 'separator';
+        next.style = [full, next.style].filter(Boolean).join(', ');
+      }
+      if (!sec.anchor || next) sections.splice(i, 1);
+    }
+  }
+}
+
+// the spacer section steps (styles/styles.css: 30px each)
+const SPACER_STEPS = [[0, ''], [30, 'spacer'], [60, 'spacer, large'], [90, 'spacer, xlarge'], [120, 'spacer, xxlarge']];
+
+/** The spacer section style nearest to a space in px ('' for none). */
+function spacerStep(px) {
+  const off = ([step]) => Math.abs(step - px);
+  return SPACER_STEPS.reduce((best, step) => (off(step) < off(best) ? step : best))[1];
+}
+
+/**
+ * Review build: the spacer after a band (markBandGaps) takes the nearest spacer step of the
+ * space stryker.com shows there, measured to the next text, image, box or band (Mako "More
+ * innovation" 31px to the next band → `spacer`); a spacer that comes to nothing goes.
+ * @param {Object[]} sections The article sections
+ */
+function sizeBandSpacers(sections) {
+  for (let i = sections.length - 1; i >= 0; i -= 1) {
+    const sec = sections[i];
+    if (sec.keepSpacer) {
+      const style = spacerStep(sec.spacePx);
+      if (style) sec.style = style;
+      else sections.splice(i, 1);
+    }
+  }
+}
+
+export default function buildArticle(element, {
+  keep = '', spacer = true, componentStyle = null, stdText = false,
+} = {}) {
   const doc = element.ownerDocument;
   const main = doc.querySelector('[role="main"]') || element;
   const selector = keep ? `${COMPONENTS}, ${keep}` : COMPONENTS;
@@ -1594,7 +2509,10 @@ export default function buildArticle(element, { keep = '', spacer = true, compon
     }
     if (keep && component.matches(keep)) {
       if (component.getAttribute('data-keep') === 'section') {
-        const kept = startSection('kept', component.getAttribute('data-section-style') || undefined);
+        // review build: a block in the narrow column (col-8-centre, componentStyle) is in it too
+        const keptStyle = [component.getAttribute('data-section-style'),
+          STD_DRAFT_IMPORT && extraStyle === 'col-8-centre' ? extraStyle : ''].filter(Boolean).join(', ');
+        const kept = startSection('kept', keptStyle || undefined);
         kept.nodes.push(component);
         if (component.hasAttribute('data-section-props')) {
           kept.props = JSON.parse(component.getAttribute('data-section-props'));
@@ -1609,6 +2527,18 @@ export default function buildArticle(element, { keep = '', spacer = true, compon
       // content, a section of its style alone (OR staff `gold-bar`), as a spacer
       if (component.getAttribute('data-keep') === 'nodes') {
         const style = component.getAttribute('data-section-style') || undefined;
+        // review build: the spacer the space below a band asks for (markBandGaps) stays
+        if (component.hasAttribute('data-std-spacer') && style) {
+          sections.push({
+            kind: 'spacer',
+            style,
+            nodes: [],
+            keepSpacer: true,
+            spacePx: Number(component.getAttribute('data-std-spacer')) || 0,
+          });
+          current = null;
+          return;
+        }
         startSection(component.children.length || !style ? 'kept' : 'spacer', style)
           .nodes.push(...component.children);
         current = null;
@@ -1632,17 +2562,41 @@ export default function buildArticle(element, { keep = '', spacer = true, compon
       && !component.querySelector('img, picture, video, iframe, [data-asset-path]')
       && (!component.closest('[class*="col-sm-"], [class*="col-md-"]')
         // a percentage margin's spacer may be in a row of one column (page text: promoting
-        // global health)
-        || (component.hasAttribute('data-spacer-wide')
+        // global health; not in the review build)
+        || (!STD_DRAFT_IMPORT && component.hasAttribute('data-spacer-wide')
           && component.closest('.row').parentElement.closest('.row')?.querySelectorAll(':scope > [class*="col-"]').length === 1))) {
-      // (a percentage margin on the source, blankLineSpacers in sections.js: `spacer, wide`)
-      const wide = component.hasAttribute('data-spacer-wide') ? ', wide' : '';
-      sections.push({ kind: 'spacer', style: separatorNext ? `${separatorNext}, spacer${wide}` : `spacer${wide}`, nodes: [] });
+      // (a percentage margin on the source, blankLineSpacers in sections.js: `spacer, wide`;
+      // the review build: a spacer)
+      const wide = !STD_DRAFT_IMPORT && component.hasAttribute('data-spacer-wide') ? ', wide' : '';
+      // review build: a hidden section title (a jump bar target) keeps its anchor on the spacer
+      const anchor = STD_DRAFT_IMPORT ? component.getAttribute('data-anchor') : null;
+      sections.push({
+        kind: 'spacer',
+        style: separatorNext ? `${separatorNext}, spacer${wide}` : `spacer${wide}`,
+        nodes: [],
+        ...(anchor ? { anchor } : {}),
+      });
       separatorNext = false;
       current = null;
       return;
     }
     if (component.matches('.c-autocarousel')) {
+      if (STD_DRAFT_IMPORT) {
+        // review build: the carousel itself, for the hero-image-slide parser (product pages: or
+        // an ambient Dynamic Media video, Connected OR "Stryker's Connected OR Integration
+        // Platform")
+        const ambient = stdReviewPage(doc) && [...component.querySelectorAll('[data-asset-path]')]
+          .some((el) => !el.getAttribute('data-asset-path').startsWith('/content/dam/'));
+        if (!component.querySelector('img') && !ambient) return;
+        // a single slide whose button is grey, blue or purple (a.btn-gray "Contact us", a.btn-blue
+        // "Join our talent network"): that Buttons colour; the slides of a carousel get it per
+        // slide (hero-image-slide.js)
+        const slides = component.querySelectorAll('.carouselslide:not(.slick-cloned)');
+        const colour = slides.length <= 1 ? ['btn-gray', 'btn-blue', 'btn-purple']
+          .find((c) => component.querySelector(`.curatedcta a.${c}`)) : '';
+        startSection('hero', colour || undefined).nodes.push(component);
+        return;
+      }
       const hero = heroSlide(component, doc);
       if (!hero) return;
       startSection('hero').props = hero.props;
@@ -1695,6 +2649,9 @@ export default function buildArticle(element, { keep = '', spacer = true, compon
       const row = component.closest('.colctrl');
       const inRow = row && !text(row) && !row.querySelector('img, [data-asset-path], iframe, form, table');
       separatorNext = inRow ? 'separator, separator-row' : 'separator';
+      // review build: a rule outside the page's content container (stryker.com: right in the
+      // page column, not in a column row's .container) spans the window — the divider, full width
+      if (STD_DRAFT_IMPORT && !component.closest('.container')) separatorNext += ', separator-full';
       current = null;
       return;
     }
@@ -1707,6 +2664,14 @@ export default function buildArticle(element, { keep = '', spacer = true, compon
       if (heading && text(heading)) {
         const h2 = doc.createElement('h2');
         h2.textContent = text(heading);
+        // product pages (review build): a title with a line under it on stryker.com
+        // (h2.border-bottom-gold, drawn grey; TPX HD "Related products") is an underlined
+        // heading, as the section titles are
+        if (stdProductPage(doc) && heading.classList.contains('border-bottom-gold')) {
+          const u = doc.createElement('u');
+          u.append(...h2.childNodes);
+          h2.append(u);
+        }
         section.nodes.push(h2);
         heading.remove();
       }
@@ -1923,13 +2888,21 @@ export default function buildArticle(element, { keep = '', spacer = true, compon
   const SIZES = ['', 'large', 'xlarge', 'xxlarge'];
   for (let i = 0; i < sections.length; i += 1) {
     let n = 1;
-    while (sections[i].kind === 'spacer' && sections[i].style === 'spacer'
-      && sections[i + n] && sections[i + n].kind === 'spacer' && sections[i + n].style === 'spacer' && n < 4) n += 1;
+    while (sections[i].kind === 'spacer' && sections[i].style === 'spacer' && !sections[i].keepSpacer
+      && sections[i + n] && sections[i + n].kind === 'spacer' && sections[i + n].style === 'spacer'
+      && !sections[i + n].keepSpacer && n < 4) n += 1;
     if (n > 1) {
+      // the anchors of merged spacers (review build) stay on the one section
+      const anchors = sections.slice(i, i + n).map((sec) => sec.anchor).filter(Boolean);
+      if (anchors.length) sections[i].anchor = anchors.join(', ');
       sections.splice(i + 1, n - 1);
       sections[i].style = `spacer, ${SIZES[n - 1]}`;
     }
   }
+
+  if (stdText) stdFragmentText(sections);
+  if (STD_DRAFT_IMPORT) stdDropSpacers(sections);
+  if (STD_DRAFT_IMPORT) sizeBandSpacers(sections);
 
   // rebuild the body: sections separated by <hr>, each with its Section Metadata (a
   // `spacer` section is the metadata alone)
@@ -1937,20 +2910,36 @@ export default function buildArticle(element, { keep = '', spacer = true, compon
   sections.filter((section) => section.nodes.length || section.kind === 'spacer').forEach((section, i) => {
     if (i > 0) out.push(doc.createElement('hr'));
     out.push(...section.nodes);
-    // a section holding purple / blue buttons gets the btn-purple / btn-blue style
+    // a section holding purple / blue buttons gets the btn-purple / btn-blue style (review
+    // build: one holding a plain-bold label, tagPlainBoldLabels, the body-font-bold style)
+    const MARKS = STD_DRAFT_IMPORT ? ['data-btn-style', 'data-section-style'] : ['data-btn-style'];
+    const markSelector = MARKS.map((m) => `[${m}]`).join(', ');
     const marked = section.nodes.flatMap((node) => (node.nodeType === 1
-      ? [...(node.matches('[data-btn-style]') ? [node] : []), ...node.querySelectorAll('[data-btn-style]')] : []));
-    [...new Set(marked.map((a) => a.getAttribute('data-btn-style')))].forEach((style) => {
+      ? [...(node.matches(markSelector) ? [node] : []), ...node.querySelectorAll(markSelector)]
+      : []));
+    const markStyles = marked.flatMap((el) => MARKS.map((m) => el.getAttribute(m)).filter(Boolean));
+    [...new Set(markStyles)].forEach((style) => {
+      if (STD_DRAFT_IMPORT && (section.style || '').split(', ').includes(style)) return;
       section.style = [section.style, style].filter(Boolean).join(', ');
     });
-    marked.forEach((a) => a.removeAttribute('data-btn-style'));
+    // (a spacer section keeps its spacer style: spacers are not a section choice)
+    if (STD_DRAFT_IMPORT && !section.keepSpacer) {
+      const labels = marked.filter((el) => el.getAttribute('data-section-style') === 'body-font-bold');
+      section.style = stdSectionStyle(section, labels) || undefined;
+    }
+    marked.forEach((el) => MARKS.forEach((m) => el.removeAttribute(m)));
     section.nodes.forEach((node) => { if (node.nodeType === 1) node.removeAttribute('data-keep'); });
-    // the section's style, then its properties (the hero's `Text position` …)
+    // the section's style, then its properties (the hero's `Text position` …; review build: a
+    // jump bar anchor)
     const props = section.props || {};
-    if (section.style || Object.keys(props).length) {
+    if (section.style || section.anchor || Object.keys(props).length) {
       out.push(WebImporter.Blocks.createBlock(doc, {
         name: 'Section Metadata',
-        cells: { ...(section.style ? { style: section.style } : {}), ...props },
+        cells: {
+          ...(section.style ? { style: section.style } : {}),
+          ...props,
+          ...(section.anchor ? { anchor: section.anchor } : {}),
+        },
       }));
     }
   });

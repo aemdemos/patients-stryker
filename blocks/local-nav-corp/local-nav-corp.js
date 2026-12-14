@@ -5,6 +5,8 @@
  * From 600px: a bar, the parent link on the left, the links on the right, then the more
  * menu. Below 600px: a button with the current page's name (the page title) that opens the
  * list of the parent and all the links.
+ * Options (local-nav-corp.css): `border` (a rule under the bar), `overlay` (the bar over the
+ * hero), `top-line` (stryker.com's grey rule above the navigation).
  */
 
 import { getMetadata } from '../../scripts/aem.js';
@@ -80,10 +82,15 @@ export default function decorate(block) {
   const bar = rowLinks(barRow);
   const more = rowLinks(moreRow);
   const copy = (link) => link.cloneNode(true);
-  // the current page's link (stryker.com: black in the bar)
+  // the current page's link (stryker.com: black in the bar); on draft pages a review copy of a
+  // page (/drafts/…/connected-or-operating-system-v5) is that page: its name without -vN
   const here = pagePath(window.location.href);
+  const draft = /^\/(drafts|us\/en\/drafts)\//.test(here);
+  const lastName = (path) => path.split('/').pop().replace(/-v\d+$/, '');
+  const isCurrent = (link) => pagePath(link.href) === here
+    || (draft && lastName(pagePath(link.href)) === lastName(here));
   [parent, ...bar, ...more].filter(Boolean).forEach((link) => {
-    if (pagePath(link.href) === here) link.setAttribute('aria-current', 'page');
+    if (isCurrent(link)) link.setAttribute('aria-current', 'page');
   });
 
   const nav = document.createElement('nav');
