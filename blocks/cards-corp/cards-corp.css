@@ -682,6 +682,15 @@ body.corp.standardised .cards-corp.text:not(.text-center) .cards-corp-card-body 
   text-align: start;
 }
 
+/* text cards: no space below a paragraph in a Text style box, so a card's boxes meet
+   (stryker.com Q&A cards: the gold question box right on the light grey answer box, 0px, e.g.
+   Stryker's Journey to Zero harm continues with Neptune S, Mako: Robotics driving innovation
+   across specialties); plain paragraphs keep their space (stryker.com 19px between a quote and
+   its name, Employees share why DE&I matters at annual Summit) */
+body.corp.standardised main .cards-corp.text .cards-corp-card-body p.text-marker-box {
+  margin: 0;
+}
+
 body.corp.standardised .cards-corp:is(.image-border, .image-border-teal, .image-border-black) .cards-corp-card-image img {
   box-sizing: border-box;
   border: 1px solid var(--cards-corp-image-border);
