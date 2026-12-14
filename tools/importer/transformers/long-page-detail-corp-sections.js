@@ -404,8 +404,31 @@ const REVIEW_FRAGMENTS_V2 = [
   '/or_integration/rise/hero---desktop/master',
 ];
 
+/**
+ * A page's XF or slide XF list as the standardised pages build gives it (std-pages.js, set on
+ * the document in the import's preprocess), or null in every other build.
+ * @param {Document} doc The source document
+ * @param {string} name 'xfs' or 'slides'
+ * @returns {Array|null}
+ */
+function stdPageList(doc, name) {
+  const value = doc && doc.documentElement && doc.documentElement.getAttribute(`data-std-page-${name}`);
+  return value ? JSON.parse(value) : null;
+}
+
+// the standardised pages build sets where fragment documents go (std-pages.js: their real place)
+let fragmentPathRule = null;
+/**
+ * Sets the fragment document path rule of the standardised pages build.
+ * @param {Function} rule XF path → fragment document path
+ */
+export function setFragmentPathRule(rule) {
+  fragmentPathRule = rule;
+}
+
 /** The review fragment document of an XF (its /us/en/fragments/… path in the review folder). */
 export function reviewFragmentPath(xf) {
+  if (fragmentPathRule) return fragmentPathRule(xf);
   const path = xfToFragmentPath(xf);
   const v2 = REVIEW_FRAGMENTS_V2.some((end) => (xf || '').endsWith(end));
   const review = path && path.replace(/^\/us\/en\/fragments\//, STD_REVIEW_FRAGMENTS);
@@ -438,7 +461,8 @@ function isMediaRow(row) {
 export function slideFragments(main, document, page) {
   // (a slide that is only its fragments is placed by the slide parser already: hero-image-slide.js)
   const done = (document.documentElement.getAttribute('data-std-media-slides') || '').split('|');
-  const slides = SLIDE_XFS[page] && SLIDE_XFS[page].filter(([desktop]) => !done.includes(desktop));
+  const all = stdPageList(document, 'slides') || SLIDE_XFS[page];
+  const slides = all && all.filter(([desktop]) => !done.includes(desktop));
   if (!slides) return '';
   const heroes = [...main.querySelectorAll('table')]
     .filter((t) => /^hero corp\b/i.test((t.rows[0] && t.rows[0].textContent.trim()) || ''));
@@ -2889,7 +2913,8 @@ export default function transform(hookName, element, payload) {
     if (empty) first.setAttribute('data-spacer', '');
   }
   // a review run of pages of other templates: their XFs from review-pages-xf.js
-  const pageXfs = PRODUCT_XFS[path] || (STD_REVIEW_IMPORT ? REVIEW_XFS[path] : undefined);
+  const pageXfs = stdPageList(doc, 'xfs') || PRODUCT_XFS[path]
+    || (STD_REVIEW_IMPORT ? REVIEW_XFS[path] : undefined);
   if (!(stdProductPage(doc) && productFragments(main, doc, pageXfs))) {
     experienceFragments(main, doc, PAGE_XFS[path] || [], PAGE_XF_SLOTS[path]);
   }
@@ -2953,11 +2978,12 @@ export default function transform(hookName, element, payload) {
   // its image fragments, without text (Sage CHG cloths' "Shop Stryker home care" banner) is those
   // fragments: the desktop one shown on desktop, the phone one on phones, each in a section of its
   // own; the export lists each slide's pair in page order (slideFragments skips the pairs done)
-  if (stdProductPage(doc) && SLIDE_XFS[path]) {
+  const pageSlides = stdPageList(doc, 'slides') || SLIDE_XFS[path];
+  if (stdProductPage(doc) && pageSlides) {
     const slides = [...main.querySelectorAll('.carouselslide')].filter((s) => !s.closest('.slick-cloned')
       && !s.classList.contains('slick-cloned'));
     slides.forEach((slide, i) => {
-      const pair = SLIDE_XFS[path][i];
+      const pair = pageSlides[i];
       const overlay = slide.querySelector('.overlayparsys');
       if (!pair || !pair[1] || slide.closest('.c-autocarousel') || (overlay && text(overlay))) return;
       const kept = (xf, style) => {

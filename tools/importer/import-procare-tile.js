@@ -8,7 +8,7 @@
 
 import cleanupTransformer from './transformers/patients-stryker-cleanup.js';
 import { edsLinkPaths, STD_REVIEW_FRAGMENTS } from './transformers/long-page-detail-corp-sections.js';
-import { STD_DRAFT_IMPORT } from './transformers/corp-text-markers.js';
+import { STD_DRAFT_IMPORT, STD_PAGES_IMPORT } from './transformers/corp-text-markers.js';
 import { procareUnit, procareTile, procareTilePath } from './procare-tile.js';
 import assertCorpSource from './corp-source.js';
 
@@ -32,7 +32,9 @@ export default {
     // links to site pages: their EDS paths (the shared cleanup's .html rewrite first)
     cleanupTransformer('afterTransform', main, { ...payload, template: PAGE_TEMPLATE });
     edsLinkPaths(main);
-    const path = procareTilePath(unit, STD_DRAFT_IMPORT ? STD_REVIEW_FRAGMENTS : '/us/en/fragments/');
+    // (the review folder in the review build; the site's own /us/en/fragments/ otherwise, the
+    // standardised pages build too: where real pages look for it, product-detail.js)
+    const path = procareTilePath(unit, STD_DRAFT_IMPORT && !STD_PAGES_IMPORT ? STD_REVIEW_FRAGMENTS : '/us/en/fragments/');
     return [{
       element: main,
       path,

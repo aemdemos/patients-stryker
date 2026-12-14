@@ -1,4 +1,4 @@
-/* global STD_DRAFT, STD_REVIEW_PAGES */
+/* global STD_DRAFT, STD_REVIEW_PAGES, STD_PAGES */
 /**
  * Corp text styles → Text style markers (scripts/span-markers.js, the Text style panel).
  *
@@ -21,8 +21,12 @@ export const STD_DRAFT_IMPORT = typeof STD_DRAFT !== 'undefined' && STD_DRAFT ==
 // the pages listed in review-pages-xf.js import as product pages, with the review-run rules
 // (stdReviewPage) on top. The two builds used today (committed, and the review build for
 // product pages) don't set it, so their output is unchanged
+// the standardised pages build (esbuild --define:STD_PAGES=true on top of STD_DRAFT, std-pages.js):
+// every page it imports is standardised at its real address, with the review run's rules
+export const STD_PAGES_IMPORT = STD_DRAFT_IMPORT
+  && typeof STD_PAGES !== 'undefined' && STD_PAGES === true;
 export const STD_REVIEW_IMPORT = STD_DRAFT_IMPORT
-  && typeof STD_REVIEW_PAGES !== 'undefined' && STD_REVIEW_PAGES === true;
+  && ((typeof STD_REVIEW_PAGES !== 'undefined' && STD_REVIEW_PAGES === true) || STD_PAGES_IMPORT);
 
 /**
  * Whether the page being imported is a stryker.com product page (its body has

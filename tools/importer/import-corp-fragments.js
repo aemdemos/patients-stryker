@@ -16,10 +16,13 @@
 import videoParser from './parsers/video.js';
 import cardsCorpResourcesParser from './parsers/cards-corp-resources.js';
 import longPageDetailSectionsTransformer, {
-  keepHeadlineBlankLines, edsLinkPaths, reviewFragmentPath, markCentredRows,
+  keepHeadlineBlankLines, edsLinkPaths, reviewFragmentPath, markCentredRows, setFragmentPathRule,
 } from './transformers/long-page-detail-corp-sections.js';
 import cleanupTransformer from './transformers/patients-stryker-cleanup.js';
-import corpTextMarkersTransformer, { STD_DRAFT_IMPORT, STD_REVIEW_IMPORT } from './transformers/corp-text-markers.js';
+import corpTextMarkersTransformer, {
+  STD_DRAFT_IMPORT, STD_REVIEW_IMPORT, STD_PAGES_IMPORT,
+} from './transformers/corp-text-markers.js';
+import { stdFragmentPath, stdFragmentPaths } from './std-pages.js';
 import PRODUCT_XFS from './product-detail-xf.js';
 import SLIDE_XFS from './product-detail-slide-xf.js';
 import REVIEW_XFS from './review-pages-xf.js';
@@ -326,9 +329,14 @@ function findBlocksOnPage(document, template) {
   return pageBlocks;
 }
 
-// in review (staging build): whether an XF is one of a product page's (or a review page's)
+// standardised pages build: fragment documents at their real place, news articles' in the std
+// folder (std-pages.js)
+if (STD_PAGES_IMPORT) setFragmentPathRule(stdFragmentPath);
+
+// in review (staging build): whether an XF is one of a product page's (or a review page's);
+// in the standardised pages build every XF is imported the standardised way
 const isProductXf = (key) => STD_DRAFT_IMPORT
-  && (Object.values(PRODUCT_XFS).some((xfs) => xfs.includes(key))
+  && (STD_PAGES_IMPORT || Object.values(PRODUCT_XFS).some((xfs) => xfs.includes(key))
     || (STD_REVIEW_IMPORT && Object.values(REVIEW_XFS).some((xfs) => xfs.includes(key)))
     // a product page's slide XFs (its image or video, desktop and mobile)
     || Object.values(SLIDE_XFS).some((slides) => slides.some((pair) => pair.includes(key))));
@@ -388,10 +396,13 @@ export default {
     // links to site pages: their EDS paths (after the cleanup's .html rewrite)
     edsLinkPaths(main);
     WebImporter.rules.adjustImageUrls(main, url, params.originalURL);
-    return [{
-      element: main,
-      path,
-      report: { title: path, template: PAGE_TEMPLATE.name, xf: key },
-    }];
+    // standardised pages build: the document where news articles read it (std folder) and where
+    // other pages do (its real place), both for an XF both kinds of page place (std-pages.js)
+    const paths = STD_PAGES_IMPORT ? stdFragmentPaths(key) : [path];
+    return paths.map((p, i) => ({
+      element: i ? main.cloneNode(true) : main,
+      path: p,
+      report: { title: p, template: PAGE_TEMPLATE.name, xf: key },
+    }));
   },
 };

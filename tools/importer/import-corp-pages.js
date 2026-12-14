@@ -19,10 +19,14 @@ import heroImageSlideParser from './parsers/hero-image-slide.js';
 import longPageDetailSectionsTransformer, {
   keepHeadlineBlankLines, blankLineSpacers, edsLinkPaths, markBlankBeforeButtons, markCentredRows,
   slideFragments, dropEmptySections, markBandGaps, markPlainBoldCells, markHairlineBoxes,
+  setFragmentPathRule,
 } from './transformers/long-page-detail-corp-sections.js';
 import cleanupTransformer from './transformers/patients-stryker-cleanup.js';
-import corpTextMarkersTransformer, { STD_DRAFT_IMPORT, STD_REVIEW_IMPORT, stdProductPage } from './transformers/corp-text-markers.js';
+import corpTextMarkersTransformer, {
+  STD_DRAFT_IMPORT, STD_REVIEW_IMPORT, STD_PAGES_IMPORT, stdProductPage,
+} from './transformers/corp-text-markers.js';
 import REVIEW_XFS from './review-pages-xf.js';
+import { stdPageEntry, stdFragmentPath, setStdPage } from './std-pages.js';
 import { procareUnit } from './procare-tile.js';
 import { markStripes, markButtonTops } from './hero-corp-std-import.js';
 import dmImagesTransformer from './transformers/patients-stryker-dm-images.js';
@@ -69,6 +73,9 @@ const parsers = {
 // run after everything else. The review build instead ends with the Text style markers (the
 // bracket tags → `:start-x:` … `:end:`), on its draft pages (no page corrections).
 const correctionTransformers = [pageCorrectionsTransformer];
+// standardised pages build: fragment documents at their real place (std-pages.js)
+if (STD_PAGES_IMPORT) setFragmentPathRule(stdFragmentPath);
+
 const transformers = STD_DRAFT_IMPORT ? [
   longPageDetailSectionsTransformer,
   cleanupTransformer,
@@ -126,8 +133,20 @@ export default {
     // www.stryker.com pages only, never the patients site's (corp-source.js)
     assertCorpSource(params.originalURL);
     // review run (STD_REVIEW_PAGES): the chosen pages (review-pages-xf.js) are product pages,
-    // whatever stryker.com's template for them, so they import as the product pages do
-    if (STD_REVIEW_IMPORT && REVIEW_XFS[new URL(params.originalURL).pathname]) {
+    // whatever stryker.com's template for them, so they import as the product pages do; the
+    // standardised pages build (STD_PAGES, std-pages.js) does so for every page, with the page's
+    // XFs and slide XFs from the export
+    const sourcePath = new URL(params.originalURL).pathname;
+    if (STD_PAGES_IMPORT) {
+      const entry = stdPageEntry(sourcePath);
+      // a news article links its fragments in the std folder, every other page at their real place
+      setStdPage((entry && entry.template) || document.body.getAttribute('data-template'));
+      if (entry) {
+        document.documentElement.setAttribute('data-std-page-xfs', JSON.stringify(entry.xfs));
+        document.documentElement.setAttribute('data-std-page-slides', JSON.stringify(entry.slides));
+      }
+    }
+    if (STD_PAGES_IMPORT || (STD_REVIEW_IMPORT && REVIEW_XFS[sourcePath])) {
       // …a stryker.com procedure page gets the corp procedure template (Complex Instability:
       // procedure-detail on stryker.com → procedure-detail-corp, laid out as the product pages)
       if (document.body.getAttribute('data-template') === 'procedure-detail') {
@@ -278,6 +297,8 @@ export default {
     // review run, news articles: their date line (preprocess)
     const firstPublished = document.documentElement.getAttribute('data-std-first-published');
     if (firstPublished) meta['first-published'] = firstPublished;
+    // standardised pages build: the page switches on the standardised look (scripts/corp.js)
+    if (STD_PAGES_IMPORT) meta.standardised = 'true';
     // the Last Updated line is not shown for now (`show` turns it on, scripts/corp.js)
     if (published) {
       meta.published = published;
