@@ -6,6 +6,7 @@
  */
 import crypto from 'crypto';
 import { SPACES, siteToken } from './core.mjs';
+import { readPublished } from './published.mjs';
 
 /*
  * The backend's copy of the scope table (27 Nov 2026: the site login on the previews answers the
@@ -160,7 +161,11 @@ export async function pageList(space, { fresh = false, files = null } = {}) {
 async function buildPageList(space, files) {
   const [{
     rows, problems, none, copy,
-  }, live] = await Promise.all([loadScope(space, files), loadLive(space)]);
+  }, live, times] = await Promise.all([
+    loadScope(space, files),
+    loadLive(space),
+    files ? readPublished(files, space).catch(() => ({ pages: {} })) : { pages: {} },
+  ]);
   const seen = new Set();
   const pages = [];
   rows.forEach((r) => {
@@ -172,7 +177,10 @@ async function buildPageList(space, files) {
       source: r.source,
       template: r.template,
       title: l?.title || r.eds,
-      published: !!l,
+      // (published: in the live index, or published by Adobe's admin service, whose times the
+      // backend reads every 10 minutes: 11 Dec 2026, pages the index leaves out, e.g. /drafts/,
+      // were never published for the review, so their first shot was never taken)
+      published: !!l || !!times.pages?.[r.eds]?.live,
       unit: r.eds.split('/')[3] || '',
       renamed: r.renamed,
     });

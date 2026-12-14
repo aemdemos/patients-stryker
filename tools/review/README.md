@@ -306,6 +306,11 @@ path, `template` = the AEM template), together with the **live query index** (th
 pages). The backend's `pages` action reads both (the previewed sheet: edit it in DA, then
 **preview** it) and checks the table.
 
+A scope page counts as **published** when it is in the live index, or when Adobe's admin service
+says it is published (its publish time, which the backend reads every 10 minutes, `lib/published.mjs`).
+Since 11 Dec 2026: the index leaves some folders out (`/drafts/`), so scope pages there, e.g.
+`/us/en/drafts/standardisation/…`, never counted as published and never got their first shot.
+
 - **Reviewers** see the pages of the scope that are **published**. A page published later joins
   by itself, "Not reviewed yet"; the filters (batch, group, template, area) count the published
   pages.
