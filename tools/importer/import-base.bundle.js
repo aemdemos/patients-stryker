@@ -27095,6 +27095,34 @@ var CustomImportScript = (() => {
     document.body.setAttribute("data-keep-hero-copy", "");
     main.querySelectorAll(".c-autocarousel").forEach((el3) => parse3(el3, { document }));
   }
+  var MIN_COPY = 120;
+  function copyOutOfHero(main) {
+    main.querySelectorAll("table").forEach((table) => {
+      const [header, ...rows] = table.rows;
+      const name = header && header.cells[0] ? header.cells[0].textContent : "";
+      if (!/^\s*Hero Corp\b.*\bimage.?slide\b/i.test(name) || /mobile.(above|below)/i.test(name) || !rows.length) return;
+      const cell = rows[rows.length - 1].cells[0];
+      if (cell.querySelector("a")) return;
+      const nodes = [...cell.childNodes];
+      const at = nodes.map((n) => /^H[1-6]$/.test(n.nodeName)).lastIndexOf(true);
+      if (at < 0 || nodes[at].nodeName !== "H1") return;
+      const copy = nodes.slice(at + 1).filter((n) => n.nodeName === "P" && n.textContent.trim().length > MIN_COPY);
+      if (!copy.length) return;
+      copy.forEach((p) => {
+        p.querySelectorAll("strong").forEach((b) => {
+          if (!b.textContent.trim()) b.remove();
+        });
+        p.querySelectorAll("br").forEach((br) => {
+          if (!br.previousSibling) br.remove();
+        });
+        const walker = p.ownerDocument.createTreeWalker(p, NodeFilter.SHOW_TEXT);
+        for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+          t.textContent = t.textContent.replace(/:start-[\w-]+:|:end:/g, "");
+        }
+      });
+      table.after(...copy);
+    });
+  }
   function headlineOutOfHero(main) {
     main.querySelectorAll("table").forEach((table) => {
       const [header, ...rows] = table.rows;
@@ -27124,6 +27152,7 @@ var CustomImportScript = (() => {
     transform: (payload) => {
       const result = transformEventPage(payload, "forms", prepareForms, heroSlides);
       headlineOutOfHero(result[0].element);
+      copyOutOfHero(result[0].element);
       return result;
     }
   };
@@ -27438,6 +27467,7 @@ var CustomImportScript = (() => {
     transform: (payload) => {
       const result = transformEventPage(payload, "landing", prepareLanding, built);
       headlineOutOfHero(result[0].element);
+      copyOutOfHero(result[0].element);
       return result;
     }
   };

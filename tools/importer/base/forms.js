@@ -286,6 +286,35 @@ function heroSlides(main, document) {
   main.querySelectorAll('.c-autocarousel').forEach((el) => heroImageSlide(el, { document }));
 }
 
+// A long paragraph that follows the headline of a hero slide is longer than the headline box: over the
+// image it runs across the photo and under the stripe at every width. It follows the hero as
+// body copy instead, with its full text and bold runs. Heroes whose last heading is not the H1, with a
+// mobile arrangement or with a button are left as they are.
+const MIN_COPY = 120;
+function copyOutOfHero(main) {
+  main.querySelectorAll('table').forEach((table) => {
+    const [header, ...rows] = table.rows;
+    const name = header && header.cells[0] ? header.cells[0].textContent : '';
+    if (!/^\s*Hero Corp\b.*\bimage.?slide\b/i.test(name) || /mobile.(above|below)/i.test(name) || !rows.length) return;
+    const cell = rows[rows.length - 1].cells[0];
+    if (cell.querySelector('a')) return;
+    const nodes = [...cell.childNodes];
+    const at = nodes.map((n) => /^H[1-6]$/.test(n.nodeName)).lastIndexOf(true);
+    if (at < 0 || nodes[at].nodeName !== 'H1') return;
+    const copy = nodes.slice(at + 1).filter((n) => n.nodeName === 'P' && n.textContent.trim().length > MIN_COPY);
+    if (!copy.length) return;
+    copy.forEach((p) => {
+      p.querySelectorAll('strong').forEach((b) => { if (!b.textContent.trim()) b.remove(); });
+      p.querySelectorAll('br').forEach((br) => { if (!br.previousSibling) br.remove(); });
+      const walker = p.ownerDocument.createTreeWalker(p, NodeFilter.SHOW_TEXT);
+      for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+        t.textContent = t.textContent.replace(/:start-[\w-]+:|:end:/g, '');
+      }
+    });
+    table.after(...copy);
+  });
+}
+
 // The event titles are longer than the headline box of the shared image-slide hero: over the
 // image the box can run past the image bottom and cover the text that follows (768 and 1200px).
 // A white-box headline therefore moves out of the hero: the hero keeps its images and the
@@ -317,13 +346,16 @@ export function prepareForms(document) {
   embeds(document);
 }
 
-export { heroSlides, headlineOutOfHero, placeholder };
+export {
+  heroSlides, headlineOutOfHero, copyOutOfHero, placeholder,
+};
 
 export default {
   preprocess,
   transform: (payload) => {
     const result = transformEventPage(payload, 'forms', prepareForms, heroSlides);
     headlineOutOfHero(result[0].element);
+    copyOutOfHero(result[0].element);
     return result;
   },
 };

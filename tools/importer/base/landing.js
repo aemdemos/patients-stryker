@@ -6,7 +6,7 @@ import cardsCorpResourcesParser from '../parsers/cards-corp-resources.js';
 import cardsCorpTeaserParser from '../parsers/cards-corp-teaser.js';
 import { transformEventPage } from './events.js';
 import {
-  prepareForms, heroSlides, headlineOutOfHero, placeholder,
+  prepareForms, heroSlides, headlineOutOfHero, copyOutOfHero, placeholder,
 } from './forms.js';
 
 const DM = 'https://media-assets.stryker.com/is/image/';
@@ -221,6 +221,7 @@ export default {
   transform: (payload) => {
     const result = transformEventPage(payload, 'landing', prepareLanding, built);
     headlineOutOfHero(result[0].element);
+    copyOutOfHero(result[0].element);
     return result;
   },
 };
