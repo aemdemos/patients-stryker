@@ -60,6 +60,16 @@ body.news-detail-std main .cards-corp.text li:has(.cards-corp-card-title) {
   row-gap: 0;
 }
 
+/* …the question at stryker.com's size from 600px: Futura bold 17.5px on 23.25px lines (its gold
+   bands 56px for one line, 79px for two at 1440px, e.g. Stryker's Journey to Zero harm continues
+   with Neptune S; 14px on phones, as the block) */
+@media (width >= 600px) {
+  body.news-detail-std main .cards-corp.text .cards-corp-card-title h3 {
+    font-size: var(--heading-font-size-m);
+    line-height: var(--corp-qa-title-line-height);
+  }
+}
+
 /* the reading width: from 900px every section of the article — text, Columns rows, boxes,
    lines — in the one centred column of 8 of the 12 grid columns (stryker.com news articles:
    909px from x 265 at 1440px), so the whole article shares one width, its small print too
