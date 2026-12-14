@@ -71,30 +71,6 @@ body.base.legal main > .section:first-child:not(.headline-2-5vw) > .default-cont
   }
 }
 
-/* po-terms: the title is a 1.5x span in the H4 and the intro a 0.8x serif span (14px headings on
-   phones, 17.5px from 600px) */
-body.base.legal main > .section.width-67 > .default-content-wrapper > h4 {
-  font-size: var(--heading-font-size-l);
-  line-height: var(--heading-line-height);
-}
-
-body.base.legal main > .section.width-67 > .default-content-wrapper > h4 + h4 {
-  font-family: var(--heading-font-family);
-  font-size: var(--footnote-font-size);
-  font-weight: var(--font-weight-bold);
-  line-height: var(--footnote-line-height);
-}
-
-@media (width >= 600px) {
-  body.base.legal main > .section.width-67 > .default-content-wrapper > h4 {
-    font-size: var(--heading-font-size-l-scaled);
-  }
-
-  body.base.legal main > .section.width-67 > .default-content-wrapper > h4 + h4 {
-    font-size: var(--body-font-size-m);
-  }
-}
-
 /* underlined title-only sections: tighter source line-height on phones */
 body.base.legal main > .section:first-child > .default-content-wrapper > h1.underline:not(:has(strong)) {
   line-height: var(--corp-heading-line-height-title-underline);

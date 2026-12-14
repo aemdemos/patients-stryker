@@ -15618,8 +15618,238 @@ var CustomImportScript = (() => {
     petrol: "petrol",
     ocean: "ocean"
   };
+  var LOOKS = [
+    "rule-gold",
+    "box-gold",
+    "box-blue",
+    "box-purple",
+    "box-teal",
+    "box-dark",
+    "box-dark-purple-gradient",
+    "box-dark-blue-gradient",
+    "box-dark-gold",
+    "box-gold-gradient",
+    "box-gray-gradient",
+    "box-teal-gradient",
+    "box-orange-gradient",
+    "box-mid-gray",
+    "box-pale-gray",
+    "box-black"
+  ];
+  var HEADLINE_STEPS = [1.5, 2, 3, 4.5];
+  var STEP_OF = {
+    s: 0.8,
+    l: 1.25,
+    xl: 1.5,
+    xxl: 1.75,
+    xxxl: 2,
+    xxxxl: 2.5
+  };
+  var stepOff = (w, n) => Math.abs(Math.log(STEP_OF[w] / n));
+  var nearestStep = (n) => Object.keys(STEP_OF).reduce((a, b) => stepOff(b, n) < stepOff(a, n) ? b : a);
+  var oneSize = (words) => {
+    const sizes = words.filter((w) => STEP_OF[w]);
+    if (sizes.length < 2) return words;
+    const step = nearestStep(sizes.reduce((p, w) => p * STEP_OF[w], 1));
+    return [...words.filter((w) => !STEP_OF[w]), step];
+  };
+  var headlineWord = (n) => {
+    const off = (step2) => Math.abs(Math.log(step2 / n));
+    const step = HEADLINE_STEPS.reduce((a, b) => off(b) < off(a) ? b : a);
+    return `hl${String(step).replace(".", "")}`;
+  };
+  function markerWords(raw, dropped) {
+    return raw.split(",").map((c) => c.trim().toLowerCase()).flatMap((c) => {
+      let m = c.match(/^(?:text|size)-(\d+(?:-\d+)?)(?:em)?$/);
+      if (m && SIZE_WORDS[m[1]]) return [SIZE_WORDS[m[1]]];
+      if (m && m[1] === "1") return [];
+      if (m && /^\d+(-\d+)?$/.test(m[1])) {
+        const n = Number(m[1].replace("-", "."));
+        const steps = Object.keys(SIZE_WORDS).map((k) => [Number(String(k).replace("-", ".")), SIZE_WORDS[k]]);
+        const off = ([v]) => Math.abs(Math.log(v / n));
+        return [steps.reduce((a, b) => off(b) < off(a) ? b : a)[1]];
+      }
+      m = c.match(/^(?:headline-(\d+(?:-\d+)?)|size-(\d+(?:-\d+)?)-?vw)$/);
+      if (m) return [headlineWord(Number((m[1] || m[2]).replace("-", ".")))];
+      m = c.match(/^color-([a-z-]+)$/);
+      if (m && COLOURS.includes(m[1])) return [m[1]];
+      if (m && EXTRA_COLOURS[m[1]]) return [EXTRA_COLOURS[m[1]]];
+      if (c === "serif") return ["serif"];
+      if (c === "body-font") return ["body"];
+      if (c === "futura-bold") return ["sans"];
+      if (c === "std-sans") return ["std-sans"];
+      if (LOOKS.includes(c)) return [c];
+      dropped.add(c);
+      return [];
+    });
+  }
+  var INLINE = /* @__PURE__ */ new Set(["A", "B", "BR", "DEL", "EM", "I", "S", "SPAN", "STRONG", "SUB", "SUP", "U"]);
+  var TOKEN = /\[\[([^\][]+)\]|\]/g;
+  var containerOf = (node) => {
+    let el3 = node.parentElement;
+    while (el3 && INLINE.has(el3.tagName) && el3.parentElement) el3 = el3.parentElement;
+    return el3;
+  };
   var SIZE_SET = /* @__PURE__ */ new Set([...Object.values(SIZE_WORDS), "hl15", "hl2", "hl3", "hl45"]);
   var COLOUR_SET = /* @__PURE__ */ new Set([...COLOURS, ...Object.values(EXTRA_COLOURS)]);
+  function kindOf(word) {
+    if (SIZE_SET.has(word)) return "size";
+    if (COLOUR_SET.has(word)) return "colour";
+    if (["serif", "body", "sans"].includes(word)) return "font";
+    return "";
+  }
+  function convertContainer(nodes, dropped, chains = false) {
+    const tokens = [];
+    let offset = 0;
+    let all = "";
+    nodes.forEach((node) => {
+      const value = node.nodeValue;
+      TOKEN.lastIndex = 0;
+      let m = TOKEN.exec(value);
+      while (m) {
+        const end = m.index + m[0].length;
+        tokens.push({
+          node,
+          start: m.index,
+          end,
+          at: offset + m.index,
+          to: offset + end,
+          raw: m[1]
+        });
+        m = TOKEN.exec(value);
+      }
+      offset += value.length;
+      all += value;
+    });
+    const stack = [];
+    const pairs = [];
+    tokens.forEach((t) => {
+      if (t.raw !== void 0) {
+        stack.push(t);
+      } else if (stack.length) {
+        const open = stack.pop();
+        open.close = t;
+        t.pair = open;
+        pairs.push(open);
+      } else {
+        t.literal = true;
+      }
+    });
+    stack.forEach((t) => {
+      t.literal = true;
+    });
+    const between = (a, b) => all.slice(a.to, b.at);
+    const gap = (a, b) => (chains ? between(a, b).replace(/\[\[[^\][]+\]|\]/g, "") : between(a, b)).trim() === "";
+    pairs.sort((a, b) => a.at - b.at).forEach((p) => {
+      p.words = markerWords(p.raw, dropped);
+    });
+    pairs.forEach((inner) => {
+      const outer = pairs.find((o) => o !== inner && o.at < inner.at && o.close.at > inner.close.at && gap(o, inner) && gap(inner.close, o.close));
+      if (!outer) return;
+      let target = outer;
+      while (target.into) target = target.into;
+      if (chains) {
+        const kinds = inner.words.map(kindOf);
+        const innerText = inner.words.some((x) => STEP_OF[x]);
+        target.words = target.words.filter((w) => !kindOf(w) || !kinds.includes(kindOf(w)) || innerText && STEP_OF[w]);
+      }
+      target.words.push(...inner.words);
+      inner.merged = true;
+      inner.into = target;
+    });
+    pairs.forEach((p) => {
+      p.hadFont = p.words.some((w) => w === "serif" || w === "body");
+    });
+    pairs.forEach((p) => {
+      if (!p.words.includes("std-sans")) return;
+      const target = p.merged ? p.into : p;
+      if (p.merged) {
+        const font = target.words.some((w) => w === "serif" || w === "body") || target.hadFont;
+        target.words = target.words.filter((w) => w !== "serif" && w !== "body" && w !== "std-sans");
+        if (font) target.words.push("sans");
+        return;
+      }
+      const around = pairs.some((o) => o !== p && o.at < p.at && o.close.at > p.close.at && (o.merged ? o.into : o).words.some((w) => w === "serif" || w === "body"));
+      p.words = p.words.filter((w) => w !== "std-sans");
+      if (around) p.words.push("sans");
+    });
+    tokens.filter((t) => !t.literal).sort((a, b) => b.at - a.at).forEach((t) => {
+      const open = t.raw !== void 0 ? t : t.pair;
+      const unique = [...new Set(oneSize(open.words))];
+      const words = [...unique.filter((w) => !/\d/.test(w)), ...unique.filter((w) => /\d/.test(w))];
+      let out = "";
+      if (!open.merged && words.length) out = t.raw !== void 0 ? `:start-${words.join("-")}:` : ":end:";
+      t.node.nodeValue = t.node.nodeValue.slice(0, t.start) + out + t.node.nodeValue.slice(t.end);
+    });
+  }
+  function bracketsToMarkers(main) {
+    const doc = main.ownerDocument;
+    const walker = doc.createTreeWalker(
+      main,
+      4
+      /* NodeFilter.SHOW_TEXT */
+    );
+    const byContainer = /* @__PURE__ */ new Map();
+    let node = walker.nextNode();
+    while (node) {
+      if (node.nodeValue.includes("[") || node.nodeValue.includes("]")) {
+        const container = containerOf(node);
+        if (container && !container.closest("code, pre, script, style")) {
+          if (!byContainer.has(container)) byContainer.set(container, []);
+        }
+      }
+      node = walker.nextNode();
+    }
+    const dropped = /* @__PURE__ */ new Set();
+    byContainer.forEach((_, container) => {
+      const texts = [];
+      const tw = doc.createTreeWalker(container, 4);
+      let t = tw.nextNode();
+      while (t) {
+        if (containerOf(t) === container) texts.push(t);
+        t = tw.nextNode();
+      }
+      if (texts.some((x) => x.nodeValue.includes("[["))) convertContainer(texts, dropped, stdProductPage(doc));
+      if (!texts.some((x) => x.nodeValue.includes(":start-sans:") || x.nodeValue.includes("-sans:"))) return;
+      container.normalize();
+      const joined = [];
+      const jw = doc.createTreeWalker(container, 4);
+      for (let j = jw.nextNode(); j; j = jw.nextNode()) joined.push(j);
+      joined.forEach((x) => {
+        x.nodeValue = x.nodeValue.replace(
+          /:start-sans::start-([a-z0-9-]+):([^:]*?):end::end:/g,
+          (all, inner, words) => {
+            const list = [.../* @__PURE__ */ new Set([...inner.split("-"), "sans"])];
+            const ordered = [...list.filter((w) => !/\d/.test(w)), ...list.filter((w) => /\d/.test(w))];
+            return `:start-${ordered.join("-")}:${words}:end:`;
+          }
+        ).replace(
+          /:start-([a-z0-9-]*?)-?sans::start-([a-z0-9-]+):([^:]*?):end::end:/g,
+          (all, outer, inner, words) => {
+            const list = [.../* @__PURE__ */ new Set([...outer.split("-").filter(Boolean), ...inner.split("-"), "sans"])];
+            const ordered = [...list.filter((w) => !/\d/.test(w)), ...list.filter((w) => /\d/.test(w))];
+            return `:start-${ordered.join("-")}:${words}:end:`;
+          }
+        );
+      });
+    });
+    return [...dropped];
+  }
+  var ADDRESS_GUARD = /((?:https?|urn)\S*?)(:(?:start-[a-z0-9-]+|end):)/gi;
+  function keepMarkersReadable(main) {
+    if (stdReviewPage(main.ownerDocument)) main.normalize();
+    const walker = main.ownerDocument.createTreeWalker(
+      main,
+      4
+      /* NodeFilter.SHOW_TEXT */
+    );
+    let node = walker.nextNode();
+    while (node) {
+      ADDRESS_GUARD.lastIndex = 0;
+      if (ADDRESS_GUARD.test(node.nodeValue)) node.nodeValue = node.nodeValue.replace(ADDRESS_GUARD, "$1 $2");
+      node = walker.nextNode();
+    }
+  }
 
   // tools/importer/base/shared.js
   var EVENT_PAGES = /* @__PURE__ */ new Set([
@@ -15867,6 +16097,11 @@ var CustomImportScript = (() => {
   }
   function stripBrackets(main, document) {
     const styles = /* @__PURE__ */ new Map();
+    if (STD_PAGES_IMPORT) {
+      bracketsToMarkers(main);
+      keepMarkersReadable(main);
+      return styles;
+    }
     const parents = [...main.querySelectorAll("*")].filter((el3) => [...el3.childNodes].some((n) => n.nodeType === 3 && /\[\[[a-z0-9,-]+\]/.test(n.nodeValue)));
     parents.forEach((parent) => {
       if (!parent.isConnected) return;
@@ -24592,6 +24827,13 @@ var CustomImportScript = (() => {
     ["legal/privacy/privacy-notice-for-california-residents", "width-67"],
     ["responsible-supply-chains/po-terms", "width-67"]
   ];
+  function poTermsIntro(main, document, url) {
+    if (!url.includes("responsible-supply-chains/po-terms")) return;
+    main.querySelectorAll("h4 + h4").forEach((h4) => {
+      h4.prepend(document.createTextNode(":start-s-serif:"));
+      h4.append(document.createTextNode(":end:"));
+    });
+  }
   function serifSubtitles(main, document, url) {
     if (!url.includes("governance/bylaws")) return;
     main.querySelectorAll("h3").forEach((h3) => {
@@ -24699,7 +24941,7 @@ var CustomImportScript = (() => {
     const m = value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
     return m ? `${m[3]}-${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}` : "";
   }
-  var HERO_OPTIONS = "image-slide, text-above, framed, top-18, left-7-5, size-3-5";
+  var HERO_OPTIONS = "image-slide, mobile-above, framed, text-upper, text-left";
   function heroImage2(main, document, url) {
     if (!url.includes("legal/icrc")) return;
     const imgs = [...main.querySelectorAll('p > a[href*="media-assets.stryker.com"]')].filter((a) => text4(a) === a.getAttribute("href"));
@@ -24771,6 +25013,7 @@ var CustomImportScript = (() => {
     const bracketStyles = stripBrackets(main, document);
     committeeColumns(main, document, url);
     serifSubtitles(main, document, url);
+    poTermsIntro(main, document, url);
     stackContactMap(main, url);
     heroImage2(main, document, url);
     underlineTitles(main, document);
@@ -25627,15 +25870,17 @@ var CustomImportScript = (() => {
     box.append(component.cloneNode(true));
     pageHeroes(box, document, {
       text: text8,
-      richText: (doc, nodes2) => {
+      richText: (doc, nodes) => {
         const wrap2 = doc.createElement("div");
         wrap2.setAttribute("data-hero", "");
-        wrap2.append(...nodes2);
+        wrap2.append(...nodes);
         return wrap2;
       }
     });
-    const nodes = [...box.querySelectorAll("[data-hero] > *")];
-    return { nodes, rule: !!box.querySelector(".sectionseparator") };
+    const wrapped = [...box.querySelectorAll("[data-hero] > *")];
+    if (wrapped.length) return { nodes: wrapped, rule: !!box.querySelector(".sectionseparator") };
+    if (box.querySelector(".c-page-hero, .c-hero")) return { nodes: [], rule: false };
+    return { nodes: [...box.children], rule: false };
   }
   function buildDetail(document, src) {
     const nodes = [];
@@ -26097,7 +26342,7 @@ var CustomImportScript = (() => {
   }
   function dropColourTags(lines, colours) {
     if (!colours.size) return;
-    const TOKEN = /\[\[([^\][]+)\]|\]/g;
+    const TOKEN2 = /\[\[([^\][]+)\]|\]/g;
     lines.forEach((line) => {
       const doc = line.ownerDocument;
       const walker = doc.createTreeWalker(line, 4);
@@ -26106,8 +26351,8 @@ var CustomImportScript = (() => {
       const stack = [];
       const edits = [];
       nodes.forEach((node) => {
-        TOKEN.lastIndex = 0;
-        let m = TOKEN.exec(node.nodeValue);
+        TOKEN2.lastIndex = 0;
+        let m = TOKEN2.exec(node.nodeValue);
         while (m) {
           if (m[1] !== void 0) {
             const classes = m[1].split(",").map((c) => c.trim());
@@ -26133,7 +26378,7 @@ var CustomImportScript = (() => {
               });
             }
           }
-          m = TOKEN.exec(node.nodeValue);
+          m = TOKEN2.exec(node.nodeValue);
         }
       });
       edits.reverse().forEach((e) => {

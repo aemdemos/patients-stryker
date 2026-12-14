@@ -3,7 +3,7 @@
  * the group of a page, its page metadata and the bracket-tag cleanup of the builder's text.
  */
 import PAGE_TAGS from '../page-tags.json';
-import { STD_PAGES_IMPORT } from '../transformers/corp-text-markers.js';
+import { STD_PAGES_IMPORT, bracketsToMarkers, keepMarkersReadable } from '../transformers/corp-text-markers.js';
 
 export const GROUPS = ['legal', 'patents', 'webinar', 'people', 'footnotes', 'events', 'forms', 'landing'];
 
@@ -272,9 +272,15 @@ function stripBracketTokens(parent, document) {
   return removed;
 }
 
-// Every bracket tag of the page → semantic markup; returns { sectionIndex → styles }.
+// Every bracket tag of the page → semantic markup (Text style markers in the standardised build); returns { sectionIndex → styles }.
 export function stripBrackets(main, document) {
   const styles = new Map();
+  // standardised pages build: the tags become Text style markers, no section styles
+  if (STD_PAGES_IMPORT) {
+    bracketsToMarkers(main);
+    keepMarkersReadable(main);
+    return styles;
+  }
   const parents = [...main.querySelectorAll('*')].filter((el) => [...el.childNodes]
     .some((n) => n.nodeType === 3 && /\[\[[a-z0-9,-]+\]/.test(n.nodeValue)));
   parents.forEach((parent) => {

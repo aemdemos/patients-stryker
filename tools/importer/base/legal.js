@@ -257,6 +257,15 @@ const COPY_WIDTH = [
   ['responsible-supply-chains/po-terms', 'width-67'],
 ];
 
+// po-terms: the intro under the title is a 0.8x serif run (Text style `small serif`)
+function poTermsIntro(main, document, url) {
+  if (!url.includes('responsible-supply-chains/po-terms')) return;
+  main.querySelectorAll('h4 + h4').forEach((h4) => {
+    h4.prepend(document.createTextNode(':start-s-serif:'));
+    h4.append(document.createTextNode(':end:'));
+  });
+}
+
 // bylaws: the source sets its H3 subtitles in the serif heading font, which stryker.com does not
 // author; they are italic heading text (`<em>`), the serif run of base.css
 function serifSubtitles(main, document, url) {
@@ -379,8 +388,8 @@ function publishedDate(document) {
 }
 
 // Hero Corp options for the icrc band: title top-left over the image (source Large Headline 3.5vw),
-// above it on phones and tablets
-const HERO_OPTIONS = 'image-slide, text-above, framed, top-18, left-7-5, size-3-5';
+// above it on phones (the Block options of the standardised Hero Corp)
+const HERO_OPTIONS = 'image-slide, mobile-above, framed, text-upper, text-left';
 
 // board-committees: each committee (bold name, member lines) was a pair of sections; the
 // source shows the three side by side, so they become the cells of one Columns row.
@@ -471,6 +480,7 @@ export function transformPage(payload, group, built) {
   const bracketStyles = stripBrackets(main, document);
   committeeColumns(main, document, url);
   serifSubtitles(main, document, url);
+  poTermsIntro(main, document, url);
   stackContactMap(main, url);
   heroImage(main, document, url);
   underlineTitles(main, document);

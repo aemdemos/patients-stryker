@@ -138,8 +138,11 @@ function hero(document, src) {
       return wrap;
     },
   });
-  const nodes = [...box.querySelectorAll('[data-hero] > *')];
-  return { nodes, rule: !!box.querySelector('.sectionseparator') };
+  const wrapped = [...box.querySelectorAll('[data-hero] > *')];
+  if (wrapped.length) return { nodes: wrapped, rule: !!box.querySelector('.sectionseparator') };
+  // the standardised build converts the hero to a Hero Corp block that carries its own rule
+  if (box.querySelector('.c-page-hero, .c-hero')) return { nodes: [], rule: false };
+  return { nodes: [...box.children], rule: false };
 }
 
 function buildDetail(document, src) {
