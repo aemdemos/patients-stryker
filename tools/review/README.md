@@ -526,6 +526,30 @@ name; without one it is just its colour.
   popover: a colour or No tag).
 - **Review page:** the page's tags under its owners in the status panel, to tick the same way.
 
+## The QA checklist (14 Dec 2026)
+
+The customer's request: per page, which of the QA notes' categories the team has checked, so their
+team keeps track of what was looked at already. The categories are the notes' own
+(`threads.js` `NOTE_CATEGORIES`, one list for the notes, the checklist and the summaries):
+Content, Images & Assets, Layout & Presentation, Responsive Behavior, Links, CTAs & Functionality,
+Accessibility, Other.
+
+- **Stored:** each category a page entry of its own, `check-<category>` on item `page`, `true` or
+  `false` (`CHECK_KINDS`): organisation like the tags (`ORG_KINDS`), so a check never changes a
+  status, an approval or the latest activity. Both sides tick (`ORG_BY_ROLE`). The page's state
+  and the overview give `checks: { <category>: { by, at } }` for the ticked ones.
+- **Review page:** the **QA checklist** box between the page's status and its General page
+  comments, closed at first (opened, it stays open from page to page in that tab): a tick per
+  category, with who ticked it and when, saved at once (`checklist.js`).
+- **Filter** (shared by the status page and the review tool's Filter popover, `batches.js`):
+  categories, and **Not checked yet for one of** (the pages with at least one of them left) or
+  **Checked for all of**; each category with how many pages are not checked yet.
+- **Status page:** a **QA checklist** column (how many of the 7 are checked, a square per
+  category; hovering says who checked which, when; sorted by how many are checked).
+
+The status buttons under the page's status (14 Dec 2026) each show their status's colour (the
+same as the status banner and the Status page's tiles); the one chosen has a ring and a tick.
+
 ## The status page's table (7 Dec 2026)
 
 Every page of the tool is as wide as the window. The status page's table has its own scroll box
@@ -746,6 +770,7 @@ node tools/review/backend/test/owners-live.test.mjs   # the owners' rules on the
 node tools/review/backend/test/pages-of.test.mjs   # pasted pages: spreadsheet quotes, line breaks, brackets; only real non-pages reported (no backend)
 node tools/review/backend/test/paste-select-tool.test.mjs <dev server>   # pages selected from a pasted list: both sides' box, the selection, a new group with its description from the bar (test people)
 node tools/review/backend/test/tags-live.test.mjs   # colour tags on the deployed backend: both sides, several per page, many pages per save, no status change, names, bad values (test people)
+node tools/review/backend/test/checklist-tool.test.mjs <dev server>   # the QA checklist in the browser: the review page's box (closed, between the status and the page comments; ticks saved with who and when; open from page to page), the status buttons' colours, the Status page's column and filter (not checked yet / checked for all), the same filter in the tool
 node tools/review/backend/test/tags-tool.test.mjs <dev server>   # tags in the browser (row menu, Tags box names, filter, selection bar) and the table (order by Page path both ways, a dragged width kept, sideways scroll); the review page's tags
 node tools/review/backend/test/notes-area-tool.test.mjs <dev server> [page]   # QA notes as areas: drags, across both sides, a click; pictures, outlines (a test person)
 node tools/review/backend/test/view-switch-tool.test.mjs <dev server>   # the AOE team's name menu: view as a reviewer (test) on the same page and back; reviewers get no menu, the backend refuses them (test people)

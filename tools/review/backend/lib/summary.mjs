@@ -15,7 +15,7 @@ import { readAll } from './core.mjs';
 import { pageRows } from './dbstate.mjs';
 import { pageState, pageStates } from './states.mjs';
 import {
-  ORG_KINDS, TAG_COLOURS, groupOf, refOf, tagColour,
+  ORG_KINDS, TAG_COLOURS, groupOf, refOf, tagColour, checkCategory,
 } from '../../threads.js';
 
 const pre = (space) => (!space || space === 'std' ? '' : `${space}/`);
@@ -78,7 +78,7 @@ const json = (v) => {
 };
 
 /**
- * after a save: the saved changes ({ page, kind, value }) into the summary. Organisation on the
+ * after a save: the saved changes ({ page, kind, value, by, at }) into the summary. Organisation on the
  * page's summary directly; any other change: its page computed again from its entries.
  */
 export async function updateSummary({ state, files }, space, changes) {
@@ -113,6 +113,14 @@ export async function updateSummary({ state, files }, space, changes) {
       if (v === true) on.add(colour);
       else on.delete(colour);
       s.tags = TAG_COLOURS.filter((t) => on.has(t));
+    }
+    // (a QA checklist category ticked or not, 14 Dec 2026: by whom and when)
+    const category = checkCategory(c.kind);
+    if (category) {
+      const checks = { ...(s.checks || {}) };
+      if (v === true) checks[category] = { by: c.by || '', at: c.at || new Date(at).toISOString() };
+      else delete checks[category];
+      s.checks = checks;
     }
     s._at = at;
     pages[c.page] = s;

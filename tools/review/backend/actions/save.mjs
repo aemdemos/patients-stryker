@@ -28,7 +28,7 @@ import {
 import { movedMessage } from '../lib/move.mjs';
 import { updateSummary, readSummary } from '../lib/summary.mjs';
 import {
-  ORG_KINDS, ORG_BY_ROLE, orgProblem, isWithdrawn, withdrawalProblem, withdrawnOf, tagColour,
+  ORG_KINDS, ORG_BY_ROLE, orgProblem, isWithdrawn, withdrawalProblem, withdrawnOf, tagColour, checkCategory,
 } from '../../threads.js';
 import { entryOf, entriesOf } from '../lib/dbstate.mjs';
 import { peopleByRef } from '../lib/people.mjs';
@@ -128,6 +128,7 @@ export async function main(params) {
       if (kind === 'owner-aoe') return s.owners?.aoe ?? null;
       if (kind === 'owner-reviewer') return s.owners?.reviewer ?? null;
       if (tagColour(kind)) return (s.tags || []).includes(tagColour(kind));
+      if (checkCategory(kind)) return !!s.checks?.[checkCategory(kind)];
       return kind === 'representative' ? !!s.representative : s[kind] ?? null;
     } : null;
     const result = await saveChanges(stores, {
@@ -135,7 +136,9 @@ export async function main(params) {
     });
     // the review's summary (the overview reads it): what was saved
     await updateSummary(stores, space, changes.filter((c, i) => result.results[i]?.ok)
-      .map((c) => ({ page: c.page || page, kind: c.kind, value: c.value })))
+      .map((c) => ({
+        page: c.page || page, kind: c.kind, value: c.value, by: invite.name, at: new Date().toISOString(),
+      })))
       .catch(() => null);
     return reply(params, 200, result);
   } catch (e) {
