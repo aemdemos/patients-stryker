@@ -31,11 +31,12 @@ body.news-detail-std main > .section.disclaimer :is(strong, b) {
 
 /* the reading width: from 900px every section of the article — text, Columns rows, boxes,
    lines — in the one centred column of 8 of the 12 grid columns (stryker.com news articles:
-   909px from x 265 at 1440px), so the whole article shares one width; the hero slides, the date
-   line and the small print keep the page width, as on stryker.com. A Full width band keeps its
-   background across the window, its content in the column */
+   909px from x 265 at 1440px), so the whole article shares one width, its small print too
+   (stryker.com: the references in the article column, "References" from x 265 at 1440px, e.g.
+   Why AEDs belong on back-to-school checklists); the hero slides and the date line keep the page
+   width. A Full width band keeps its background across the window, its content in the column */
 @media (width >= 900px) {
-  body.news-detail-std main > .section:not(.hero-container, .hero-corp-container, .carousel-corp-container, .disclaimer, :has(h5.first-published)) > div {
+  body.news-detail-std main > .section:not(.hero-container, .hero-corp-container, .carousel-corp-container, :has(h5.first-published)) > div {
     max-width: calc(min(100%, var(--container-max)) * 2 / 3);
   }
 
