@@ -67,7 +67,7 @@
   --section-box-w: calc(min(100%, var(--container-max)) - 2 * var(--container-gutter));
 
   margin-inline: calc((100% - var(--section-box-w)) / 2);
-  padding: calc(var(--section-box-w) * 0.05) max(0px, calc(var(--section-box-w) * 0.03 - var(--container-gutter))) calc(var(--section-box-w) * 0.03);
+  padding: var(--section-box-padding, calc(var(--section-box-w) * 0.05) max(0px, calc(var(--section-box-w) * 0.03 - var(--container-gutter))) calc(var(--section-box-w) * 0.03));
   background: var(--section-box-bg);
   color: var(--section-box-text, inherit);
 }

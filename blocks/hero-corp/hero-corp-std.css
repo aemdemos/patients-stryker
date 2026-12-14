@@ -309,12 +309,13 @@ body.corp.standardised .hero-corp.image-slide.mobile-above > :last-child {
   grid-area: 1 / 1;
 }
 
-/* …or over the mobile image, 5% in (stryker.com mobile_Overlay) */
+/* …or over the mobile image, 5% in (stryker.com mobile_Overlay; a page theme can set it as one
+   value, --corp-slide-phone-inset) */
 body.corp.standardised .hero-corp.image-slide:has(.hero-corp-image-mobile):not(.mobile-below, .mobile-above) > div:last-child {
   position: absolute;
   grid-area: 1 / 1 / 2 / 2;
   inset: 0;
-  padding: 5%;
+  padding: var(--corp-slide-phone-inset, 5%);
 }
 
 /* framed: in the page width with a soft shadow (stryker.com fullWidthImageHero / fullWidthImage
