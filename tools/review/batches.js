@@ -11,7 +11,7 @@
  */
 import { call } from './store.js';
 import { storageKey } from './config.js';
-import { groupOf, compareGroups } from './threads.js';
+import { groupOf, compareGroups, CHECK_CATEGORIES } from './threads.js';
 import { setPeople, ownerMatches } from './owners.js';
 import { setTagNames, TAG_COLOURS } from './tags.js';
 
@@ -53,13 +53,16 @@ export async function loadOrganisation(paths = null) {
   setTagNames(body.tagNames);
   const shown = paths ? new Set(paths) : null;
   const owned = (p) => p.owners?.aoe || p.owners?.reviewer;
-  const kept = (p) => p.batch || p.group || owned(p) || p.tags?.length;
+  const kept = (p) => p.batch || p.group || owned(p) || p.tags?.length
+    || Object.keys(p.checks || {}).length;
   const items = (body.pages || []).filter(kept).map((p) => ({
     path: p.page,
     batch: p.batch || null,
     group: p.group || null,
     owners: p.owners || null,
     tags: p.tags || [],
+    // (the QA checklist: { <category>: { by, at } }, 14 Dec 2026)
+    checks: p.checks || {},
     representative: !!p.representative,
     groupApproved: p.groupApproved || null,
   }));
@@ -109,6 +112,10 @@ export function getFilters() {
     owner: typeof f.owner === 'string' ? f.owner : '',
     // (7 Dec 2026: '' any, 'none' no tag, or a colour)
     tag: f.tag === 'none' || TAG_COLOURS.includes(f.tag) ? f.tag : '',
+    // (the QA checklist, 14 Dec 2026: categories, and whether the pages shown are those with one
+    // of them not checked yet ('missing') or those with all of them checked ('done'))
+    checks: Array.isArray(f.checks) ? f.checks.filter((c) => CHECK_CATEGORIES.includes(c)) : [],
+    checkMode: f.checkMode === 'done' ? 'done' : 'missing',
     area: typeof f.area === 'string' ? f.area : '',
     template: typeof f.template === 'string' ? f.template : '',
     states: Array.isArray(f.states) ? f.states.filter((x) => typeof x === 'string') : [],
@@ -122,12 +129,12 @@ export function setFilters(filters) {
 /** every filter off (the order stays: it is no filter) */
 export function clearFilters() {
   setFilters({
-    batches: [], group: '', reps: false, area: '', template: '', states: [], search: '', owner: '', tag: '',
+    batches: [], group: '', reps: false, area: '', template: '', states: [], search: '', owner: '', tag: '', checks: [],
   });
 }
 /** how many filters are set */
 export function filtersSet(f = getFilters()) {
-  return [f.batches.length, f.group !== '', f.reps, f.area, f.template, f.states.length, f.search.trim(), f.owner, f.tag]
+  return [f.batches.length, f.group !== '', f.reps, f.area, f.template, f.states.length, f.search.trim(), f.owner, f.tag, f.checks.length]
     .filter(Boolean).length;
 }
 /** a change of the filters in another tab (the status page and the tool side by side) */
@@ -143,6 +150,14 @@ export function searchMatches(search, page) {
   const text = `${page.title || ''} ${page.path || ''}`.toLowerCase();
   return words.every((w) => text.includes(w));
 }
+/**
+ * the QA checklist filter: 'missing' a page with at least one of the categories not checked yet
+ * (what is left to check), 'done' a page with all of them checked
+ */
+export function checksMatch(checks, categories, mode = 'missing') {
+  const done = (c) => !!checks?.[c];
+  return mode === 'done' ? categories.every(done) : categories.some((c) => !done(c));
+}
 /** does a page pass the filters (its organisation from loadOrganisation, or undefined) */
 export function passes(path, info, filters = getFilters()) {
   const o = info || {};
@@ -153,6 +168,8 @@ export function passes(path, info, filters = getFilters()) {
   if (filters.owner && !ownerMatches(o.owners, filters.owner)) return false;
   if (filters.tag === 'none' && o.tags?.length) return false;
   if (filters.tag && filters.tag !== 'none' && !o.tags?.includes(filters.tag)) return false;
+  const { checks, checkMode } = filters;
+  if (checks?.length && !checksMatch(o.checks, checks, checkMode)) return false;
   return true;
 }
 

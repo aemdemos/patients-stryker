@@ -17,6 +17,9 @@ import { REVIEW, storageKey } from './config.js';
 import {
   TAG_COLOURS, tagDots, tagDot, tagLabel, tagName, openTagMenu, setTagNames, saveTagName,
 } from './tags.js';
+import {
+  CHECK_CATEGORIES, checkLabel, checkFilter,
+} from './checklist.js';
 import loadPages, {
   editUrl, scopeFacts, handOverScope, unpublishedPages,
 } from './pages.js';
@@ -682,6 +685,26 @@ function saveView(extra = {}) {
   }));
 }
 
+/**
+ * the QA checklist filter (14 Dec 2026, shared with the tool): its summary says what it shows;
+ * a change filters at once
+ */
+function drawCheckFilter(f = getFilters()) {
+  $('.st-checks-sum').textContent = f.checks.length
+    ? `QA checklist: ${f.checkMode === 'done' ? 'checked' : 'not checked yet'} · ${f.checks.map(checkLabel).join(', ')}`
+    : 'QA checklist: any';
+  $('.st-checks-sum').classList.toggle('st-checks-on', f.checks.length > 0);
+  // (not while a tick in it is in use: it keeps its focus)
+  if ($('.st-checks-body').contains(document.activeElement)) return;
+  $('.st-checks-body').replaceChildren(checkFilter(f, (change) => {
+    setFilters(change);
+    shown = PAGE_SIZE;
+    saveView();
+    drawCheckFilter();
+    hooks.draw();
+  }, (c) => all.filter((p) => !p.checks?.[c]).length, 'st'));
+}
+
 /** the filter fields from the shared filters (after a change here, in the tool or Clear all) */
 function showFilters({ fromElsewhere = false } = {}) {
   const f = getFilters();
@@ -695,6 +718,7 @@ function showFilters({ fromElsewhere = false } = {}) {
   $('.st-reps').checked = f.reps;
   $('.st-state').value = f.states.length === 1 ? f.states[0] : '';
   $('.st-order').value = f.order;
+  drawCheckFilter(f);
 }
 
 /** the saved views of the filters (views.js), next to the filters; drawn again with the people */
@@ -937,6 +961,18 @@ function saveColPrefs(change) {
 const byText = (f) => (a, b) => String(f(a) || '').localeCompare(String(f(b) || ''), undefined, { numeric: true });
 const byNumber = (f) => (a, b) => (f(a) ?? Infinity) - (f(b) ?? Infinity);
 const tagRank = (p) => (p.tags?.length ? TAG_COLOURS.indexOf(p.tags[0]) : null);
+const checksDone = (p) => CHECK_CATEGORIES.filter((c) => p.checks?.[c]).length;
+
+/** a page's QA checklist in the table: how many checked, a square per category (who, when) */
+function checksCell(p) {
+  const done = checksDone(p);
+  return el(
+    'span',
+    { class: `st-checks${done === CHECK_CATEGORIES.length ? ' st-checks-all' : ''}`, title: CHECK_CATEGORIES.map((c) => `${checkLabel(c)}: ${p.checks?.[c] ? `checked by ${p.checks[c].by || 'someone'}${p.checks[c].at ? `, ${new Date(p.checks[c].at).toLocaleDateString()}` : ''}` : 'not checked yet'}`).join('\n') },
+    el('span', { class: 'st-checks-n' }, `${done}/${CHECK_CATEGORIES.length}`),
+    el('span', { class: 'st-checks-squares', 'aria-hidden': 'true' }, ...CHECK_CATEGORIES.map((c) => el('span', { class: `st-checks-sq${p.checks?.[c] ? ' st-checks-sq-on' : ''}` }))),
+  );
+}
 
 function columnsFor(aoe, templates) {
   const rank = ORDER[aoe ? 'aoe' : 'reviewer'];
@@ -961,6 +997,10 @@ function columnsFor(aoe, templates) {
     },
     {
       key: 'tags', label: 'Tags', width: 110, sort: byNumber(tagRank), cell: (p) => tagsCell(p),
+    },
+    {
+      // (the QA checklist, 14 Dec 2026: ticked on the review page)
+      key: 'checks', label: 'QA checklist', width: 130, sort: byNumber((p) => checksDone(p)), cell: (p) => checksCell(p),
     },
     {
       key: 'org',

@@ -209,3 +209,19 @@
 .st-views { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .st-views select, .st-views input { min-block-size: 32px; }
 .st-views .ui-view-name { inline-size: 200px; }
+
+/* the QA checklist (14 Dec 2026): the filter's dropdown and the table's cell */
+.st-checks-box { position: relative; }
+.st-checks-sum { padding: 4px 10px; border: 1px solid var(--c-line-2); border-radius: var(--r-pill); background: var(--c-surface); color: var(--c-ink-2); font-weight: 600; cursor: pointer; list-style: none; }
+.st-checks-sum::-webkit-details-marker { display: none; }
+.st-checks-sum.st-checks-on { border-color: var(--c-ink); color: var(--c-ink); }
+.st-checks-body { position: absolute; z-index: 20; inset-block-start: calc(100% + 4px); inset-inline-start: 0; min-inline-size: 280px; padding: 10px 12px; border: 1px solid var(--c-line); border-radius: var(--r-m); background: var(--c-surface); box-shadow: var(--shadow-2); }
+.st-checks-filter { display: flex; flex-direction: column; gap: 6px; }
+.st-checks-cats { display: flex; flex-direction: column; gap: 2px; }
+.st-filters .st-checks-cat { font-weight: 500; }
+.st-checks { display: inline-flex; gap: 6px; align-items: center; }
+.st-checks-n { min-inline-size: 26px; font-variant-numeric: tabular-nums; font-weight: 700; }
+.st-checks-squares { display: inline-flex; gap: 2px; }
+.st-checks-sq { inline-size: 9px; block-size: 9px; border: 1px solid var(--c-line-2); border-radius: 2px; background: var(--c-surface); }
+.st-checks-sq-on { border-color: var(--c-ok); background: var(--c-ok); }
+.st-checks-all .st-checks-n { color: var(--c-ok); }
