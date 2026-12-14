@@ -29,8 +29,10 @@ const check = (label, ok, detail = '') => {
 };
 
 const exported = (await admin({ op: 'export' })).rows;
-// (pages only in a batch count as unused: every Stage page has been in one since 2 Dec 2026)
-const used = new Set(exported.filter((r) => r.kind !== 'batch').map((r) => r.page));
+// (pages only in a batch or with colour tags count as unused: every Stage page has been in a
+// batch since 2 Dec 2026, every news page has a tag since 8 Dec; without them only short pages
+// were left, e.g. /us/en/search, one screen tall, and Scroll Sync had nothing to scroll)
+const used = new Set(exported.filter((r) => r.kind !== 'batch' && !r.kind.startsWith('tag-')).map((r) => r.page));
 const index = REVIEW.pages?.index
   ? 'https://main--stryker-com--strykerenterprise.aem.live/us/en/query-index.json?limit=2000'
   : `${base}/tools/review/pages.json`;
@@ -169,7 +171,7 @@ try {
     await admin({ op: 'purge-invite', id: i.id, ...i.where });
     await admin({ op: 'person-forget', email: i.email, ...i.where });
   }
-  const left = (await admin({ op: 'export' })).rows.filter((r) => [A, B, C, unpublished].includes(r.page) && r.kind !== 'batch').length;
+  const left = (await admin({ op: 'export' })).rows.filter((r) => [A, B, C, unpublished].includes(r.page) && r.kind !== 'batch' && !r.kind.startsWith('tag-')).length;
   check('clean-up: nothing left on the test pages', left === 0, left);
 }
 console.log(failed ? `${failed} FAILED` : 'all passed');

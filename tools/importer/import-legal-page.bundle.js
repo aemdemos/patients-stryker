@@ -1,26 +1,9 @@
 /* eslint-disable */
 var CustomImportScript = (() => {
   var __defProp = Object.defineProperty;
-  var __defProps = Object.defineProperties;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
-  var __getOwnPropDescs = Object.getOwnPropertyDescriptors;
   var __getOwnPropNames = Object.getOwnPropertyNames;
-  var __getOwnPropSymbols = Object.getOwnPropertySymbols;
   var __hasOwnProp = Object.prototype.hasOwnProperty;
-  var __propIsEnum = Object.prototype.propertyIsEnumerable;
-  var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
-  var __spreadValues = (a, b) => {
-    for (var prop in b || (b = {}))
-      if (__hasOwnProp.call(b, prop))
-        __defNormalProp(a, prop, b[prop]);
-    if (__getOwnPropSymbols)
-      for (var prop of __getOwnPropSymbols(b)) {
-        if (__propIsEnum.call(b, prop))
-          __defNormalProp(a, prop, b[prop]);
-      }
-    return a;
-  };
-  var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   var __export = (target, all) => {
     for (var name in all)
       __defProp(target, name, { get: all[name], enumerable: true });
@@ -43,57 +26,95 @@ var CustomImportScript = (() => {
 
   // tools/importer/transformers/patients-stryker-cleanup.js
   var TransformHook = { beforeTransform: "beforeTransform", afterTransform: "afterTransform" };
+  var PATIENTS_HOST_RE = /^https?:\/\/patients\.stryker\.com(?=[/?#]|$)/i;
+  var CORP_HOST_RE = /^https?:\/\/www\.stryker\.com(?=[/?#]|$)/i;
+  function sourceHostFor(payload) {
+    try {
+      const { hostname } = new URL(payload.params.originalURL);
+      if (hostname === "www.stryker.com") return CORP_HOST_RE;
+    } catch {
+    }
+    return PATIENTS_HOST_RE;
+  }
+  function rewriteSourceLink(href, hostRe = PATIENTS_HOST_RE) {
+    if (!href) return null;
+    const value = href.trim();
+    let rest;
+    if (value.startsWith("/") && !value.startsWith("//")) rest = value;
+    else if (hostRe.test(value)) rest = value.replace(hostRe, "") || "/";
+    else return null;
+    rest = rest.replace(/^\/{2,}/, "/");
+    const [, path, suffix = ""] = rest.match(/^([^?#]*)([?#].*)?$/);
+    if (!/\.html?$/i.test(path) || path.startsWith("/content/dam/")) return null;
+    let edsPath = path.replace(/\.html?$/i, "");
+    if (hostRe === CORP_HOST_RE) {
+      edsPath = edsPath.replace(/^\/content\/stryker(?=\/)/, "");
+      edsPath = edsPath.split("/").map((seg) => seg.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")).join("/");
+    }
+    if (/(^|\/)index$/i.test(edsPath)) edsPath = edsPath.replace(/index$/i, "");
+    return `${edsPath || "/"}${suffix}`;
+  }
   function transform(hookName, element, payload) {
+    const isSaResources = !!(payload && payload.template && payload.template.name === "sa-resources");
+    const isIvsTreatment = !!(payload && payload.template && ["ivs-treatment", "ivs-get-the-facts", "ivs-contact"].includes(payload.template.name));
+    const isNewsDetail = !!(payload && payload.template && [
+      "news-detail",
+      "news-detail-xf",
+      "text-only",
+      "long-page-detail-corp",
+      "long-page-detail-corp-fragments",
+      "event-detail",
+      "contact-division",
+      "base",
+      "base-fragments",
+      "news-landing"
+    ].includes(payload.template.name));
+    const isSkinnedContent = isSaResources || isIvsTreatment || isNewsDetail;
     if (hookName === TransformHook.beforeTransform) {
       WebImporter.DOMUtils.remove(element, ["#onetrust-consent-sdk"]);
-      const BLACK_RE = /color:\s*(#000000|#000\b|black|rgb\(0,\s*0,\s*0\))/i;
-      element.querySelectorAll('[style*="ffb500" i]').forEach((gold) => {
-        const goldText = gold.textContent.replace(/ /g, " ").trim();
-        if (!goldText) return;
-        const blackInner = [...gold.querySelectorAll('[style*="000" i]')].find((b) => BLACK_RE.test(b.getAttribute("style") || ""));
-        if (blackInner && blackInner.textContent.replace(/ /g, " ").trim() === goldText) {
-          gold.replaceWith(...[...gold.childNodes]);
-        }
-      });
-      element.querySelectorAll("h1, h2, h3, h4, h5, h6").forEach((h) => {
-        if (!h.querySelector('[style*="ffb500" i]')) return;
-        if (h.tagName === "H2") return;
-        const h2 = element.ownerDocument.createElement("h2");
-        [...h.attributes].forEach((attr) => h2.setAttribute(attr.name, attr.value));
-        while (h.firstChild) h2.appendChild(h.firstChild);
-        h.replaceWith(h2);
-      });
-      const hasContent = (node) => node.nodeType === 3 ? node.textContent.trim() !== "" : (node.textContent || "").trim() !== "" || !!(node.querySelector && node.querySelector("img, picture"));
-      [...element.querySelectorAll("p")].forEach((p) => {
-        const goldSpan = p.querySelector('[style*="ffb500" i]');
-        if (!goldSpan) return;
-        let labelNode = goldSpan;
-        while (labelNode.parentElement && labelNode.parentElement !== p) {
-          labelNode = labelNode.parentElement;
-        }
-        let first = p.firstChild;
-        while (first && first.nodeType === 3 && !first.textContent.trim()) first = first.nextSibling;
-        if (first !== labelNode) return;
-        const labelText = goldSpan.textContent.replace(/ /g, " ").trim();
-        if (!labelText) return;
-        const h2 = element.ownerDocument.createElement("h2");
-        h2.textContent = labelText;
-        let cursor = labelNode.nextSibling;
-        while (cursor && cursor.nodeType === 3 && !cursor.textContent.trim()) cursor = cursor.nextSibling;
-        if (cursor && cursor.nodeType === 1 && cursor.tagName === "BR") cursor = cursor.nextSibling;
-        const bodyNodes = [];
-        while (cursor) {
-          bodyNodes.push(cursor);
-          cursor = cursor.nextSibling;
-        }
-        if (bodyNodes.some(hasContent)) {
-          const bodyP = element.ownerDocument.createElement("p");
-          bodyNodes.forEach((n) => bodyP.appendChild(n));
-          p.replaceWith(h2, bodyP);
-        } else {
-          p.replaceWith(h2);
-        }
-      });
+      if (isNewsDetail) return;
+      if (isIvsTreatment) {
+        WebImporter.DOMUtils.remove(element, [".fullWidthImageHero .hero-space", ".tabs-nav"]);
+        element.querySelectorAll("h1, h2, h3, h4, h5, h6").forEach((heading) => {
+          heading.querySelectorAll('[style*="ffb500" i]').forEach((span) => {
+            const text = span.textContent.replace(/ /g, " ").trim();
+            if (!text) return;
+            const em = element.ownerDocument.createElement("em");
+            const strong = element.ownerDocument.createElement("strong");
+            while (span.firstChild) strong.appendChild(span.firstChild);
+            em.appendChild(strong);
+            span.replaceWith(em);
+          });
+        });
+        element.querySelectorAll(".buttonset a.btn-gold").forEach((a) => {
+          if (a.closest("em") && a.closest("strong")) return;
+          a.removeAttribute("class");
+          a.removeAttribute("style");
+          const strong = element.ownerDocument.createElement("strong");
+          const em = element.ownerDocument.createElement("em");
+          a.replaceWith(strong);
+          strong.appendChild(em);
+          em.appendChild(a);
+        });
+        return;
+      }
+      if (isSaResources) {
+        element.querySelectorAll("a.btn-gold").forEach((a) => {
+          if (a.closest("em") && a.closest("strong")) return;
+          a.removeAttribute("class");
+          const strong = element.ownerDocument.createElement("strong");
+          const em = element.ownerDocument.createElement("em");
+          a.replaceWith(strong);
+          strong.appendChild(em);
+          em.appendChild(a);
+        });
+        element.querySelectorAll('a[target="_blank" i][href]').forEach((a) => {
+          const href = a.getAttribute("href").trim();
+          if (!href || href.endsWith("#_blank") || /^(mailto|tel):/i.test(href)) return;
+          a.setAttribute("href", `${href.replace(/#$/, "")}#_blank`);
+        });
+        return;
+      }
       element.querySelectorAll('[style*="ffb500" i]').forEach((span) => {
         const text = span.textContent.replace(/ /g, " ").trim();
         if (!text) return;
@@ -145,10 +166,27 @@ var CustomImportScript = (() => {
         "footer#footer",
         ".c-back-to-top"
       ]);
-      WebImporter.DOMUtils.remove(element, [
-        ".c-disclaimer",
-        "#publishedDate"
-      ]);
+      if (isSkinnedContent) {
+        WebImporter.DOMUtils.remove(element, ["#publishedDate", ".container.c-disclaimer.page-section"]);
+        if (isIvsTreatment) {
+          element.querySelectorAll('a[href="#disclaimer"]').forEach((a) => {
+            const sup = a.querySelector("sup");
+            if (sup) a.replaceWith(sup);
+            else a.replaceWith(...a.childNodes);
+          });
+          const hiw = [...element.querySelectorAll("h3")].find((h) => h.textContent.replace(/ /g, " ").trim() === "How it works" && !h.querySelector("strong, b"));
+          if (hiw) {
+            const strong = element.ownerDocument.createElement("strong");
+            while (hiw.firstChild) strong.appendChild(hiw.firstChild);
+            hiw.appendChild(strong);
+          }
+        }
+      } else {
+        WebImporter.DOMUtils.remove(element, [
+          ".c-disclaimer",
+          "#publishedDate"
+        ]);
+      }
       WebImporter.DOMUtils.remove(element, [
         "#businessUnitTag",
         "#hiddenPublishedDate"
@@ -168,13 +206,18 @@ var CustomImportScript = (() => {
       element.querySelectorAll("p").forEach((p) => {
         if (!p.textContent.trim() && !p.querySelector("img, picture, a")) p.remove();
       });
-      const firstHeading = element.querySelector("h1, h2, h3, h4, h5, h6");
-      if (firstHeading && firstHeading.tagName !== "H1") {
-        const h1 = element.ownerDocument.createElement("h1");
-        [...firstHeading.attributes].forEach((attr) => h1.setAttribute(attr.name, attr.value));
-        while (firstHeading.firstChild) h1.appendChild(firstHeading.firstChild);
-        firstHeading.replaceWith(h1);
-      }
+      const hostRe = sourceHostFor(payload);
+      element.querySelectorAll("a[href]").forEach((a) => {
+        const rewritten = rewriteSourceLink(a.getAttribute("href"), hostRe);
+        if (rewritten !== null) a.setAttribute("href", rewritten);
+      });
+      if (isSkinnedContent) return;
+      element.querySelectorAll("h1").forEach((h1) => {
+        const h2 = element.ownerDocument.createElement("h2");
+        [...h1.attributes].forEach((attr) => h2.setAttribute(attr.name, attr.value));
+        while (h1.firstChild) h2.appendChild(h1.firstChild);
+        h1.replaceWith(h2);
+      });
     }
   }
 
@@ -235,9 +278,10 @@ var CustomImportScript = (() => {
     blocks: []
   };
   function executeTransformers(hookName, element, payload) {
-    const enhancedPayload = __spreadProps(__spreadValues({}, payload), {
+    const enhancedPayload = {
+      ...payload,
       template: PAGE_TEMPLATE
-    });
+    };
     transformers.forEach((transformerFn) => {
       try {
         transformerFn.call(null, hookName, element, enhancedPayload);

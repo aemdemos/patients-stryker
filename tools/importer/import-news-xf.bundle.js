@@ -1,26 +1,9 @@
 /* eslint-disable */
 var CustomImportScript = (() => {
   var __defProp = Object.defineProperty;
-  var __defProps = Object.defineProperties;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
-  var __getOwnPropDescs = Object.getOwnPropertyDescriptors;
   var __getOwnPropNames = Object.getOwnPropertyNames;
-  var __getOwnPropSymbols = Object.getOwnPropertySymbols;
   var __hasOwnProp = Object.prototype.hasOwnProperty;
-  var __propIsEnum = Object.prototype.propertyIsEnumerable;
-  var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
-  var __spreadValues = (a, b) => {
-    for (var prop in b || (b = {}))
-      if (__hasOwnProp.call(b, prop))
-        __defNormalProp(a, prop, b[prop]);
-    if (__getOwnPropSymbols)
-      for (var prop of __getOwnPropSymbols(b)) {
-        if (__propIsEnum.call(b, prop))
-          __defNormalProp(a, prop, b[prop]);
-      }
-    return a;
-  };
-  var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   var __export = (target, all) => {
     for (var name in all)
       __defProp(target, name, { get: all[name], enumerable: true });
@@ -41,6 +24,994 @@ var CustomImportScript = (() => {
     default: () => import_news_xf_default
   });
 
+  // tools/importer/transformers/corp-text-markers.js
+  var STD_DRAFT_IMPORT = typeof STD_DRAFT !== "undefined" && STD_DRAFT === true;
+  var STD_PAGES_IMPORT = STD_DRAFT_IMPORT && typeof STD_PAGES !== "undefined" && STD_PAGES === true;
+  var STD_REVIEW_IMPORT = STD_DRAFT_IMPORT && (typeof STD_REVIEW_PAGES !== "undefined" && STD_REVIEW_PAGES === true || STD_PAGES_IMPORT);
+  function stdProductPage(doc) {
+    return STD_DRAFT_IMPORT && doc?.body?.getAttribute("data-template") === "product-detail";
+  }
+  function stdReviewPage(doc) {
+    return STD_REVIEW_IMPORT && stdProductPage(doc);
+  }
+  var SIZE_WORDS = {
+    "0-8": "s",
+    "1-25": "l",
+    "1-5": "xl",
+    "1-75": "xxl",
+    2: "xxxl",
+    "2-5": "xxxxl"
+  };
+  var COLOURS = ["gold", "white", "blue", "purple", "teal", "grey", "light-gray"];
+  var EXTRA_COLOURS = {
+    black: "black",
+    "dark-gold": "darkgold",
+    "mid-grey": "midgrey",
+    "pale-grey": "palegrey",
+    // the rarer text colours authors set on stryker.com, at their exact values
+    charcoal: "charcoal",
+    jet: "jet",
+    black54: "black54",
+    dimgrey: "dimgrey",
+    steelgrey: "steelgrey",
+    smoke: "smoke",
+    mist: "mist",
+    plum: "plum",
+    petrol: "petrol",
+    ocean: "ocean"
+  };
+  var LOOKS = [
+    "rule-gold",
+    "box-gold",
+    "box-blue",
+    "box-purple",
+    "box-teal",
+    "box-dark",
+    "box-dark-purple-gradient",
+    "box-dark-blue-gradient",
+    "box-dark-gold",
+    "box-gold-gradient",
+    "box-gray-gradient",
+    "box-teal-gradient",
+    "box-orange-gradient",
+    "box-mid-gray",
+    "box-pale-gray",
+    "box-black"
+  ];
+  var HEADLINE_STEPS = [1.5, 2, 3, 4.5];
+  var STEP_OF = {
+    s: 0.8,
+    l: 1.25,
+    xl: 1.5,
+    xxl: 1.75,
+    xxxl: 2,
+    xxxxl: 2.5
+  };
+  var stepOff = (w, n) => Math.abs(Math.log(STEP_OF[w] / n));
+  var nearestStep = (n) => Object.keys(STEP_OF).reduce((a, b) => stepOff(b, n) < stepOff(a, n) ? b : a);
+  var oneSize = (words) => {
+    const sizes = words.filter((w) => STEP_OF[w]);
+    if (sizes.length < 2) return words;
+    const step = nearestStep(sizes.reduce((p, w) => p * STEP_OF[w], 1));
+    return [...words.filter((w) => !STEP_OF[w]), step];
+  };
+  var headlineWord = (n) => {
+    const off = (step2) => Math.abs(Math.log(step2 / n));
+    const step = HEADLINE_STEPS.reduce((a, b) => off(b) < off(a) ? b : a);
+    return `hl${String(step).replace(".", "")}`;
+  };
+  function markerWords(raw, dropped) {
+    return raw.split(",").map((c) => c.trim().toLowerCase()).flatMap((c) => {
+      let m = c.match(/^(?:text|size)-(\d+(?:-\d+)?)(?:em)?$/);
+      if (m && SIZE_WORDS[m[1]]) return [SIZE_WORDS[m[1]]];
+      if (m && m[1] === "1") return [];
+      if (m && /^\d+(-\d+)?$/.test(m[1])) {
+        const n = Number(m[1].replace("-", "."));
+        const steps = Object.keys(SIZE_WORDS).map((k) => [Number(String(k).replace("-", ".")), SIZE_WORDS[k]]);
+        const off = ([v]) => Math.abs(Math.log(v / n));
+        return [steps.reduce((a, b) => off(b) < off(a) ? b : a)[1]];
+      }
+      m = c.match(/^(?:headline-(\d+(?:-\d+)?)|size-(\d+(?:-\d+)?)-?vw)$/);
+      if (m) return [headlineWord(Number((m[1] || m[2]).replace("-", ".")))];
+      m = c.match(/^color-([a-z-]+)$/);
+      if (m && COLOURS.includes(m[1])) return [m[1]];
+      if (m && EXTRA_COLOURS[m[1]]) return [EXTRA_COLOURS[m[1]]];
+      if (c === "serif") return ["serif"];
+      if (c === "body-font") return ["body"];
+      if (c === "futura-bold") return ["sans"];
+      if (c === "std-sans") return ["std-sans"];
+      if (LOOKS.includes(c)) return [c];
+      dropped.add(c);
+      return [];
+    });
+  }
+  var INLINE = /* @__PURE__ */ new Set(["A", "B", "BR", "DEL", "EM", "I", "S", "SPAN", "STRONG", "SUB", "SUP", "U"]);
+  var TOKEN = /\[\[([^\][]+)\]|\]/g;
+  var containerOf = (node) => {
+    let el = node.parentElement;
+    while (el && INLINE.has(el.tagName) && el.parentElement) el = el.parentElement;
+    return el;
+  };
+  var SIZE_SET = /* @__PURE__ */ new Set([...Object.values(SIZE_WORDS), "hl15", "hl2", "hl3", "hl45"]);
+  var COLOUR_SET = /* @__PURE__ */ new Set([...COLOURS, ...Object.values(EXTRA_COLOURS)]);
+  function kindOf(word) {
+    if (SIZE_SET.has(word)) return "size";
+    if (COLOUR_SET.has(word)) return "colour";
+    if (["serif", "body", "sans"].includes(word)) return "font";
+    return "";
+  }
+  function convertContainer(nodes, dropped, chains = false) {
+    const tokens = [];
+    let offset = 0;
+    let all = "";
+    nodes.forEach((node) => {
+      const value = node.nodeValue;
+      TOKEN.lastIndex = 0;
+      let m = TOKEN.exec(value);
+      while (m) {
+        const end = m.index + m[0].length;
+        tokens.push({
+          node,
+          start: m.index,
+          end,
+          at: offset + m.index,
+          to: offset + end,
+          raw: m[1]
+        });
+        m = TOKEN.exec(value);
+      }
+      offset += value.length;
+      all += value;
+    });
+    const stack = [];
+    const pairs = [];
+    tokens.forEach((t) => {
+      if (t.raw !== void 0) {
+        stack.push(t);
+      } else if (stack.length) {
+        const open = stack.pop();
+        open.close = t;
+        t.pair = open;
+        pairs.push(open);
+      } else {
+        t.literal = true;
+      }
+    });
+    stack.forEach((t) => {
+      t.literal = true;
+    });
+    const between = (a, b) => all.slice(a.to, b.at);
+    const gap = (a, b) => (chains ? between(a, b).replace(/\[\[[^\][]+\]|\]/g, "") : between(a, b)).trim() === "";
+    pairs.sort((a, b) => a.at - b.at).forEach((p) => {
+      p.words = markerWords(p.raw, dropped);
+    });
+    pairs.forEach((inner) => {
+      const outer = pairs.find((o) => o !== inner && o.at < inner.at && o.close.at > inner.close.at && gap(o, inner) && gap(inner.close, o.close));
+      if (!outer) return;
+      let target = outer;
+      while (target.into) target = target.into;
+      if (chains) {
+        const kinds = inner.words.map(kindOf);
+        const innerText = inner.words.some((x) => STEP_OF[x]);
+        target.words = target.words.filter((w) => !kindOf(w) || !kinds.includes(kindOf(w)) || innerText && STEP_OF[w]);
+      }
+      target.words.push(...inner.words);
+      inner.merged = true;
+      inner.into = target;
+    });
+    pairs.forEach((p) => {
+      p.hadFont = p.words.some((w) => w === "serif" || w === "body");
+    });
+    pairs.forEach((p) => {
+      if (!p.words.includes("std-sans")) return;
+      const target = p.merged ? p.into : p;
+      if (p.merged) {
+        const font = target.words.some((w) => w === "serif" || w === "body") || target.hadFont;
+        target.words = target.words.filter((w) => w !== "serif" && w !== "body" && w !== "std-sans");
+        if (font) target.words.push("sans");
+        return;
+      }
+      const around = pairs.some((o) => o !== p && o.at < p.at && o.close.at > p.close.at && (o.merged ? o.into : o).words.some((w) => w === "serif" || w === "body"));
+      p.words = p.words.filter((w) => w !== "std-sans");
+      if (around) p.words.push("sans");
+    });
+    tokens.filter((t) => !t.literal).sort((a, b) => b.at - a.at).forEach((t) => {
+      const open = t.raw !== void 0 ? t : t.pair;
+      const unique = [...new Set(oneSize(open.words))];
+      const words = [...unique.filter((w) => !/\d/.test(w)), ...unique.filter((w) => /\d/.test(w))];
+      let out = "";
+      if (!open.merged && words.length) out = t.raw !== void 0 ? `:start-${words.join("-")}:` : ":end:";
+      t.node.nodeValue = t.node.nodeValue.slice(0, t.start) + out + t.node.nodeValue.slice(t.end);
+    });
+  }
+  function bracketsToMarkers(main) {
+    const doc = main.ownerDocument;
+    const walker = doc.createTreeWalker(
+      main,
+      4
+      /* NodeFilter.SHOW_TEXT */
+    );
+    const byContainer = /* @__PURE__ */ new Map();
+    let node = walker.nextNode();
+    while (node) {
+      if (node.nodeValue.includes("[") || node.nodeValue.includes("]")) {
+        const container = containerOf(node);
+        if (container && !container.closest("code, pre, script, style")) {
+          if (!byContainer.has(container)) byContainer.set(container, []);
+        }
+      }
+      node = walker.nextNode();
+    }
+    const dropped = /* @__PURE__ */ new Set();
+    byContainer.forEach((_, container) => {
+      const texts = [];
+      const tw = doc.createTreeWalker(container, 4);
+      let t = tw.nextNode();
+      while (t) {
+        if (containerOf(t) === container) texts.push(t);
+        t = tw.nextNode();
+      }
+      if (texts.some((x) => x.nodeValue.includes("[["))) convertContainer(texts, dropped, stdProductPage(doc));
+      if (!texts.some((x) => x.nodeValue.includes(":start-sans:") || x.nodeValue.includes("-sans:"))) return;
+      container.normalize();
+      const joined = [];
+      const jw = doc.createTreeWalker(container, 4);
+      for (let j = jw.nextNode(); j; j = jw.nextNode()) joined.push(j);
+      joined.forEach((x) => {
+        x.nodeValue = x.nodeValue.replace(
+          /:start-sans::start-([a-z0-9-]+):([^:]*?):end::end:/g,
+          (all, inner, words) => {
+            const list = [.../* @__PURE__ */ new Set([...inner.split("-"), "sans"])];
+            const ordered = [...list.filter((w) => !/\d/.test(w)), ...list.filter((w) => /\d/.test(w))];
+            return `:start-${ordered.join("-")}:${words}:end:`;
+          }
+        ).replace(
+          /:start-([a-z0-9-]*?)-?sans::start-([a-z0-9-]+):([^:]*?):end::end:/g,
+          (all, outer, inner, words) => {
+            const list = [.../* @__PURE__ */ new Set([...outer.split("-").filter(Boolean), ...inner.split("-"), "sans"])];
+            const ordered = [...list.filter((w) => !/\d/.test(w)), ...list.filter((w) => /\d/.test(w))];
+            return `:start-${ordered.join("-")}:${words}:end:`;
+          }
+        );
+      });
+    });
+    return [...dropped];
+  }
+  var ADDRESS_GUARD = /((?:https?|urn)\S*?)(:(?:start-[a-z0-9-]+|end):)/gi;
+  function keepMarkersReadable(main) {
+    if (stdReviewPage(main.ownerDocument)) main.normalize();
+    const walker = main.ownerDocument.createTreeWalker(
+      main,
+      4
+      /* NodeFilter.SHOW_TEXT */
+    );
+    let node = walker.nextNode();
+    while (node) {
+      ADDRESS_GUARD.lastIndex = 0;
+      if (ADDRESS_GUARD.test(node.nodeValue)) node.nodeValue = node.nodeValue.replace(ADDRESS_GUARD, "$1 $2");
+      node = walker.nextNode();
+    }
+  }
+  function spacesOutsideFormatting(root) {
+    const doc = root.ownerDocument;
+    [...root.querySelectorAll("strong, b, em, i, u, a")].reverse().forEach((el) => {
+      let tail = el.lastChild;
+      while (tail && tail.nodeType === 3 && !tail.nodeValue.trim()) tail = tail.previousSibling;
+      if (tail && tail.nodeName === "BR" && tail.previousSibling) {
+        while (el.lastChild !== tail) el.after(el.lastChild);
+        el.after(tail);
+      }
+      const first = el.firstChild;
+      if (first && first.nodeType === 3 && /^[\s\u00a0]+\S/.test(first.nodeValue)) {
+        first.nodeValue = first.nodeValue.replace(/^[\s\u00a0]+/, "");
+        const prev = el.previousSibling;
+        if (!(prev && prev.nodeType === 3 && /[\s\u00a0]$/.test(prev.nodeValue))) el.before(doc.createTextNode(" "));
+      }
+      const last = el.lastChild;
+      if (last && last.nodeType === 3 && /\S[\s\u00a0]+$/.test(last.nodeValue)) {
+        last.nodeValue = last.nodeValue.replace(/[\s\u00a0]+$/, "");
+        const next = el.nextSibling;
+        if (!(next && next.nodeType === 3 && /^[\s\u00a0]/.test(next.nodeValue))) el.after(doc.createTextNode(" "));
+      }
+    });
+  }
+  function contentImageLinks(element) {
+    const doc = element.ownerDocument;
+    element.querySelectorAll('img[src*="/is/content/"]').forEach((img) => {
+      const src = img.getAttribute("src");
+      if (/\.(m3u8|mpd|mp4|webm|mov)(\?|$)/i.test(src) || img.closest("a")) return;
+      const a = doc.createElement("a");
+      a.setAttribute("href", src);
+      a.textContent = img.getAttribute("alt") || src;
+      (img.closest("picture") || img).replaceWith(a);
+    });
+  }
+  function transform(hookName, element, payload) {
+    if (hookName !== "afterTransform" || !STD_DRAFT_IMPORT) return;
+    const dropped = bracketsToMarkers(element);
+    keepMarkersReadable(element);
+    if (stdProductPage(element.ownerDocument)) spacesOutsideFormatting(element);
+    if (stdProductPage(element.ownerDocument)) contentImageLinks(element);
+    if (payload && dropped.length) payload.textMarkersDropped = dropped;
+  }
+
+  // tools/importer/slide-position.js
+  var SLIDE_SIDES = { "text-left": [6, 50], "text-right": [55, 5], "text-wide": [5, 5] };
+  var SLIDE_HEIGHTS = {
+    "text-top": 5,
+    "text-upper": 18,
+    "text-middle": 30,
+    "text-lower": 45
+  };
+  function slidePosition(left, right, top, inset = 0) {
+    const options = [];
+    let shift = 0;
+    if (left !== null && right !== null) {
+      const start = left + (100 - left - right) * inset / 100;
+      const distance = ([l2, r2]) => inset > 0 ? Math.abs(l2 - start) : Math.abs(l2 - left) + Math.abs(r2 - right);
+      const [side, [l, r]] = Object.entries(SLIDE_SIDES).map((entry) => [entry, distance(entry[1])]).sort((a, b) => a[1] - b[1])[0][0];
+      options.push(side);
+      shift = Math.max(shift, Math.abs(l - left), Math.abs(r - right));
+    }
+    if (top !== null) {
+      const [height, t] = Object.entries(SLIDE_HEIGHTS).sort((a, b) => Math.abs(a[1] - top) - Math.abs(b[1] - top))[0];
+      options.push(height);
+      shift = Math.max(shift, Math.abs(t - top));
+    }
+    return { options, shift };
+  }
+
+  // tools/importer/hero-corp-std-import.js
+  var BOXES = {
+    "bg-white": "box-white",
+    "bg-gold": "box-gold",
+    "bg-blue": "box-blue",
+    "bg-light-gray": "box-gray",
+    "bg-dark-gray": "box-dark",
+    "bg-golden-gradient": "box-gold-gradient",
+    "bg-dark-purple-gradient": "box-purple-gradient",
+    "bg-dark-blue-gradient": "box-blue-gradient",
+    "bg-purple": "box-purple",
+    "bg-teal": "box-teal",
+    "bg-black": "box-black",
+    "bg-lighter-gray": "box-pale-gray",
+    "bg-gray": "box-mid-gray",
+    "bg-orange": "box-dark-gold",
+    "bg-gray-gradient": "box-gray-gradient",
+    "bg-dark-teal-gradient": "box-teal-gradient",
+    "bg-dark-orange-gradient": "box-orange-gradient"
+  };
+  var COLOURS2 = [
+    [/^(#ffb500|rgba?\(\s*255\s*,\s*181\s*,\s*0\s*(,\s*1\s*)?\))$/i, "gold"],
+    [/^(#fff(fff)?|white|rgba?\(\s*255\s*,\s*255\s*,\s*255\s*(,\s*1\s*)?\))$/i, "white"],
+    [/^(#edeeec|rgba?\(\s*237\s*,\s*238\s*,\s*236\s*(,\s*1\s*)?\))$/i, "light-gray"],
+    [/^(#1c5687|rgba?\(\s*28\s*,\s*86\s*,\s*135\s*(,\s*1\s*)?\))$/i, "blue"]
+  ];
+  var CLASS_COLOURS = {
+    "color-gold": "gold",
+    "color-white": "white",
+    "color-light-gray": "light-gray",
+    "color-blue": "blue"
+  };
+  function colourOf(node, stop) {
+    let el = node.nodeType === 1 ? node : node.parentElement;
+    while (el && el !== stop) {
+      const style2 = el.getAttribute && el.getAttribute("style") || "";
+      const m = style2.match(/(?:^|;)\s*color\s*:\s*([^;]+)/i);
+      if (m) {
+        const value = m[1].trim();
+        const hit = COLOURS2.find(([re]) => re.test(value));
+        return hit ? hit[1] : "other";
+      }
+      const cls = [...el.classList || []].find((c) => CLASS_COLOURS[c]);
+      if (cls) return CLASS_COLOURS[cls];
+      el = el.parentElement;
+    }
+    return "";
+  }
+  function colourOptions(headline2) {
+    const counts = { title: {}, subline: {} };
+    const doc = headline2.ownerDocument;
+    const walker = doc.createTreeWalker(headline2, 4);
+    let node = walker.nextNode();
+    while (node) {
+      const len = node.textContent.trim().length;
+      if (len) {
+        const bold = !!node.parentElement.closest(".futura-bold, b, strong");
+        const role = bold ? "title" : "subline";
+        const colour = colourOf(node, headline2) || "black";
+        counts[role][colour] = (counts[role][colour] || 0) + len;
+      }
+      node = walker.nextNode();
+    }
+    const uniform = STD_DRAFT_IMPORT && stdProductPage(doc);
+    return ["title", "subline"].flatMap((role) => {
+      const entries = Object.entries(counts[role]).sort((a, b) => b[1] - a[1]);
+      const [top] = entries;
+      if (uniform && entries.length > 1) return [];
+      return top && ["gold", "white", "light-gray", "blue"].includes(top[0]) ? [`${role}-${top[0]}`] : [];
+    });
+  }
+  function sizeBrackets(root) {
+    const doc = root.ownerDocument;
+    root.querySelectorAll('span[class*="fontsize-"]').forEach((span) => {
+      if (!span.textContent.trim()) return;
+      const cls = [...span.classList].find((c) => /^fontsize-/.test(c));
+      let tag = "";
+      let m = cls.match(/^fontsize-(\d+(?:-\d+)?)-?vw$/);
+      if (m) tag = `size-${m[1]}-vw`;
+      m = cls.match(/^fontsize-(\d+(?:-\d+)?)em$/);
+      if (m) tag = `text-${m[1]}`;
+      if (!tag || span.querySelector('span[class*="fontsize-"]')) return;
+      span.prepend(doc.createTextNode(`[[${tag}]`));
+      span.append(doc.createTextNode("]"));
+    });
+  }
+  function slideOptions({
+    left,
+    right,
+    top,
+    overlay,
+    headline: headline2,
+    inset = 0
+  }) {
+    const options = [...slidePosition(left, right, top, inset).options];
+    const boxed = headline2 && headline2.querySelector('.has-background[class*="bg-"]');
+    const bg = boxed && [...boxed.classList].find((c) => BOXES[c]) || overlay && BOXES[overlay.getAttribute("data-std-box")] && overlay.getAttribute("data-std-box");
+    if (bg) options.push(BOXES[bg]);
+    if (headline2) options.push(...colourOptions(headline2));
+    if (overlay && overlay.classList.contains("mobile_Bottom")) options.push("mobile-below");
+    if (overlay && (overlay.classList.contains("mobile-text-black") || overlay.querySelector(".mobile-text-black"))) options.push("mobile-text-black");
+    return options;
+  }
+  function dropColourTags(lines, colours) {
+    if (!colours.size) return;
+    const TOKEN2 = /\[\[([^\][]+)\]|\]/g;
+    lines.forEach((line) => {
+      const doc = line.ownerDocument;
+      const walker = doc.createTreeWalker(line, 4);
+      const nodes = [];
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) nodes.push(n);
+      const stack = [];
+      const edits = [];
+      nodes.forEach((node) => {
+        TOKEN2.lastIndex = 0;
+        let m = TOKEN2.exec(node.nodeValue);
+        while (m) {
+          if (m[1] !== void 0) {
+            const classes = m[1].split(",").map((c) => c.trim());
+            const kept = classes.filter((c) => !colours.has((c.match(/^color-(.+)$/) || [])[1]));
+            const token = {
+              node,
+              start: m.index,
+              end: m.index + m[0].length,
+              kept,
+              changed: kept.length !== classes.length
+            };
+            stack.push(token);
+            if (token.changed) edits.push(token);
+          } else if (stack.length) {
+            const open = stack.pop();
+            if (open.changed && !open.kept.length) {
+              edits.push({
+                node,
+                start: m.index,
+                end: m.index + 1,
+                kept: null,
+                changed: true
+              });
+            }
+          }
+          m = TOKEN2.exec(node.nodeValue);
+        }
+      });
+      edits.reverse().forEach((e) => {
+        let out = "";
+        if (e.kept && e.kept.length) out = `[[${e.kept.join(",")}]`;
+        e.node.nodeValue = e.node.nodeValue.slice(0, e.start) + out + e.node.nodeValue.slice(e.end);
+      });
+    });
+  }
+  function takeStripe(element) {
+    const marked = element.closest("[data-std-stripe]") || element.querySelector("[data-std-stripe]");
+    if (marked) return marked.getAttribute("data-std-stripe");
+    let el = element;
+    for (let i = 0; el && i < 6; i += 1) {
+      let next = el.nextElementSibling;
+      while (next && !next.matches(".fullbleedpanel") && !next.textContent.trim() && !next.querySelector("img, iframe, [data-asset-path]")) next = next.nextElementSibling;
+      if (next) {
+        const panel = next.matches(".fullbleedpanel") ? next.querySelector(".c-full-bleed-panel") : null;
+        if (!panel || panel.textContent.replace(/[\s\u00a0]+/g, "") || panel.querySelector("img, iframe")) return "";
+        let stripe = "";
+        if (panel.classList.contains("bg-gold")) stripe = "stripe-gold";
+        else if (panel.classList.contains("bg-golden-gradient")) stripe = "stripe-gradient";
+        if (stripe) next.remove();
+        return stripe;
+      }
+      el = el.parentElement;
+    }
+    return "";
+  }
+  function slideVideo(slide) {
+    const asset = slide.querySelector('.c-standalone-video [data-asset-path], [data-asset-type^="video"][data-asset-path]');
+    const path = asset && asset.getAttribute("data-asset-path");
+    if (!path || path.startsWith("/content/dam/")) return "";
+    const base = "https://media-assets.stryker.com/is";
+    return `${base}/content/${path}.m3u8?poster=${base}/image/${path}?fit=constrain,1&wid=909&hei=511`;
+  }
+  function productSlide(slide, overlay) {
+    const ef = slide.querySelector(".experienceFragment-ef");
+    const col = ef && ef.querySelector(".standaloneimage");
+    if (!overlay || !col) return false;
+    let offset = Number((col.className.match(/aem-GridColumn--offset--default--(\d+)/) || [])[1] || 0);
+    let width = Number((col.className.match(/aem-GridColumn--default--(\d+)/) || [])[1] || 0);
+    const block = col.parentElement && col.parentElement.parentElement;
+    const inner = Number((col.parentElement && col.parentElement.className || "").match(/aem-Grid--default--(\d+)/)?.[1] || 0);
+    if (block && block.matches(".buildingblock") && inner) {
+      const blockOffset = Number((block.className.match(/aem-GridColumn--offset--default--(\d+)/) || [])[1] || 0);
+      const blockWidth = Number((block.className.match(/aem-GridColumn--default--(\d+)/) || [])[1] || 0);
+      if (blockWidth) {
+        offset = blockOffset + offset * blockWidth / inner;
+        width = width * blockWidth / inner;
+      }
+    }
+    const dark = /\bbg-(?!white)[a-z-]+/.test(ef.className);
+    return offset >= 5 && width > 0 && offset + width <= 12 && !dark;
+  }
+  var cleanText = (value) => (value || "").replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
+  function introLine(el) {
+    const doc = el.ownerDocument;
+    const box = doc.createElement("div");
+    [...el.childNodes].forEach((n) => box.append(n.cloneNode(true)));
+    const sizeSpan = box.querySelector('[class*="fontsize-"]');
+    let size = sizeSpan ? (sizeSpan.className.match(/fontsize-(\d+(?:-\d+)?)em/) || [])[1] || "" : "";
+    let tagged = false;
+    let serif = !!box.querySelector(".urw-egyptienne");
+    let gold = !!box.querySelector('[style*="ffb500" i], [style*="255, 181, 0"], [style*="255,181,0"]');
+    const walker = doc.createTreeWalker(box, 4);
+    const texts = [];
+    for (let t = walker.nextNode(); t; t = walker.nextNode()) texts.push(t);
+    let open = 0;
+    texts.forEach((t) => {
+      t.nodeValue = t.nodeValue.replace(/\[\[([^\]]+)\]/g, (m, raw) => {
+        open += 1;
+        raw.split(",").map((c) => c.trim()).forEach((c) => {
+          const s = c.match(/^(?:text|size)-(\d+(?:-\d+)?)$/);
+          if (s && !size) {
+            [, size] = s;
+            tagged = true;
+          }
+          if (c === "serif") serif = true;
+          if (c === "color-gold") gold = true;
+        });
+        return "";
+      });
+    });
+    for (let i = texts.length - 1; i >= 0 && open > 0; i -= 1) {
+      while (open > 0 && texts[i].nodeValue.includes("]")) {
+        const at = texts[i].nodeValue.lastIndexOf("]");
+        texts[i].nodeValue = texts[i].nodeValue.slice(0, at) + texts[i].nodeValue.slice(at + 1);
+        open -= 1;
+      }
+    }
+    box.querySelectorAll("span, font").forEach((span) => span.replaceWith(...span.childNodes));
+    box.querySelectorAll("*").forEach((node) => {
+      [...node.attributes].forEach((attr) => {
+        if (!(node.tagName === "A" && attr.name === "href")) node.removeAttribute(attr.name);
+      });
+    });
+    return {
+      node: box,
+      size,
+      serif,
+      gold,
+      tagged
+    };
+  }
+  function introCopy(overlay) {
+    const doc = overlay.ownerDocument;
+    const lines = [...overlay.querySelectorAll("h1, h2, h3, p")].filter((el) => !el.parentElement.closest("h1, h2, h3, p") && !el.closest(".curatedcta, .buttonset, .c-curatedcta") && cleanText(el.textContent.replace(/\[\[[^\]]+\]|\]/g, "")));
+    let title = false;
+    return lines.map((el) => {
+      const line = introLine(el);
+      let tag = "p";
+      if (/^H[1-3]$/.test(el.tagName)) tag = title ? "h2" : "h1";
+      if (tag === "h1") title = true;
+      const out = doc.createElement(tag);
+      if (tag === "h1") {
+        line.node.querySelectorAll("strong, b").forEach((s) => s.replaceWith(...s.childNodes));
+        const strong = doc.createElement("strong");
+        const inner = line.gold ? doc.createElement("em") : strong;
+        while (line.node.firstChild) inner.append(line.node.firstChild);
+        if (inner !== strong) strong.append(inner);
+        out.append(strong);
+      } else {
+        while (line.node.firstChild) out.append(line.node.firstChild);
+      }
+      let size = Number((line.size || "1").replace("-", "."));
+      if (line.tagged) size = size * 14 / ({ h1: 28, h2: 24.5 }[tag] || 14);
+      const words = [];
+      if (Math.abs(size - 1) >= 0.1) words.push(`text-${String(Math.round(size * 100) / 100).replace(".", "-")}`);
+      if (line.serif && tag === "p") words.push("serif");
+      if (words.length) {
+        out.prepend(doc.createTextNode(`[[${words.join(",")}]`));
+        out.append(doc.createTextNode("]"));
+      }
+      return out;
+    });
+  }
+
+  // tools/importer/parsers/video.js
+  var DM_HOST = "https://media-assets.stryker.com";
+  function encodePath(path) {
+    return path.split("/").map((part) => encodeURIComponent(part)).join("/");
+  }
+  function videoLink(element, document) {
+    const a = document.createElement("a");
+    const dm = element.querySelector("[data-asset-path]");
+    if (dm) {
+      const assetPath = dm.getAttribute("data-asset-path");
+      const videoServer = dm.getAttribute("data-videoserver") || `${DM_HOST}/is/content/`;
+      const imageServer = dm.getAttribute("data-imageserver") || `${DM_HOST}/is/image/`;
+      const modifiers = dm.getAttribute("data-viewermodifiers") || "";
+      const modifierPoster = (modifiers.match(/(?:^|&)VideoPlayer\.posterimage=([^&]+)/i) || [])[1];
+      const poster = dm.getAttribute("data-posterimage") || modifierPoster && decodeURIComponent(modifierPoster.replace(/\+/g, " ")).trim() || assetPath;
+      a.href = `${videoServer}${encodePath(assetPath)}.m3u8?poster=${imageServer}${encodePath(poster)}?fit=constrain,1&wid=909&hei=511`;
+      a.textContent = (dm.getAttribute("data-asset-name") || assetPath.split("/").pop()).replace(/\.[a-z0-9]+$/i, "");
+      return a;
+    }
+    const iframe = element.querySelector('iframe[src*="youtube"], iframe[data-src*="youtube"]');
+    const src = iframe && (iframe.getAttribute("src") || iframe.getAttribute("data-src"));
+    const id = src && (src.match(/(?:embed\/|v=|youtu\.be\/)([\w-]{11})/) || [])[1];
+    if (!id) return null;
+    a.href = `https://www.youtube.com/watch?v=${id}`;
+    a.textContent = iframe.getAttribute("title") || a.href;
+    return a;
+  }
+  function videoOptions(element) {
+    const box = element.closest(".c-standalone-video") || element.querySelector(".c-standalone-video") || element;
+    const options = [];
+    if (box.matches(".black-border, .gray-border") && !box.matches(".hide-border")) options.push("border");
+    const modifiers = element.querySelector("[data-viewermodifiers]")?.getAttribute("data-viewermodifiers") || "";
+    if (/(?:^|&)VideoPlayer\.autoplay=1/i.test(modifiers)) options.push("autoplay");
+    if (/(?:^|&)VideoPlayer\.loop=1/i.test(modifiers)) options.push("loop");
+    return options;
+  }
+  function parse(element, { document }) {
+    const link2 = videoLink(element, document);
+    if (!link2) return;
+    const cells = [[link2]];
+    const options = STD_DRAFT_IMPORT ? videoOptions(element) : [];
+    const name = options.length ? `Video (${options.join(", ")})` : "Video";
+    element.replaceWith(WebImporter.Blocks.createBlock(document, { name, cells }));
+  }
+
+  // tools/block-options/options.js
+  var SECTION_OPTIONS = {
+    label: "Section",
+    // older section style names read as the standard choices (replaced when the author copies the
+    // section's style): today's bg-* bands are a background + full width, a dimensional box is a
+    // white background with a soft shadow, the old dividers are the line above
+    aliases: {
+      "bg-white": ["box-white", "full-bleed"],
+      "bg-light-gray": ["box-gray", "full-bleed"],
+      "light-gray": ["box-gray", "full-bleed"],
+      "bg-gold": ["box-gold", "full-bleed"],
+      gold: ["box-gold", "full-bleed"],
+      "bg-blue": ["box-blue", "full-bleed"],
+      blue: ["box-blue", "full-bleed"],
+      "bg-purple": ["box-purple", "full-bleed"],
+      purple: ["box-purple", "full-bleed"],
+      "bg-teal": ["box-teal", "full-bleed"],
+      "bg-dark-gray": ["box-dark", "full-bleed"],
+      dark: ["box-dark", "full-bleed"],
+      "bg-golden-gradient": ["box-gold-gradient", "full-bleed"],
+      "gold-gradient": ["box-gold-gradient", "full-bleed"],
+      "bg-dark-orange-gradient": ["box-orange-gradient", "full-bleed"],
+      "bg-dark-teal-gradient": ["box-teal-gradient", "full-bleed"],
+      "bg-gray-gradient": ["box-gray-gradient", "full-bleed"],
+      "bg-black": ["box-black", "full-bleed"],
+      "bg-lighter-gray": ["box-pale-gray", "full-bleed"],
+      "bg-orange": ["box-dark-gold", "full-bleed"],
+      "bg-dark-blue-gradient": ["box-blue-gradient", "full-bleed"],
+      "bg-dark-purple-gradient": ["box-purple-gradient", "full-bleed"],
+      "purple-gradient": ["box-purple-gradient", "full-bleed"],
+      // the same stryker.com colours under the older migration's names (exact, never the nearest):
+      // bg-silver and bg-gray are stryker.com's bg-gray (mid grey #b2b4ae), bg-dark-gold its
+      // bg-orange (#af6d04)
+      "bg-silver": ["box-mid-gray", "full-bleed"],
+      "bg-gray": ["box-mid-gray", "full-bleed"],
+      "gray-gradient": ["box-gray-gradient", "full-bleed"],
+      "bg-dark-gold": ["box-dark-gold", "full-bleed"],
+      boxed: ["box-white", "shadow"],
+      "shadow-box": ["box-white", "shadow"],
+      "gradient-inverse": ["gradient-reverse"],
+      "gradient-top-to-bottom": ["gradient-up"],
+      center: ["text-center"],
+      "col-8": ["narrow"],
+      "col-8-centre": ["narrow"],
+      "col-10": ["narrow"],
+      "column-10-12": ["narrow"],
+      // the line above is `divider`, the patients section style; `line-above` was its review name
+      "line-above": ["divider"],
+      separator: ["divider"],
+      "separator-row": ["divider"]
+    },
+    groups: [
+      {
+        id: "side",
+        label: "Side by side",
+        options: [
+          ["", "No (one under the other)"],
+          ["flex", "Equal parts", { needs: ["parts-2+"], hint: "The parts of the section side by side in equal widths from 600px" }],
+          ["flex flex-67-33", "Wide + narrow (2/3 + 1/3)", { needs: ["parts-2+"], hint: "The first parts two thirds wide, the last part one third" }],
+          ["flex flex-33-67", "Narrow + wide (1/3 + 2/3)", { needs: ["parts-2+"], hint: "The first part one third wide, the others two thirds" }]
+        ]
+      },
+      {
+        id: "side-phones",
+        label: "On phones",
+        flags: [
+          ["flex-row-mobile", "Side by side on phones too", { needs: ["flex"], hint: "The row never stacks (e.g. social icons)" }]
+        ]
+      },
+      {
+        id: "background",
+        label: "Background",
+        options: [
+          ["", "None"],
+          ["box-white", "White", { hint: "A white box around the section\u2019s content" }],
+          ["box-gray", "Light grey", { hint: "A light grey box around the section\u2019s content" }],
+          ["box-gold", "Gold", { hint: "A gold box around the section\u2019s content" }],
+          ["box-blue", "Blue", { hint: "A blue box, white text" }],
+          ["box-purple", "Purple", { hint: "A purple box, white text" }],
+          ["box-teal", "Teal", { hint: "A teal box, white text" }],
+          ["box-dark", "Dark grey", { hint: "A dark grey box, white text" }],
+          ["box-gold-gradient", "Gold gradient", { hint: "Dark gold into gold" }],
+          ["box-blue-gradient", "Dark slate gradient", { hint: "stryker.com dark blue gradient: dark grey into slate, so it looks close to dark grey; white text" }],
+          ["box-purple-gradient", "Purple gradient", { hint: "Dark grey into plum, white text" }],
+          ["box-black", "Black", { hint: "A black box around the section\u2019s content" }],
+          ["box-pale-gray", "Pale grey", { hint: "A pale grey box around the section\u2019s content" }],
+          ["box-mid-gray", "Mid grey", { hint: "A mid grey box around the section\u2019s content" }],
+          ["box-dark-gold", "Dark gold", { hint: "A dark gold box around the section\u2019s content, white text" }],
+          ["box-gray-gradient", "Grey gradient", { hint: "A grey gradient box around the section\u2019s content, white text" }],
+          ["box-teal-gradient", "Dark teal gradient", { hint: "A dark teal gradient box around the section\u2019s content, white text" }],
+          ["box-orange-gradient", "Dark orange gradient", { hint: "A dark orange gradient box around the section\u2019s content, white text" }]
+        ]
+      },
+      {
+        id: "background-look",
+        label: "The background",
+        flags: [
+          ["full-bleed", "Full width (a band, or the line)", { needs: ["background-or-divider"], hint: "The background, or the line above (divider), runs to the page edges; the content stays in the page width" }],
+          ["shadow", "Soft shadow", { needs: ["background"], hint: "A soft shadow around the box (stryker.com dimensional box)" }]
+        ]
+      },
+      {
+        id: "gradient",
+        label: "Gradient direction",
+        options: [
+          ["", "Left to right"],
+          ["gradient-reverse", "Right to left", { needs: ["gradient"] }],
+          ["gradient-up", "Bottom to top", { needs: ["gradient"] }]
+        ]
+      },
+      {
+        id: "text",
+        label: "Text and width",
+        flags: [
+          ["text-center", "Centred text", { hint: "The section\u2019s text centred" }],
+          ["narrow", "Narrow column", { hint: "The content in the centred 8/12 column from 600px (full width on phones)" }],
+          ["divider", "Line above (divider)", { hint: "A grey line above the section, as wide as the content; more space around it is a spacer section" }]
+        ]
+      },
+      {
+        id: "buttons",
+        label: "Buttons",
+        options: [
+          ["", "As authored (gold, teal)"],
+          ["btn-purple", "Purple", { needs: ["buttons"], hint: "The section\u2019s buttons in purple" }],
+          ["btn-blue", "Blue", { needs: ["buttons"], hint: "The section\u2019s buttons in blue" }],
+          ["btn-gray", "Grey", { needs: ["buttons"], hint: "The section\u2019s buttons in dark grey" }]
+        ]
+      },
+      {
+        // the contact links beside a form (contact-aside): stryker.com draws its buttons 4 per row
+        // at 98px (Sustainability, Sage) or 3 per row at 130px (Endoscopy: MOLLI)
+        id: "buttons-per-row",
+        label: "Buttons per row (contact links)",
+        options: [
+          ["", "4 per row (98px)"],
+          ["buttons-3", "3 per row (130px)", { needs: ["buttons"], hint: "The contact links beside a form: wider buttons, 3 per row (stryker.com Endoscopy)" }]
+        ]
+      },
+      {
+        id: "show",
+        label: "Show on",
+        options: [
+          ["", "Desktop and phones"],
+          ["desktop-only", "Desktop only", { hint: "Hidden on phones (under 600px)" }],
+          ["mobile-only", "Phones only", { hint: "Hidden from 600px" }]
+        ]
+      },
+      {
+        id: "role",
+        label: "Section is",
+        options: [
+          ["", "A normal section"],
+          ["tab-panel", "A tab", { needs: ["heading-first"], hint: "Its first heading is the tab label; tab sections in a row make one tab set" }],
+          ["accordion-panel", "An accordion panel", { needs: ["heading-first"], hint: "Its heading is the label; panel sections in a row make one accordion" }],
+          ["carousel", "A carousel slide", { needs: ["slide-block"], hint: "Slide sections in a row make one carousel" }]
+        ]
+      },
+      {
+        id: "accordion",
+        label: "Accordion panel",
+        flags: [
+          ["accordion-open", "Starts open", { needs: ["accordion-panel"], hint: "The panel is open when the page loads" }]
+        ]
+      },
+      {
+        id: "carousel",
+        label: "Carousel",
+        flags: [
+          ["autoplay", "Autoplay (5 seconds)", { needs: ["carousel"], hint: "The slides move on by themselves; set on the slides of one carousel" }],
+          ["fade", "Cross-fade", { needs: ["carousel"], hint: "The slides fade instead of sliding" }],
+          ["split", "Split slide", { needs: ["carousel", "columns-block"], hint: "An image beside a title on a coloured band (a Columns row)" }]
+        ]
+      },
+      {
+        id: "band",
+        label: "Split slide band",
+        options: [
+          ["", "Purple gradient (default)"],
+          ["box-blue-gradient", "Dark slate gradient", { needs: ["split"], hint: "stryker.com dark blue gradient: dark grey into slate, so it looks close to dark grey" }],
+          ["box-dark", "Dark grey", { needs: ["split"] }]
+        ]
+      }
+    ]
+  };
+
+  // tools/importer/transformers/long-page-detail-corp-article.js
+  var COMPONENTS = [
+    ".c-autocarousel",
+    ".c-standalone-image",
+    ".c-rich-text-editor",
+    ".c-standalone-video",
+    ".c-curatedcta",
+    // a Button Set (.buttonset > .button-group > a.btn) imports like a Curated CTA (as in
+    // news-detail-sections.js on main, f4ab244)
+    ".buttonset",
+    ".c-largeheadline",
+    ".c-section-title",
+    ".c-customizeable",
+    ".c-section-separator",
+    ".sectionseparator"
+  ].join(", ");
+  var KEEP_ATTRS = {
+    // data-btn-style: the section style a link asks for (buildArticle adds it to its section);
+    // data-blank-before: a blank line above its button on the source (the semantic transformer's
+    // Columns `button-gap`)
+    A: ["href", "data-btn-style", "data-blank-before"],
+    IMG: ["src", "alt"],
+    TD: ["colspan", "rowspan"],
+    TH: ["colspan", "rowspan"],
+    // review build: data-section-style, the section style a paragraph asks for (a plain-bold
+    // label: reviewPlainBoldLabels, buildArticle adds it to its section)
+    ...STD_DRAFT_IMPORT ? { P: ["data-section-style"], LI: ["data-section-style"] } : {}
+  };
+  var GOLD = /^(?:#ffb500|rgb\(\s*255\s*,\s*181\s*,\s*0\s*\))$/i;
+  function ownColour(el) {
+    const m = (el.getAttribute("style") || "").match(/(?:^|;)\s*color\s*:\s*([^;]+)/i);
+    return m ? m[1].trim() : "";
+  }
+  function bracketTag(nodes, classes, root) {
+    const doc = root.ownerDocument;
+    const run = [...nodes];
+    const loose = (n) => n.nodeName === "BR" || n.nodeType === 3 && !n.textContent.trim();
+    while (run.length && loose(run[0])) run.shift();
+    while (run.length && loose(run[run.length - 1])) run.pop();
+    if (!run.length || !run.some((n) => n.textContent.trim())) return;
+    const open = doc.createTextNode(`[[${classes}]`);
+    const close = doc.createTextNode("]");
+    run[0].before(open);
+    run[run.length - 1].after(close);
+    const edge = (n, dir) => {
+      let s = n[dir];
+      while (s && s.nodeType === 3 && !s.textContent.trim()) s = s[dir];
+      return s;
+    };
+    let parent = open.parentElement;
+    while (parent && parent !== root && parent === close.parentElement && !parent.matches("p, li, h1, h2, h3, h4, h5, h6, a, div") && !edge(open, "previousSibling") && !edge(close, "nextSibling")) {
+      parent.before(open);
+      parent.after(close);
+      parent = open.parentElement;
+    }
+  }
+  var STD_COLOURS = {
+    "1c5687": "blue",
+    "85458a": "purple",
+    "4c7d7a": "teal",
+    545857: "grey",
+    ffffff: "white",
+    edeeec: "light-gray",
+    af6d04: "dark-gold",
+    b2b4ae: "mid-grey",
+    dfe1de: "pale-grey",
+    // the rarer text colours authors set on stryker.com, kept at their exact values (Stryker's
+    // content export: charcoal on 59 pages, the others on one to 14 pages each)
+    323232: "charcoal",
+    212121: "jet",
+    "000000@54": "black54",
+    545454: "dimgrey",
+    "8b8b8b": "steelgrey",
+    f0f0f0: "smoke",
+    ebebeb: "mist",
+    "954f72": "plum",
+    "005274": "petrol",
+    "005293": "ocean"
+  };
+  function hexOf(value) {
+    const v = (value || "").trim().toLowerCase();
+    let m = v.match(/^#([0-9a-f]{3})$/);
+    if (m) return m[1].split("").map((c) => c + c).join("");
+    m = v.match(/^#([0-9a-f]{6})$/);
+    if (m) return m[1];
+    m = v.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([\d.]+))?/);
+    if (!m) return "";
+    const hex = m.slice(1, 4).map((n) => Number(n).toString(16).padStart(2, "0")).join("");
+    const alpha = m[4] === void 0 ? 1 : Number(m[4]);
+    return alpha < 1 ? `${hex}@${Math.round(alpha * 100)}` : hex;
+  }
+  function tagStdColours(root, { gold = false } = {}) {
+    const coloured = (el) => ownColour(el) !== "";
+    const nearest = (node) => {
+      for (let el = node.parentElement; el && el !== root; el = el.parentElement) {
+        if (el.matches('[style*="color"]') && coloured(el)) return el;
+      }
+      return null;
+    };
+    const owners = /* @__PURE__ */ new Set();
+    const walker = root.ownerDocument.createTreeWalker(root, 4);
+    for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+      const owner = t.nodeValue.trim() && nearest(t);
+      if (owner) owners.add(owner);
+    }
+    const tagged = [];
+    const depth = (el) => {
+      let n = 0;
+      for (let e = el; e && e !== root; e = e.parentElement) n += 1;
+      return n;
+    };
+    [...owners].sort((x, y) => depth(x) - depth(y)).forEach((el) => {
+      const hex = hexOf(ownColour(el));
+      const goldRun = GOLD.test(ownColour(el)) && (gold || el.hasAttribute("data-gold-regular"));
+      el.removeAttribute("data-gold-regular");
+      const name = (goldRun ? "gold" : STD_COLOURS[hex]) || (hex === "000000" && tagged.some((t) => t.contains(el)) ? "black" : "");
+      if (!name || !goldRun && GOLD.test(ownColour(el))) return;
+      bracketTag([el], `color-${name}`, root);
+      tagged.push(el);
+    });
+  }
+  var STD_TEMPLATE_LOOKS = [
+    "disclaimer",
+    "references-spaced",
+    "references-body-lines",
+    "contact-aside",
+    "connect-band",
+    "bu-resources",
+    "talent-banner",
+    "curated-cta",
+    "back-link",
+    "link-list",
+    "cta-inset",
+    "standalone-url"
+  ];
+  var STD_SECTION_STYLES = /* @__PURE__ */ new Set([
+    ...SECTION_OPTIONS.groups.flatMap((g) => (g.options || g.flags).flatMap(([value]) => value.split(/[\s,]+/))).filter(Boolean),
+    ...STD_TEMPLATE_LOOKS
+  ]);
+
   // tools/importer/parsers/hero-image-slide.js
   function copyImage(source, document) {
     const img = document.createElement("img");
@@ -56,14 +1027,54 @@ var CustomImportScript = (() => {
     const headings = [...overlay.querySelectorAll("h1, h2, h3, h4, h5, h6")];
     const lineEls = [...overlay.querySelectorAll(".line")];
     let lines = headings.length ? headings : [...overlay.querySelectorAll(".line, p")];
-    if (headings.length && lineEls.length) {
+    const product = STD_DRAFT_IMPORT && stdProductPage(document);
+    if (headings.length && lineEls.length && product) {
+      lines = lineEls.flatMap((line) => {
+        const parts = [...line.querySelectorAll("h1, h2, h3, h4, h5, h6, p")].filter((el) => !el.parentElement.closest("h1, h2, h3, h4, h5, h6, p"));
+        return parts.length ? parts : [line];
+      });
+    } else if (!headings.length && lineEls.length && product && stdReviewPage(document)) {
+      lines = lineEls.flatMap((line) => {
+        const parts = [...line.querySelectorAll("p")].filter((el) => !el.parentElement.closest("p"));
+        return parts.length ? parts : [line];
+      });
+    } else if (headings.length && lineEls.length) {
       lines = lineEls.map((line) => line.querySelector("h1, h2, h3, h4, h5, h6") || line);
+    } else if (STD_DRAFT_IMPORT && headings.length) {
+      lines = [...overlay.querySelectorAll("h1, h2, h3, h4, h5, h6, p")].filter((el) => !el.parentElement.closest("h1, h2, h3, h4, h5, h6, p") && !el.closest(".curatedcta, .buttonset, .c-curatedcta") && !(el.tagName === "P" && el.querySelector("a") && clean(el.textContent) === clean(el.querySelector("a").textContent)));
     }
     lines.forEach((line) => {
       if (!clean(line.textContent)) return;
       const el = document.createElement(/^H[1-6]$/.test(line.tagName) ? line.tagName.toLowerCase() : "p");
       const box = document.createElement("div");
       box.innerHTML = line.innerHTML;
+      if (STD_DRAFT_IMPORT) sizeBrackets(box);
+      if (product) tagStdColours(box, { gold: true });
+      if (product && el.tagName === "H1") {
+        const STEPS = ["1-25", "1-5", "1-75", "2", "2-5"];
+        const off = (step2, f) => Math.abs(Math.log(Number(step2.replace("-", ".")) / f));
+        const step = (f) => STEPS.reduce((x, y) => off(y, f) < off(x, f) ? y : x);
+        let sized = /\[\[size-/.test(box.textContent);
+        const walker = document.createTreeWalker(box, 4);
+        for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+          t.nodeValue = t.nodeValue.replace(/\[\[text-(\d+(?:-\d+)?)\]/g, (all, n) => {
+            sized = true;
+            return `[[text-${step(2 * Number(n.replace("-", ".")))}]`;
+          });
+        }
+        if (!sized) {
+          box.prepend(document.createTextNode("[[text-2]"));
+          box.append(document.createTextNode("]"));
+        }
+      }
+      if (product && el.tagName === "P" && !box.querySelector(".urw-egyptienne") && !line.closest(".largeheadline, .c-largeheadline")) {
+        const squash = (v) => v.replace(/\[\[[^\][]*\]|\]/g, "").replace(/[\s\u00a0]+/g, "");
+        const bold = [...box.querySelectorAll("span.futura-bold, b")].filter((b) => !b.parentElement.closest("span.futura-bold, b"));
+        if (squash(bold.map((b) => b.textContent).join("")) !== squash(box.textContent)) {
+          box.prepend(document.createTextNode("[[body-font]"));
+          box.append(document.createTextNode("]"));
+        }
+      }
       box.querySelectorAll("span.futura-bold, b").forEach((span) => {
         const strong = document.createElement("strong");
         while (span.firstChild) strong.append(span.firstChild);
@@ -86,17 +1097,140 @@ var CustomImportScript = (() => {
     });
     return out;
   }
+  function xfSlideCopy(slide, overlay, document) {
+    if (overlay && clean(overlay.textContent)) return [];
+    const xf = slide.querySelector(".experienceFragment-ef") || slide.querySelector(".experienceFragment-ef-mobile");
+    const texts = xf ? [...xf.querySelectorAll(".c-rich-text-editor")] : [];
+    const LEVEL = {
+      H1: 2,
+      H2: 1.75,
+      H3: 1.5,
+      H4: 1.25
+    };
+    const STEPS = ["1-25", "1-5", "1-75", "2", "2-5"];
+    const step = (factor) => STEPS.reduce((x, y) => Math.abs(Math.log(Number(y.replace("-", ".")) / factor)) < Math.abs(Math.log(Number(x.replace("-", ".")) / factor)) ? y : x);
+    const sized = (line) => {
+      if (!LEVEL[line.tagName]) return;
+      const walker = document.createTreeWalker(line, 4);
+      for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+        const m = t.nodeValue.match(/\[\[text-(\d+(?:-\d+)?)\]/);
+        if (m) {
+          t.nodeValue = t.nodeValue.replace(m[0], `[[text-${step(LEVEL[line.tagName] * Number(m[1].replace("-", ".")))}]`);
+          return;
+        }
+      }
+      line.prepend(document.createTextNode(`[[text-${step(LEVEL[line.tagName])}]`));
+      line.append(document.createTextNode("]"));
+    };
+    return texts.flatMap((rich) => headline(rich, document)).map((line) => {
+      sized(line);
+      if (!/^H[23]$/.test(line.tagName)) return line;
+      const bold = [...line.querySelectorAll("strong")].map((b) => b.textContent).join("");
+      const plain = clean(line.textContent.replace(/\[\[[^\][]+\]|\]/g, ""));
+      if (clean(bold.replace(/\[\[[^\][]+\]|\]/g, "")) === plain) return line;
+      line.querySelectorAll("strong").forEach((b) => {
+        b.prepend(document.createTextNode("[[std-sans]"));
+        b.append(document.createTextNode("]"));
+      });
+      line.prepend(document.createTextNode("[[serif]"));
+      line.append(document.createTextNode("]"));
+      return line;
+    });
+  }
+  function measuredTextTop(slide, overlay, { top, left, right, padTop }) {
+    const doc = overlay.ownerDocument;
+    const box = slide.getBoundingClientRect();
+    const view = doc.defaultView;
+    if (box.height && view && view.getComputedStyle(overlay).position === "absolute") {
+      const walker = doc.createTreeWalker(overlay, 4);
+      const tops = [];
+      for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+        if (t.nodeValue.trim()) {
+          const range = doc.createRange();
+          range.selectNodeContents(t);
+          const rect = range.getBoundingClientRect();
+          if (rect.height > 0) tops.push(rect.top);
+        }
+      }
+      const at = tops.length ? (Math.min(...tops) - box.top) / box.height * 100 : -1;
+      if (at >= 0 && at <= 100) return Math.round(at * 10) / 10;
+    }
+    const img = slide.querySelector(".experienceFragment-ef img") || slide.querySelector("img");
+    const w = img && (img.naturalWidth || Number(img.getAttribute("width"))) || 1440;
+    const h = img && (img.naturalHeight || Number(img.getAttribute("height"))) || 488;
+    const width = 100 - (left || 0) - (right || 0);
+    return Math.round(((top || 0) + padTop * width * w / (100 * h)) * 10) / 10;
+  }
   function percent(style2, re) {
     const m = style2.match(re);
     return m ? String(parseFloat(m[1])).replace(".", "-") : null;
   }
-  function parse(element, { document }) {
+  function parse2(element, context) {
+    const { document } = context;
+    const slides = [...element.querySelectorAll(".carouselslide:not(.slick-cloned)")];
+    if (STD_DRAFT_IMPORT && slides.length > 1 && !element.hasAttribute("data-std-slide")) {
+      const settings = element.querySelector(".slider-wrapper") || element;
+      const styles2 = ["carousel"];
+      if (settings.getAttribute("data-autoplay") === "true") styles2.push("autoplay");
+      if (settings.getAttribute("data-transition") === "true") styles2.push("fade");
+      const out = [document.createElement("hr")];
+      slides.forEach((one) => {
+        const holder = document.createElement("div");
+        const single = document.createElement("div");
+        single.setAttribute("data-std-slide", "");
+        single.append(one.cloneNode(true));
+        holder.append(single);
+        parse2(single, context);
+        const colour = ["btn-gray", "btn-blue", "btn-purple"].find((c) => one.querySelector(`.curatedcta a.${c}`));
+        const own = colour ? [...styles2, colour] : styles2;
+        out.push(...holder.childNodes, WebImporter.Blocks.createBlock(document, {
+          name: "Section Metadata",
+          cells: { style: own.join(", ") }
+        }), document.createElement("hr"));
+      });
+      element.replaceWith(...out);
+      return;
+    }
     const slide = element.querySelector(".carouselslide:not(.slick-cloned)") || element;
     const desktop = slide.querySelector(".experienceFragment-ef img");
     const mobile = slide.querySelector(".experienceFragment-ef-mobile img");
     const overlay = slide.querySelector(".overlayparsys");
-    const first = desktop || mobile || slide.querySelector("img");
+    let first = desktop || mobile || slide.querySelector("img");
+    let ambient = "";
+    if (!first && stdReviewPage(document)) {
+      const link2 = [...slide.querySelectorAll('table a[href*=".m3u8"]')].map((a) => a.getAttribute("href").match(/\/is\/content\/(.+?)\.m3u8/)).find(Boolean);
+      const path = slide.querySelector("[data-asset-path]")?.getAttribute("data-asset-path") || (link2 ? decodeURIComponent(link2[1]) : "");
+      if (path && !path.startsWith("/content/dam/")) {
+        const base = "https://media-assets.stryker.com/is";
+        ambient = `${base}/content/${path}.m3u8?poster=${base}/image/${path}?fit=constrain,1&wid=909&hei=511`;
+        first = document.createElement("img");
+        first.setAttribute("src", `${base}/image/${path}?$max_width_1440$`);
+        first.setAttribute("alt", "");
+      }
+    }
     if (!first) return;
+    if (stdProductPage(document) && productSlide(slide, overlay)) {
+      const copy = introCopy(overlay);
+      overlay.querySelectorAll(".curatedcta a.btn[href]").forEach((btn) => {
+        const p = document.createElement("p");
+        const strong = document.createElement("strong");
+        const a = document.createElement("a");
+        a.setAttribute("href", btn.getAttribute("href"));
+        a.textContent = clean(btn.textContent);
+        if (btn.classList.contains("btn-gold")) {
+          const em = document.createElement("em");
+          em.append(a);
+          strong.append(em);
+        } else strong.append(a);
+        p.append(strong);
+        copy.push(p);
+      });
+      element.replaceWith(WebImporter.Blocks.createBlock(document, {
+        name: "Hero Corp (page-hero, no-rule, mobile-below)",
+        cells: [[copy], [copyImage(desktop || first, document)]]
+      }));
+      return;
+    }
     const variants = ["image-slide"];
     const cells = [[copyImage(first, document)]];
     if (desktop && mobile) cells.push([copyImage(mobile, document)]);
@@ -108,7 +1242,11 @@ var CustomImportScript = (() => {
         const a = document.createElement("a");
         a.setAttribute("href", btn.getAttribute("href"));
         a.textContent = clean(btn.textContent);
-        strong.append(a);
+        if (STD_DRAFT_IMPORT && btn.classList.contains("btn-gold")) {
+          const em = document.createElement("em");
+          em.append(a);
+          strong.append(em);
+        } else strong.append(a);
         p.append(strong);
         lines.push(p);
       });
@@ -141,6 +1279,67 @@ var CustomImportScript = (() => {
         }
       }
     }
+    if (STD_DRAFT_IMPORT && overlay) {
+      const style2 = overlay.getAttribute("style") || "";
+      const num = (re) => {
+        const m = style2.match(re);
+        return m ? parseFloat(m[1]) : null;
+      };
+      const padded = stdProductPage(document) && overlay.querySelector('.largeheadline[style*="padding-left"]');
+      const inset = padded ? parseFloat(((padded.getAttribute("style") || "").match(/padding-left:\s*(\d+(?:\.\d+)?)%/i) || [])[1] || "0") : 0;
+      const paddedTop = stdProductPage(document) && overlay.querySelector('.largeheadline[style*="padding-top"]');
+      const padTop = paddedTop ? parseFloat(((paddedTop.getAttribute("style") || "").match(/padding-top:\s*(\d+(?:\.\d+)?)%/i) || [])[1] || "0") : 0;
+      const top = num(/top:\s*(\d+(?:\.\d+)?)%/i);
+      const left = num(/margin-left:\s*(\d+(?:\.\d+)?)%/i);
+      const right = num(/width:\s*calc\(\s*100%\s*-\s*[\d.]+%\s*-\s*(\d+(?:\.\d+)?)%\s*\)/i);
+      const buttonTop = stdProductPage(document) && overlay.hasAttribute("data-std-text-top") ? Number(overlay.getAttribute("data-std-text-top")) : null;
+      let textTop = padTop > 0 ? measuredTextTop(slide, overlay, {
+        top,
+        left,
+        right,
+        padTop
+      }) : null;
+      if (buttonTop !== null) textTop = buttonTop;
+      const options = slideOptions({
+        left,
+        right,
+        top: textTop !== null ? textTop : top,
+        overlay,
+        headline: overlay.querySelector(".c-largeheadline") || overlay,
+        inset
+      });
+      const colours = new Set(options.map((o) => (o.match(/^(?:title|subline)-(.+)$/) || [])[1]).filter(Boolean));
+      if (options.some((o) => /^box-(blue|dark|purple-gradient|blue-gradient)$/.test(o))) colours.add("white");
+      const copy = cells[cells.length - 1];
+      if (copy && Array.isArray(copy[0])) dropColourTags(copy[0], colours);
+      const lead = stdReviewPage(document) ? xfSlideCopy(slide, overlay, document) : [];
+      if (lead.length) {
+        cells.push([lead]);
+        const placed = [
+          "text-left",
+          "text-right",
+          "text-wide",
+          "text-top",
+          "text-upper",
+          "text-middle",
+          "text-lower",
+          "mobile-below",
+          "mobile-above"
+        ];
+        options.splice(0, options.length, ...options.filter((o) => !placed.includes(o)), "text-right", "text-top", "mobile-above");
+      }
+      const video = slideVideo(slide) || ambient;
+      if (video) {
+        const a = document.createElement("a");
+        a.setAttribute("href", video);
+        a.textContent = video;
+        cells.unshift([a]);
+        options.push("video-background");
+      }
+      const stripe = takeStripe(element);
+      if (stripe) options.push(stripe);
+      variants.splice(1, variants.length - 1, ...options);
+    }
     element.replaceWith(WebImporter.Blocks.createBlock(document, {
       name: `Hero Corp (${variants.join(", ")})`,
       cells
@@ -148,6 +1347,21 @@ var CustomImportScript = (() => {
   }
 
   // tools/importer/parsers/cards-corp-teaser.js
+  var SOURCE_HOST = "www.stryker.com";
+  function pagePath(item) {
+    const a = item.querySelector("h3 a[href]") || item.querySelector("a.action-link[href]");
+    if (!a) return null;
+    let url;
+    try {
+      url = new URL(a.getAttribute("href"), `https://${SOURCE_HOST}/`);
+    } catch (e) {
+      return null;
+    }
+    if (url.hostname !== SOURCE_HOST || !url.pathname.startsWith("/us/")) return null;
+    if (/^\/content\/dam\//.test(url.pathname) || /\.(pdf|jpe?g|png|gif|zip|docx?|xlsx?|pptx?|mp4)$/i.test(url.pathname)) return null;
+    const path = url.pathname.replace(/\.html?$/i, "").split("/").map((seg) => seg.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")).join("/");
+    return path.replace(/(^|\/)index$/, "$1");
+  }
   function clean2(text3) {
     return (text3 || "").replace(/ /g, " ").replace(/\s+/g, " ").trim();
   }
@@ -171,8 +1385,10 @@ var CustomImportScript = (() => {
     if (title && clean2(title.textContent)) {
       const h3 = document.createElement("h3");
       const titleLink = title.querySelector("a[href]");
-      if (titleLink) h3.append(link(document, titleLink, clean2(titleLink.textContent)));
-      else h3.textContent = clean2(title.textContent);
+      const sans = stdProductPage(document) && title.classList.contains("futura-bold");
+      const words = (t) => sans ? `[[futura-bold]${t}]` : t;
+      if (titleLink) h3.append(link(document, titleLink, words(clean2(titleLink.textContent))));
+      else h3.textContent = words(clean2(title.textContent));
       body.push(h3);
     }
     item.querySelectorAll(".desc-container > p, :scope > p.description").forEach((source) => {
@@ -195,49 +1411,24 @@ var CustomImportScript = (() => {
     }
     return body;
   }
-  function parse2(element, { document }) {
+  function parse3(element, { document, linkOnly = false }) {
     const items = [...element.querySelectorAll(".item")].filter((item) => item.querySelector("img, h3"));
     if (!items.length) return;
-    const cells = items.map((item) => [imageCell(item, document), textCell(item, document)]);
+    const cells = items.map((item) => {
+      const path = linkOnly && pagePath(item);
+      if (path) {
+        const a = document.createElement("a");
+        a.setAttribute("href", path);
+        a.textContent = path;
+        return [a];
+      }
+      return [imageCell(item, document), textCell(item, document)];
+    });
     const cols = items[0].className;
     let variant = "";
     if (/\bcol-sm-4\b/.test(cols)) variant = ", three-up";
     else if (/\bcol-sm-6\b/.test(cols)) variant = ", two-up";
     element.replaceWith(WebImporter.Blocks.createBlock(document, { name: `Cards Corp (teaser${variant})`, cells }));
-  }
-
-  // tools/importer/parsers/video.js
-  var DM_HOST = "https://media-assets.stryker.com";
-  function encodePath(path) {
-    return path.split("/").map((part) => encodeURIComponent(part)).join("/");
-  }
-  function videoLink(element, document) {
-    const a = document.createElement("a");
-    const dm = element.querySelector("[data-asset-path]");
-    if (dm) {
-      const assetPath = dm.getAttribute("data-asset-path");
-      const videoServer = dm.getAttribute("data-videoserver") || `${DM_HOST}/is/content/`;
-      const imageServer = dm.getAttribute("data-imageserver") || `${DM_HOST}/is/image/`;
-      const modifiers = dm.getAttribute("data-viewermodifiers") || "";
-      const modifierPoster = (modifiers.match(/(?:^|&)VideoPlayer\.posterimage=([^&]+)/i) || [])[1];
-      const poster = dm.getAttribute("data-posterimage") || modifierPoster && decodeURIComponent(modifierPoster.replace(/\+/g, " ")).trim() || assetPath;
-      a.href = `${videoServer}${encodePath(assetPath)}.m3u8?poster=${imageServer}${encodePath(poster)}?fit=constrain,1&wid=909&hei=511`;
-      a.textContent = (dm.getAttribute("data-asset-name") || assetPath.split("/").pop()).replace(/\.[a-z0-9]+$/i, "");
-      return a;
-    }
-    const iframe = element.querySelector('iframe[src*="youtube"], iframe[data-src*="youtube"]');
-    const src = iframe && (iframe.getAttribute("src") || iframe.getAttribute("data-src"));
-    const id = src && (src.match(/(?:embed\/|v=|youtu\.be\/)([\w-]{11})/) || [])[1];
-    if (!id) return null;
-    a.href = `https://www.youtube.com/watch?v=${id}`;
-    a.textContent = iframe.getAttribute("title") || a.href;
-    return a;
-  }
-  function parse3(element, { document }) {
-    const link2 = videoLink(element, document);
-    if (!link2) return;
-    const cells = [[link2]];
-    element.replaceWith(WebImporter.Blocks.createBlock(document, { name: "Video", cells }));
   }
 
   // tools/importer/xf-fragment-map.js
@@ -537,6 +1728,25 @@ var CustomImportScript = (() => {
     return entry.fragment || xfToFragmentPath(xf);
   }
 
+  // tools/importer/social-share-std-import.js
+  var ICONS = {
+    facebook: "facebook",
+    linkedin: "linkedin",
+    email: "email",
+    "copy-url": "copy-link"
+  };
+  function shareRowBlock(component, doc) {
+    const icons = [...component.querySelectorAll("a.social-icon, .social-icon")].map((a) => Object.keys(ICONS).find((name) => a.classList.contains(name))).filter(Boolean).map((name) => [`:${ICONS[name]}:`]);
+    const options = [
+      component.classList.contains("syk-social-share-g") ? "gray" : "",
+      component.classList.contains("syk-social-share-ra") ? "right" : ""
+    ].filter(Boolean);
+    return WebImporter.Blocks.createBlock(doc, {
+      name: options.length ? `Social Share Corp (${options.join(", ")})` : "Social Share Corp",
+      cells: icons.length ? icons : [[":facebook:"], [":linkedin:"], [":email:"], [":copy-link:"]]
+    });
+  }
+
   // tools/importer/transformers/news-basic-pages.js
   var NEWS = /^\/us\/en\/(about\/news|emergency-care\/news|sage\/news)\//;
   var text = (el) => (el.textContent || "").replace(/[\s\u00a0]+/g, " ").trim();
@@ -563,7 +1773,7 @@ var CustomImportScript = (() => {
   }
   function splitAt(sections, section, test, rest = {}) {
     const at = section.nodes.findIndex((n) => n.nodeType === 1 && test(n));
-    const moved = __spreadProps(__spreadValues({ kind: section.kind }, rest), { nodes: section.nodes.splice(at) });
+    const moved = { kind: section.kind, ...rest, nodes: section.nodes.splice(at) };
     sections.splice(sections.indexOf(section) + 1, 0, moved);
     return moved;
   }
@@ -741,7 +1951,7 @@ var CustomImportScript = (() => {
 
   // tools/importer/transformers/news-detail-sections.js
   var SOURCE_ORIGIN = "https://www.stryker.com";
-  var COMPONENTS = [
+  var COMPONENTS2 = [
     ".c-autocarousel",
     // a Full Width Image (.fullWidthImage: the container-wide image, e.g. Eli's osteoid
     // osteoma story), before its parts are taken for components
@@ -768,7 +1978,9 @@ var CustomImportScript = (() => {
     ".c-accordion:not(.edit-header)",
     // a Curated Link List (e.g. the "Learn more" links under the police car AED article)
     ".c-curated-link-list",
-    ".xf-fragment"
+    ".xf-fragment",
+    // in review (staging build only): the share row (social-share-std-import.js)
+    ...STD_DRAFT_IMPORT ? [".c-socialsharing"] : []
   ].join(", ");
   var SHARED_XF_SIGNATURES = [
     ["Connect with us Have feedback", "/content/experience-fragments/stryker/sustainability-solutions/en/contact_information/header/master"],
@@ -860,7 +2072,7 @@ var CustomImportScript = (() => {
     ["and delivery departments and operating rooms are hectic", "/content/experience-fragments/stryker/surgical-technologies/en/news/addressing_or_and_l_/carousel/master"]
   ];
   var BLOCK_TAGS = /* @__PURE__ */ new Set(["P", "H1", "H2", "H3", "H4", "H5", "H6", "UL", "OL", "TABLE", "BLOCKQUOTE"]);
-  var KEEP_ATTRS = {
+  var KEEP_ATTRS2 = {
     A: ["href"],
     IMG: ["src", "alt"],
     TD: ["colspan", "rowspan"],
@@ -916,15 +2128,15 @@ var CustomImportScript = (() => {
     const font = FONT_STYLES.find(([cls]) => covers2(cls));
     return [size && size[1], font && font[1]].filter(Boolean).join(", ");
   }
-  var GOLD = /^(?:#ffb500|rgb\(\s*255\s*,\s*181\s*,\s*0\s*\))$/i;
-  function ownColour(el) {
+  var GOLD2 = /^(?:#ffb500|rgb\(\s*255\s*,\s*181\s*,\s*0\s*\))$/i;
+  function ownColour2(el) {
     const m = (el.getAttribute("style") || "").match(/(?:^|;)\s*color\s*:\s*([^;]+)/i);
     return m ? m[1].trim() : "";
   }
   function hasOtherColour(node) {
     if (node.nodeType !== 1) return false;
-    const coloured = [node, ...node.querySelectorAll('[style*="color"]')].filter((el) => ownColour(el) && !GOLD.test(ownColour(el)));
-    return coloured.some((el) => [...el.childNodes].some((child) => child.nodeType === 3 ? child.textContent.trim() : !ownColour(child) && text2(child)));
+    const coloured = [node, ...node.querySelectorAll('[style*="color"]')].filter((el) => ownColour2(el) && !GOLD2.test(ownColour2(el)));
+    return coloured.some((el) => [...el.childNodes].some((child) => child.nodeType === 3 ? child.textContent.trim() : !ownColour2(child) && text2(child)));
   }
   function tagTextSize(root) {
     const squash = (value) => value.replace(/[\s\u00a0]+/g, "");
@@ -976,7 +2188,7 @@ var CustomImportScript = (() => {
     const tagged = /* @__PURE__ */ new Set();
     const wrap2 = (nodes) => markGold(nodes, root);
     root.querySelectorAll('[style*="color"]').forEach((el) => {
-      if (!GOLD.test(ownColour(el)) || [...tagged].some((t) => t.contains(el))) return;
+      if (!GOLD2.test(ownColour2(el)) || [...tagged].some((t) => t.contains(el))) return;
       tagged.add(el);
       if (!hasOtherColour(el)) {
         wrap2([el]);
@@ -1043,7 +2255,7 @@ var CustomImportScript = (() => {
       a.setAttribute("href", newTabHref(a, absoluteAsset(a.getAttribute("href"))));
     });
     root.querySelectorAll("*").forEach((el) => {
-      const keep = KEEP_ATTRS[el.tagName] || [];
+      const keep = KEEP_ATTRS2[el.tagName] || [];
       [...el.attributes].forEach((attr) => {
         if (!keep.includes(attr.name)) el.removeAttribute(attr.name);
       });
@@ -1127,10 +2339,7 @@ var CustomImportScript = (() => {
     const styled = [...SIZE_STYLES, ...FONT_STYLES].map(([cls]) => `.${cls}`).join(", ");
     [...root.children].filter((el) => el.tagName === "P").forEach((p) => {
       const nodes = [...p.childNodes];
-      const at = nodes.findIndex((node, i) => {
-        var _a;
-        return node.nodeName === "BR" && ((_a = nodes.slice(i + 1).find((next) => next.nodeType !== 3 || next.textContent.trim())) == null ? void 0 : _a.nodeName) === "BR";
-      });
+      const at = nodes.findIndex((node, i) => node.nodeName === "BR" && nodes.slice(i + 1).find((next) => next.nodeType !== 3 || next.textContent.trim())?.nodeName === "BR");
       if (at < 1) return;
       const lead = doc.createElement("p");
       nodes.slice(0, at).forEach((node) => lead.append(node));
@@ -1162,7 +2371,7 @@ var CustomImportScript = (() => {
     if (!titleStyle || !box.querySelector(".futura-bold, b")) return null;
     const goldOf = (node) => {
       const el = node.parentElement && node.parentElement.closest('[style*="color"]');
-      return !!el && box.contains(el) && GOLD.test(ownColour(el));
+      return !!el && box.contains(el) && GOLD2.test(ownColour2(el));
     };
     const runs = [];
     const walker = doc.createTreeWalker(box, 4);
@@ -1206,10 +2415,7 @@ var CustomImportScript = (() => {
     const nodes = [];
     let run = [];
     const flush = () => {
-      if (run.some((n) => {
-        var _a;
-        return n.nodeType === 3 ? n.textContent.trim() : text2(n) || ((_a = n.querySelector) == null ? void 0 : _a.call(n, "img"));
-      })) {
+      if (run.some((n) => n.nodeType === 3 ? n.textContent.trim() : text2(n) || n.querySelector?.("img"))) {
         const p = doc.createElement("p");
         p.append(...run);
         while (p.firstChild && (p.firstChild.nodeName === "BR" || p.firstChild.nodeType === 3 && !p.firstChild.textContent.trim())) p.firstChild.remove();
@@ -1601,7 +2807,7 @@ var CustomImportScript = (() => {
     }
     box.querySelectorAll('.futura-bold [style*="color"]').forEach((span) => {
       const bold = span.closest(".futura-bold");
-      if (!GOLD.test(ownColour(span)) || !/^[“”"‘’']+$/.test(text2(span)) || text2(bold) === text2(span)) return;
+      if (!GOLD2.test(ownColour2(span)) || !/^[“”"‘’']+$/.test(text2(span)) || text2(bold) === text2(span)) return;
       const atStart = text2(bold).startsWith(text2(span));
       const mark = doc.createElement("span");
       mark.className = "futura-bold";
@@ -1882,7 +3088,7 @@ var CustomImportScript = (() => {
     if (!lines.length) return null;
     const gold = [...lines].some((line) => {
       for (let e = line.parentElement; e && e !== holder.parentElement; e = e.parentElement) {
-        if (ownColour(e)) return GOLD.test(ownColour(e));
+        if (ownColour2(e)) return GOLD2.test(ownColour2(e));
       }
       return false;
     });
@@ -1956,7 +3162,7 @@ var CustomImportScript = (() => {
     });
   }
   function cellNodes(cell, doc) {
-    const selector = COMPONENTS;
+    const selector = COMPONENTS2;
     return [...cell.querySelectorAll(selector)].filter((el) => !el.parentElement.closest(selector)).flatMap((component) => {
       if (component.matches(".c-rich-text-editor")) return richTextNodes(component, doc).nodes;
       if (component.matches(".c-standalone-image")) return imageNodes(component, doc);
@@ -1993,7 +3199,7 @@ var CustomImportScript = (() => {
     const block = WebImporter.Blocks.createBlock(doc, { name, cells: [cells.map((c) => c.length ? c : "")] });
     return { block, style: style2 };
   }
-  function transform(hookName, element, payload) {
+  function transform2(hookName, element, payload) {
     if (hookName !== "beforeTransform") return;
     const templateName = payload && payload.template && payload.template.name;
     if (!["news-detail", "news-detail-xf", "text-only"].includes(templateName)) return;
@@ -2001,7 +3207,7 @@ var CustomImportScript = (() => {
     const doc = element.ownerDocument;
     const main = doc.querySelector('[role="main"]') || element;
     spacedSubheadTexts = rawSpacedSubheads(payload && payload.html);
-    const componentSelector = xf ? `${COMPONENTS}, .xf-columns, .xf-fragment` : COMPONENTS;
+    const componentSelector = xf ? `${COMPONENTS2}, .xf-columns, .xf-fragment` : COMPONENTS2;
     const inlinedXf = markSharedFragments(main, doc);
     const hasForm = !!main.querySelector(".c-marketo-form form[data-marketo-form-id]");
     const sections = [];
@@ -2185,6 +3391,11 @@ var CustomImportScript = (() => {
     let fullWidthLead = false;
     components.forEach((component) => {
       if (consumed.has(component)) return;
+      if (component.matches(".c-socialsharing")) {
+        if (!current || current === title) startSection("body");
+        current.nodes.push(shareRowBlock(component, doc));
+        return;
+      }
       const isFirst = current === title;
       const split = component.matches(".c-standalone-image, .c-rich-text-editor") && photoTextRow(component);
       if (split) {
@@ -2430,7 +3641,7 @@ var CustomImportScript = (() => {
         const textAside = videoTextAside(component);
         const boxedText = textAside && textAside.querySelector('.has-background, [class*="bg-light-gray"]') && richTextNodes(textAside, doc).nodes;
         if (boxedText && boxedText.length) {
-          consumed.add(textAside.closest(COMPONENTS) || textAside);
+          consumed.add(textAside.closest(COMPONENTS2) || textAside);
           const h3 = rename(boxedText[0], "h3");
           if (!h3.querySelector("em")) {
             const em = doc.createElement("em");
@@ -2446,7 +3657,7 @@ var CustomImportScript = (() => {
         }
         const textColumns = textAside && videoTextColumns(component, textAside, doc);
         if (textColumns) {
-          consumed.add(textAside.closest(COMPONENTS) || textAside);
+          consumed.add(textAside.closest(COMPONENTS2) || textAside);
           element.setAttribute("data-news-theme", "full-width");
           startSection("columns", textColumns.copy || void 0).nodes.push(textColumns.block);
           current = null;
@@ -2698,7 +3909,7 @@ var CustomImportScript = (() => {
   var SIZE_STYLES2 = { "1-25": "lead", "1-75": "p-1-75" };
   var SIZES = ["1-25", "1-5", "1-75", "2", "2-5", "8"];
   var GOLD_MARK = "gold-text";
-  var COLOURS = {
+  var COLOURS3 = {
     ffb500: "color-gold",
     "1c5687": "color-blue",
     "85458a": "color-purple",
@@ -2798,7 +4009,7 @@ var CustomImportScript = (() => {
     trimInside(h);
     const doc = h.ownerDocument;
     const u = doc.createElement("u");
-    const gold = COLOURS[divider] === "color-gold";
+    const gold = COLOURS3[divider] === "color-gold";
     if (gold) u.append(doc.createTextNode("[[rule-gold]"));
     u.append(...h.childNodes);
     if (gold) u.append(doc.createTextNode("]"));
@@ -2956,7 +4167,7 @@ var CustomImportScript = (() => {
     const coloured = [...root.querySelectorAll('.c-rich-text-editor [style*="color"], .c-largeheadline [style*="color"], font[color]')];
     const own = new Map(coloured.map((el) => [el, inlineColour(el)]));
     coloured.forEach((el) => {
-      const cls = COLOURS[own.get(el)];
+      const cls = COLOURS3[own.get(el)];
       clearColour(el);
       if (!cls) return;
       const freeText = (node) => {
@@ -3037,17 +4248,16 @@ var CustomImportScript = (() => {
   function writeSections(root) {
     const doc = root.ownerDocument;
     root.querySelectorAll(`[${MARK}]`).forEach((el) => {
-      var _a, _b;
       const style2 = el.getAttribute(MARK);
       el.removeAttribute(MARK);
       if (el.closest("table")) return;
-      if (((_a = el.previousElementSibling) == null ? void 0 : _a.tagName) !== "HR") el.before(doc.createElement("hr"));
+      if (el.previousElementSibling?.tagName !== "HR") el.before(doc.createElement("hr"));
       const meta = WebImporter.Blocks.createBlock(doc, { name: "Section Metadata", cells: [["Style", style2]] });
       el.after(meta);
-      if (hasFollowing(meta, root) && ((_b = meta.nextElementSibling) == null ? void 0 : _b.tagName) !== "HR") meta.after(doc.createElement("hr"));
+      if (hasFollowing(meta, root) && meta.nextElementSibling?.tagName !== "HR") meta.after(doc.createElement("hr"));
     });
   }
-  function transform2(hookName, element, payload) {
+  function transform3(hookName, element, payload) {
     const template = payload && payload.template && payload.template.name;
     if (template && !template.includes("news")) return;
     const root = element;
@@ -3078,7 +4288,7 @@ var CustomImportScript = (() => {
     try {
       const { hostname } = new URL(payload.params.originalURL);
       if (hostname === "www.stryker.com") return CORP_HOST_RE;
-    } catch (e) {
+    } catch {
     }
     return PATIENTS_HOST_RE;
   }
@@ -3100,7 +4310,7 @@ var CustomImportScript = (() => {
     if (/(^|\/)index$/i.test(edsPath)) edsPath = edsPath.replace(/index$/i, "");
     return `${edsPath || "/"}${suffix}`;
   }
-  function transform3(hookName, element, payload) {
+  function transform4(hookName, element, payload) {
     const isSaResources = !!(payload && payload.template && payload.template.name === "sa-resources");
     const isIvsTreatment = !!(payload && payload.template && ["ivs-treatment", "ivs-get-the-facts", "ivs-contact"].includes(payload.template.name));
     const isNewsDetail = !!(payload && payload.template && [
@@ -3272,7 +4482,7 @@ var CustomImportScript = (() => {
     let u;
     try {
       u = new URL(urlStr, "https://x/");
-    } catch (e) {
+    } catch {
       return false;
     }
     if (u.pathname.startsWith("/is/image/")) {
@@ -3310,7 +4520,7 @@ var CustomImportScript = (() => {
   function altToLinkText(alt, src) {
     return alt || src;
   }
-  function transform4(hookName, element, payload) {
+  function transform5(hookName, element, payload) {
     if (hookName !== "afterTransform") return;
     const doc = element.ownerDocument;
     element.querySelectorAll("img").forEach((img) => {
@@ -3384,10 +4594,9 @@ var CustomImportScript = (() => {
     section[section.length - 1].after(WebImporter.Blocks.createBlock(doc, { name: "Section Metadata", cells: { style: value } }));
   }
   function breakBefore(main, doc, el, value) {
-    var _a;
     if (!el) return;
     const top = topOf(main, el);
-    if (((_a = top.previousElementSibling) == null ? void 0 : _a.tagName) === "HR") {
+    if (top.previousElementSibling?.tagName === "HR") {
       style(main, doc, el, value);
       return;
     }
@@ -3398,10 +4607,9 @@ var CustomImportScript = (() => {
     if (value) style(main, doc, el, value);
   }
   function breakAfter(main, doc, el, { keepStyle = false } = {}) {
-    var _a;
     if (!el) return;
     const top = topOf(main, el);
-    if (((_a = top.nextElementSibling) == null ? void 0 : _a.tagName) === "HR") return;
+    if (top.nextElementSibling?.tagName === "HR") return;
     const table = sectionOf(main, el).find(isSectionMetadata);
     const hr = doc.createElement("hr");
     top.after(hr);
@@ -3470,9 +4678,8 @@ var CustomImportScript = (() => {
     strong.replaceWith(...out);
   }
   function brBeforeLabel(p) {
-    var _a;
     const b = p && p.querySelector("strong");
-    if (b && ((_a = b.firstChild) == null ? void 0 : _a.nodeName) === "BR") b.before(b.firstChild);
+    if (b && b.firstChild?.nodeName === "BR") b.before(b.firstChild);
   }
   function newTab(main, hrefs) {
     hrefs.forEach((h) => main.querySelectorAll(`a[href="${h}"]`).forEach((a) => a.setAttribute("href", `${h}#_blank`)));
@@ -3574,11 +4781,10 @@ var CustomImportScript = (() => {
     p.after(rest);
   }
   function spacerBefore(main, doc, el, value) {
-    var _a;
     if (!el) return;
     const first = sectionOf(main, el)[0];
     const prevHr = first.previousElementSibling;
-    if (prevHr && prevHr.tagName === "HR" && isSectionMetadata(prevHr.previousElementSibling) && ((_a = prevHr.previousElementSibling.previousElementSibling) == null ? void 0 : _a.tagName) === "HR" && txt(prevHr.previousElementSibling).toLowerCase().includes(value.split(",")[0])) return;
+    if (prevHr && prevHr.tagName === "HR" && isSectionMetadata(prevHr.previousElementSibling) && prevHr.previousElementSibling.previousElementSibling?.tagName === "HR" && txt(prevHr.previousElementSibling).toLowerCase().includes(value.split(",")[0])) return;
     const table = WebImporter.Blocks.createBlock(doc, { name: "Section Metadata", cells: { style: value } });
     if (prevHr && prevHr.tagName === "HR") prevHr.after(table, doc.createElement("hr"));
     else first.before(table, doc.createElement("hr"));
@@ -3625,26 +4831,20 @@ var CustomImportScript = (() => {
   function stripListNumbers(main, el) {
     if (!el) return;
     const doc = main.ownerDocument;
-    sectionOf(main, el).forEach((node) => {
-      var _a;
-      return (_a = node.querySelectorAll) == null ? void 0 : _a.call(node, "ol > li").forEach((li) => {
-        [...li.querySelectorAll(":scope > br")].reverse().forEach((br) => {
-          const next = br.nextSibling;
-          if (!next || next.nodeType !== 3 || !/^\s*\d+\.\s/.test(next.textContent)) return;
-          const item = doc.createElement("li");
-          while (br.nextSibling) item.append(br.nextSibling);
-          br.remove();
-          li.after(item);
-        });
+    sectionOf(main, el).forEach((node) => node.querySelectorAll?.("ol > li").forEach((li) => {
+      [...li.querySelectorAll(":scope > br")].reverse().forEach((br) => {
+        const next = br.nextSibling;
+        if (!next || next.nodeType !== 3 || !/^\s*\d+\.\s/.test(next.textContent)) return;
+        const item = doc.createElement("li");
+        while (br.nextSibling) item.append(br.nextSibling);
+        br.remove();
+        li.after(item);
       });
-    });
-    sectionOf(main, el).forEach((node) => {
-      var _a;
-      return (_a = node.querySelectorAll) == null ? void 0 : _a.call(node, "ol > li").forEach((li) => {
-        const t = li.firstChild;
-        if (t && t.nodeType === 3) t.textContent = t.textContent.replace(/^\s*\d+\.\s*/, "");
-      });
-    });
+    }));
+    sectionOf(main, el).forEach((node) => node.querySelectorAll?.("ol > li").forEach((li) => {
+      const t = li.firstChild;
+      if (t && t.nodeType === 3) t.textContent = t.textContent.replace(/^\s*\d+\.\s*/, "");
+    }));
   }
   var BODY_L_REPLACES = ["p-1", "p-1-25", "p-1-5", "p-1-75", "p-2", "p-2-5", "h2-0-8", "h2-1-25", "h2-1-5", "h3-0-8", "h3-1-25", "h3-1-5", "h4-1-25", "join"];
   function bodyLRepresentative(main, doc) {
@@ -3701,11 +4901,10 @@ var CustomImportScript = (() => {
     });
   }
   function photoPairColumns(main, doc, el) {
-    var _a;
     const first = el && el.closest("p");
     if (!first) return;
     const paras = [first];
-    while (paras.length < 4 && ((_a = paras[paras.length - 1].nextElementSibling) == null ? void 0 : _a.tagName) === "P") {
+    while (paras.length < 4 && paras[paras.length - 1].nextElementSibling?.tagName === "P") {
       paras.push(paras[paras.length - 1].nextElementSibling);
     }
     if (paras.length < 4) return;
@@ -3812,10 +5011,7 @@ var CustomImportScript = (() => {
   var SRC = "https://www.stryker.com/us/en/";
   var norm2 = (t) => (t || "").replace(/\s+/g, " ").trim();
   var headOf = (table) => table.querySelector("tr");
-  var nameOf = (table) => {
-    var _a;
-    return norm2((_a = headOf(table)) == null ? void 0 : _a.textContent).toLowerCase();
-  };
+  var nameOf = (table) => norm2(headOf(table)?.textContent).toLowerCase();
   var blocks = (main, re) => [...main.querySelectorAll("table")].filter((t) => re.test(nameOf(t)));
   function variantsOf(table) {
     const m = norm2(headOf(table).textContent).match(/^([^(]+?)\s*(?:\((.*)\))?$/);
@@ -3845,10 +5041,7 @@ var CustomImportScript = (() => {
     el.append(node);
     return el;
   }
-  var styleCells = (main) => blocks(main, /^section metadata$/).flatMap((t) => [...t.querySelectorAll("tr")]).filter((tr) => {
-    var _a;
-    return norm2((_a = tr.firstElementChild) == null ? void 0 : _a.textContent).toLowerCase() === "style" && tr.children[1];
-  }).map((tr) => tr.children[1]);
+  var styleCells = (main) => blocks(main, /^section metadata$/).flatMap((t) => [...t.querySelectorAll("tr")]).filter((tr) => norm2(tr.firstElementChild?.textContent).toLowerCase() === "style" && tr.children[1]).map((tr) => tr.children[1]);
   function replaceStyle(main, from, to, nth = -1) {
     styleCells(main).filter((td) => norm2(td.textContent) === from).forEach((td, i) => {
       if (nth < 0 || i === nth) td.textContent = to;
@@ -3857,14 +5050,14 @@ var CustomImportScript = (() => {
   var metaWithStyle = (main, style2) => styleCells(main).filter((td) => norm2(td.textContent) === style2).map((td) => td.closest("table"));
   function removeEmptySection(meta) {
     const next = meta.nextElementSibling;
-    if ((next == null ? void 0 : next.tagName) === "HR") next.remove();
+    if (next?.tagName === "HR") next.remove();
     meta.remove();
   }
   var heroes = (main) => blocks(main, /^hero corp\b/);
   var named = (main, name) => blocks(main, new RegExp(`^${name.replace(/[()]/g, "\\$&")}$`));
   function trimLead(el) {
     const first = el.firstChild;
-    if ((first == null ? void 0 : first.nodeType) === 3) first.textContent = first.textContent.trimStart();
+    if (first?.nodeType === 3) first.textContent = first.textContent.trimStart();
   }
   function dropBlankText(el) {
     [...el.childNodes].filter((n) => n.nodeType === 3 && !norm2(n.textContent)).forEach((n) => n.remove());
@@ -3932,9 +5125,9 @@ var CustomImportScript = (() => {
   function spacerSectionsBefore(node) {
     const out = [];
     let hr = node.previousElementSibling;
-    while ((hr == null ? void 0 : hr.tagName) === "HR") {
+    while (hr?.tagName === "HR") {
       const meta = hr.previousElementSibling;
-      if ((meta == null ? void 0 : meta.tagName) !== "TABLE" || nameOf(meta) !== "section metadata") break;
+      if (meta?.tagName !== "TABLE" || nameOf(meta) !== "section metadata") break;
       const before = meta.previousElementSibling;
       if (before && before.tagName !== "HR") break;
       out.push(meta);
@@ -4076,22 +5269,20 @@ var CustomImportScript = (() => {
     paras.forEach((p) => {
       let item = [];
       const flush = () => {
-        var _a;
         if (!item.length) return;
         const li = doc.createElement("li");
         li.append(...item);
-        if (((_a = li.firstChild) == null ? void 0 : _a.nodeType) === 3) li.firstChild.textContent = li.firstChild.textContent.replace(/^\s*\d+\.\s*/, "");
+        if (li.firstChild?.nodeType === 3) li.firstChild.textContent = li.firstChild.textContent.replace(/^\s*\d+\.\s*/, "");
         ol.append(li);
         item = [];
       };
       [...p.childNodes].forEach((n) => {
-        var _a, _b, _c, _d;
-        if (n.nodeName === "BR" && ((_a = nextOf(n)) == null ? void 0 : _a.nodeName) === "BR") {
+        if (n.nodeName === "BR" && nextOf(n)?.nodeName === "BR") {
           flush();
           return;
         }
-        if (n.nodeName === "BR" && ((_b = prevOf(n)) == null ? void 0 : _b.nodeName) === "BR") return;
-        if (isBlank(n) && (((_c = nextOf(n)) == null ? void 0 : _c.nodeName) === "BR" || ((_d = prevOf(n)) == null ? void 0 : _d.nodeName) === "BR") && !item.length) return;
+        if (n.nodeName === "BR" && prevOf(n)?.nodeName === "BR") return;
+        if (isBlank(n) && (nextOf(n)?.nodeName === "BR" || prevOf(n)?.nodeName === "BR") && !item.length) return;
         item.push(n);
       });
       flush();
@@ -4103,7 +5294,7 @@ var CustomImportScript = (() => {
     paras.forEach((p) => p.remove());
     ol.after(WebImporter.Blocks.createBlock(doc, { name: "Section Metadata", cells: { style: "disclaimer" } }));
   }
-  var CORRECTIONS2 = __spreadValues(__spreadProps(__spreadValues(__spreadProps(__spreadValues({
+  var CORRECTIONS2 = {
     // text-only news pages (import-text-only.js): the edits authors made in DA after the
     // import, so a re-import gives the reviewed page; `tags` is the DA metadata row
     // stryker-announces-definitive-agreement-to-acquire-artelon--inc--
@@ -4173,12 +5364,11 @@ var CustomImportScript = (() => {
     // stryker-unveils-mako-total-knee-2-0-at-the-aaos-2023-annual-meet
     "https://www.stryker.com/us/en/about/news/2023/stryker-unveils-mako-total-knee-2-0-at-the-aaos-2023-annual-meet.html": [
       (m, d) => {
-        var _a;
         tags(m, "stryker:content-type/news, stryker:content-type/news/in-the-news, stryker:content-type/corporatenews");
         subtitle(m, d, find(m, "p", "Next advancement of Mako SmartRobotics"), { em: true });
         const about = find(m, "p", "About Stryker");
         breakBefore(m, d, about, "separator");
-        if (about && ((_a = about.lastChild) == null ? void 0 : _a.nodeName) !== "BR") about.append(d.createElement("br"));
+        if (about && about.lastChild?.nodeName !== "BR") about.append(d.createElement("br"));
         brBeforeLabel(find(m, "p", "Media contact"));
       }
     ],
@@ -4257,10 +5447,9 @@ var CustomImportScript = (() => {
     // stryker-enters-national-partnership-with-minor-league-baseball-t
     "https://www.stryker.com/us/en/about/news/2021/stryker-enters-national-partnership-with-minor-league-baseball-t.html": [
       (m, d) => {
-        var _a, _b;
         tags(m, "stryker:content-type/news, stryker:content-type/corporatenews, stryker:content-type/news/in-the-news");
         const label = [...m.querySelectorAll("p > strong")].find((s) => txt(s) === "The Nation Emerges from COVID-19");
-        if (label && ((_a = nextOf(label)) == null ? void 0 : _a.nodeName) === "BR" && ((_b = nextOf(nextOf(label))) == null ? void 0 : _b.nodeName) !== "BR") label.after(d.createElement("br"));
+        if (label && nextOf(label)?.nodeName === "BR" && nextOf(nextOf(label))?.nodeName !== "BR") label.after(d.createElement("br"));
       }
     ],
     // stryker-introduces-market-leading-tornier-shoulder-arthroplasty-
@@ -4281,11 +5470,10 @@ var CustomImportScript = (() => {
     // stryker-expands-its-mako-smartrobotics-footprint-to-reach-more-v
     "https://www.stryker.com/us/en/about/news/2021/stryker-expands-its-mako-smartrobotics-footprint-to-reach-more-v.html": [
       (m, d) => {
-        var _a, _b;
         tags(m, "stryker:content-type/news/product-bulletins, stryker:content-type/news, stryker:content-type/news/in-the-news");
         breakAfter(m, d, find(m, "p", "Stryker continues to work with United"), { keepStyle: true });
         const label = [...m.querySelectorAll("p > strong")].find((s) => txt(s) === "About Stryker");
-        if (label && ((_a = nextOf(label)) == null ? void 0 : _a.nodeName) === "BR" && ((_b = nextOf(nextOf(label))) == null ? void 0 : _b.nodeName) === "BR") nextOf(label).remove();
+        if (label && nextOf(label)?.nodeName === "BR" && nextOf(nextOf(label))?.nodeName === "BR") nextOf(label).remove();
       }
     ],
     // awareness-campaign-launched-to-support-world-restart-a-heart-day
@@ -4835,12 +6023,11 @@ var CustomImportScript = (() => {
     // successful-virtual-care-partnership-in-hospitals
     "https://www.stryker.com/us/en/smart-care/news/successful-virtual-care-partnership-in-hospitals.html": [
       (m, d) => {
-        var _a;
         formPageBodyL(m, d);
         const vBanner = [...m.querySelectorAll("h2")].find((h) => txt(h).startsWith("Interested in learning more?"));
         if (vBanner) {
           const em = vBanner.querySelector("em");
-          if (em && ((_a = em.nextSibling) == null ? void 0 : _a.nodeName) !== "BR") {
+          if (em && em.nextSibling?.nodeName !== "BR") {
             if (em.nextSibling && em.nextSibling.nodeType === 3 && !em.nextSibling.textContent.trim()) em.nextSibling.remove();
             em.after(d.createElement("br"));
           }
@@ -4870,9 +6057,8 @@ var CustomImportScript = (() => {
     // patient-skin-integrity-a-critical-factor-in-infection-prevention
     "https://www.stryker.com/us/en/sage/news/2025/patient-skin-integrity-a-critical-factor-in-infection-prevention.html": [
       (m, d) => {
-        var _a;
         formPageBodyL(m, d, { references: true });
-        const cImg = (_a = m.querySelector('a[href*="Sage-CHG-Cloths-Thumbnail"]')) == null ? void 0 : _a.closest("p");
+        const cImg = m.querySelector('a[href*="Sage-CHG-Cloths-Thumbnail"]')?.closest("p");
         const cText = find(m, "p", "Help address bacteria");
         const cMore = [...m.querySelectorAll("p")].find((x) => txt(x) === "Learn more");
         if (cImg && cText && cMore) {
@@ -5473,7 +6659,7 @@ var CustomImportScript = (() => {
         style(m, d, find(m, "p", "As surgical environments evolve"), null);
         const close = find(m, "p", "The future of");
         style(m, d, close, null);
-        close == null ? void 0 : close.querySelectorAll("em").forEach((em) => em.replaceWith(...em.childNodes));
+        close?.querySelectorAll("em").forEach((em) => em.replaceWith(...em.childNodes));
       }
     ],
     // school-safety-staff-communication
@@ -5508,7 +6694,6 @@ var CustomImportScript = (() => {
     // advancing-surgical-education-highlights-from-ispies-at-ircad
     "https://www.stryker.com/us/en/endoscopy/news/advancing-surgical-education-highlights-from-ispies-at-ircad.html": [
       (m, d) => {
-        var _a, _b;
         m.setAttribute("data-meta-theme", "full-width, body-l");
         tags(m, "stryker:business-unit/endoscopy, stryker:content-type/news");
         const body = find(m, "p", "In mid-October, Endoscopy");
@@ -5519,15 +6704,16 @@ var CustomImportScript = (() => {
           em.append(...h2.childNodes);
           h2.append(em);
         });
-        const spacer2 = (_b = (_a = sectionOf(m, m.querySelector("h1"))[0]) == null ? void 0 : _a.nextElementSibling) == null ? void 0 : _b.nextElementSibling;
+        const spacer2 = sectionOf(m, m.querySelector("h1"))[0]?.nextElementSibling?.nextElementSibling;
         if (isSectionMetadata(spacer2) && !blockTable(m, "social share corp")) {
           style(m, d, spacer2, "spacer,small");
           socialShareAfter(m, d, spacer2);
           spacerBefore(m, d, body, "spacer");
         }
       }
-    ]
-  }, Object.fromEntries(["april", "may", "december", "january", "february", "march", "june", "july", "november"].map((p) => [jr45(p), JR45_TITLE]))), {
+    ],
+    // ---- long-page-detail-corp ----
+    ...Object.fromEntries(["april", "may", "december", "january", "february", "march", "june", "july", "november"].map((p) => [jr45(p), JR45_TITLE])),
     [jr45("october")]: [
       ...JR45_TITLE,
       (main) => blocks(main, /^columns \(gray-2, headline-serif-copy\)$/).forEach((t) => setVariants(t, ["gray-2", "headline-copy", "serif"]))
@@ -5552,7 +6738,7 @@ var CustomImportScript = (() => {
       // the video title on one heading ("The Ergonomics and Utility of SPY-PHI")
       (main) => withText(main, "h3", "The Ergonomics and Utility").forEach((h) => {
         const next = h.nextElementSibling;
-        if ((next == null ? void 0 : next.tagName) !== "H3" || norm2(next.textContent) !== "of SPY-PHI") return;
+        if (next?.tagName !== "H3" || norm2(next.textContent) !== "of SPY-PHI") return;
         h.querySelector("strong").textContent = "The Ergonomics and Utility of SPY-PHI";
         next.remove();
       })
@@ -5563,14 +6749,14 @@ var CustomImportScript = (() => {
     [page("training-and-education/orthopaedics/joint-replacement/OR_Staff")]: [
       (main) => withText(main, "h5", "Want more Mako educational information?").forEach((h) => boldHeading(rename3(h, "h3"))),
       (main) => setTheme(main, "large-headlines, xlarge-copy, or-staff")
-    ]
-  }), Object.fromEntries(["accelerate", "assist", "assure"].map((p) => [
-    page(`spine/products/bacs-balance-acs/index/${p}`),
-    [
-      (main) => heroes(main).forEach((t) => addVariants(t, "fixed-title")),
-      (main) => setTheme(main, "bacs")
-    ]
-  ]))), {
+    ],
+    ...Object.fromEntries(["accelerate", "assist", "assure"].map((p) => [
+      page(`spine/products/bacs-balance-acs/index/${p}`),
+      [
+        (main) => heroes(main).forEach((t) => addVariants(t, "fixed-title")),
+        (main) => setTheme(main, "bacs")
+      ]
+    ])),
     [page("training-and-education/orthopaedics/spine/spine-medical-education/on-demand-webinars")]: [
       (main) => named(main, "local nav corp (border)").forEach((t) => setVariants(t, ["overlay"])),
       (main) => named(main, "marketo form").forEach((t) => setVariants(t, ["two-thirds"]))
@@ -5629,12 +6815,9 @@ var CustomImportScript = (() => {
       (main) => deadAnchors(main, "#about"),
       (main, doc) => {
         const head = boxLine(main, doc, lineStarting(main, "Experience a new wave of"), "h4");
-        const bold = head && [...head.childNodes].find((n) => {
-          var _a;
-          return n.nodeType === 1 && ((_a = n.querySelector) == null ? void 0 : _a.call(n, "strong, em"));
-        });
+        const bold = head && [...head.childNodes].find((n) => n.nodeType === 1 && n.querySelector?.("strong, em"));
         const strong = head && (bold || head.querySelector("strong, em"));
-        head == null ? void 0 : head.querySelectorAll("strong > br:first-child, em > br:first-child").forEach((br) => br.remove());
+        head?.querySelectorAll("strong > br:first-child, em > br:first-child").forEach((br) => br.remove());
         if (strong && !head.querySelector("br")) {
           let top = strong;
           while (top.parentElement && top.parentElement !== head) top = top.parentElement;
@@ -5687,14 +6870,13 @@ var CustomImportScript = (() => {
       })),
       // the 24.5px Egyptienne line before the 3D experience link: Heading 2 + Italic
       (main, doc) => {
-        var _a;
         const p = lineStarting(main, "Your customized integrated OR ecosystem");
         if (!p) return;
         const h = rename3(p, "h2");
         const em = doc.createElement("em");
         em.append(...h.childNodes);
         h.append(em);
-        while (((_a = em.lastChild) == null ? void 0 : _a.nodeName) === "BR") em.lastChild.remove();
+        while (em.lastChild?.nodeName === "BR") em.lastChild.remove();
       },
       (main, doc) => {
         const title = lineStarting(main, "Contact a Communications Sales Rep");
@@ -5823,7 +7005,7 @@ var CustomImportScript = (() => {
         const kids = [...h.childNodes];
         const br = h.querySelector(":scope > br");
         const line = kids.slice(kids.indexOf(br) + 1).find((n) => norm2(n.textContent));
-        if ((line == null ? void 0 : line.nodeName) === "EM") line.replaceWith(...line.childNodes);
+        if (line?.nodeName === "EM") line.replaceWith(...line.childNodes);
         splitFirstLine(h, "h3");
       }),
       (main) => replaceStyle(main, "headline-box, blue", "headline-box, blue, gold-titles")
@@ -5831,12 +7013,11 @@ var CustomImportScript = (() => {
     [page("surgical-technologies/services/instruments/tech-support")]: [
       (main) => posterSize(main, "AdobeStock_280821945-AVS", 1464, 824),
       (main) => named(main, "columns (columns 67 33, blue all, headline-copy)").forEach((t) => {
-        var _a, _b;
         setVariants(t, ["columns 67 33", "blue-all", "contact-boxes"]);
         const cells = t.querySelectorAll("tr:nth-child(2) > td");
-        const lead = (_a = cells[0]) == null ? void 0 : _a.querySelector(":scope > p");
+        const lead = cells[0]?.querySelector(":scope > p");
         if (lead) splitFirstLine(lead, "h2", unItalic);
-        (_b = cells[1]) == null ? void 0 : _b.querySelectorAll(":scope > p").forEach((para) => {
+        cells[1]?.querySelectorAll(":scope > p").forEach((para) => {
           if (/Opt\. 2 Then Opt\. 3\s*\S+@stryker\.com$/.test(norm2(para.textContent))) splitLastLine(para);
         });
       }),
@@ -5862,7 +7043,7 @@ var CustomImportScript = (() => {
           if (n === h.firstChild || n === h.lastChild) n.remove();
         });
         const next = h.nextElementSibling;
-        if ((next == null ? void 0 : next.tagName) === "P" && norm2(next.textContent) === "\\") next.remove();
+        if (next?.tagName === "P" && norm2(next.textContent) === "\\") next.remove();
       }),
       (main) => setTheme(main, "spine-meded")
     ],
@@ -5887,10 +7068,9 @@ var CustomImportScript = (() => {
     ],
     [page("nse/products/heavy-duty-attachments/accessories")]: [
       (main) => named(main, "columns (columns 67 33, left border bottom)").forEach((t) => {
-        var _a;
         addVariants(t, "product-intro");
         const first = t.querySelector("tr:nth-child(2) > td > p");
-        if (first && norm2(first.textContent) === norm2((_a = first.querySelector(":scope > strong")) == null ? void 0 : _a.textContent)) rename3(first, "h2");
+        if (first && norm2(first.textContent) === norm2(first.querySelector(":scope > strong")?.textContent)) rename3(first, "h2");
       })
     ],
     [page("training-and-education/neurotechnology/neurovascular/skill/training-centers")]: [
@@ -5917,14 +7097,12 @@ var CustomImportScript = (() => {
       (main) => named(main, "columns (columns 50 50, large-copy)").forEach((t) => addVariants(t, "lowered-text")),
       // the gold-lead row a section of its own
       (main, doc) => named(main, "columns (columns 50 50, gold lead, large-copy)").forEach((t) => {
-        var _a;
         setVariants(t, ["columns 50 50", "gold-lead-copy", "lowered-text-m"]);
-        if (((_a = t.previousElementSibling) == null ? void 0 : _a.tagName) === "TABLE") t.before(doc.createElement("hr"));
+        if (t.previousElementSibling?.tagName === "TABLE") t.before(doc.createElement("hr"));
       }),
       // "SKILL MedEd curriculum" and its image in sections of their own
       (main, doc) => withText(main, "h2", "SKILL MedEd curriculum").filter((h) => h.parentElement === main).forEach((h) => {
-        var _a;
-        if (((_a = h.nextElementSibling) == null ? void 0 : _a.tagName) === "P") h.after(doc.createElement("hr"));
+        if (h.nextElementSibling?.tagName === "P") h.after(doc.createElement("hr"));
       }),
       (main) => setTheme(main, "large-headlines, large-copy, skill")
     ],
@@ -5941,8 +7119,7 @@ var CustomImportScript = (() => {
       (main) => [...main.querySelectorAll(":scope > h1")].filter((h) => norm2(h.textContent) === "A 24/7 online training platform").forEach((h) => rename3(h, "h2")),
       (main) => named(main, "columns (columns 50 50, large-copy)").forEach((t) => addVariants(t, "lowered-text-s")),
       (main, doc) => named(main, "columns (columns 50 50, gold lead, large-copy)").forEach((t) => {
-        var _a;
-        if (((_a = t.previousElementSibling) == null ? void 0 : _a.tagName) === "TABLE") t.before(doc.createElement("hr"));
+        if (t.previousElementSibling?.tagName === "TABLE") t.before(doc.createElement("hr"));
       }),
       (main) => withText(main, "h3", "The SKILL e-Lab offers what you need").forEach((h) => {
         const b = h.querySelector(":scope > strong");
@@ -6013,7 +7190,7 @@ var CustomImportScript = (() => {
         while (node && node.tagName === "P" && cells.length < 5) {
           const image = node;
           const label = node.nextElementSibling;
-          node = label == null ? void 0 : label.nextElementSibling;
+          node = label?.nextElementSibling;
           cells.push([image, label]);
         }
         const table = lpdBlockTable(doc, "Columns (product-names, large-copy)", [...cells, []]);
@@ -6047,12 +7224,8 @@ var CustomImportScript = (() => {
     [page("training-and-education/orthopaedics/joint-replacement/Mako_surgeon_campaign")]: [
       // the hero: the two title lines, then the text as a paragraph (plain)
       (main, doc) => [...main.querySelectorAll("h1")].filter((h) => norm2(h.textContent).startsWith("Know more. Cut less.")).forEach((h) => {
-        var _a;
         const brs = [...h.querySelectorAll(":scope > br")];
-        const second = brs.find((br) => {
-          var _a2;
-          return ((_a2 = br.nextSibling) == null ? void 0 : _a2.nodeName) === "BR";
-        });
+        const second = brs.find((br) => br.nextSibling?.nodeName === "BR");
         if (!second) return;
         const para = doc.createElement("p");
         const kids = [...h.childNodes];
@@ -6069,7 +7242,7 @@ var CustomImportScript = (() => {
           if (n.nodeType === 3) n.textContent = n.textContent.replace(/\s+/g, " ");
         });
         trimLead(para);
-        if (((_a = h.lastChild) == null ? void 0 : _a.nodeType) === 3 && !norm2(h.lastChild.textContent)) h.lastChild.remove();
+        if (h.lastChild?.nodeType === 3 && !norm2(h.lastChild.textContent)) h.lastChild.remove();
         h.after(para);
       }),
       (main) => posterSize(main, "JR_2021_Dig_Media_campaign_video_banner-1", 1380, 776),
@@ -6082,10 +7255,7 @@ var CustomImportScript = (() => {
       // line; Partial Knee keeps its two paragraphs), the study labels Heading 4
       (main, doc) => named(main, "accordion (large-copy)").forEach((t) => {
         addVariants(t, "large-titles");
-        [...t.querySelectorAll("p")].filter((el) => {
-          var _a;
-          return /^Mako Total (Knee|Hip) key clinical studies$/.test(norm2(el.textContent)) && ((_a = el.nextElementSibling) == null ? void 0 : _a.tagName) === "P" && el.nextElementSibling.querySelector(":scope > strong") && norm2(el.nextElementSibling.textContent) === norm2(el.nextElementSibling.querySelector(":scope > strong").textContent);
-        }).forEach((el) => {
+        [...t.querySelectorAll("p")].filter((el) => /^Mako Total (Knee|Hip) key clinical studies$/.test(norm2(el.textContent)) && el.nextElementSibling?.tagName === "P" && el.nextElementSibling.querySelector(":scope > strong") && norm2(el.nextElementSibling.textContent) === norm2(el.nextElementSibling.querySelector(":scope > strong").textContent)).forEach((el) => {
           const topic = el.nextElementSibling;
           const h2 = doc.createElement("h2");
           h2.append(...el.childNodes, doc.createElement("br"), topic.querySelector(":scope > strong"));
@@ -6095,22 +7265,23 @@ var CustomImportScript = (() => {
         t.querySelectorAll("h5").forEach((h) => rename3(h, "h4"));
       }),
       (main) => setTheme(main, "large-headlines, xlarge-copy, mako-campaign")
-    ]
-  }), Object.fromEntries([
-    "august",
-    "september",
-    "season-2/december",
-    "season-2/february",
-    "season-2/november",
-    "season-2/october",
-    "season-2/september",
-    "season-3/april",
-    "season-3/february",
-    "season-3/january",
-    "season-3/july",
-    "season-3/june",
-    "season-3/march"
-  ].map((p) => [jr45(p), JR45_BOX])));
+    ],
+    ...Object.fromEntries([
+      "august",
+      "september",
+      "season-2/december",
+      "season-2/february",
+      "season-2/november",
+      "season-2/october",
+      "season-2/september",
+      "season-3/april",
+      "season-3/february",
+      "season-3/january",
+      "season-3/july",
+      "season-3/june",
+      "season-3/march"
+    ].map((p) => [jr45(p), JR45_BOX]))
+  };
   var FRAGMENT_CORRECTIONS = {
     // '<fragment document path, e.g. fragments/authors/jane-doe>': [(fragment, document) => { ... }],
   };
@@ -6118,7 +7289,7 @@ var CustomImportScript = (() => {
     try {
       const { origin, pathname } = new URL(u);
       return `${origin}${pathname.replace(/\/$/, "")}`;
-    } catch (e) {
+    } catch {
       return u;
     }
   };
@@ -6139,7 +7310,7 @@ var CustomImportScript = (() => {
     if (!fragment || typeof fragment.path !== "string") return;
     (fragmentCorrections[fragmentKey(fragment.path)] || []).forEach((fix) => fix(element, document));
   }
-  function transform5(hookName, element, payload) {
+  function transform6(hookName, element, payload) {
     if (hookName !== "afterTransform") return;
     applyCorrections(element, payload, CORRECTIONS2, FRAGMENT_CORRECTIONS);
   }
@@ -6170,20 +7341,24 @@ var CustomImportScript = (() => {
     ]
   };
   var parsers = {
-    "hero-image-slide": parse,
-    video: parse3,
-    "cards-corp-teaser": parse2
+    "hero-image-slide": parse2,
+    video: parse,
+    // related cards as page links, filled from the query index (cards-corp-teaser.js)
+    "cards-corp-teaser": (element, options) => parse3(element, { ...options, linkOnly: true })
   };
   var transformers = [
-    transform,
     transform2,
     transform3,
     transform4,
-    // persisted DA edits (excat-persist-content-edit): last, on the final page
-    transform5
+    transform5,
+    // the bracket text tags → Text style markers (the review build only)
+    transform,
+    // persisted DA edits (excat-persist-content-edit): last, on the final page (not on the review
+    // build's draft pages)
+    ...STD_DRAFT_IMPORT ? [] : [transform6]
   ];
   function executeTransformers(hookName, element, payload) {
-    const enhancedPayload = __spreadProps(__spreadValues({}, payload), { template: PAGE_TEMPLATE });
+    const enhancedPayload = { ...payload, template: PAGE_TEMPLATE };
     transformers.forEach((fn) => {
       try {
         fn.call(null, hookName, element, enhancedPayload);
@@ -6204,8 +7379,7 @@ var CustomImportScript = (() => {
     return pageBlocks;
   }
   function publishedDate(document) {
-    var _a;
-    const value = ((_a = document.querySelector("#hiddenPublishedDate")) == null ? void 0 : _a.getAttribute("value")) || "";
+    const value = document.querySelector("#hiddenPublishedDate")?.getAttribute("value") || "";
     const m = value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
     if (m) return `${m[3]}-${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}`;
     const updated = document.body.textContent.match(/Last Updated\s+([A-Za-z]+)\/(\d{4})/);
@@ -6215,7 +7389,6 @@ var CustomImportScript = (() => {
   }
   var import_news_xf_default = {
     transform: (payload) => {
-      var _a, _b, _c, _d, _e, _f;
       const { document, url, params } = payload;
       const main = document.body;
       const published = publishedDate(document);
@@ -6235,12 +7408,12 @@ var CustomImportScript = (() => {
       main.appendChild(document.createElement("hr"));
       const meta = WebImporter.Blocks.getMetadata(document);
       if (meta.Title) meta.Title = meta.Title.replace(/\s*\|\s*Stryker\s*$/i, "");
-      const keywords = (_b = (_a = document.querySelector('meta[name="keywords" i]')) == null ? void 0 : _a.getAttribute("content")) == null ? void 0 : _b.trim();
+      const keywords = document.querySelector('meta[name="keywords" i]')?.getAttribute("content")?.trim();
       if (keywords) meta.Keywords = keywords;
-      const subtitle2 = (_d = (_c = document.querySelector('meta[name="syk-gsa-subtitle"]')) == null ? void 0 : _c.getAttribute("content")) == null ? void 0 : _d.trim();
+      const subtitle2 = document.querySelector('meta[name="syk-gsa-subtitle"]')?.getAttribute("content")?.trim();
       if (subtitle2) meta.subtitle = subtitle2;
       if (!meta.Image) {
-        const thumbnail = (_f = (_e = document.querySelector('meta[name="syk-gsa-thumbnail"]')) == null ? void 0 : _e.getAttribute("content")) == null ? void 0 : _f.trim();
+        const thumbnail = document.querySelector('meta[name="syk-gsa-thumbnail"]')?.getAttribute("content")?.trim();
         if (thumbnail) {
           const img = document.createElement("img");
           img.src = new URL(thumbnail, params.originalURL || url).href;
@@ -6276,6 +7449,16 @@ var CustomImportScript = (() => {
         main.removeAttribute("data-news-theme");
       }
       dropMeta.forEach((name) => delete meta[name]);
+      if (!document.querySelector('meta[name="description" i]')?.getAttribute("content")?.trim()) {
+        const ordered = {};
+        Object.entries(meta).forEach(([k, v]) => {
+          ordered[k] = v;
+          if (k === "Title") ordered.Description = "";
+        });
+        if (!("Description" in ordered)) ordered.Description = "";
+        Object.keys(meta).forEach((k) => delete meta[k]);
+        Object.assign(meta, ordered);
+      }
       main.append(WebImporter.Blocks.getMetadataBlock(document, meta));
       WebImporter.rules.transformBackgroundImages(main, document);
       WebImporter.rules.adjustImageUrls(main, url, params.originalURL);

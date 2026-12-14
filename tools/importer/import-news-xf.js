@@ -10,6 +10,7 @@ import videoParser from './parsers/video.js';
 import newsDetailSectionsTransformer from './transformers/news-detail-sections.js';
 import newsTypographyTransformer from './transformers/news-typography.js';
 import cleanupTransformer from './transformers/patients-stryker-cleanup.js';
+import corpTextMarkersTransformer, { STD_DRAFT_IMPORT } from './transformers/corp-text-markers.js';
 import dmImagesTransformer from './transformers/patients-stryker-dm-images.js';
 import pageCorrectionsTransformer from './transformers/corp-page-corrections.js';
 
@@ -43,7 +44,8 @@ const PAGE_TEMPLATE = {
 const parsers = {
   'hero-image-slide': heroImageSlideParser,
   video: videoParser,
-  'cards-corp-teaser': cardsCorpTeaserParser,
+  // related cards as page links, filled from the query index (cards-corp-teaser.js)
+  'cards-corp-teaser': (element, options) => cardsCorpTeaserParser(element, { ...options, linkOnly: true }),
 };
 
 // TRANSFORMER REGISTRY — the sections transformer rebuilds the body first (template
@@ -54,8 +56,11 @@ const transformers = [
   newsTypographyTransformer,
   cleanupTransformer,
   dmImagesTransformer,
-  // persisted DA edits (excat-persist-content-edit): last, on the final page
-  pageCorrectionsTransformer,
+  // the bracket text tags → Text style markers (the review build only)
+  corpTextMarkersTransformer,
+  // persisted DA edits (excat-persist-content-edit): last, on the final page (not on the review
+  // build's draft pages)
+  ...(STD_DRAFT_IMPORT ? [] : [pageCorrectionsTransformer]),
 ];
 
 function executeTransformers(hookName, element, payload) {
@@ -186,6 +191,19 @@ export default {
       main.removeAttribute('data-news-theme');
     }
     dropMeta.forEach((name) => delete meta[name]);
+    // a page the source gives no description (no <meta name="description">, e.g. "A humbling
+    // exchange") gets an empty Description row, so the page index (title, description, image of
+    // the related cards and news lists) does not fill it with the page's first paragraph
+    if (!document.querySelector('meta[name="description" i]')?.getAttribute('content')?.trim()) {
+      const ordered = {};
+      Object.entries(meta).forEach(([k, v]) => {
+        ordered[k] = v;
+        if (k === 'Title') ordered.Description = '';
+      });
+      if (!('Description' in ordered)) ordered.Description = '';
+      Object.keys(meta).forEach((k) => delete meta[k]);
+      Object.assign(meta, ordered);
+    }
     main.append(WebImporter.Blocks.getMetadataBlock(document, meta));
     WebImporter.rules.transformBackgroundImages(main, document);
     WebImporter.rules.adjustImageUrls(main, url, params.originalURL);

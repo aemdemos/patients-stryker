@@ -26,75 +26,69 @@ function holderOf(document, ...nodes) {
   return holder;
 }
 
-// Image and media sets → the images stacked; spin sets and unknown sets → placeholder line.
+// Dynamic Media gallery → Media Gallery (spin-set for a spin set): one row with a link per image
+// of the set (the sets listed in SETS), or the set's own link when the set is not listed (the
+// block reads the set when the page shows).
 function galleries(document) {
   document.querySelectorAll('.mixedmediagallery').forEach((el) => {
     const viewer = el.querySelector('[data-asset-path]');
     const path = viewer?.getAttribute('data-asset-path') || '';
-    const names = SETS[path];
-    if (!names) {
-      el.replaceWith(placeholder(document, 'Spin or media viewer', path.replace(/^stryker\//, ''), ''));
+    if (!path) {
+      el.remove();
       return;
     }
-    const nodes = names.map((name) => {
-      const img = document.createElement('img');
-      img.src = `${DM}stryker/${name}?$max_width_720$`;
-      img.alt = '';
-      const p = document.createElement('p');
-      p.append(img);
-      return p;
+    const spin = (viewer.getAttribute('data-asset-type') || '').toLowerCase() === 'spinset';
+    const names = SETS[path] || [path.replace(/^stryker\//, '')];
+    const rows = names.map((name) => {
+      const a = document.createElement('a');
+      a.href = `${DM}stryker/${name}`;
+      a.textContent = a.href;
+      return [a];
     });
-    el.replaceWith(holderOf(document, ...nodes));
+    el.replaceWith(holderOf(document, WebImporter.Blocks.createBlock(document, {
+      name: spin ? 'Media Gallery (spin-set)' : 'Media Gallery',
+      cells: rows,
+    })));
   });
 }
 
-// Animated bar chart → Table (category | value), the chart title above it.
+const hexOf = (rgba) => {
+  const m = String(rgba).match(/(\d+)\D+(\d+)\D+(\d+)/);
+  return m ? `#${m.slice(1, 4).map((c) => Number(c).toString(16).padStart(2, '0')).join('')}` : '';
+};
+
+// Animated bar chart and pie chart → Chart (column | pie): the chart title, then a row per bar
+// or slice (label | value | its source colour).
+function chartBlock(document, el, pie) {
+  const rows = [];
+  const title = [...el.querySelectorAll('.defaultTitle, .defaultSubtitle, .defaultTitle p')]
+    .map((t) => textOf(t)).filter(Boolean);
+  [...new Set(title)].forEach((t) => {
+    const p = document.createElement('p');
+    p.textContent = t;
+    rows.push([p]);
+  });
+  const options = el.querySelectorAll(pie ? 'select.chartData option' : 'select.hdnChartSeries option');
+  options.forEach((o) => {
+    const raw = o.textContent.trim();
+    const parts = pie ? raw.split(/\s*\+\s*/) : raw.split('|');
+    const label = pie ? parts[0] : parts[1];
+    if (label === undefined) return;
+    rows.push([label.trim(), o.getAttribute('value') || '', hexOf(pie ? parts[2] : parts[0])]);
+  });
+  if (!options.length) return;
+  el.replaceWith(holderOf(document, WebImporter.Blocks.createBlock(document, {
+    name: pie ? 'Chart (pie)' : 'Chart (column)',
+    cells: rows,
+  })));
+}
+
 function charts(document) {
-  document.querySelectorAll('.animatedbarchart').forEach((el) => {
-    const rows = [...el.querySelectorAll('select.hdnChartSeries option')].map((o) => {
-      const label = (o.textContent.split('|')[1] || '').trim();
-      return [label, `${o.getAttribute('value')}%`];
-    });
-    const nodes = [];
-    el.querySelectorAll('.defaultTitle p').forEach((p) => {
-      if (!textOf(p)) return;
-      const out = document.createElement('p');
-      out.textContent = textOf(p);
-      nodes.push(out);
-    });
-    if (rows.length) {
-      nodes.push(WebImporter.Blocks.createBlock(document, {
-        name: 'Table (no-header, striped)',
-        cells: rows,
-      }));
-    }
-    el.replaceWith(holderOf(document, ...nodes));
-  });
+  document.querySelectorAll('.animatedbarchart').forEach((el) => chartBlock(document, el, false));
 }
 
-// Pie chart → Table (category | value) with the values as authored in the chart, the chart title
-// above it. The options read "label + value +colour".
 function pieCharts(document) {
-  document.querySelectorAll('.pieChart').forEach((el) => {
-    const rows = [...el.querySelectorAll('select.chartData option')].map((o) => {
-      const label = (o.textContent.split(' + ')[0] || '').trim();
-      return [label, o.getAttribute('value')];
-    });
-    const nodes = [];
-    el.querySelectorAll('.defaultTitle, .defaultSubtitle').forEach((t) => {
-      if (!textOf(t)) return;
-      const out = document.createElement('p');
-      out.textContent = textOf(t);
-      nodes.push(out);
-    });
-    if (rows.length) {
-      nodes.push(WebImporter.Blocks.createBlock(document, {
-        name: 'Table (no-header, striped)',
-        cells: rows,
-      }));
-    }
-    el.replaceWith(holderOf(document, ...nodes));
-  });
+  document.querySelectorAll('.pieChart').forEach((el) => chartBlock(document, el, true));
 }
 
 // News widget: the few server-rendered items become static items (image, H2, Read More link);

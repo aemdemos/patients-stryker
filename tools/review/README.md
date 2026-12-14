@@ -276,6 +276,14 @@ keeps the invitation, later visits need no link.
   (**Show**, on their side only) with its chat. It counts as done, not open (a page approved after
   it counts as resolved). The rules: `threads.js` (`isWithdrawn`, `withdrawnOf`, `isDeletedNote`,
   `firstText`), used by the backend, the tool, the summary page and the AOE summary.
+- **A QA note's category** (10 Dec 2026, the team's list): Content, Images & Assets, Layout &
+  Presentation, Responsive Behavior, Links, CTAs & Functionality, Accessibility, Other
+  (`CATEGORIES` in `notes.js`; the same list in `summary-page.js` and `summary.js`). A note keeps
+  a short key (`cat`); the earlier ones kept theirs and show the new names: `text` → Content,
+  `image` → Images & Assets, `layout` → Layout & Presentation, `link` → Links, CTAs &
+  Functionality, `other` → Other. New keys: `responsive`, `accessibility`. A new note starts on
+  Content. (Performance Score and a separate CTAs & Functionality were in the list for a day,
+  `performance` and `cta`; no note used them, so they were removed, not mapped.)
 
 ## The status page (customer and AOE team)
 
@@ -297,6 +305,11 @@ The review's pages come from the **migration scope table** in Document Authoring
 path, `template` = the AEM template), together with the **live query index** (the published
 pages). The backend's `pages` action reads both (the previewed sheet: edit it in DA, then
 **preview** it) and checks the table.
+
+A scope page counts as **published** when it is in the live index, or when Adobe's admin service
+says it is published (its publish time, which the backend reads every 10 minutes, `lib/published.mjs`).
+Since 11 Dec 2026: the index leaves some folders out (`/drafts/`), so scope pages there, e.g.
+`/us/en/drafts/standardisation/…`, never counted as published and never got their first shot.
 
 - **Reviewers** see the pages of the scope that are **published**. A page published later joins
   by itself, "Not reviewed yet"; the filters (batch, group, template, area) count the published
@@ -512,6 +525,30 @@ name; without one it is just its colour.
   name and its pages, a click filters), the **Tag** filter (shared with the review tool's Filter
   popover: a colour or No tag).
 - **Review page:** the page's tags under its owners in the status panel, to tick the same way.
+
+## The QA checklist (14 Dec 2026)
+
+The customer's request: per page, which of the QA notes' categories the team has checked, so their
+team keeps track of what was looked at already. The categories are the notes' own
+(`threads.js` `NOTE_CATEGORIES`, one list for the notes, the checklist and the summaries):
+Content, Images & Assets, Layout & Presentation, Responsive Behavior, Links, CTAs & Functionality,
+Accessibility, Other.
+
+- **Stored:** each category a page entry of its own, `check-<category>` on item `page`, `true` or
+  `false` (`CHECK_KINDS`): organisation like the tags (`ORG_KINDS`), so a check never changes a
+  status, an approval or the latest activity. Both sides tick (`ORG_BY_ROLE`). The page's state
+  and the overview give `checks: { <category>: { by, at } }` for the ticked ones.
+- **Review page:** the **QA checklist** box between the page's status and its General page
+  comments, closed at first (opened, it stays open from page to page in that tab): a tick per
+  category, with who ticked it and when, saved at once (`checklist.js`).
+- **Filter** (shared by the status page and the review tool's Filter popover, `batches.js`):
+  categories, and **Not checked yet for one of** (the pages with at least one of them left) or
+  **Checked for all of**; each category with how many pages are not checked yet.
+- **Status page:** a **QA checklist** column (how many of the 7 are checked, a square per
+  category; hovering says who checked which, when; sorted by how many are checked).
+
+The status buttons under the page's status (14 Dec 2026) each show their status's colour (the
+same as the status banner and the Status page's tiles); the one chosen has a ring and a tick.
 
 ## The status page's table (7 Dec 2026)
 
@@ -733,6 +770,7 @@ node tools/review/backend/test/owners-live.test.mjs   # the owners' rules on the
 node tools/review/backend/test/pages-of.test.mjs   # pasted pages: spreadsheet quotes, line breaks, brackets; only real non-pages reported (no backend)
 node tools/review/backend/test/paste-select-tool.test.mjs <dev server>   # pages selected from a pasted list: both sides' box, the selection, a new group with its description from the bar (test people)
 node tools/review/backend/test/tags-live.test.mjs   # colour tags on the deployed backend: both sides, several per page, many pages per save, no status change, names, bad values (test people)
+node tools/review/backend/test/checklist-tool.test.mjs <dev server>   # the QA checklist in the browser: the review page's box (closed, between the status and the page comments; ticks saved with who and when; open from page to page), the status buttons' colours, the Status page's column and filter (not checked yet / checked for all), the same filter in the tool
 node tools/review/backend/test/tags-tool.test.mjs <dev server>   # tags in the browser (row menu, Tags box names, filter, selection bar) and the table (order by Page path both ways, a dragged width kept, sideways scroll); the review page's tags
 node tools/review/backend/test/notes-area-tool.test.mjs <dev server> [page]   # QA notes as areas: drags, across both sides, a click; pictures, outlines (a test person)
 node tools/review/backend/test/view-switch-tool.test.mjs <dev server>   # the AOE team's name menu: view as a reviewer (test) on the same page and back; reviewers get no menu, the backend refuses them (test people)

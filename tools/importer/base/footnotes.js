@@ -16,7 +16,7 @@ import xfFragmentPath from '../xf-fragment-path.js';
 const PAGE_TEMPLATE = {
   name: 'base',
   group: 'footnotes',
-  description: 'www.stryker.com Interventional Spine footnotes (#516), base template. Detail pages: the shared "❮ BACK" link as a Fragment block; the page hero (gold H1, document code subhead in an `h-serif` section) then each revision as a bold label, a bold date line and its numbered references (a `separator` section only when the hero has no subhead). Index: the hero, then an Accordion (divided) in a `separator` section, one row per document (label "<code> <title>"; body: the current-revision lines, references, disclaimer and a bold + italic "View past revisions" link, the gold button). The source document code (.c-disclaimer) closes the page as a `disclaimer` section; `published` and `last-updated: show` give the "Last Updated" line.',
+  description: 'www.stryker.com Interventional Spine footnotes (#516), base template. Detail pages: the shared "❮ BACK" link as a Fragment block; the page hero (gold H1, document code subhead in an `h-serif` section) then each revision as a bold label, a bold date line and its numbered references (a `separator` section only when the hero has no subhead). Index: the hero, then an Accordion in a `separator` section, one row per document (label "<code> <title>"; body: the current-revision lines, references, disclaimer and a bold + italic "View past revisions" link, the gold button). The source document code (.c-disclaimer) closes the page as a `disclaimer` section; `published` and `last-updated: show` give the "Last Updated" line.',
   urls: [
     'https://www.stryker.com/us/en/interventional-spine/footnotes.html',
     'https://www.stryker.com/us/en/interventional-spine/footnotes/1000-001-358.html',
@@ -195,7 +195,7 @@ function buildIndex(document, src) {
     });
     const holder = document.createElement('div');
     holder.append(group);
-    accordionParser(group, { document, name: 'Accordion (divided)' });
+    accordionParser(group, { document, name: 'Accordion' });
     nodes.push(...holder.childNodes);
   }
   if (rule) nodes.push(sectionMetadata(document, 'separator'));

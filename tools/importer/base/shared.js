@@ -3,6 +3,7 @@
  * the group of a page, its page metadata and the bracket-tag cleanup of the builder's text.
  */
 import PAGE_TAGS from '../page-tags.json';
+import { STD_PAGES_IMPORT } from '../transformers/corp-text-markers.js';
 
 export const GROUPS = ['legal', 'patents', 'webinar', 'people', 'footnotes', 'events', 'forms', 'landing'];
 
@@ -151,6 +152,8 @@ const PAGE_THEME = {
 /** Page metadata of every `base` page: template, theme (when the sheet has none) and tags. */
 export function applyBaseMeta(meta, url, group) {
   meta.template = 'base';
+  // standardised pages build: the page switches on the standardised look (scripts/corp.js)
+  if (STD_PAGES_IMPORT) meta.standardised = 'true';
   const path = pathOf(url);
   const theme = group === 'webinar' && path === '/us/en/sage/videos/sage-mp-mats-2-demo'
     ? 'webinar' : PAGE_THEME[group];
@@ -301,4 +304,13 @@ export function addVariant(table, variant) {
 export function blockTables(main, name) {
   return [...main.querySelectorAll('table')]
     .filter((t) => (t.querySelector('th') || t.querySelector('tr > *'))?.textContent.trim().startsWith(name));
+}
+
+/** Removes a variant from a block's name (the divided Accordion is the standard look). */
+export function dropVariant(table, variant) {
+  const head = table.querySelector('th') || table.querySelector('tr > *');
+  if (!head) return;
+  const [, name, variants] = head.textContent.trim().match(/^([^(]*?)\s*(?:\((.*)\))?$/);
+  const list = (variants || '').split(',').map((v) => v.trim()).filter((v) => v && v !== variant);
+  head.textContent = list.length ? `${name} (${list.join(', ')})` : name;
 }

@@ -7,14 +7,14 @@ import { cleanRichText } from '../transformers/long-page-detail-corp-article.js'
 import { contactUs } from '../transformers/contact-division-sections.js';
 import cleanupTransformer from '../transformers/patients-stryker-cleanup.js';
 import {
-  addVariant, applyBaseMeta, blockTables, stripBrackets,
+  addVariant, applyBaseMeta, blockTables, dropVariant, stripBrackets,
 } from './shared.js';
 import dmImagesTransformer from '../transformers/patients-stryker-dm-images.js';
 
 const PAGE_TEMPLATE = {
   name: 'base',
   group: 'legal',
-  description: 'www.stryker.com legal, governance and policy pages (#517): built as the long-page-detail-corp pages (H1 or underlined H2 title, rich text, section titles as underlined H2 with their ids, Accordion, conventions buttons, Columns, small print as a `disclaimer` section); source tables as `Table (no-header, striped)` blocks; `published` with `last-updated: show` (false where the source hides the line).',
+  description: 'www.stryker.com legal, governance and policy pages (#517): built as the long-page-detail-corp pages (H1 or underlined H2 title, rich text, section titles as underlined H2 with their ids, Accordion, conventions buttons, Columns, small print as a `disclaimer` section); source tables as `Table (no-header)` blocks; `published` with `last-updated: show` (false where the source hides the line).',
   urls: [
     'https://www.stryker.com/us/en/legal/terms-of-use.html',
     'https://www.stryker.com/us/en/about/governance/bylaws.html',
@@ -116,7 +116,7 @@ function buildingBlocks(main, document) {
     // image tiles (landing pages) are plain Columns: `striped` is the lifecycle product layout
     const tiles = group.some((bb) => bb.querySelector('.c-standalone-image img[src]'));
     const block = WebImporter.Blocks.createBlock(document, {
-      name: (heads && 'Columns (color-heads)') || (tiles ? 'Columns' : 'Columns (striped)'),
+      name: (heads && 'Columns (blue-lead)') || (tiles ? 'Columns' : 'Columns (striped)'),
       cells: [cells],
     });
     block.setAttribute('data-keep', 'flow');
@@ -127,7 +127,7 @@ function buildingBlocks(main, document) {
   return count;
 }
 
-// .c-table → Table (no-header, striped); columns empty in every row are dropped.
+// .c-table → Table (no-header); columns empty in every row are dropped.
 function tables(main, document) {
   let count = 0;
   main.querySelectorAll('.c-table').forEach((component) => {
@@ -146,7 +146,7 @@ function tables(main, document) {
     }));
     if (!cells.length) return;
     const block = WebImporter.Blocks.createBlock(document, {
-      name: 'Table (no-header, striped, body-bold)',
+      name: 'Table (no-header)',
       cells,
     });
     block.setAttribute('data-keep', 'flow');
@@ -210,7 +210,10 @@ function blockVariants(main) {
     if (table.querySelector('a[href^="tel:"], h4 + p')) addVariant(table, 'contact-lines');
     if (table.querySelector('p > strong > a > u')) addVariant(table, 'arrow-links');
   });
-  blockTables(main, 'Accordion (divided').forEach((table) => addVariant(table, 'futura-labels'));
+  blockTables(main, 'Accordion (divided').forEach((table) => {
+    addVariant(table, 'futura-labels');
+    dropVariant(table, 'divided');
+  });
 }
 
 // empty trailing cells of a Columns row (mri: 2 buttons in a 4-column source row) are not authored
@@ -416,7 +419,7 @@ function stackContactMap(main, url) {
   if (!url.includes('/hemorrhagic-stroke/mri')) return;
   main.querySelectorAll('table').forEach((table) => {
     const head = table.querySelector('th, td');
-    if (/^Columns \(columns[- ]50[- ]50\)$/.test(text(head))) head.textContent = 'Columns (columns 50 50, stack)';
+    if (/^Columns \(columns[- ]50[- ]50\)$/.test(text(head))) head.textContent = 'Columns (columns-50-50, stack)';
   });
 }
 

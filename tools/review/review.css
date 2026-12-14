@@ -173,7 +173,7 @@ body.rv-resizing iframe { pointer-events: none; }
 .rv-panel-right.rv-collapsed .rv-resize { display: none; }
 
 /* the right panel's parts: cards (the QA notes' box is no card: each note is one, below) */
-.rv-panel-right :is(.rv-statusbox, .rv-pagebox) {
+.rv-panel-right :is(.rv-statusbox, .rv-pagebox, .rv-checklist) {
   margin-bottom: 12px;
   padding: 12px;
   border: 1px solid var(--c-line);
@@ -354,6 +354,34 @@ body.mode-opacity .rv-rs { pointer-events: none; }
 .rv-page-state[aria-pressed="true"].rv-page-state-waiting-customer { border-color: #0969da; background: #0969da; color: #fff; }
 .rv-page-state[aria-pressed="true"].rv-page-state-approved { border-color: #1a7f37; background: #1a7f37; color: #fff; }
 .rv-page-state[aria-pressed="true"].rv-page-state-skip { border-color: #1f2328; background: #1f2328; color: #fff; }
+
+/* the status buttons (14 Dec 2026): each in its status's colour (ui.css .st-*), the chosen one
+   with a ring and a tick, so the choices read at a glance */
+.rv-status-actions .rv-page-state { border-color: var(--st); background: var(--st); color: var(--st-ink); }
+.rv-status-actions .rv-page-state:hover { border-color: var(--c-ink); filter: brightness(0.95); }
+.rv-status-actions .rv-page-state[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--c-surface), 0 0 0 4px var(--st); }
+.rv-status-actions .rv-page-state[aria-pressed="true"]::before { content: "✓ "; }
+
+/* the QA checklist (14 Dec 2026): a card under the status, closed until opened */
+.rv-panel-right .rv-checklist { padding: 0; overflow: hidden; }
+.rv-checklist > summary { display: flex; gap: 8px; align-items: center; padding: 10px 12px; cursor: pointer; font-size: var(--fs-m); font-weight: 700; list-style: none; }
+.rv-checklist > summary::-webkit-details-marker { display: none; }
+.rv-checklist > summary::before { content: "▸"; color: var(--c-ink-2); }
+.rv-checklist[open] > summary::before { content: "▾"; }
+.rv-checklist[open] > summary { border-bottom: 1px solid var(--c-line); background: var(--c-surface-2); }
+.rv-checklist-count { margin-inline-start: auto; color: var(--c-ink-2); font-size: var(--fs-xs); font-weight: 600; }
+.rv-checklist-help { margin: 8px 12px 0; color: var(--c-ink-2); font-size: var(--fs-xs); }
+.rv-checklist-list { margin: 0; padding: 6px 12px 10px; list-style: none; }
+.rv-check-item { display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: center; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid var(--c-line); }
+.rv-check-item:last-child { border-bottom: 0; }
+.rv-check-item label { display: flex; gap: 8px; align-items: center; font-weight: 600; cursor: pointer; }
+.rv-check-item input { inline-size: 18px; block-size: 18px; margin: 0; }
+.rv-check-done .rv-check-name { color: var(--c-ok); }
+.rv-check-by { color: var(--c-ink-2); font-size: var(--fs-2xs); }
+
+/* the checklist filter (the filter popover) */
+.rv-checks-filter { display: flex; flex-direction: column; gap: 4px; }
+.rv-checks-cats { display: flex; flex-direction: column; gap: 2px; }
 
 /* chats: newest at the bottom, mine on the right; reviewers' messages with a blue edge, the AOE team's red */
 .rv-chat-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 4px; }

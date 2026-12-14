@@ -24,10 +24,10 @@
  *   their outline on the starting side only).
  */
 import { TEXT, keyOf, findKey } from './sync.js';
+import { NOTE_CATEGORIES } from './threads.js';
 
-export const CATEGORIES = {
-  text: 'Text', layout: 'Layout', image: 'Image', link: 'Link', other: 'Other',
-};
+// (one list for the notes, the checklist and the summaries: threads.js)
+export const CATEGORIES = NOTE_CATEGORIES;
 
 const STYLE = `
 #rv-pins { position: absolute; top: 0; left: 0; width: 0; height: 0; z-index: 2147483000; }

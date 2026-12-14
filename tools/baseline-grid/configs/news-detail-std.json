@@ -1,0 +1,39 @@
+{
+  "name": "news-detail-std",
+  "title": "Baseline grid: validation report",
+  "subtitle": "Five news pages measured line by line against the 16px baseline-grid formula",
+  "unit": 4,
+  "widths": [1440, 390],
+  "pages": [
+    {
+      "name": "A humbling exchange",
+      "url": "https://main--stryker-com--strykerenterprise.aem.live/us/en/drafts/standardisation/baseline-grid/a-humbling-exchange",
+      "before": "https://main--stryker-com--strykerenterprise.aem.live/us/en/drafts/standardisation/a-humbling-exchange",
+      "source": "https://www.stryker.com/us/en/about/news/features/a-humbling-exchange.html"
+    },
+    {
+      "name": "Sparking curiosity",
+      "url": "https://main--stryker-com--strykerenterprise.aem.live/us/en/drafts/standardisation/baseline-grid/sparking-curiosity-at-stryker-s-second-annual-de-i-summit",
+      "before": "https://main--stryker-com--strykerenterprise.aem.live/us/en/drafts/standardisation/sparking-curiosity-at-stryker-s-second-annual-de-i-summit",
+      "source": "https://www.stryker.com/us/en/about/news/2022/features/sparking-curiosity-at-stryker-s-second-annual-de-i-summit.html"
+    },
+    {
+      "name": "A winning spirit",
+      "url": "https://main--stryker-com--strykerenterprise.aem.live/us/en/drafts/standardisation/baseline-grid/a-winning-spirit",
+      "before": "https://main--stryker-com--strykerenterprise.aem.live/us/en/drafts/standardisation/a-winning-spirit",
+      "source": "https://www.stryker.com/us/en/about/news/features/a-winning-spirit.html"
+    },
+    {
+      "name": "Innovation inspired by insights",
+      "url": "https://main--stryker-com--strykerenterprise.aem.live/us/en/drafts/standardisation/baseline-grid/innovation-inspired-by-insights-the-next-generation-first-comp",
+      "before": "https://main--stryker-com--strykerenterprise.aem.live/us/en/drafts/standardisation/innovation-inspired-by-insights-the-next-generation-first-comp",
+      "source": "https://www.stryker.com/us/en/about/news/features/innovation-inspired-by-insights--the-next-generation--first-comp.html"
+    },
+    {
+      "name": "Stryker donates bed kits",
+      "url": "https://main--stryker-com--strykerenterprise.aem.live/us/en/drafts/standardisation/baseline-grid/stryker-donates-22-500-emergency-relief-bed-kits-to-project-c-u",
+      "before": "https://main--stryker-com--strykerenterprise.aem.live/us/en/drafts/standardisation/stryker-donates-22-500-emergency-relief-bed-kits-to-project-c-u",
+      "source": "https://www.stryker.com/us/en/about/news/features/stryker-donates-22-500-emergency-relief-bed-kits-to-project-c-u-.html"
+    }
+  ]
+}

@@ -9,7 +9,7 @@ import dmImagesTransformer from '../transformers/patients-stryker-dm-images.js';
 const PAGE_TEMPLATE = {
   name: 'base',
   group: 'patents',
-  description: 'www.stryker.com patents and trademarks pages (#518). Patents index: Columns (columns-50-50, stack) hero [gold H1 (bold + italic) + notice | image], the product-line links as plain paragraphs in a `separator` section, the document code in a `disclaimer` section. Patents tables and trademarks: each source table as one `Table (no-header, striped, stacked)` (columns empty in every row dropped); trademarks first has its H1 and description in a `serif, p-1-5, width-50` section. `published` from the source date with `last-updated: show`.',
+  description: 'www.stryker.com patents and trademarks pages (#518). Patents index: Columns (columns-50-50, stack) hero [gold H1 (bold + italic) + notice | image], the product-line links as plain paragraphs in a `separator` section, the document code in a `disclaimer` section. Patents tables and trademarks: each source table as one `Table (no-header, mobile-stacked)` (columns empty in every row dropped); trademarks first has its H1 and description in a `serif, p-1-5, width-50` section. `published` from the source date with `last-updated: show`.',
   urls: [
     'https://www.stryker.com/us/en/about/patents.html',
     'https://www.stryker.com/us/en/about/patents/Spine-patents.html',
@@ -128,7 +128,7 @@ function longTextHero(document, src) {
   return [...nodes, sectionMetadata(document, 'serif, p-1-5, width-50'), document.createElement('hr')];
 }
 
-/** .c-patenttables → Table (no-header, striped, stacked); columns empty in every row are dropped */
+/** .c-patenttables → Table (no-header, mobile-stacked); columns empty in every row are dropped */
 function tables(document, src) {
   return [...src.querySelectorAll('.c-patenttables table')].map((table) => {
     const rows = [...table.querySelectorAll('tbody tr')]
@@ -138,7 +138,7 @@ function tables(document, src) {
     const used = [...Array(width).keys()].filter((i) => rows.some((r) => r[i]));
     if (!rows.length || !used.length) return null;
     return WebImporter.Blocks.createBlock(document, {
-      name: 'Table (no-header, striped, stacked)',
+      name: 'Table (no-header, mobile-stacked)',
       cells: rows.map((r) => used.map((i) => r[i] || '')),
     });
   }).filter(Boolean);

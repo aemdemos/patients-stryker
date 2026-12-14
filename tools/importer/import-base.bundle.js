@@ -1,26 +1,9 @@
 /* eslint-disable */
 var CustomImportScript = (() => {
   var __defProp = Object.defineProperty;
-  var __defProps = Object.defineProperties;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
-  var __getOwnPropDescs = Object.getOwnPropertyDescriptors;
   var __getOwnPropNames = Object.getOwnPropertyNames;
-  var __getOwnPropSymbols = Object.getOwnPropertySymbols;
   var __hasOwnProp = Object.prototype.hasOwnProperty;
-  var __propIsEnum = Object.prototype.propertyIsEnumerable;
-  var __defNormalProp = (obj, key2, value) => key2 in obj ? __defProp(obj, key2, { enumerable: true, configurable: true, writable: true, value }) : obj[key2] = value;
-  var __spreadValues = (a, b) => {
-    for (var prop in b || (b = {}))
-      if (__hasOwnProp.call(b, prop))
-        __defNormalProp(a, prop, b[prop]);
-    if (__getOwnPropSymbols)
-      for (var prop of __getOwnPropSymbols(b)) {
-        if (__propIsEnum.call(b, prop))
-          __defNormalProp(a, prop, b[prop]);
-      }
-    return a;
-  };
-  var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   var __export = (target, all) => {
     for (var name in all)
       __defProp(target, name, { get: all[name], enumerable: true });
@@ -15599,6 +15582,45 @@ var CustomImportScript = (() => {
     ]
   };
 
+  // tools/importer/transformers/corp-text-markers.js
+  var STD_DRAFT_IMPORT = typeof STD_DRAFT !== "undefined" && STD_DRAFT === true;
+  var STD_PAGES_IMPORT = STD_DRAFT_IMPORT && typeof STD_PAGES !== "undefined" && STD_PAGES === true;
+  var STD_REVIEW_IMPORT = STD_DRAFT_IMPORT && (typeof STD_REVIEW_PAGES !== "undefined" && STD_REVIEW_PAGES === true || STD_PAGES_IMPORT);
+  function stdProductPage(doc) {
+    return STD_DRAFT_IMPORT && doc?.body?.getAttribute("data-template") === "product-detail";
+  }
+  function stdReviewPage(doc) {
+    return STD_REVIEW_IMPORT && stdProductPage(doc);
+  }
+  var SIZE_WORDS = {
+    "0-8": "s",
+    "1-25": "l",
+    "1-5": "xl",
+    "1-75": "xxl",
+    2: "xxxl",
+    "2-5": "xxxxl"
+  };
+  var COLOURS = ["gold", "white", "blue", "purple", "teal", "grey", "light-gray"];
+  var EXTRA_COLOURS = {
+    black: "black",
+    "dark-gold": "darkgold",
+    "mid-grey": "midgrey",
+    "pale-grey": "palegrey",
+    // the rarer text colours authors set on stryker.com, at their exact values
+    charcoal: "charcoal",
+    jet: "jet",
+    black54: "black54",
+    dimgrey: "dimgrey",
+    steelgrey: "steelgrey",
+    smoke: "smoke",
+    mist: "mist",
+    plum: "plum",
+    petrol: "petrol",
+    ocean: "ocean"
+  };
+  var SIZE_SET = /* @__PURE__ */ new Set([...Object.values(SIZE_WORDS), "hl15", "hl2", "hl3", "hl45"]);
+  var COLOUR_SET = /* @__PURE__ */ new Set([...COLOURS, ...Object.values(EXTRA_COLOURS)]);
+
   // tools/importer/base/shared.js
   var EVENT_PAGES = /* @__PURE__ */ new Set([
     ...["2011", "2012", "2013", "2014", "2015", "2016", "2017", "features", "press-kit"].map((n) => `/us/en/about/news/${n}`),
@@ -15739,11 +15761,12 @@ var CustomImportScript = (() => {
   };
   function applyBaseMeta(meta, url, group) {
     meta.template = "base";
+    if (STD_PAGES_IMPORT) meta.standardised = "true";
     const path = pathOf(url);
     const theme = group === "webinar" && path === "/us/en/sage/videos/sage-mp-mats-2-demo" ? "webinar" : PAGE_THEME[group];
     if (theme) meta.theme = theme;
     const tags = page_tags_default[path];
-    if (tags == null ? void 0 : tags.length) meta.tags = tags.join(", ");
+    if (tags?.length) meta.tags = tags.join(", ");
   }
   var TAG_SECTION_STYLES = {
     "body-font": "bold-body",
@@ -15866,10 +15889,14 @@ var CustomImportScript = (() => {
     head.textContent = `${name} (${list.join(", ")})`;
   }
   function blockTables(main, name) {
-    return [...main.querySelectorAll("table")].filter((t) => {
-      var _a;
-      return (_a = t.querySelector("th") || t.querySelector("tr > *")) == null ? void 0 : _a.textContent.trim().startsWith(name);
-    });
+    return [...main.querySelectorAll("table")].filter((t) => (t.querySelector("th") || t.querySelector("tr > *"))?.textContent.trim().startsWith(name));
+  }
+  function dropVariant(table, variant) {
+    const head = table.querySelector("th") || table.querySelector("tr > *");
+    if (!head) return;
+    const [, name, variants] = head.textContent.trim().match(/^([^(]*?)\s*(?:\((.*)\))?$/);
+    const list = (variants || "").split(",").map((v) => v.trim()).filter((v) => v && v !== variant);
+    head.textContent = list.length ? `${name} (${list.join(", ")})` : name;
   }
 
   // tools/importer/parsers/video.js
@@ -15900,6 +15927,192 @@ var CustomImportScript = (() => {
     return a;
   }
 
+  // tools/block-options/options.js
+  var SECTION_OPTIONS = {
+    label: "Section",
+    // older section style names read as the standard choices (replaced when the author copies the
+    // section's style): today's bg-* bands are a background + full width, a dimensional box is a
+    // white background with a soft shadow, the old dividers are the line above
+    aliases: {
+      "bg-white": ["box-white", "full-bleed"],
+      "bg-light-gray": ["box-gray", "full-bleed"],
+      "light-gray": ["box-gray", "full-bleed"],
+      "bg-gold": ["box-gold", "full-bleed"],
+      gold: ["box-gold", "full-bleed"],
+      "bg-blue": ["box-blue", "full-bleed"],
+      blue: ["box-blue", "full-bleed"],
+      "bg-purple": ["box-purple", "full-bleed"],
+      purple: ["box-purple", "full-bleed"],
+      "bg-teal": ["box-teal", "full-bleed"],
+      "bg-dark-gray": ["box-dark", "full-bleed"],
+      dark: ["box-dark", "full-bleed"],
+      "bg-golden-gradient": ["box-gold-gradient", "full-bleed"],
+      "gold-gradient": ["box-gold-gradient", "full-bleed"],
+      "bg-dark-orange-gradient": ["box-orange-gradient", "full-bleed"],
+      "bg-dark-teal-gradient": ["box-teal-gradient", "full-bleed"],
+      "bg-gray-gradient": ["box-gray-gradient", "full-bleed"],
+      "bg-black": ["box-black", "full-bleed"],
+      "bg-lighter-gray": ["box-pale-gray", "full-bleed"],
+      "bg-orange": ["box-dark-gold", "full-bleed"],
+      "bg-dark-blue-gradient": ["box-blue-gradient", "full-bleed"],
+      "bg-dark-purple-gradient": ["box-purple-gradient", "full-bleed"],
+      "purple-gradient": ["box-purple-gradient", "full-bleed"],
+      // the same stryker.com colours under the older migration's names (exact, never the nearest):
+      // bg-silver and bg-gray are stryker.com's bg-gray (mid grey #b2b4ae), bg-dark-gold its
+      // bg-orange (#af6d04)
+      "bg-silver": ["box-mid-gray", "full-bleed"],
+      "bg-gray": ["box-mid-gray", "full-bleed"],
+      "gray-gradient": ["box-gray-gradient", "full-bleed"],
+      "bg-dark-gold": ["box-dark-gold", "full-bleed"],
+      boxed: ["box-white", "shadow"],
+      "shadow-box": ["box-white", "shadow"],
+      "gradient-inverse": ["gradient-reverse"],
+      "gradient-top-to-bottom": ["gradient-up"],
+      center: ["text-center"],
+      "col-8": ["narrow"],
+      "col-8-centre": ["narrow"],
+      "col-10": ["narrow"],
+      "column-10-12": ["narrow"],
+      // the line above is `divider`, the patients section style; `line-above` was its review name
+      "line-above": ["divider"],
+      separator: ["divider"],
+      "separator-row": ["divider"]
+    },
+    groups: [
+      {
+        id: "side",
+        label: "Side by side",
+        options: [
+          ["", "No (one under the other)"],
+          ["flex", "Equal parts", { needs: ["parts-2+"], hint: "The parts of the section side by side in equal widths from 600px" }],
+          ["flex flex-67-33", "Wide + narrow (2/3 + 1/3)", { needs: ["parts-2+"], hint: "The first parts two thirds wide, the last part one third" }],
+          ["flex flex-33-67", "Narrow + wide (1/3 + 2/3)", { needs: ["parts-2+"], hint: "The first part one third wide, the others two thirds" }]
+        ]
+      },
+      {
+        id: "side-phones",
+        label: "On phones",
+        flags: [
+          ["flex-row-mobile", "Side by side on phones too", { needs: ["flex"], hint: "The row never stacks (e.g. social icons)" }]
+        ]
+      },
+      {
+        id: "background",
+        label: "Background",
+        options: [
+          ["", "None"],
+          ["box-white", "White", { hint: "A white box around the section\u2019s content" }],
+          ["box-gray", "Light grey", { hint: "A light grey box around the section\u2019s content" }],
+          ["box-gold", "Gold", { hint: "A gold box around the section\u2019s content" }],
+          ["box-blue", "Blue", { hint: "A blue box, white text" }],
+          ["box-purple", "Purple", { hint: "A purple box, white text" }],
+          ["box-teal", "Teal", { hint: "A teal box, white text" }],
+          ["box-dark", "Dark grey", { hint: "A dark grey box, white text" }],
+          ["box-gold-gradient", "Gold gradient", { hint: "Dark gold into gold" }],
+          ["box-blue-gradient", "Dark slate gradient", { hint: "stryker.com dark blue gradient: dark grey into slate, so it looks close to dark grey; white text" }],
+          ["box-purple-gradient", "Purple gradient", { hint: "Dark grey into plum, white text" }],
+          ["box-black", "Black", { hint: "A black box around the section\u2019s content" }],
+          ["box-pale-gray", "Pale grey", { hint: "A pale grey box around the section\u2019s content" }],
+          ["box-mid-gray", "Mid grey", { hint: "A mid grey box around the section\u2019s content" }],
+          ["box-dark-gold", "Dark gold", { hint: "A dark gold box around the section\u2019s content, white text" }],
+          ["box-gray-gradient", "Grey gradient", { hint: "A grey gradient box around the section\u2019s content, white text" }],
+          ["box-teal-gradient", "Dark teal gradient", { hint: "A dark teal gradient box around the section\u2019s content, white text" }],
+          ["box-orange-gradient", "Dark orange gradient", { hint: "A dark orange gradient box around the section\u2019s content, white text" }]
+        ]
+      },
+      {
+        id: "background-look",
+        label: "The background",
+        flags: [
+          ["full-bleed", "Full width (a band, or the line)", { needs: ["background-or-divider"], hint: "The background, or the line above (divider), runs to the page edges; the content stays in the page width" }],
+          ["shadow", "Soft shadow", { needs: ["background"], hint: "A soft shadow around the box (stryker.com dimensional box)" }]
+        ]
+      },
+      {
+        id: "gradient",
+        label: "Gradient direction",
+        options: [
+          ["", "Left to right"],
+          ["gradient-reverse", "Right to left", { needs: ["gradient"] }],
+          ["gradient-up", "Bottom to top", { needs: ["gradient"] }]
+        ]
+      },
+      {
+        id: "text",
+        label: "Text and width",
+        flags: [
+          ["text-center", "Centred text", { hint: "The section\u2019s text centred" }],
+          ["narrow", "Narrow column", { hint: "The content in the centred 8/12 column from 600px (full width on phones)" }],
+          ["divider", "Line above (divider)", { hint: "A grey line above the section, as wide as the content; more space around it is a spacer section" }]
+        ]
+      },
+      {
+        id: "buttons",
+        label: "Buttons",
+        options: [
+          ["", "As authored (gold, teal)"],
+          ["btn-purple", "Purple", { needs: ["buttons"], hint: "The section\u2019s buttons in purple" }],
+          ["btn-blue", "Blue", { needs: ["buttons"], hint: "The section\u2019s buttons in blue" }],
+          ["btn-gray", "Grey", { needs: ["buttons"], hint: "The section\u2019s buttons in dark grey" }]
+        ]
+      },
+      {
+        // the contact links beside a form (contact-aside): stryker.com draws its buttons 4 per row
+        // at 98px (Sustainability, Sage) or 3 per row at 130px (Endoscopy: MOLLI)
+        id: "buttons-per-row",
+        label: "Buttons per row (contact links)",
+        options: [
+          ["", "4 per row (98px)"],
+          ["buttons-3", "3 per row (130px)", { needs: ["buttons"], hint: "The contact links beside a form: wider buttons, 3 per row (stryker.com Endoscopy)" }]
+        ]
+      },
+      {
+        id: "show",
+        label: "Show on",
+        options: [
+          ["", "Desktop and phones"],
+          ["desktop-only", "Desktop only", { hint: "Hidden on phones (under 600px)" }],
+          ["mobile-only", "Phones only", { hint: "Hidden from 600px" }]
+        ]
+      },
+      {
+        id: "role",
+        label: "Section is",
+        options: [
+          ["", "A normal section"],
+          ["tab-panel", "A tab", { needs: ["heading-first"], hint: "Its first heading is the tab label; tab sections in a row make one tab set" }],
+          ["accordion-panel", "An accordion panel", { needs: ["heading-first"], hint: "Its heading is the label; panel sections in a row make one accordion" }],
+          ["carousel", "A carousel slide", { needs: ["slide-block"], hint: "Slide sections in a row make one carousel" }]
+        ]
+      },
+      {
+        id: "accordion",
+        label: "Accordion panel",
+        flags: [
+          ["accordion-open", "Starts open", { needs: ["accordion-panel"], hint: "The panel is open when the page loads" }]
+        ]
+      },
+      {
+        id: "carousel",
+        label: "Carousel",
+        flags: [
+          ["autoplay", "Autoplay (5 seconds)", { needs: ["carousel"], hint: "The slides move on by themselves; set on the slides of one carousel" }],
+          ["fade", "Cross-fade", { needs: ["carousel"], hint: "The slides fade instead of sliding" }],
+          ["split", "Split slide", { needs: ["carousel", "columns-block"], hint: "An image beside a title on a coloured band (a Columns row)" }]
+        ]
+      },
+      {
+        id: "band",
+        label: "Split slide band",
+        options: [
+          ["", "Purple gradient (default)"],
+          ["box-blue-gradient", "Dark slate gradient", { needs: ["split"], hint: "stryker.com dark blue gradient: dark grey into slate, so it looks close to dark grey" }],
+          ["box-dark", "Dark grey", { needs: ["split"] }]
+        ]
+      }
+    ]
+  };
+
   // tools/importer/transformers/long-page-detail-corp-article.js
   var SOURCE_ORIGIN = "https://www.stryker.com";
   var COMPONENTS = [
@@ -15925,7 +16138,10 @@ var CustomImportScript = (() => {
     A: ["href", "data-btn-style", "data-blank-before"],
     IMG: ["src", "alt"],
     TD: ["colspan", "rowspan"],
-    TH: ["colspan", "rowspan"]
+    TH: ["colspan", "rowspan"],
+    // review build: data-section-style, the section style a paragraph asks for (a plain-bold
+    // label: reviewPlainBoldLabels, buildArticle adds it to its section)
+    ...STD_DRAFT_IMPORT ? { P: ["data-section-style"], LI: ["data-section-style"] } : {}
   };
   function text(el3) {
     return (el3.textContent || "").replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
@@ -15972,6 +16188,7 @@ var CustomImportScript = (() => {
     // long-page-detail-corp-sections.js → titleFromHeading)
     ["H1", "fontsize-h4-2-5", "h4-2-5"]
   ];
+  var headingSizes = () => STD_DRAFT_IMPORT ? HEADING_SIZES.filter(([tag]) => tag !== "H3") : HEADING_SIZES;
   var HEADING_TAGS = ["text-1-25", "text-1-5", "text-1-75", "text-2"];
   var SIZE_TAGS = [
     // 0.8em on part of a paragraph (TEACH talks: the 11.2px "• TSA • RSA" link groups)
@@ -15994,6 +16211,7 @@ var CustomImportScript = (() => {
     "fontsize-2-5em": 2.5,
     "fontsize-3-5em": 3.5
   };
+  var REVIEW_UNUSED_SIZES = ["fontsize-3-5em"];
   function copyStyles(root) {
     const candidates = root.matches && root.matches("p, li") ? [root] : [...root.querySelectorAll("p, li")];
     const copy = candidates.filter((el3) => text(el3) && !el3.querySelector("p, li"));
@@ -16003,12 +16221,26 @@ var CustomImportScript = (() => {
       const spans = [...el3.querySelectorAll(`.${cls}`)].filter((span) => !span.parentElement.closest(`.${cls}`));
       return squash(spans.map((span) => span.textContent).join("")) === squash(el3.textContent);
     });
-    const covering = SIZE_STYLES.filter(([cls]) => covers(cls));
-    let size = covering[0];
-    if (covering.length > 1) {
-      const factor = covering.reduce((f, [cls]) => f * SIZE_FACTORS[cls], 1);
-      const nearest = SIZE_STYLES.reduce((best, entry) => Math.abs(SIZE_FACTORS[entry[0]] - factor) < Math.abs(SIZE_FACTORS[best[0]] - factor) ? entry : best);
-      size = Math.abs(factor - 1) < Math.abs(SIZE_FACTORS[nearest[0]] - factor) ? void 0 : nearest;
+    let size;
+    if (STD_DRAFT_IMPORT) {
+      const steps = SIZE_STYLES.filter(([cls]) => !REVIEW_UNUSED_SIZES.includes(cls));
+      size = steps.find(([cls]) => covers(cls));
+      const nested = stdProductPage(root.ownerDocument || root) ? steps.filter(([cls, style]) => /^p-\d/.test(style) && covers(cls)) : [];
+      if (nested.length > 1) {
+        const em = ([, style]) => Number(style.slice(2).replace("-", "."));
+        const product = nested.reduce((p, s) => p * em(s), 1);
+        const off = (s) => Math.abs(Math.log(em(s) / product));
+        size = steps.filter(([, style]) => /^p-\d/.test(style)).reduce((a, b) => off(b) < off(a) ? b : a);
+      }
+    } else {
+      const covering = SIZE_STYLES.filter(([cls]) => covers(cls));
+      [size] = covering;
+      if (covering.length > 1) {
+        const factor = covering.reduce((f, [cls]) => f * SIZE_FACTORS[cls], 1);
+        const nearest = SIZE_STYLES.reduce((best, entry) => Math.abs(SIZE_FACTORS[entry[0]] - factor) < Math.abs(SIZE_FACTORS[best[0]] - factor) ? entry : best);
+        const cancelled = Math.abs(factor - 1) < Math.abs(SIZE_FACTORS[nearest[0]] - factor);
+        size = cancelled ? void 0 : nearest;
+      }
     }
     const coversFont = (cls) => copy.every((el3) => {
       const spans = [...el3.querySelectorAll(`.${cls}`)].filter((span) => !span.parentElement.closest(`.${cls}`));
@@ -16019,7 +16251,30 @@ var CustomImportScript = (() => {
     const font = FONT_STYLES.find(([cls]) => coversFont(cls));
     return [size && size[1], font && font[1]].filter(Boolean).join(", ");
   }
+  function sameLineText(node, direction) {
+    let value = "";
+    let sibling = node[direction];
+    while (sibling && sibling.nodeName !== "BR") {
+      value += sibling.textContent;
+      sibling = sibling[direction];
+    }
+    return value.replace(/[\s\u00a0]+/g, "");
+  }
+  function reviewPlainBoldLabels(root, wholeParagraphs) {
+    [...root.querySelectorAll("b")].forEach((b) => {
+      if (b.closest(".futura-bold") || b.querySelector(".futura-bold") || b.parentElement.closest("b")) return;
+      if (!text(b) || sameLineText(b, "previousSibling") || sameLineText(b, "nextSibling")) return;
+      const block = b.closest("p, li, h1, h2, h3, h4, h5, h6");
+      if (!block || block.matches("h1, h2, h3, h4, h5, h6")) return;
+      if (!wholeParagraphs && text(block) === text(b)) return;
+      block.setAttribute("data-section-style", "body-font-bold");
+    });
+  }
   function tagPlainBoldLabels(root, wholeParagraphs) {
+    if (STD_DRAFT_IMPORT) {
+      reviewPlainBoldLabels(root, wholeParagraphs);
+      return;
+    }
     const doc = root.ownerDocument;
     [...root.querySelectorAll("b")].forEach((b) => {
       if (b.closest(".futura-bold, .standalone-link") || b.querySelector(".futura-bold") || b.parentElement.closest("b")) return;
@@ -16075,8 +16330,10 @@ var CustomImportScript = (() => {
     }
   }
   function tagTextSize(root) {
-    const squash = (value) => value.replace(/[\s\u00a0]+/g, "");
-    SIZE_TAGS.forEach(([cls, tag]) => {
+    const product = stdReviewPage(root.ownerDocument);
+    const squash = (value) => (product ? value.replace(/\[\[[^\][]+\]|\]/g, "") : value).replace(/[\s\u00a0]+/g, "");
+    const tags = STD_DRAFT_IMPORT ? SIZE_TAGS.filter(([cls]) => cls !== "fontsize-8em") : SIZE_TAGS;
+    tags.forEach(([cls, tag]) => {
       [...root.querySelectorAll(`.${cls}`)].forEach((span) => {
         if (span.parentElement.closest(`.${cls}`) || !text(span)) return;
         const h4 = span.closest("h4");
@@ -16084,9 +16341,9 @@ var CustomImportScript = (() => {
           bracketTag([span], tag, root);
           return;
         }
-        const heading2 = span.closest("h2, h3");
+        const heading2 = !STD_DRAFT_IMPORT && span.closest("h2, h3");
         if (heading2) {
-          const own = HEADING_SIZES.filter(([t]) => t === heading2.tagName).map(([, c]) => c);
+          const own = headingSizes().filter(([t]) => t === heading2.tagName).map(([, c]) => c);
           if (!own.includes(cls) && HEADING_TAGS.includes(tag)) {
             bracketTag([...span.childNodes], tag, root);
           }
@@ -16095,12 +16352,88 @@ var CustomImportScript = (() => {
         const block = span.closest("p, li");
         if (!block || span.closest("h1, h2, h3, h4, h5, h6")) return;
         if (squash(block.textContent) === squash(span.textContent)) return;
+        if (STD_DRAFT_IMPORT) {
+          bracketTag([span], tag, root);
+          return;
+        }
         const nodes = [...span.childNodes];
         const blank = (n) => !n.textContent.trim() && !(n.nodeType === 1 && n.querySelector("img"));
         while (nodes.length && blank(nodes[0])) nodes.shift();
         while (nodes.length && blank(nodes[nodes.length - 1])) nodes.pop();
         bracketTag(nodes, tag, root);
       });
+    });
+  }
+  function markGold(nodes, root) {
+    const run = [...nodes];
+    const loose = (n) => n.nodeName === "BR" || n.nodeType === 3 && !n.textContent.trim();
+    while (run.length && loose(run[0])) run.shift();
+    while (run.length && loose(run[run.length - 1])) run.pop();
+    if (!run.length || !run.some((n) => n.textContent.trim())) return;
+    const mark = root.ownerDocument.createElement("span");
+    mark.className = "gold-text";
+    run[0].before(mark);
+    mark.append(...run);
+  }
+  function goldBoldItalic(root) {
+    const doc = root.ownerDocument;
+    const inside = (node, tag) => {
+      for (let el3 = node.parentElement; el3 && el3 !== root; el3 = el3.parentElement) {
+        if (el3.tagName === tag) return true;
+      }
+      return false;
+    };
+    root.querySelectorAll("span.gold-text").forEach((mark) => {
+      const texts = [];
+      const walker = doc.createTreeWalker(mark, 4);
+      for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+        if (t.textContent.trim()) texts.push(t);
+      }
+      if (!texts.length || texts.every((t) => inside(t, "STRONG") && inside(t, "EM"))) return;
+      const em = doc.createElement("em");
+      em.append(...mark.childNodes);
+      if (inside(mark, "STRONG")) {
+        mark.append(em);
+        return;
+      }
+      const strong = doc.createElement("strong");
+      strong.append(em);
+      mark.append(strong);
+    });
+  }
+  function regularText(el3, root) {
+    const walker = root.ownerDocument.createTreeWalker(el3, 4);
+    for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+      const bold = t.nodeValue.trim() && t.parentElement.closest(".futura-bold, b, strong");
+      if (bold && root.contains(bold)) return false;
+    }
+    return true;
+  }
+  function markGoldRuns(root, { regular = false } = {}) {
+    const tagged = /* @__PURE__ */ new Set();
+    const wrap2 = (nodes) => markGold(nodes, root);
+    const wrapRun = (nodes) => {
+      nodes.filter((n) => n.nodeType === 1).forEach((n) => tagged.add(n));
+      wrap2(nodes);
+    };
+    root.querySelectorAll('[style*="color"]').forEach((el3) => {
+      if (!GOLD.test(ownColour(el3)) || [...tagged].some((t) => t.contains(el3))) return;
+      if (regular && !hasOtherColour(el3) && regularText(el3, root)) {
+        el3.setAttribute("data-gold-regular", "");
+        return;
+      }
+      if (!hasOtherColour(el3)) {
+        wrapRun([el3]);
+        return;
+      }
+      let run = [];
+      [...el3.childNodes].forEach((child) => {
+        if (hasOtherColour(child)) {
+          wrapRun(run);
+          run = [];
+        } else run.push(child);
+      });
+      wrapRun(run);
     });
   }
   function tagColourText(root, own, tag) {
@@ -16126,12 +16459,184 @@ var CustomImportScript = (() => {
       wrapRun(run);
     });
   }
-  function tagGoldText(root) {
+  var STD_COLOURS = {
+    "1c5687": "blue",
+    "85458a": "purple",
+    "4c7d7a": "teal",
+    545857: "grey",
+    ffffff: "white",
+    edeeec: "light-gray",
+    af6d04: "dark-gold",
+    b2b4ae: "mid-grey",
+    dfe1de: "pale-grey",
+    // the rarer text colours authors set on stryker.com, kept at their exact values (Stryker's
+    // content export: charcoal on 59 pages, the others on one to 14 pages each)
+    323232: "charcoal",
+    212121: "jet",
+    "000000@54": "black54",
+    545454: "dimgrey",
+    "8b8b8b": "steelgrey",
+    f0f0f0: "smoke",
+    ebebeb: "mist",
+    "954f72": "plum",
+    "005274": "petrol",
+    "005293": "ocean"
+  };
+  function hexOf(value) {
+    const v = (value || "").trim().toLowerCase();
+    let m = v.match(/^#([0-9a-f]{3})$/);
+    if (m) return m[1].split("").map((c) => c + c).join("");
+    m = v.match(/^#([0-9a-f]{6})$/);
+    if (m) return m[1];
+    m = v.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([\d.]+))?/);
+    if (!m) return "";
+    const hex = m.slice(1, 4).map((n) => Number(n).toString(16).padStart(2, "0")).join("");
+    const alpha = m[4] === void 0 ? 1 : Number(m[4]);
+    return alpha < 1 ? `${hex}@${Math.round(alpha * 100)}` : hex;
+  }
+  function tagStdColours(root, { gold = false } = {}) {
+    const coloured = (el3) => ownColour(el3) !== "";
+    const nearest = (node) => {
+      for (let el3 = node.parentElement; el3 && el3 !== root; el3 = el3.parentElement) {
+        if (el3.matches('[style*="color"]') && coloured(el3)) return el3;
+      }
+      return null;
+    };
+    const owners = /* @__PURE__ */ new Set();
+    const walker = root.ownerDocument.createTreeWalker(root, 4);
+    for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+      const owner = t.nodeValue.trim() && nearest(t);
+      if (owner) owners.add(owner);
+    }
+    const tagged = [];
+    const depth = (el3) => {
+      let n = 0;
+      for (let e = el3; e && e !== root; e = e.parentElement) n += 1;
+      return n;
+    };
+    [...owners].sort((x, y) => depth(x) - depth(y)).forEach((el3) => {
+      const hex = hexOf(ownColour(el3));
+      const goldRun = GOLD.test(ownColour(el3)) && (gold || el3.hasAttribute("data-gold-regular"));
+      el3.removeAttribute("data-gold-regular");
+      const name = (goldRun ? "gold" : STD_COLOURS[hex]) || (hex === "000000" && tagged.some((t) => t.contains(el3)) ? "black" : "");
+      if (!name || !goldRun && GOLD.test(ownColour(el3))) return;
+      bracketTag([el3], `color-${name}`, root);
+      tagged.push(el3);
+    });
+  }
+  function tagGoldText(root, options) {
+    if (STD_DRAFT_IMPORT) {
+      markGoldRuns(root, options);
+      return;
+    }
     tagColourText(root, GOLD, "color-gold");
     tagColourText(root, PURPLE, "color-purple");
     tagColourText(root, DARK_GREY, "color-grey");
   }
+  function reviewCleanRichText(root, { wholeParagraphs = false } = {}) {
+    const blocks = [...root.querySelectorAll("p, h1, h2, h3, h4, h5, h6, li")].filter((el3) => text(el3));
+    const centred = blocks.length > 0 && blocks.every((el3) => /text-align:\s*center/i.test(el3.getAttribute("style") || ""));
+    const size = copyStyles(root);
+    const doc = root.ownerDocument;
+    root.querySelectorAll('a:not([href]), a[href=""]').forEach(unwrap);
+    const emptyElement = (node) => node.nodeType === 1 && node.nodeName !== "BR" && !node.textContent.trim() && !node.querySelector("img, br");
+    const trailingSpace = /[\s\u00a0]+$/;
+    [...root.querySelectorAll('span.futura-bold, span[style*="color"], b, i, em, strong')].reverse().forEach((el3) => {
+      let last = el3.lastChild;
+      while (last && (last.nodeName === "BR" || emptyElement(last) || last.nodeType === 3 && !last.textContent.trim())) {
+        if (emptyElement(last)) {
+          if (/[\s\u00a0]/.test(last.textContent) && !(el3.nextSibling && /^[\s\u00a0]/.test(el3.nextSibling.textContent))) {
+            el3.after(doc.createTextNode(" "));
+          }
+          last.remove();
+        } else el3.after(last);
+        last = el3.lastChild;
+      }
+      if (last && last.nodeType === 3 && trailingSpace.test(last.textContent)) {
+        last.textContent = last.textContent.replace(trailingSpace, "");
+        el3.after(doc.createTextNode(" "));
+      }
+    });
+    tagPlainBoldLabels(root, wholeParagraphs);
+    tagGoldText(root, { regular: stdReviewPage(doc) });
+    if (stdProductPage(doc)) tagStdColours(root);
+    tagTextSize(root);
+    if (stdProductPage(doc)) {
+      root.querySelectorAll("li").forEach((li) => {
+        const links = li.querySelectorAll("a[href]");
+        if (links.length !== 1 || text(li) !== text(links[0])) return;
+        links[0].querySelectorAll("b, strong").forEach((bold) => bold.replaceWith(...bold.childNodes));
+      });
+    }
+    const standalone = /* @__PURE__ */ new Set();
+    root.querySelectorAll(".standalone-link").forEach((span) => {
+      const a = span.closest("a") || span.querySelector("a");
+      if (a) standalone.add(a);
+    });
+    standalone.forEach((a) => {
+      const u = doc.createElement("u");
+      while (a.firstChild) u.append(a.firstChild);
+      a.append(u);
+      const strong = doc.createElement("strong");
+      a.replaceWith(strong);
+      strong.append(a);
+    });
+    const squashed = (el3) => el3.textContent.replace(/[\s\u00a0]+/g, "");
+    root.querySelectorAll(".futura-bold a[href], a[href] .futura-bold").forEach((el3) => {
+      const a = el3.closest("a[href]");
+      const block = a.closest("p, li");
+      if (standalone.has(a) || a.querySelector("u, img") || !block || !squashed(a) || squashed(block) !== squashed(a)) return;
+      standalone.add(a);
+      a.setAttribute("data-btn-style", "no-arrow");
+      const u = doc.createElement("u");
+      while (a.firstChild) u.append(a.firstChild);
+      a.append(u);
+    });
+    if (STD_DRAFT_IMPORT) {
+      const squash = (t) => (t || "").replace(/[\s\u00a0]+/g, "");
+      root.querySelectorAll("h2").forEach((h) => {
+        const bolds = [...h.querySelectorAll("span.futura-bold")].filter((el3) => !el3.parentElement.closest(".futura-bold"));
+        const sized = h.querySelector('[class*="fontsize-"]') || h.closest('[class*="fontsize-"]') || /\[\[[^\]]*\b(text|headline|size)-/.test(h.textContent) || h.querySelector('[style*="color"]') || h.closest('[style*="color"]');
+        if (!sized && bolds.length && squash(bolds.map((el3) => el3.textContent).join("")) === squash(h.textContent)) {
+          bolds.forEach(unwrap);
+        }
+      });
+    }
+    if (stdProductPage(root.ownerDocument)) {
+      root.querySelectorAll("span.futura-bold").forEach((el3) => {
+        if (el3.parentElement.closest(".futura-bold") || !el3.textContent.trim()) return;
+        el3.prepend(root.ownerDocument.createTextNode("[[std-sans]"));
+        el3.append(root.ownerDocument.createTextNode("]"));
+      });
+    }
+    root.querySelectorAll("span.futura-bold").forEach((el3) => rename(el3, "strong"));
+    root.querySelectorAll("b").forEach((el3) => rename(el3, "strong"));
+    root.querySelectorAll("i").forEach((el3) => rename(el3, "em"));
+    goldBoldItalic(root);
+    root.querySelectorAll("span, font").forEach(unwrap);
+    root.querySelectorAll("strong strong, em em").forEach(unwrap);
+    root.querySelectorAll("strong, em").forEach((el3) => {
+      if (!el3.textContent.trim() && !el3.querySelector("img, br")) el3.remove();
+    });
+    root.querySelectorAll("a[href]").forEach((a) => {
+      a.setAttribute("href", newTabHref(a, absoluteAsset(a.getAttribute("href"))));
+    });
+    root.querySelectorAll("*").forEach((el3) => {
+      const keep = KEEP_ATTRS[el3.tagName] || [];
+      [...el3.attributes].forEach((attr) => {
+        if (!keep.includes(attr.name)) el3.removeAttribute(attr.name);
+      });
+    });
+    root.querySelectorAll("p, h1, h2, h3, h4, h5, h6, li").forEach((el3) => {
+      while (el3.lastChild && (el3.lastChild.nodeName === "BR" || el3.lastChild.nodeType === 3 && !el3.lastChild.textContent.trim())) {
+        el3.lastChild.remove();
+      }
+      if (!text(el3) && !el3.querySelector("img")) el3.remove();
+    });
+    return { centred, size };
+  }
   function cleanRichText(root, { wholeParagraphs = false } = {}) {
+    if (STD_DRAFT_IMPORT) return reviewCleanRichText(root, { wholeParagraphs });
     const blocks = [...root.querySelectorAll("p, h1, h2, h3, h4, h5, h6, li")].filter((el3) => text(el3));
     const centred = blocks.length > 0 && blocks.every((el3) => /text-align:\s*center/i.test(el3.getAttribute("style") || ""));
     const right = blocks.length > 0 && blocks.every((el3) => /text-align:\s*right/i.test(el3.getAttribute("style") || ""));
@@ -16157,8 +16662,16 @@ var CustomImportScript = (() => {
       }
     });
     tagPlainBoldLabels(root, wholeParagraphs);
-    tagGoldText(root);
+    tagGoldText(root, { regular: stdReviewPage(doc) });
+    if (stdProductPage(doc)) tagStdColours(root);
     tagTextSize(root);
+    if (stdProductPage(doc)) {
+      root.querySelectorAll("li").forEach((li) => {
+        const links = li.querySelectorAll("a[href]");
+        if (links.length !== 1 || text(li) !== text(links[0])) return;
+        links[0].querySelectorAll("b, strong").forEach((bold) => bold.replaceWith(...bold.childNodes));
+      });
+    }
     const standalone = /* @__PURE__ */ new Set();
     root.querySelectorAll(".standalone-link").forEach((span) => {
       const links = span.closest("a") ? [span.closest("a")] : [...span.querySelectorAll("a")];
@@ -16199,9 +16712,27 @@ var CustomImportScript = (() => {
       while (a.firstChild) u.append(a.firstChild);
       a.append(u);
     });
+    if (STD_DRAFT_IMPORT) {
+      const squash = (t) => (t || "").replace(/[\s\u00a0]+/g, "");
+      root.querySelectorAll("h2").forEach((h) => {
+        const bolds = [...h.querySelectorAll("span.futura-bold")].filter((el3) => !el3.parentElement.closest(".futura-bold"));
+        const sized = h.querySelector('[class*="fontsize-"]') || h.closest('[class*="fontsize-"]') || /\[\[[^\]]*\b(text|headline|size)-/.test(h.textContent) || h.querySelector('[style*="color"]') || h.closest('[style*="color"]');
+        if (!sized && bolds.length && squash(bolds.map((el3) => el3.textContent).join("")) === squash(h.textContent)) {
+          bolds.forEach(unwrap);
+        }
+      });
+    }
+    if (stdProductPage(root.ownerDocument)) {
+      root.querySelectorAll("span.futura-bold").forEach((el3) => {
+        if (el3.parentElement.closest(".futura-bold") || !el3.textContent.trim()) return;
+        el3.prepend(root.ownerDocument.createTextNode("[[std-sans]"));
+        el3.append(root.ownerDocument.createTextNode("]"));
+      });
+    }
     root.querySelectorAll("span.futura-bold").forEach((el3) => rename(el3, "strong"));
     root.querySelectorAll("b").forEach((el3) => rename(el3, "strong"));
     root.querySelectorAll("i").forEach((el3) => rename(el3, "em"));
+    if (STD_DRAFT_IMPORT) goldBoldItalic(root);
     root.querySelectorAll("span, font").forEach(unwrap);
     root.querySelectorAll("strong strong, em em").forEach(unwrap);
     root.querySelectorAll("strong, em").forEach((el3) => {
@@ -16251,6 +16782,7 @@ var CustomImportScript = (() => {
   function labelHeadingsToParagraphs(root) {
     root.querySelectorAll("h2, h3, h4, h5, h6").forEach((h) => {
       if (!LABEL_HEADING.test(text(h))) return;
+      if (stdProductPage(root.ownerDocument) && h.querySelector("u")) return;
       const p = root.ownerDocument.createElement("p");
       while (h.firstChild) p.append(h.firstChild);
       p.querySelectorAll('span[class*="fontsize-"]').forEach(unwrap);
@@ -16264,15 +16796,47 @@ var CustomImportScript = (() => {
       h.replaceWith(p);
     });
   }
+  function footnoteFree(el3) {
+    if (!STD_DRAFT_IMPORT) return el3.textContent;
+    const copy = el3.cloneNode(true);
+    copy.querySelectorAll("sup").forEach((sup) => sup.remove());
+    return copy.textContent;
+  }
+  function headingSpanSizes(root) {
+    const squash = (value) => value.replace(/[\s\u00a0]+/g, "");
+    const sizes = /* @__PURE__ */ new Map();
+    root.querySelectorAll("h1, h2, h3, h4, h5, h6").forEach((h) => {
+      const spans = [...h.querySelectorAll('[class*="fontsize-"]')].filter((span) => /\bfontsize-\d+(?:-\d+)?em\b/.test(span.className) && !span.parentElement.closest('[class*="fontsize-"]'));
+      const classes = new Set(spans.map((span) => span.className.match(/\bfontsize-(\d+(?:-\d+)?)em\b/)[1]));
+      if (classes.size !== 1 || squash(spans.map(footnoteFree).join("")) !== squash(footnoteFree(h))) return;
+      let [n] = [...classes];
+      if (spans.length === 1 && stdReviewPage(root.ownerDocument)) {
+        let factor = 1;
+        let span = spans[0];
+        while (span) {
+          const m = span.className.match(/\bfontsize-(\d+)(?:-(\d+))?em\b/);
+          if (m) factor *= m[1] === "8" && !m[2] ? 0.8 : Number(`${m[1]}.${m[2] || 0}`);
+          const outer = span;
+          span = [...outer.querySelectorAll('[class*="fontsize-"]')].find((inner) => /\bfontsize-\d+(?:-\d+)?em\b/.test(inner.className) && squash(footnoteFree(inner)) === squash(footnoteFree(h)) && inner.parentElement.closest('[class*="fontsize-"]') === outer);
+        }
+        const STEPS = ["0-8", "1", "1-25", "1-5", "1-75", "2", "2-5"];
+        const off = (step) => Math.abs(Math.log(Number(step.replace("-", ".")) / factor));
+        n = STEPS.reduce((x, y) => off(y) < off(x) ? y : x).replace("0-8", "8");
+        if (n === "1") return;
+      }
+      sizes.set(h, `text-${n === "8" ? "0-8" : n}`);
+    });
+    return sizes;
+  }
   function smallHeadings(root) {
     const squash = (value) => value.replace(/[\s\u00a0]+/g, "");
     const styles = /* @__PURE__ */ new Map();
     root.querySelectorAll("h1, h2, h3").forEach((h) => {
       if (!text(h)) return;
-      const match = HEADING_SIZES.find(([tag, cls]) => {
+      const match = headingSizes().find(([tag, cls]) => {
         if (h.tagName !== tag) return false;
         const spans = [...h.querySelectorAll(`.${cls}`)].filter((span) => !span.parentElement.closest(`.${cls}`));
-        return squash(spans.map((span) => span.textContent).join("")) === squash(h.textContent);
+        return squash(spans.map(footnoteFree).join("")) === squash(footnoteFree(h));
       });
       if (match) styles.set(h, match[2]);
     });
@@ -16283,10 +16847,7 @@ var CustomImportScript = (() => {
     const styled = [...SIZE_STYLES, ...FONT_STYLES].map(([cls]) => `.${cls}`).join(", ");
     [...root.children].filter((el3) => el3.tagName === "P").forEach((p) => {
       const nodes = [...p.childNodes];
-      const at = nodes.findIndex((node, i) => {
-        var _a;
-        return node.nodeName === "BR" && ((_a = nodes.slice(i + 1).find((next) => next.nodeType !== 3 || next.textContent.trim())) == null ? void 0 : _a.nodeName) === "BR";
-      });
+      const at = nodes.findIndex((node, i) => node.nodeName === "BR" && nodes.slice(i + 1).find((next) => next.nodeType !== 3 || next.textContent.trim())?.nodeName === "BR");
       if (at < 1) return;
       const lead = doc.createElement("p");
       nodes.slice(0, at).forEach((node) => lead.append(node));
@@ -16338,10 +16899,7 @@ var CustomImportScript = (() => {
     const nodes = [];
     let run = [];
     const flush = () => {
-      if (run.some((n) => {
-        var _a;
-        return n.nodeType === 3 ? n.textContent.trim() : text(n) || ((_a = n.querySelector) == null ? void 0 : _a.call(n, "img"));
-      })) {
+      if (run.some((n) => n.nodeType === 3 ? n.textContent.trim() : text(n) || n.querySelector?.("img"))) {
         const p = doc.createElement("p");
         p.append(...run);
         while (p.firstChild && (p.firstChild.nodeName === "BR" || p.firstChild.nodeType === 3 && !p.firstChild.textContent.trim())) p.firstChild.remove();
@@ -16369,7 +16927,43 @@ var CustomImportScript = (() => {
     flush();
     return nodes;
   }
+  function reviewRichTextNodes(component, doc) {
+    const box = doc.createElement("div");
+    const source = component.querySelector(":scope > div") || component;
+    box.innerHTML = source.innerHTML;
+    labelHeadingsToParagraphs(box);
+    splitStyledLeads(box);
+    const plainBold = plainBoldParagraphs(box);
+    const serifHeads = serifHeadings(box);
+    const smallHeads = smallHeadings(box);
+    const spanSizes = STD_DRAFT_IMPORT ? headingSpanSizes(box) : /* @__PURE__ */ new Map();
+    const elementStyles = new Map([...box.children].map((el3) => [el3, copyStyles(el3)]));
+    const { centred, size } = cleanRichText(box);
+    const nodes = blockNodes(box, doc);
+    nodes.forEach((node) => {
+      if (plainBold.has(node)) node.boldBody = true;
+      if (serifHeads.has(node)) node.serifHeading = true;
+      if (smallHeads.has(node)) node.headingStyle = smallHeads.get(node);
+      if (spanSizes.has(node)) node.stdHeadingSize = spanSizes.get(node);
+      if (node.stdHeadingSize && !node.headingStyle && /^H[1-3]$/.test(node.tagName)) {
+        node.prepend(doc.createTextNode(`[[${node.stdHeadingSize}]`));
+        node.append(doc.createTextNode("]"));
+      }
+    });
+    let last = null;
+    nodes.forEach((node) => {
+      const style = elementStyles.get(node);
+      node.copyStyle = style === void 0 || style === null ? last : style;
+      if (node.copyStyle !== null) last = node.copyStyle;
+    });
+    const first = nodes.find((node) => node.copyStyle !== null);
+    nodes.forEach((node) => {
+      if (node.copyStyle === null) node.copyStyle = first ? first.copyStyle : size || "";
+    });
+    return { nodes, centred, size };
+  }
   function richTextNodes(component, doc) {
+    if (STD_DRAFT_IMPORT) return reviewRichTextNodes(component, doc);
     const box = doc.createElement("div");
     const source = component.querySelector(":scope > div") || component;
     box.innerHTML = source.innerHTML;
@@ -16394,6 +16988,7 @@ var CustomImportScript = (() => {
     const plainBold = plainBoldParagraphs(box);
     const serifHeads = serifHeadings(box);
     const smallHeads = smallHeadings(box);
+    const spanSizes = STD_DRAFT_IMPORT ? headingSpanSizes(box) : /* @__PURE__ */ new Map();
     const elementStyles = new Map([...box.children].map((el3) => [el3, copyStyles(el3)]));
     const { centred, right, size } = cleanRichText(box);
     const nodes = blockNodes(box, doc);
@@ -16401,6 +16996,11 @@ var CustomImportScript = (() => {
       if (plainBold.has(node)) node.boldBody = true;
       if (serifHeads.has(node)) node.serifHeading = true;
       if (smallHeads.has(node)) node.headingStyle = smallHeads.get(node);
+      if (spanSizes.has(node)) node.stdHeadingSize = spanSizes.get(node);
+      if (node.stdHeadingSize && !node.headingStyle && /^H[1-3]$/.test(node.tagName)) {
+        node.prepend(doc.createTextNode(`[[${node.stdHeadingSize}]`));
+        node.append(doc.createTextNode("]"));
+      }
     });
     let last = null;
     nodes.forEach((node) => {
@@ -16428,7 +17028,33 @@ var CustomImportScript = (() => {
     if (/\bcol-md-3\b/.test(col.className)) return "image-1-4";
     return match[1] === "4" ? "image-1-3" : "image-1-2";
   }
+  function reviewImageNodes(component, doc) {
+    const nodes = [...component.querySelectorAll("img")].map((source) => {
+      const img = doc.createElement("img");
+      img.setAttribute("src", source.getAttribute("src"));
+      img.setAttribute("alt", source.getAttribute("alt") || "");
+      const p = doc.createElement("p");
+      p.append(img);
+      return p;
+    });
+    if (nodes.length) {
+      component.querySelectorAll(".title-content :is(h2, h3, h4, h5)").forEach((title) => {
+        if (!text(title)) return;
+        const h4 = doc.createElement("h4");
+        h4.textContent = text(title);
+        nodes.push(h4);
+      });
+      component.querySelectorAll(".c-standalone-image-content > p.u-white-space-pre").forEach((caption) => {
+        if (!text(caption)) return;
+        const p = doc.createElement("p");
+        p.textContent = text(caption);
+        nodes.push(p);
+      });
+    }
+    return nodes;
+  }
   function imageNodes(component, doc) {
+    if (STD_DRAFT_IMPORT) return reviewImageNodes(component, doc);
     const nodes = [...component.querySelectorAll("img")].map((source) => {
       const img = doc.createElement("img");
       img.setAttribute("src", source.getAttribute("src"));
@@ -16468,7 +17094,8 @@ var CustomImportScript = (() => {
         return p2;
       }
       a.textContent = text(source);
-      const colour = ["btn-purple", "btn-blue"].find((cls) => source.classList.contains(cls));
+      const colours = STD_DRAFT_IMPORT ? ["btn-purple", "btn-blue", "btn-gray"] : ["btn-purple", "btn-blue"];
+      const colour = colours.find((cls) => source.classList.contains(cls));
       if (colour) a.setAttribute("data-btn-style", colour);
       if (component.hasAttribute("data-blank-before")) a.setAttribute("data-blank-before", "");
       const strong = doc.createElement("strong");
@@ -16499,8 +17126,23 @@ var CustomImportScript = (() => {
     };
     const size = [el3, ...el3.querySelectorAll('[class*="fontsize-"]')].map((span) => [(/\bfontsize-(\d+(?:-\d+)?)-?vw\b/.exec(span.className || "") || [])[1], squash(span.textContent).length, depth(span)]).filter(([n, length]) => n && length).sort((a, b) => b[1] - a[1] || b[2] - a[2]).map(([n]) => n)[0];
     const bold = [...el3.querySelectorAll(".futura-bold, b, strong")].filter((b) => !b.parentElement.closest(".futura-bold, b, strong")).map((b) => b.textContent).join("");
-    const serif = squash(bold) !== squash(el3.textContent);
-    return [size ? `headline-${size}` : "", serif ? "serif" : ""].filter(Boolean).join(",");
+    const minor = el3.matches("h4, h5, h6") ? el3 : el3.querySelector(":scope > h4, :scope > h5, :scope > h6");
+    const futuraHeading = !!minor && STD_DRAFT_IMPORT && stdReviewPage(el3.ownerDocument) && !minor.querySelector(".urw-egyptienne");
+    const serif = squash(bold) !== squash(el3.textContent) && !futuraHeading;
+    if (futuraHeading && squash(bold) !== squash(minor.textContent)) {
+      const wrap2 = el3.ownerDocument.createElement("span");
+      wrap2.className = "futura-bold";
+      wrap2.append(...minor.childNodes);
+      minor.append(wrap2);
+    }
+    const LEVEL_SIZES = {
+      H1: "text-2",
+      H2: "text-1-75",
+      H3: "text-1-5",
+      H4: "text-1-25"
+    };
+    const levelSize = !size && STD_DRAFT_IMPORT && stdProductPage(el3.ownerDocument) ? LEVEL_SIZES[el3.tagName] : "";
+    return [size ? `headline-${size}` : levelSize || "", serif ? "serif" : ""].filter(Boolean).join(",");
   }
   function blankLineAfter(p, doc) {
     const end = p.lastChild && p.lastChild.nodeType === 3 && p.lastChild.textContent === "]" ? p.lastChild : null;
@@ -16509,7 +17151,79 @@ var CustomImportScript = (() => {
     const count = last && last.nodeName === "BR" ? 1 : 2;
     for (let n = 0; n < count; n += 1) p.insertBefore(doc.createElement("br"), end);
   }
+  function reviewHeadlineNodes(component, doc) {
+    const box = doc.createElement("div");
+    box.innerHTML = component.innerHTML;
+    const BLOCKS = "h1, h2, h3, h4, h5, h6, p";
+    const lines = [...box.querySelectorAll(".line")];
+    const segments = (lines.length ? lines : [box]).flatMap((line) => {
+      const blocks = [...line.querySelectorAll(BLOCKS)].filter((block) => text(block) && !block.parentElement.closest(BLOCKS));
+      return blocks.length > 1 ? blocks : [line];
+    });
+    const tags = segments.map(headlineTag);
+    const centredSegments = segments.map((segment) => segment !== box && centredLine(segment));
+    const levels = segments.map((segment) => /^H[2-6]$/.test(segment.tagName) ? segment.tagName.toLowerCase() : "");
+    const copy = segments.map((segment) => segment.tagName === "P" || !!segment.querySelector("p"));
+    const parts = segments.map((segment) => segment === box ? box : rename(segment, "div"));
+    const endsWithBreak = (node) => {
+      let last = node;
+      while (last && last.nodeType === 1 && last.nodeName !== "BR") {
+        let child = last.lastChild;
+        while (child && child.nodeType === 3 && !child.textContent.trim()) {
+          child = child.previousSibling;
+        }
+        last = child;
+      }
+      return !!last && last.nodeName === "BR";
+    };
+    parts.forEach((part) => part.querySelectorAll(`${BLOCKS}, div`).forEach((block) => {
+      let prev = block.previousSibling;
+      while (prev && prev.nodeType === 3 && !prev.textContent.trim()) prev = prev.previousSibling;
+      const needsBreak = prev && !endsWithBreak(prev) && text(block);
+      if (needsBreak) block.before(doc.createElement("br"));
+      unwrap(block);
+    }));
+    const sizeOf = (tag) => (/\bheadline-(\d+(?:-\d+)?)\b/.exec(tag || "") || [])[1] || "";
+    const leadingBlank = parts.map((part) => {
+      if (part === box) return null;
+      const walker = doc.createTreeWalker(part, 5);
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        if (n.nodeName === "BR") {
+          const sized = n.parentElement.closest('[class*="fontsize-"]');
+          return sized && part.contains(sized) ? (/\bfontsize-(\d+(?:-\d+)?)-?vw\b/.exec(sized.className) || [])[1] || "" : "";
+        }
+        if (n.nodeType === 3 ? text(n) : n.matches("img, picture")) return null;
+      }
+      return null;
+    });
+    cleanRichText(box);
+    let previous = null;
+    let previousIndex = -1;
+    return parts.map((part, i) => {
+      if (!text(part)) return null;
+      const p = doc.createElement("p");
+      while (part.firstChild) p.append(part.firstChild);
+      while (p.firstChild && (p.firstChild.nodeName === "BR" || p.firstChild.nodeType === 3 && !text(p.firstChild))) {
+        p.firstChild.remove();
+      }
+      const blank = leadingBlank[i] !== null && previous;
+      const onPrevious = blank && leadingBlank[i] === sizeOf(tags[previousIndex]) && centredSegments[previousIndex] === centredSegments[i];
+      if (blank && !onPrevious) p.prepend(doc.createElement("br"));
+      if (tags[i]) {
+        p.prepend(doc.createTextNode(`[[${tags[i]}]`));
+        p.append(doc.createTextNode("]"));
+      }
+      if (levels[i]) p.headingLevel = levels[i];
+      if (copy[i]) p.copyLine = true;
+      if (centredSegments[i]) p.centredLine = true;
+      if (onPrevious) blankLineAfter(previous, doc);
+      previous = p;
+      previousIndex = i;
+      return p;
+    }).filter(Boolean);
+  }
   function headlineNodes(component, doc) {
+    if (STD_DRAFT_IMPORT) return reviewHeadlineNodes(component, doc);
     const box = doc.createElement("div");
     box.innerHTML = component.innerHTML;
     const BLOCKS = "h1, h2, h3, h4, h5, h6, p";
@@ -16601,6 +17315,7 @@ var CustomImportScript = (() => {
     if (whiteBox(headline2)) return "headline-box";
     const box = headline2.querySelector(".has-background");
     const bg = (box && box.className.match(/\bbg-([a-z-]+)\b/) || [])[1] || "";
+    if (STD_DRAFT_IMPORT && bg && SECTION_OPTIONS.aliases[`bg-${bg}`]) return `headline-box, bg-${bg}`;
     if (/^(gold|golden-gradient)$/.test(bg)) return "headline-box, gold";
     if (bg === "gray-gradient") return "headline-box, gray-gradient";
     if (bg === "purple") return "headline-box, purple";
@@ -16684,12 +17399,13 @@ var CustomImportScript = (() => {
     box.querySelectorAll(".futura-bold").forEach((span) => {
       const strong = doc.createElement("strong");
       while (span.firstChild) strong.append(span.firstChild);
-      if (/^[“”"‘’']+$/.test(text(strong))) {
+      if (/^[“”"‘’']+$/.test(text(strong)) && (!STD_DRAFT_IMPORT || strong.querySelector(".gold-text"))) {
         const em = doc.createElement("em");
         em.append(strong);
         span.replaceWith(em);
       } else span.replaceWith(strong);
     });
+    if (STD_DRAFT_IMPORT) goldBoldItalic(box);
     box.querySelectorAll("span, font").forEach(unwrap);
     box.querySelectorAll("strong strong").forEach(unwrap);
     [...box.querySelectorAll("strong")].forEach((strong) => {
@@ -16927,7 +17643,152 @@ var CustomImportScript = (() => {
     if (phoneColour) props["Text colour on phones"] = phoneColour.replace("_", "-");
     return { block: WebImporter.Blocks.createBlock(doc, { name: "Hero Corp", cells: rows }), props };
   }
-  function buildArticle(element, { keep = "", spacer = true, componentStyle = null } = {}) {
+  function stdFragmentText(sections) {
+    const sizes = new Map(SIZE_STYLES.filter(([, style]) => /^p-\d/.test(style)).map(([cls, style]) => [style, (SIZE_TAGS.find(([c]) => c === cls) || [])[1]]));
+    sections.forEach((section) => {
+      const styles = (section.style || "").split(", ").filter(Boolean);
+      const size = styles.find((st) => sizes.get(st));
+      if (!size) return;
+      section.nodes.filter((n) => n.nodeType === 1).forEach((node) => {
+        const lines = node.matches("p, li") ? [node] : [...node.querySelectorAll("p, li")];
+        lines.filter((line) => text(line) && !line.querySelector("p, li")).forEach((line) => bracketTag([...line.childNodes], sizes.get(size), line));
+      });
+      section.style = styles.filter((st) => st !== size).join(", ") || void 0;
+    });
+    const isIcon = (section) => /^image-link(, center)?$/.test(section.style || "") && section.nodes.length === 2 && (/\b(icon|logo)\b/i.test(text(section.nodes[1])) || STD_DRAFT_IMPORT && /(^|[\s_-])(icon|logo|linkedin|facebook|twitter|instagram|youtube)([\s_-]|$)/i.test(text(section.nodes[1])));
+    for (let i = 0; i < sections.length - 1; i += 1) {
+      if (isIcon(sections[i]) && isIcon(sections[i + 1])) {
+        let n = i + 1;
+        while (sections[n] && isIcon(sections[n])) {
+          sections[i].nodes.push(...sections[n].nodes);
+          n += 1;
+        }
+        sections.splice(i + 1, n - i - 1);
+        sections[i].style = "flex, flex-row-mobile, image-link";
+      }
+    }
+  }
+  var STD_TEMPLATE_LOOKS = [
+    "disclaimer",
+    "references-spaced",
+    "references-body-lines",
+    "contact-aside",
+    "connect-band",
+    "bu-resources",
+    "talent-banner",
+    "curated-cta",
+    "back-link",
+    "link-list",
+    "cta-inset",
+    "standalone-url"
+  ];
+  var STD_SECTION_STYLES = /* @__PURE__ */ new Set([
+    ...SECTION_OPTIONS.groups.flatMap((g) => (g.options || g.flags).flatMap(([value]) => value.split(/[\s,]+/))).filter(Boolean),
+    ...STD_TEMPLATE_LOOKS
+  ]);
+  var SIZE_CLASS = (n) => n === "1" ? "" : `text-${n === "8" ? "0-8" : n}`;
+  var STD_TEXT_LOOKS = [
+    [/^p-(\d+(?:-\d+)?)$/, () => "p, li", (m) => SIZE_CLASS(m[1]), "size"],
+    [/^h([1-6])-(\d+(?:-\d+)?)$/, (m) => `h${m[1]}`, (m) => SIZE_CLASS(m[2]), "size"],
+    [/^h-(\d+(?:-\d+)?)$/, () => "h2, h3", (m) => SIZE_CLASS(m[1]), "size"],
+    [
+      /^label-(\d+(?:-\d+)?)$/,
+      () => "p:has(> strong:only-child)",
+      (m) => SIZE_CLASS(m[1]),
+      "size"
+    ],
+    [/^h-serif$/, () => "h2, h3", () => "serif", "font"],
+    [/^serif$/, () => "p, li", () => "serif", "font"],
+    [/^bold-body$/, () => "p, li", () => "body-font", "bold"]
+  ];
+  var TAGGED = {
+    size: /\[\[[^\]]*\b(text|size|headline)-\d/,
+    font: /\[\[[^\]]*\b(serif|body-font|futura-bold)\b/,
+    bold: /\[\[[^\]]*\bbody-font\b/
+  };
+  function bodyFontBold(line) {
+    [...line.querySelectorAll("strong, b")].filter((b) => !b.parentElement.closest("strong, b")).forEach((b) => bracketTag([b], "body-font", line));
+  }
+  function stdSectionStyle(section, labels) {
+    const styles = (section.style || "").split(",").map((st) => st.trim()).filter(Boolean);
+    const elements = section.nodes.filter((n) => n.nodeType === 1 && n.tagName !== "TABLE");
+    const lines = (selector) => elements.flatMap((n) => [...n.matches(selector) ? [n] : [], ...n.querySelectorAll(selector)]).filter((line) => !line.closest("table") && text(line) && !line.querySelector("p, li"));
+    const out = [];
+    const boxed = styles.includes("headline-box");
+    styles.forEach((st) => {
+      if (st === "headline-box") {
+        const coloured = styles.some((o) => o !== st && SECTION_OPTIONS.aliases[o]);
+        const doc = elements[0] && elements[0].ownerDocument;
+        if (!coloured && !stdProductPage(doc)) out.push("box-white");
+        return;
+      }
+      if (st === "body-font-bold") {
+        labels.forEach(bodyFontBold);
+        return;
+      }
+      if (st === "separator-full") {
+        out.push("divider", "full-bleed");
+        return;
+      }
+      const look = STD_TEXT_LOOKS.find(([re]) => re.test(st));
+      if (look) {
+        const [re, selector, cls, prop] = look;
+        const m = st.match(re);
+        const tag = cls(m);
+        if (tag) {
+          const own = (line) => TAGGED[prop].test(line.textContent);
+          lines(selector(m)).filter((line) => !own(line)).forEach((line) => {
+            if (prop === "bold") bodyFontBold(line);
+            else bracketTag([...line.childNodes], tag, line);
+          });
+        }
+        return;
+      }
+      const alias = SECTION_OPTIONS.aliases[st];
+      const productDoc = section.nodes[0] && section.nodes[0].ownerDocument;
+      const words = section.nodes.some((n) => text(n).replace(/https?:\/\/\S+/g, "").trim() && !(n.nodeType === 1 && n.matches("p") && n.querySelector('a[href*="/is/image/"], a[href*="/is/content/"], img') && text(n) === text(n.querySelector("a") || n)));
+      if (alias && alias.includes("narrow") && stdProductPage(productDoc) && words) return;
+      if (alias) out.push(...boxed ? alias.filter((a) => a !== "full-bleed") : alias);
+      else if (STD_SECTION_STYLES.has(st) && !(st === "cta-inset" && stdProductPage(elements[0] && elements[0].ownerDocument))) out.push(st);
+    });
+    return [...new Set(out)].join(", ");
+  }
+  function stdDropSpacers(sections) {
+    for (let i = sections.length - 1; i >= 0; i -= 1) {
+      const sec = sections[i];
+      if (sec.kind === "spacer" && !sec.nodes.length && !sec.keepSpacer) {
+        const next = sections.slice(i + 1).find((s) => s.nodes.length);
+        if (sec.anchor && next) next.anchor = [sec.anchor, next.anchor].filter(Boolean).join(", ");
+        if (sec.id && next && !next.id) next.id = sec.id;
+        if (/\b(separator|divider)\b/.test(sec.style || "") && next) {
+          const full = /\bseparator-full\b/.test(sec.style) ? "separator, separator-full" : "separator";
+          next.style = [full, next.style].filter(Boolean).join(", ");
+        }
+        if (!sec.anchor && !sec.id || next) sections.splice(i, 1);
+      }
+    }
+  }
+  var SPACER_STEPS = [[0, ""], [30, "spacer"], [60, "spacer, large"], [90, "spacer, xlarge"], [120, "spacer, xxlarge"]];
+  function spacerStep(px) {
+    const off = ([step]) => Math.abs(step - px);
+    return SPACER_STEPS.reduce((best, step) => off(step) < off(best) ? step : best)[1];
+  }
+  function sizeBandSpacers(sections) {
+    for (let i = sections.length - 1; i >= 0; i -= 1) {
+      const sec = sections[i];
+      if (sec.keepSpacer) {
+        const style = spacerStep(sec.spacePx);
+        if (style) sec.style = style;
+        else sections.splice(i, 1);
+      }
+    }
+  }
+  function buildArticle(element, {
+    keep = "",
+    spacer = true,
+    componentStyle = null,
+    stdText = false
+  } = {}) {
     const doc = element.ownerDocument;
     const main = doc.querySelector('[role="main"]') || element;
     const selector = keep ? `${COMPONENTS}, ${keep}` : COMPONENTS;
@@ -17000,7 +17861,6 @@ var CustomImportScript = (() => {
     };
     let rowEnds = 0;
     components.forEach((component) => {
-      var _a;
       if (consumed.has(component)) return;
       rowSpacers(rowEnds);
       rowEnds = Number(component.getAttribute("data-row-end") || 0);
@@ -17011,7 +17871,11 @@ var CustomImportScript = (() => {
       }
       if (keep && component.matches(keep)) {
         if (component.getAttribute("data-keep") === "section") {
-          const kept = startSection("kept", component.getAttribute("data-section-style") || void 0);
+          const keptStyle = [
+            component.getAttribute("data-section-style"),
+            STD_DRAFT_IMPORT && extraStyle === "col-8-centre" ? extraStyle : ""
+          ].filter(Boolean).join(", ");
+          const kept = startSection("kept", keptStyle || void 0);
           kept.nodes.push(component);
           if (component.hasAttribute("data-section-props")) {
             kept.props = JSON.parse(component.getAttribute("data-section-props"));
@@ -17024,6 +17888,17 @@ var CustomImportScript = (() => {
         }
         if (component.getAttribute("data-keep") === "nodes") {
           const style = component.getAttribute("data-section-style") || void 0;
+          if (component.hasAttribute("data-std-spacer") && style) {
+            sections.push({
+              kind: "spacer",
+              style,
+              nodes: [],
+              keepSpacer: true,
+              spacePx: Number(component.getAttribute("data-std-spacer")) || 0
+            });
+            current = null;
+            return;
+          }
           startSection(component.children.length || !style ? "kept" : "spacer", style).nodes.push(...component.children);
           current = null;
           return;
@@ -17036,12 +17911,14 @@ var CustomImportScript = (() => {
         current.nodes.push(component);
         return;
       }
-      if (component.matches(".c-largeheadline") && (!isFirst || component.hasAttribute("data-spacer")) && !text(component) && !component.querySelector("img, picture, video, iframe, [data-asset-path]") && (!component.closest('[class*="col-sm-"], [class*="col-md-"]') || component.hasAttribute("data-spacer-wide") && ((_a = component.closest(".row").parentElement.closest(".row")) == null ? void 0 : _a.querySelectorAll(':scope > [class*="col-"]').length) === 1)) {
-        const wide = component.hasAttribute("data-spacer-wide") ? ", wide" : "";
+      if (component.matches(".c-largeheadline") && (!isFirst || component.hasAttribute("data-spacer")) && !text(component) && !component.querySelector("img, picture, video, iframe, [data-asset-path]") && (!component.closest('[class*="col-sm-"], [class*="col-md-"]') || !STD_DRAFT_IMPORT && component.hasAttribute("data-spacer-wide") && component.closest(".row").parentElement.closest(".row")?.querySelectorAll(':scope > [class*="col-"]').length === 1)) {
+        const wide = !STD_DRAFT_IMPORT && component.hasAttribute("data-spacer-wide") ? ", wide" : "";
+        const anchor2 = STD_DRAFT_IMPORT ? component.getAttribute("data-anchor") : null;
         sections.push({
           kind: "spacer",
           style: separatorNext ? `${separatorNext}, spacer${wide}` : `spacer${wide}`,
           nodes: [],
+          ...anchor2 ? { anchor: anchor2 } : {},
           id: component.getAttribute("data-section-id") || void 0
         });
         separatorNext = false;
@@ -17049,6 +17926,14 @@ var CustomImportScript = (() => {
         return;
       }
       if (component.matches(".c-autocarousel")) {
+        if (STD_DRAFT_IMPORT) {
+          const ambient = stdReviewPage(doc) && [...component.querySelectorAll("[data-asset-path]")].some((el3) => !el3.getAttribute("data-asset-path").startsWith("/content/dam/"));
+          if (!component.querySelector("img") && !ambient) return;
+          const slides = component.querySelectorAll(".carouselslide:not(.slick-cloned)");
+          const colour = slides.length <= 1 ? ["btn-gray", "btn-blue", "btn-purple"].find((c) => component.querySelector(`.curatedcta a.${c}`)) : "";
+          startSection("hero", colour || void 0).nodes.push(component);
+          return;
+        }
         const hero2 = heroSlide(component, doc);
         if (!hero2) return;
         startSection("hero").props = hero2.props;
@@ -17088,6 +17973,7 @@ var CustomImportScript = (() => {
         const row = component.closest(".colctrl");
         const inRow = row && !text(row) && !row.querySelector("img, [data-asset-path], iframe, form, table");
         separatorNext = inRow ? "separator, separator-row" : "separator";
+        if (STD_DRAFT_IMPORT && !component.closest(".container")) separatorNext += ", separator-full";
         current = null;
         return;
       }
@@ -17098,6 +17984,11 @@ var CustomImportScript = (() => {
         if (heading2 && text(heading2)) {
           const h2 = doc.createElement("h2");
           h2.textContent = text(heading2);
+          if (stdProductPage(doc) && heading2.classList.contains("border-bottom-gold")) {
+            const u = doc.createElement("u");
+            u.append(...h2.childNodes);
+            h2.append(u);
+          }
           section.nodes.push(h2);
           heading2.remove();
         }
@@ -17265,44 +18156,114 @@ var CustomImportScript = (() => {
     const SIZES = ["", "large", "xlarge", "xxlarge"];
     for (let i = 0; i < sections.length; i += 1) {
       let n = 1;
-      while (sections[i].kind === "spacer" && sections[i].style === "spacer" && sections[i + n] && sections[i + n].kind === "spacer" && sections[i + n].style === "spacer" && n < 4) n += 1;
+      while (sections[i].kind === "spacer" && sections[i].style === "spacer" && !sections[i].keepSpacer && sections[i + n] && sections[i + n].kind === "spacer" && sections[i + n].style === "spacer" && !sections[i + n].keepSpacer && n < 4) n += 1;
       if (n > 1) {
-        sections[i].id = sections.slice(i, i + n).map((section) => section.id).find(Boolean);
+        const anchors = sections.slice(i, i + n).map((sec) => sec.anchor).filter(Boolean);
+        if (anchors.length) sections[i].anchor = anchors.join(", ");
+        sections[i].id = sections.slice(i, i + n).map((sec) => sec.id).find(Boolean);
         sections.splice(i + 1, n - 1);
         sections[i].style = `spacer, ${SIZES[n - 1]}`;
       }
     }
+    if (stdText) stdFragmentText(sections);
+    if (STD_DRAFT_IMPORT) stdDropSpacers(sections);
+    if (STD_DRAFT_IMPORT) sizeBandSpacers(sections);
     const out = [];
     sections.filter((section) => section.nodes.length || section.kind === "spacer").forEach((section, i) => {
       if (i > 0) out.push(doc.createElement("hr"));
       out.push(...section.nodes);
-      const marked = section.nodes.flatMap((node) => node.nodeType === 1 ? [...node.matches("[data-btn-style]") ? [node] : [], ...node.querySelectorAll("[data-btn-style]")] : []);
-      [...new Set(marked.map((a) => a.getAttribute("data-btn-style")))].forEach((style) => {
+      const MARKS = STD_DRAFT_IMPORT ? ["data-btn-style", "data-section-style"] : ["data-btn-style"];
+      const markSelector = MARKS.map((m) => `[${m}]`).join(", ");
+      const marked = section.nodes.flatMap((node) => node.nodeType === 1 ? [...node.matches(markSelector) ? [node] : [], ...node.querySelectorAll(markSelector)] : []);
+      const markStyles = marked.flatMap((el3) => MARKS.map((m) => el3.getAttribute(m)).filter(Boolean));
+      [...new Set(markStyles)].forEach((style) => {
+        if (STD_DRAFT_IMPORT && (section.style || "").split(", ").includes(style)) return;
         section.style = [section.style, style].filter(Boolean).join(", ");
       });
-      marked.forEach((a) => a.removeAttribute("data-btn-style"));
+      if (STD_DRAFT_IMPORT && !section.keepSpacer) {
+        const labels = marked.filter((el3) => el3.getAttribute("data-section-style") === "body-font-bold");
+        section.style = stdSectionStyle(section, labels) || void 0;
+      }
+      marked.forEach((el3) => MARKS.forEach((m) => el3.removeAttribute(m)));
       section.nodes.forEach((node) => {
         if (node.nodeType === 1) node.removeAttribute("data-keep");
       });
       const props = section.props || {};
-      if (section.style || section.id || Object.keys(props).length) {
+      if (section.style || section.id || section.anchor || Object.keys(props).length) {
         out.push(WebImporter.Blocks.createBlock(doc, {
           name: "Section Metadata",
-          cells: __spreadValues(__spreadValues(__spreadValues({}, section.style ? { style: section.style } : {}), section.id ? { id: section.id } : {}), props)
+          cells: {
+            ...section.style ? { style: section.style } : {},
+            ...section.id ? { id: section.id } : {},
+            ...props,
+            ...section.anchor ? { anchor: section.anchor } : {}
+          }
         }));
       }
     });
     element.replaceChildren(...out);
   }
 
+  // tools/importer/event-calendar-std-import.js
+  function sitePath(aemPath) {
+    const path = String(aemPath || "").replace(/^\/content\/stryker/, "").replace(/\.html?$/, "");
+    return path.split("/").map((s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")).join("/");
+  }
+  function eventCalendarBlocks(main, doc) {
+    main.querySelectorAll(".c-event").forEach((component) => {
+      const sp = component.querySelector("[data-sp]");
+      const from = component.closest(".event") || component;
+      if (!sp) {
+        from.remove();
+        return;
+      }
+      const parts = [];
+      const title = component.querySelector(".title-container h2");
+      if (title && title.textContent.trim()) {
+        const h2 = doc.createElement("h2");
+        h2.textContent = title.textContent.trim();
+        h2.setAttribute("data-keep", "section");
+        parts.push(h2);
+      }
+      const block = WebImporter.Blocks.createBlock(doc, {
+        name: "Event Calendar",
+        cells: [["Folder", sitePath(sp.getAttribute("data-sp"))]]
+      });
+      block.setAttribute("data-std-table", "");
+      block.setAttribute("data-keep", "section");
+      parts.push(block);
+      from.replaceWith(...parts);
+    });
+  }
+
   // tools/importer/transformers/long-page-detail-corp-components.js
   var COMPONENT = '[class^="c-"], [class*=" c-"]';
   var UNIT = `[data-keep], ${COMPONENT}, .buttonset, table`;
   var PARSED = ".c-resourcesanddownload, .c-customizeable, .c-autocarousel";
+  var STD_BACKGROUNDS = /* @__PURE__ */ new Set([
+    "white",
+    "gold",
+    "light-gray",
+    "lighter-gray",
+    "gray",
+    "dark-gray",
+    "black",
+    "blue",
+    "purple",
+    "teal",
+    "orange",
+    "golden-gradient",
+    "gray-gradient",
+    "dark-blue-gradient",
+    "dark-purple-gradient",
+    "dark-teal-gradient",
+    "dark-orange-gradient"
+  ]);
   function colourStyle(el3) {
     const m = (el3.className || "").match(/\bbg-([a-z-]+)\b/);
     if (!m) return "";
     const bg = m[1];
+    if (STD_DRAFT_IMPORT && STD_BACKGROUNDS.has(bg)) return bg === "white" ? "" : `bg-${bg}`;
     if (/^(gold|golden-gradient|yellow)$/.test(bg)) return "gold";
     if (bg === "gray-gradient") return "gray-gradient";
     if (bg === "purple") return "purple";
@@ -17319,6 +18280,21 @@ var CustomImportScript = (() => {
     });
     if (!units.length && container.matches(COMPONENT)) return [container];
     return units;
+  }
+  function tagPanelCopy(nodes, doc, h) {
+    const product = stdReviewPage(doc);
+    if (product) {
+      nodes.filter((n) => n.nodeType === 1 && /^H[1-6]$/.test(n.tagName) && (n.serifHeading || n.headingStyle === "h2-1-5")).forEach((n) => h.tagCopy(n, [
+        n.headingStyle === "h2-1-5" ? "text-1-5" : "",
+        n.serifHeading ? "serif" : ""
+      ].filter(Boolean).join(","), doc));
+    }
+    nodes.filter((n) => n.nodeType === 1 && typeof n.copyStyle === "string" && n.copyStyle && !(product && /^H[1-6]$/.test(n.tagName))).forEach((n) => {
+      const own = n.copyStyle.split(",").map((s) => s.trim());
+      const size = own.find((s) => s.startsWith("p-") && /\d/.test(s[2]));
+      const tags = [size ? `text-${size.slice(2)}` : "", own.includes("serif") ? "serif" : ""].filter(Boolean);
+      if (tags.length) h.tagCopy(n, tags.join(","), doc);
+    });
   }
   function inlineSectionStyle(unit, doc, h) {
     const parts = (unit.getAttribute("data-section-style") || "").split(",").map((s) => s.trim());
@@ -17371,18 +18347,48 @@ var CustomImportScript = (() => {
       const deepest = Math.max(0, ...contents.flat().map(headingLevel));
       const level = Math.min(6, Math.max(2, deepest + 1));
       const nodes = [];
+      const panelSections = [];
       contents.forEach((content, i) => {
         if (!content.length) return;
         const heading2 = doc.createElement(`h${level}`);
         heading2.textContent = labels[i] || `Tab ${i + 1}`;
         nodes.push(heading2, ...content);
+        panelSections.push([heading2, ...content]);
       });
       if (!nodes.length) return;
+      if (STD_DRAFT_IMPORT) {
+        if (stdProductPage(doc)) contents.forEach((content) => tagPanelCopy(content, doc, h));
+        const style2 = ["tab-panel", component.hasAttribute("data-image-aside") ? "image-aside" : ""].filter(Boolean).join(", ");
+        (component.closest(".tabs") || component).replaceWith(...panelSections.map((panel) => keepNodes(doc, panel, style2)));
+        return;
+      }
       const style = component.hasAttribute("data-image-aside") ? "tabbed, image-aside" : "tabbed";
       (component.closest(".tabs") || component).replaceWith(keepNodes(doc, nodes, style));
     });
   }
+  function plateColumns(main, doc, h) {
+    main.querySelectorAll(".colctrl").forEach((colctrl) => {
+      const row = colctrl.querySelector(":scope > .row");
+      const cols = row ? [...row.children].filter((c) => h.text(c) || c.querySelector("img")) : [];
+      const plate = (col) => {
+        const groups = col.querySelectorAll(".panel-group");
+        const panels = groups.length === 1 ? groups[0].querySelectorAll(":scope > .panel") : [];
+        return panels.length === 1 && !!panels[0].querySelector(".panel-collapse.in, .panel-collapse.show") && !!col.querySelector(".c-standalone-image img") && !col.querySelector(".colctrl");
+      };
+      if (cols.length < 2 || !cols.every(plate)) return;
+      cols.forEach((col) => {
+        const group = col.querySelector(".panel-group");
+        const title = doc.createElement("h4");
+        title.textContent = h.text(group.querySelector(".panel-title"));
+        const body = [...group.querySelectorAll(".panel-body .c-rich-text-editor")];
+        const target = group.closest(".accordion") || group.closest(".c-accordion") || group;
+        target.replaceWith(h.richText(doc, [title]), ...body);
+      });
+      colctrl.setAttribute("data-columns", "");
+    });
+  }
   function accordionsInColumns(main, doc, h) {
+    if (stdProductPage(doc)) plateColumns(main, doc, h);
     main.querySelectorAll(".panel-group").forEach((group) => {
       const col = group.closest('[class*="col-sm-"], [class*="col-md-"]');
       const row = col && col.parentElement;
@@ -17401,14 +18407,6 @@ var CustomImportScript = (() => {
   }
   function blockCells(table) {
     return [...table.querySelectorAll(":scope > tbody > tr, :scope > tr")].slice(1).flatMap((tr) => [...tr.children].flatMap((td) => [...td.childNodes]));
-  }
-  function tagPanelCopy(nodes, doc, h) {
-    nodes.filter((n) => n.nodeType === 1 && typeof n.copyStyle === "string" && n.copyStyle).forEach((n) => {
-      const own = n.copyStyle.split(",").map((s) => s.trim());
-      const size = own.find((s) => s.startsWith("p-") && /\d/.test(s[2]));
-      const tags = [size ? `text-${size.slice(2)}` : "", own.includes("serif") ? "serif" : ""].filter(Boolean);
-      if (tags.length) h.tagCopy(n, tags.join(","), doc);
-    });
   }
   function accordionOptions(panels) {
     const open = panels.every((p) => p.querySelector(".panel-collapse.in, .panel-collapse.show"));
@@ -17434,6 +18432,19 @@ var CustomImportScript = (() => {
         });
       }
       const target = group.closest(".c-accordion") || group;
+      const subheading = STD_DRAFT_IMPORT && [...target.querySelectorAll(".component-subheading")].find((el3) => !el3.closest(".panel") && h.text(el3));
+      const title = subheading ? doc.createElement("h3") : null;
+      if (title) {
+        const bold = doc.createElement("strong");
+        bold.textContent = h.text(subheading);
+        title.append(bold);
+      }
+      const keepWithTitle = (block2) => {
+        if (!title) return [block2];
+        title.setAttribute("data-keep", "section");
+        block2.setAttribute("data-keep", "join");
+        return [title, block2];
+      };
       const nested = !divided && items.some(({ body }) => body.some((n) => n.nodeType === 1 && (n.matches("table") || n.querySelector("table"))));
       if (nested && target.closest(".tab-content")) {
         items.forEach((item) => {
@@ -17446,14 +18457,16 @@ var CustomImportScript = (() => {
           return [p, body];
         });
         const block2 = WebImporter.Blocks.createBlock(doc, { name, cells: rows2 });
-        target.replaceWith(keepBlock(block2, target));
+        target.replaceWith(...keepWithTitle(keepBlock(block2, target)));
         return;
       }
       if (nested) {
+        if (title) target.before(keepNodes(doc, [title]));
+        const style = STD_DRAFT_IMPORT && options.split(", ").includes("open") ? "accordion-panel, accordion-open" : "accordion-panel";
         items.forEach(({ label, body }) => {
           const heading2 = doc.createElement("h4");
           heading2.textContent = label;
-          target.before(keepNodes(doc, [heading2, ...body], "accordion-panel"));
+          target.before(keepNodes(doc, [heading2, ...body], style));
         });
         target.remove();
         return;
@@ -17464,7 +18477,7 @@ var CustomImportScript = (() => {
         return [p, body];
       });
       const block = WebImporter.Blocks.createBlock(doc, { name, cells: rows });
-      target.replaceWith(keepBlock(block, target));
+      target.replaceWith(...keepWithTitle(keepBlock(block, target)));
     });
   }
   function headingId(label) {
@@ -17489,51 +18502,247 @@ var CustomImportScript = (() => {
       (component.closest(".navigationbar") || component).replaceWith(keepBlock(WebImporter.Blocks.createBlock(doc, { name: "Sticky Nav", cells: rows })));
     });
   }
+  function reviewBandSections(component, colour, doc, h) {
+    const product = stdProductPage(doc);
+    const lines = product ? [...component.querySelectorAll("p, h1, h2, h3, h4, h5, h6, li")].filter((el3) => el3.textContent.trim()) : [];
+    const centred = lines.length > 0 && lines.every((el3) => el3.closest('[style*="text-align: center"], [style*="text-align:center"], .text-center'));
+    const contained = product && component.hasAttribute("data-std-contained");
+    const box = contained ? (SECTION_OPTIONS.aliases[colour] || [colour]).filter((o) => o !== "full-bleed").join(", ") : colour;
+    const style = [box, contained ? "" : "full-bleed", centred ? "text-center" : ""].filter(Boolean).join(", ");
+    const out = [];
+    let run = [];
+    let runStyle = style;
+    const flush = () => {
+      if (product) tagPanelCopy(run, doc, h);
+      if (run.length) out.push(keepNodes(doc, run, runStyle));
+      run = [];
+      runStyle = style;
+    };
+    contentUnits(component).forEach((unit) => {
+      const keep = unit.getAttribute("data-keep");
+      const flex = product && keep === "section" && /\bflex\b/.test(unit.getAttribute("data-section-style") || "");
+      if (keep === "nodes" && unit.hasAttribute("data-section-style")) {
+        flush();
+        unit.setAttribute("data-section-style", `${style}, ${unit.getAttribute("data-section-style")}`);
+        out.push(unit);
+      } else if (flex) {
+        flush();
+        runStyle = `${style}, ${unit.getAttribute("data-section-style")}`;
+        unit.removeAttribute("data-section-style");
+        run.push(...unitNodes(unit, doc, h));
+      } else if (runStyle !== style && keep === "join") {
+        run.push(...unitNodes(unit, doc, h));
+      } else {
+        if (runStyle !== style) flush();
+        run.push(...unitNodes(unit, doc, h));
+      }
+    });
+    flush();
+    return out;
+  }
+  function bandSections(component, colour, doc, h) {
+    const style = [colour, "full-bleed"].filter(Boolean).join(", ");
+    const out = [];
+    let run = [];
+    let extras = [];
+    let centred = true;
+    const CENTRED = '[style*="text-align: center"], [style*="text-align:center"], .text-center';
+    const flush = () => {
+      const styles = [style, ...centred && run.length ? ["center", ...new Set(extras)] : []];
+      if (run.length) out.push(keepNodes(doc, run, styles.filter(Boolean).join(", ")));
+      run = [];
+      extras = [];
+      centred = true;
+    };
+    contentUnits(component).forEach((unit) => {
+      if (unit.getAttribute("data-keep") === "nodes" && unit.hasAttribute("data-section-style")) {
+        flush();
+        unit.setAttribute("data-section-style", `${style}, ${unit.getAttribute("data-section-style")}`);
+        out.push(unit);
+        return;
+      }
+      const rowStyle = (unit.getAttribute("data-section-style") || "").split(",").map((s) => s.trim());
+      const blocks = unit.matches(".c-rich-text-editor") ? [...unit.querySelectorAll("p, h1, h2, h3, h4, h5, h6, li")].filter((el3) => h.text(el3)) : [];
+      if (unit.matches(".c-rich-text-editor")) {
+        if (!blocks.every((el3) => el3.closest(CENTRED))) centred = false;
+      } else if (!rowStyle.includes("center") && unit.getAttribute("data-centred") !== "true") centred = false;
+      const nodes = unitNodes(unit, doc, h);
+      nodes.forEach((n) => {
+        if (n.headingStyle) extras.push(n.headingStyle);
+        if (n.nodeType === 1 && /^H[2-3]$/.test(n.tagName) && n.serifHeading) extras.push("h-serif");
+      });
+      run.push(...nodes);
+    });
+    flush();
+    return out;
+  }
   function fullBleedPanels(main, doc, h) {
     main.querySelectorAll(".c-full-bleed-panel").forEach((component) => {
       const colour = colourStyle(component);
-      const style = [colour, "full-bleed"].filter(Boolean).join(", ");
-      const out = [];
-      let run = [];
-      let extras = [];
-      let centred = true;
-      const CENTRED = '[style*="text-align: center"], [style*="text-align:center"], .text-center';
-      const flush = () => {
-        const styles = [style, ...centred && run.length ? ["center", ...new Set(extras)] : []];
-        if (run.length) out.push(keepNodes(doc, run, styles.filter(Boolean).join(", ")));
-        run = [];
-        extras = [];
-        centred = true;
-      };
-      contentUnits(component).forEach((unit) => {
-        if (unit.getAttribute("data-keep") === "nodes" && unit.hasAttribute("data-section-style")) {
-          flush();
-          unit.setAttribute("data-section-style", `${style}, ${unit.getAttribute("data-section-style")}`);
-          out.push(unit);
-          return;
-        }
-        const rowStyle = (unit.getAttribute("data-section-style") || "").split(",").map((s) => s.trim());
-        const blocks = unit.matches(".c-rich-text-editor") ? [...unit.querySelectorAll("p, h1, h2, h3, h4, h5, h6, li")].filter((el3) => h.text(el3)) : [];
-        if (unit.matches(".c-rich-text-editor")) {
-          if (!blocks.every((el3) => el3.closest(CENTRED))) centred = false;
-        } else if (!rowStyle.includes("center") && unit.getAttribute("data-centred") !== "true") centred = false;
-        const nodes = unitNodes(unit, doc, h);
-        nodes.forEach((n) => {
-          if (n.headingStyle) extras.push(n.headingStyle);
-          if (n.nodeType === 1 && /^H[2-3]$/.test(n.tagName) && n.serifHeading) extras.push("h-serif");
-        });
-        run.push(...nodes);
-      });
-      flush();
-      if (!out.length && colour === "gold" && !h.text(component)) {
+      const out = STD_DRAFT_IMPORT ? reviewBandSections(component, colour, doc, h) : bandSections(component, colour, doc, h);
+      if (!out.length && /^(bg-)?gold$/.test(colour) && !h.text(component)) {
         const bar = keepNodes(doc, [], "gold-bar");
         const end = component.getAttribute("data-row-end");
         if (end) bar.setAttribute("data-row-end", end);
         out.push(bar);
       }
       if (!out.length) return;
+      const space = stdProductPage(doc) && component.getAttribute("data-std-space-after");
+      if (space) {
+        const spacer = keepNodes(doc, [], "spacer");
+        spacer.setAttribute("data-std-spacer", space);
+        out.push(spacer);
+      }
       (component.closest(".fullbleedpanel") || component).replaceWith(...out);
     });
+  }
+  var PANEL_BOX_COLOURS = {
+    white: "box-white",
+    gold: "box-gold",
+    orange: "box-dark-gold",
+    "light-gray": "box-gray",
+    "lighter-gray": "box-pale-gray",
+    gray: "box-mid-gray",
+    black: "box-black",
+    "golden-gradient": "box-gold-gradient",
+    "gray-gradient": "box-gray-gradient",
+    "dark-orange-gradient": "box-orange-gradient",
+    blue: "box-blue",
+    "dark-blue-gradient": "box-blue-gradient",
+    "dark-teal-gradient": "box-teal-gradient",
+    teal: "box-teal",
+    purple: "box-purple",
+    "dark-gray": "box-dark",
+    "dark-purple-gradient": "box-purple-gradient"
+  };
+  var PANEL_SPACE_STEPS = [[0, "space-none"], [3, "space-s"], [5, ""], [10, "space-l"]];
+  function panelOptions(box, component) {
+    const bg = (box.className.match(/\bbg-([a-z-]+)/) || [])[1] || "";
+    const shadow = box.classList.contains("dimensional-box");
+    const colour = PANEL_BOX_COLOURS[bg] || (shadow ? "box-white" : "");
+    if (!colour || colour === "box-white" && !shadow) return "";
+    let gradient = "";
+    if (colour.endsWith("-gradient") && box.classList.contains("inverse")) {
+      gradient = box.classList.contains("top-to-bottom") ? "gradient-up" : "gradient-reverse";
+    }
+    const values = ["top", "right", "bottom", "left"].map((side) => (box.getAttribute("style") || "").match(new RegExp(`padding-${side}\\s*:\\s*([\\d.]+)%`))).filter(Boolean).map((m) => Number(m[1])).sort((a, b) => a - b);
+    let space = "space-s";
+    if (values.length) {
+      const median = values[Math.floor(values.length / 2)];
+      const steps = stdProductPage(box.ownerDocument) && median > 0 ? PANEL_SPACE_STEPS.filter(([v]) => v > 0) : PANEL_SPACE_STEPS;
+      [, space] = steps.reduce((best, step) => Math.abs(step[0] - median) < Math.abs(best[0] - median) ? step : best);
+    }
+    const items = [...component.querySelectorAll("p, h1, h2, h3, h4, h5, h6, li")].filter((el3) => el3.textContent.trim());
+    const centred = items.length > 0 && items.every((el3) => !!el3.closest('.text-center, [style*="text-align: center"], [style*="text-align:center"]'));
+    return [colour, shadow ? "shadow" : "", gradient, space, centred ? "text-center" : ""].filter(Boolean).join(", ");
+  }
+  var PANEL_SIZE_TAGS = {
+    "p-1-25": "text-1-25",
+    "p-1-5": "text-1-5",
+    "p-1-75": "text-1-75",
+    "p-2": "text-2",
+    "p-2-5": "text-2-5",
+    disclaimer: "text-0-8",
+    "h2-0-8": "text-0-8",
+    "h2-1-5": "text-1-5",
+    "h1-1-25": "text-1-25"
+  };
+  function panelCopy(cellNodes2, options, doc, h, component) {
+    const parts = (style) => (style || "").split(",").map((x) => x.trim()).filter(Boolean);
+    const squash = (value) => value.replace(/\[\[[^\][]+\]|\]/g, "").replace(/[\s\u00a0]+/g, "");
+    const nodes = [];
+    cellNodes2.forEach((n) => {
+      const inline2 = n.nodeType === 3 || n.nodeType === 1 && n.matches("a, b, br, em, i, span, strong, sub, sup, u");
+      if (!inline2) {
+        nodes.push(n);
+        return;
+      }
+      let last = nodes[nodes.length - 1];
+      if (!last || !last.panelParagraph) {
+        if (n.nodeType === 3 && !n.textContent.trim()) return;
+        last = doc.createElement("p");
+        last.panelParagraph = true;
+        last.copyStyle = n.copyStyle;
+        nodes.push(last);
+      }
+      last.append(n);
+    });
+    const sources = new Map([...component.querySelectorAll("p, h1, h2, h3, h4, h5, h6")].map((el3) => [squash(el3.textContent), el3]));
+    const STEPS = [[0.8, "text-0-8"], [1.25, "text-1-25"], [1.5, "text-1-5"], [1.75, "text-1-75"], [2, "text-2"], [2.5, "text-2-5"]];
+    const sizeOf = (el3) => {
+      const factor = [...el3.querySelectorAll('[class*="fontsize-"]')].filter((span) => squash(span.textContent) === squash(el3.textContent)).map((span) => span.className.match(/fontsize-(\d+)(?:-(\d+))?em/) || []).filter((m) => m[1]).reduce((f, m) => f * (m[1] === "8" && !m[2] ? 0.8 : Number(`${m[1]}.${m[2] || 0}`)), 1);
+      if (Math.abs(factor - 1) < 0.05) return "";
+      const off = ([step]) => Math.abs(Math.log(step / factor));
+      return STEPS.reduce((a, b) => off(b) < off(a) ? b : a)[1];
+    };
+    const serifPlain = (el3) => {
+      const walker = el3.ownerDocument.createTreeWalker(el3, 4);
+      let plain = 0;
+      for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+        if (squash(t.nodeValue) && !t.parentElement.closest(".futura-bold, b, strong") && !(stdReviewPage(el3.ownerDocument) && t.parentElement.closest("sup, sub"))) {
+          if (!t.parentElement.closest(".urw-egyptienne")) return false;
+          plain += 1;
+        }
+      }
+      return plain > 0;
+    };
+    const TOKENS = /(\[\[[^\][]+\]|\])/;
+    const SIZE = /^text-\d/;
+    const tagRuns = (el3, size, serif) => {
+      if (!size && !serif) return;
+      el3.normalize();
+      const hasTags = el3.textContent.includes("[[");
+      const hasBold = [...el3.querySelectorAll("strong, b")].some((b) => b.textContent.trim());
+      if (!hasTags && !(serif && hasBold)) {
+        if (!el3.firstChild) return;
+        el3.firstChild.before(doc.createTextNode(`[[${[size, serif ? "serif" : ""].filter(Boolean).join(",")}]`));
+        el3.lastChild.after(doc.createTextNode("]"));
+        return;
+      }
+      const walker = doc.createTreeWalker(el3, 4);
+      const texts = [];
+      for (let t = walker.nextNode(); t; t = walker.nextNode()) texts.push(t);
+      const open = [];
+      texts.forEach((t) => {
+        const b = t.parentElement.closest("strong, b");
+        const inBold = !!b && el3.contains(b);
+        t.nodeValue = t.nodeValue.split(TOKENS).map((x, i) => {
+          if (i % 2 === 1) {
+            if (x === "]") open.pop();
+            else open.push(x.slice(2, -1).split(",").map((c) => c.trim()));
+            return x;
+          }
+          if (!x.trim()) return x;
+          const has = (test) => open.some((tags2) => tags2.some(test));
+          const tags = [
+            size && !has((c) => SIZE.test(c)) ? size : "",
+            serif && !inBold && !has((c) => c === "serif") ? "serif" : ""
+          ].filter(Boolean);
+          return tags.length ? `[[${tags.join(",")}]${x}]` : x;
+        }).join("");
+      });
+    };
+    nodes.filter((n) => n.nodeType === 1).forEach((n) => {
+      const heading2 = /^H\d$/.test(n.tagName);
+      const style = heading2 ? parts(n.headingStyle) : parts(n.copyStyle);
+      const src = sources.get(squash(n.textContent));
+      const size = src && sizeOf(src) || style.map((x) => PANEL_SIZE_TAGS[x]).find(Boolean) || "";
+      const serif = (heading2 ? n.serifHeading : style.includes("serif")) || !!src && serifPlain(src);
+      if (n.matches("ul, ol")) {
+        if (size || serif) h.tagCopy(n, [size, serif ? "serif" : ""].filter(Boolean).join(","), doc);
+      } else tagRuns(n, size, serif);
+    });
+    if (!/\bbox-(blue|teal|purple|dark|blue-gradient|purple-gradient)\b/.test(options)) return nodes;
+    nodes.forEach((n) => {
+      const walker = doc.createTreeWalker(n, 4);
+      for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+        t.nodeValue = t.nodeValue.replace(/\[\[([^\][]+)\]/g, (all, raw) => {
+          const kept = raw.split(",").map((c) => c.trim()).filter((c) => c !== "color-white");
+          return `[[${kept.length ? kept.join(",") : "panel-text"}]`;
+        });
+      }
+    });
+    return nodes;
   }
   function textBoxes(main, doc, h) {
     main.querySelectorAll(".c-rich-text-editor").forEach((component) => {
@@ -17543,8 +18752,26 @@ var CustomImportScript = (() => {
       const col = component.closest('[class*="col-sm-"], [class*="col-md-"]');
       const row = col && col.parentElement;
       if (row && [...row.children].filter((c) => c !== col && h.text(c)).length) return;
+      const links = [...box.querySelectorAll("a[href]")];
+      if (stdProductPage(doc) && links.length === 1 && h.text(links[0]) === h.text(box)) {
+        const p = doc.createElement("p");
+        if (box.querySelector('[style*="text-align: center"], [style*="text-align:center"]')) p.setAttribute("style", "text-align: center;");
+        const bold = doc.createElement("strong");
+        const a = doc.createElement("a");
+        a.setAttribute("href", links[0].getAttribute("href"));
+        a.textContent = h.text(links[0]).replace(/\[\[[^\][]*\]|\]/g, "").trim();
+        bold.append(a);
+        p.append(bold);
+        const plain = doc.createElement("div");
+        plain.append(p);
+        box.replaceWith(plain);
+        return;
+      }
       let variant = "";
-      if (box.classList.contains("dimensional-box")) variant = "left";
+      if (STD_DRAFT_IMPORT) {
+        variant = panelOptions(box, component);
+        if (!variant) return;
+      } else if (box.classList.contains("dimensional-box")) variant = "left";
       else if (box.classList.contains("bg-golden-gradient")) variant = "gold-gradient";
       else {
         const colour = colourStyle(box);
@@ -17556,9 +18783,19 @@ var CustomImportScript = (() => {
         }[colour] || "";
         if (!variant) return;
       }
-      const nodes = contentNodes(component, doc, h);
+      let nodes = contentNodes(component, doc, h);
       if (!nodes.length) return;
-      tagPanelCopy(nodes, doc, h);
+      if (STD_DRAFT_IMPORT) nodes = panelCopy(nodes, variant, doc, h, component);
+      const halves = row && [...row.children].filter((c) => /\bcol-(sm|md)-6\b/.test(c.className));
+      if (stdProductPage(doc) && halves && halves.length === 2 && row.children.length === 2) {
+        const first = halves[0] === col;
+        const cells = first ? [nodes, ""] : ["", nodes];
+        const name2 = `Columns (columns-50-50, ${variant}${first ? ", box-first" : ""})`;
+        const block = WebImporter.Blocks.createBlock(doc, { name: name2, cells: [cells] });
+        (col.closest(".colctrl") || component).replaceWith(keepBlock(block));
+        return;
+      }
+      if (!STD_DRAFT_IMPORT) tagPanelCopy(nodes, doc, h);
       const name = variant ? `Panel (${variant})` : "Panel";
       (component.closest(".text") || component).replaceWith(keepBlock(WebImporter.Blocks.createBlock(doc, { name, cells: [[nodes]] })));
     });
@@ -17598,6 +18835,24 @@ var CustomImportScript = (() => {
     });
   }
   function fastFacts(main, doc, h) {
+    if (STD_DRAFT_IMPORT) {
+      main.querySelectorAll(".c-fastfacts").forEach((component) => {
+        const items = [...component.querySelectorAll(".c-fastfacts-item")].map((item) => [item.querySelector(".c-fastfacts-number"), item.querySelector(".c-fastfacts-text")]).filter(([n]) => n && h.text(n));
+        if (!items.length) return;
+        const title = component.querySelector(".c-fastfacts-title");
+        const out = [];
+        if (title && h.text(title)) {
+          const h2 = doc.createElement("h2");
+          h2.textContent = h.text(title);
+          out.push(h.richText(doc, [h2]));
+        }
+        const cells = items.map(([n, t]) => [n.textContent.trim(), t ? t.textContent.trim() : ""]);
+        const options = [items.length !== 3 ? `cols-${Math.min(items.length, 6)}` : "", "inline"].filter(Boolean);
+        const from = component.closest(".fastfacts") || component;
+        out.push(keepBlock(WebImporter.Blocks.createBlock(doc, { name: `Statistics (${options.join(", ")})`, cells }), from));
+        from.replaceWith(...out);
+      });
+    }
     main.querySelectorAll(".c-fastfacts").forEach((component) => {
       const nodes = [...component.querySelectorAll("h2, h3, h4, p, li")].filter((el3) => h.text(el3) && !el3.querySelector("h2, h3, h4, p, li")).map((el3) => {
         const copy = doc.createElement(el3.matches(".c-fastfacts-title") ? "h2" : "p");
@@ -17612,9 +18867,8 @@ var CustomImportScript = (() => {
     });
   }
   function pageHeroes(main, doc, h) {
-    main.querySelectorAll(".c-page-hero").forEach((component) => {
+    main.querySelectorAll(STD_DRAFT_IMPORT ? ".c-page-hero, .c-hero" : ".c-page-hero").forEach((component) => {
       const columnNodes = (col) => [...col.querySelectorAll("h1, h2, p, img")].flatMap((el3) => {
-        var _a;
         if (el3.matches("img")) {
           const source = el3.closest("picture") && el3.closest("picture").querySelector("source[srcset]");
           const img = doc.createElement("img");
@@ -17626,7 +18880,7 @@ var CustomImportScript = (() => {
         }
         if (!h.text(el3)) return [];
         const copy = doc.createElement(el3.tagName.toLowerCase());
-        const gold = /^(?:#ffb500|rgb\(\s*255\s*,\s*181\s*,\s*0\s*\))$/i.test(((_a = ((el3.getAttribute("style") || "").match(/color\s*:\s*([^;]+)/i) || [])[1]) == null ? void 0 : _a.trim()) || "");
+        const gold = /^(?:#ffb500|rgb\(\s*255\s*,\s*181\s*,\s*0\s*\))$/i.test(((el3.getAttribute("style") || "").match(/color\s*:\s*([^;]+)/i) || [])[1]?.trim() || "");
         if (el3.matches("h1")) {
           const strong = doc.createElement("strong");
           strong.textContent = h.text(el3);
@@ -17637,6 +18891,48 @@ var CustomImportScript = (() => {
         return [copy];
       });
       const cols = [...component.querySelectorAll('.row > [class*="col-"]')].filter((col) => h.text(col) || col.querySelector("img"));
+      if (STD_DRAFT_IMPORT) {
+        const copy = [];
+        const pics = [];
+        cols.forEach((col) => col.querySelectorAll("h1, h2, p, img").forEach((el3) => {
+          if (el3.matches("img")) {
+            const source = el3.closest("picture") && el3.closest("picture").querySelector("source[srcset]");
+            const img = doc.createElement("img");
+            img.setAttribute("src", source ? source.getAttribute("srcset").split(/\s+/)[0] : el3.getAttribute("src"));
+            img.setAttribute("alt", el3.getAttribute("alt") || "");
+            pics.push(img);
+            return;
+          }
+          if (!h.text(el3) || el3.parentElement && el3.parentElement.closest("h1, h2")) return;
+          let tag = "p";
+          if (el3.matches("h1, p.title")) tag = "h1";
+          else if (el3.matches("h2, p.subhead")) tag = "h2";
+          if (tag === "h1" && copy.some((n) => n.tagName === "H1")) return;
+          const node = doc.createElement(tag);
+          const styled = el3.matches('[style*="color"]') ? el3 : el3.querySelector('[style*="color"]');
+          const black = styled && /#000\b|#000000|rgba?\(\s*0\s*,\s*0\s*,\s*0\s*[,)]/i.test(styled.getAttribute("style") || "");
+          const titleGold = tag === "h1" && !black;
+          if (tag === "h1") {
+            const strong = doc.createElement("strong");
+            if (titleGold) {
+              const em = doc.createElement("em");
+              em.textContent = h.text(el3);
+              strong.append(em);
+            } else strong.textContent = h.text(el3);
+            node.append(strong);
+          } else node.textContent = h.text(el3);
+          copy.push(node);
+        }));
+        if (!copy.length && !pics.length) return;
+        const options = ["page-hero"];
+        if (!pics.length) options.push("no-image");
+        if (!component.querySelector(".border-bottom-gold")) options.push("no-rule");
+        const rows = [[copy]];
+        if (pics.length) rows.push([pics[0]]);
+        const block = keepBlock(WebImporter.Blocks.createBlock(doc, { name: `Hero Corp (${options.join(", ")})`, cells: rows }));
+        (component.closest(".pagehero, .hero") || component).replaceWith(block);
+        return;
+      }
       const cells = cols.map(columnNodes).filter((nodes) => nodes.length);
       if (!cells.length) return;
       const out = cells.length === 2 ? [keepBlock(WebImporter.Blocks.createBlock(doc, { name: "Columns (columns-50-50)", cells: [cells] }))] : [h.richText(doc, cells.flat())];
@@ -17670,6 +18966,33 @@ var CustomImportScript = (() => {
       if (!nodes.length) return;
       (component.closest(".engagementcta") || component).replaceWith(h.richText(doc, nodes));
     });
+  }
+  function hotspotsOf(path) {
+    try {
+      const xhr = new XMLHttpRequest();
+      xhr.open("GET", `https://media-assets.stryker.com/is/image/${encodeURI(path)}?req=set,json`, false);
+      xhr.send();
+      if (xhr.status !== 200) return [];
+      const text11 = xhr.responseText;
+      const { item } = JSON.parse(text11.slice(text11.indexOf("{"), text11.lastIndexOf("}") + 1)).set || {};
+      const areas = item && item.map && [].concat(item.map.area || []);
+      if (!areas || !Number(item.dx) || !Number(item.dy)) return [];
+      const pct = (v, of) => Math.round(v / of * 1e3) / 10;
+      return areas.map((area) => {
+        const c = String(area.coords || "").split(",").map(Number);
+        const xs = c.filter((_, i) => i % 2 === 0);
+        const ys = c.filter((_, i) => i % 2 === 1);
+        if (!xs.length || !area.href) return null;
+        return {
+          label: area.alt || "",
+          x: pct((Math.min(...xs) + Math.max(...xs)) / 2, Number(item.dx)),
+          y: pct((Math.min(...ys) + Math.max(...ys)) / 2, Number(item.dy)),
+          href: area.href
+        };
+      }).filter(Boolean);
+    } catch (e) {
+      return [];
+    }
   }
   function imageMap(path) {
     try {
@@ -17725,8 +19048,24 @@ var CustomImportScript = (() => {
         component.remove();
         return;
       }
+      const spots = STD_DRAFT_IMPORT ? hotspotsOf(path) : [];
+      if (spots.length) {
+        const image3 = doc.createElement("a");
+        image3.href = `https://media-assets.stryker.com/is/image/${encodeURI(path)}?$max_width_1440$`;
+        image3.textContent = image3.href;
+        const rows2 = [[image3], ...spots.map((s) => {
+          const a = doc.createElement("a");
+          a.href = s.href;
+          a.textContent = s.label ? `${s.label}` : s.href;
+          return [s.label, `${s.x}, ${s.y}`, a];
+        })];
+        const block = WebImporter.Blocks.createBlock(doc, { name: "Interactive Image", cells: rows2 });
+        block.setAttribute("data-std-table", "");
+        component.replaceWith(keepBlock(block, component));
+        return;
+      }
       const img = doc.createElement("img");
-      img.setAttribute("src", `https://media-assets.stryker.com/is/image/${path}?$max_width_1440$`);
+      img.setAttribute("src", `https://media-assets.stryker.com/is/image/${path}${STD_DRAFT_IMPORT ? "" : "?$max_width_1440$"}`);
       img.setAttribute("alt", "");
       const box = doc.createElement("div");
       box.className = "c-standalone-image";
@@ -17749,7 +19088,31 @@ var CustomImportScript = (() => {
       if (block) box.replaceWith(keepBlock(block, box));
     });
   }
-  var STAT_COLOURS = [
+  var STAT_COLOURS = {
+    "255,181,0": "gold",
+    "175,109,4": "gold",
+    "28,86,135": "navy",
+    "133,69,138": "purple",
+    "76,125,122": "teal",
+    "255,255,255": "white"
+  };
+  var TEXT_COLOURS = {
+    "255,181,0": "gold",
+    "28,86,135": "blue",
+    "133,69,138": "purple",
+    "76,125,122": "teal",
+    "255,255,255": "white"
+  };
+  var rgbOf = (el3) => (el3 && el3.getAttribute("style") || "").replace(/\s/g, "").match(/color:rgba?\((\d+,\d+,\d+)/i)?.[1];
+  function statFigure(widget) {
+    const end = widget.getAttribute("data-numbercounter-end-number") || "";
+    const type = widget.getAttribute("data-numbercounter-number-type");
+    const currency = widget.getAttribute("data-numbercounter-currency-type") || "";
+    if (type === "3") return `${end}%`;
+    if (type === "2") return `${currency}${end}`;
+    return end;
+  }
+  var COUNTER_COLOURS = [
     [/^(?:#85458a|rgb\(\s*133\s*,\s*69\s*,\s*138\s*\))$/i, "purple"],
     [/^(?:#ffb500|rgb\(\s*255\s*,\s*181\s*,\s*0\s*\))$/i, "gold"],
     [/^(?:#4c7d7a|rgb\(\s*76\s*,\s*125\s*,\s*122\s*\))$/i, "teal"],
@@ -17764,6 +19127,376 @@ var CustomImportScript = (() => {
     if (type === "2") return `${currency}${end}`;
     return end;
   }
+  function statLine(line, doc) {
+    const p = doc.createElement("p");
+    const classes = [line, ...line.querySelectorAll("span[class]")].flatMap((s) => [...s.classList]);
+    const tags = [];
+    const vw = classes.map((c) => c.match(/^fontsize-(\d+(?:-\d+)?)-?vw$/)).find(Boolean);
+    const em = classes.map((c) => c.match(/^fontsize-(\d+(?:-\d+)?)em$/)).find(Boolean);
+    if (vw) tags.push(`size-${vw[1]}-vw`);
+    else if (em) tags.push(`text-${em[1]}`);
+    if (classes.includes("urw-egyptienne")) tags.push("serif");
+    const bold = classes.includes("futura-bold");
+    const coloured = [line, ...line.querySelectorAll('[style*="color"]')].find((el3) => rgbOf(el3));
+    const colour = TEXT_COLOURS[rgbOf(coloured)];
+    if (colour) tags.push(`color-${colour}`);
+    const copy = line.cloneNode(true);
+    copy.querySelectorAll("sup span").forEach((s) => s.replaceWith(...s.childNodes));
+    const sups = [...copy.querySelectorAll("sup")];
+    sups.forEach((s) => s.remove());
+    const text11 = copy.textContent.replace(/\s+/g, " ").trim();
+    if (!text11) return null;
+    const run = doc.createTextNode(tags.length ? `[[${tags.join(",")}]${text11}]` : text11);
+    const inRun = stdProductPage(doc) && sups.length;
+    const nodes = inRun && tags.length ? [doc.createTextNode(`[[${tags.join(",")}]${text11}`), ...sups, doc.createTextNode("]")] : [run];
+    const after = inRun ? [] : sups;
+    if (inRun && !tags.length) nodes.push(...sups);
+    if (bold) {
+      const strong = doc.createElement("strong");
+      strong.append(...nodes);
+      p.append(strong, ...after);
+    } else p.append(...nodes, ...after);
+    return p;
+  }
+  function statCell(component, doc) {
+    const widget = component.querySelector('[data-widget="numbercounter"]');
+    const number = widget.querySelector(".numbercounter-number");
+    const value = doc.createElement("p");
+    value.textContent = statFigure(widget);
+    const label = [...widget.children].find((el3) => !el3.querySelector(".numbercounter-number") && el3.textContent.trim());
+    const lines = label ? [...label.children].filter((c) => c.textContent.trim()) : [];
+    const desc = (lines.length ? lines : [label].filter(Boolean)).map((l) => statLine(l, doc)).filter(Boolean);
+    const vw = (number.className.match(/fontsize-(\d+(?:-\d+)?)-?vw/) || [])[1];
+    return {
+      value,
+      desc,
+      colour: STAT_COLOURS[rgbOf(number)] || "gold",
+      size: vw ? Number(vw.replace("-", ".")) : 0,
+      centred: !!widget.querySelector(".text-center")
+    };
+  }
+  function statRowLine(source, doc, base = 1) {
+    const squash = (value) => value.replace(/[\s\u00a0]+/g, "");
+    const whole = squash(source.textContent);
+    const factor = [...source.querySelectorAll('[class*="fontsize-"]')].filter((span) => squash(span.textContent) === whole).map((span) => span.className.match(/\bfontsize-(\d+)(?:-(\d+))?em\b/) || []).filter((m) => m[1]).reduce((f, m) => f * (m[1] === "8" && !m[2] ? 0.8 : Number(`${m[1]}.${m[2] || 0}`)), 1);
+    const STEPS = [[0.8, "text-0-8"], [1, ""], [1.25, "text-1-25"], [1.5, "text-1-5"], [1.75, "text-1-75"], [2, "text-2"], [2.5, "text-2-5"]];
+    const off = ([step]) => Math.abs(Math.log(step / (factor / base)));
+    const size = STEPS.reduce((x, y) => off(y) < off(x) ? y : x)[1];
+    const serif = [...source.querySelectorAll(".urw-egyptienne")].some((span) => squash(span.textContent) === whole);
+    const line = doc.createElement("p");
+    line.append(...source.cloneNode(true).childNodes);
+    line.querySelectorAll("span.futura-bold, b").forEach((span) => {
+      const strong = doc.createElement("strong");
+      strong.append(...span.childNodes);
+      span.replaceWith(strong);
+    });
+    line.querySelectorAll("span").forEach((span) => span.replaceWith(...span.childNodes));
+    line.querySelectorAll("*").forEach((el3) => [...el3.attributes].forEach((at) => {
+      if (!(el3.tagName === "A" && at.name === "href")) el3.removeAttribute(at.name);
+    }));
+    const tag = [size, serif ? "serif" : ""].filter(Boolean).join(",");
+    if (tag && line.firstChild) {
+      line.prepend(doc.createTextNode(`[[${tag}]`));
+      line.append(doc.createTextNode("]"));
+    }
+    return line;
+  }
+  function statisticsRow(row, columns, doc) {
+    const paragraphs = (parts) => parts.flatMap((pt) => {
+      const ps = [...pt.querySelectorAll("p")].filter((p) => p.textContent.trim());
+      return ps.length ? ps : [pt].filter((x) => x.textContent.trim());
+    });
+    const stats = columns.map((ps) => {
+      const at = ps.findIndex((pt) => pt.matches(".numbercounter"));
+      const stat = statCell(ps[at], doc);
+      const after = paragraphs(ps.slice(at + 1));
+      const unit = after.length && after[0].textContent.trim().split(/\s+/).length <= 3 ? [after.shift()] : [];
+      const line = (base) => (p) => statRowLine(p, doc, base);
+      return {
+        ...stat,
+        before: paragraphs(ps.slice(0, at)).map(line(1.5)),
+        unit: unit.map(line(1.5)),
+        rest: after.map(line(1))
+      };
+    });
+    const colours = [...new Set(stats.map((st) => st.colour))];
+    const options = [];
+    if (stats.length !== 3) options.push(`cols-${Math.min(stats.length, 6)}`);
+    if (colours.length === 1 && colours[0] !== "gold") options.push(`stat-${colours[0]}`);
+    const sizes = stats.map((st) => st.size).filter(Boolean);
+    const size = sizes.length ? sizes.sort((x, y) => x - y)[Math.floor(sizes.length / 2)] : 5;
+    if (size <= 4) options.push("stat-s");
+    else if (size >= 6.5) options.push("stat-l");
+    if (stats.some((st) => st.centred)) options.push("text-center");
+    const cells = stats.map((st) => {
+      const number = doc.createElement("div");
+      number.append(...st.before, st.value, ...st.unit);
+      const desc = doc.createElement("div");
+      desc.append(...st.rest.length ? st.rest : st.desc);
+      const keyword = colours.length > 1 ? [st.colour === "white" ? "gold" : st.colour] : [];
+      return [...keyword, number, desc];
+    });
+    const name = options.length ? `Statistics (${options.join(", ")})` : "Statistics";
+    const from = row.closest('[class^="cols"]') || row;
+    from.replaceWith(keepBlock(WebImporter.Blocks.createBlock(doc, { name, cells }), from));
+  }
+  function typedStatistics(main, doc) {
+    const NUMBER = /^[<>+~]?[$€£]?\d[\d.,]*\s*[%+KMBx]*$/;
+    const LEVEL = { H2: 1.75, H3: 1.5, H4: 1.25 };
+    const squash = (value) => value.replace(/[\s\u00a0]+/g, "");
+    const factorOf = (el3) => [...el3.querySelectorAll('[class*="fontsize-"]')].filter((span) => squash(span.textContent) === squash(el3.textContent)).map((span) => span.className.match(/\bfontsize-(\d+)(?:-(\d+))?em\b/) || []).filter((m) => m[1]).reduce((f, m) => f * Number(`${m[1]}.${m[2] || 0}`), 1);
+    const colourOf2 = (el3) => {
+      const view = doc.defaultView;
+      let rgb = "";
+      for (let n = el3; n && !rgb; n = n.parentElement) rgb = rgbOf(n) || "";
+      if (!rgb && view) rgb = view.getComputedStyle(el3).color.replace(/[^\d,]/g, "");
+      return STAT_COLOURS[rgb] || "gold";
+    };
+    main.querySelectorAll(".colctrl").forEach((row) => {
+      if (!row.isConnected || row.closest("[data-keep]")) return;
+      const columns = [...row.querySelectorAll(':scope > .row > [class*="col-"]')].filter((col) => col.textContent.trim() || col.querySelector("img"));
+      if (columns.length < 2) return;
+      const stats = columns.map((col) => {
+        const texts = [...col.querySelectorAll(".c-rich-text-editor")].filter((c) => c.textContent.trim());
+        if (texts.length !== 1 || col.querySelector("img, video, iframe, .numbercounter")) return null;
+        const lines = [...texts[0].querySelectorAll("p, h2, h3, h4")].filter((p) => p.textContent.trim() && !p.parentElement.closest("p, h2, h3, h4"));
+        const headed = lines[0] && lines[0].tagName !== "P" && NUMBER.test(lines[0].textContent.replace(/\[\[[^\][]*\]|\]/g, "").trim());
+        const ps = headed ? lines : lines.filter((p) => p.tagName === "P");
+        const [first, ...rest] = ps;
+        const raw = first ? first.textContent : "";
+        const tagged = (raw.match(/\[\[color-([a-z-]+)\]/) || [])[1];
+        const figure = raw.replace(/\[\[[^\][]*\]|\]/g, "").trim();
+        if (!figure || !NUMBER.test(figure) || !rest.length || !first.querySelector(".futura-bold, b, strong")) return null;
+        const factor = factorOf(first) * (LEVEL[first.tagName] || 1);
+        if (factor < 2.5 || rest.some((p) => p.tagName !== "P")) return null;
+        const value = doc.createElement("p");
+        value.textContent = figure;
+        return {
+          value,
+          rest: rest.map((p) => statRowLine(p, doc, 1)),
+          colour: (tagged && Object.values(STAT_COLOURS).includes(tagged) ? tagged : "") || colourOf2([...first.querySelectorAll("*")].pop() || first),
+          // the number's share of the 1440px page width (14px base text)
+          size: factor * 14 * 100 / 1440
+        };
+      });
+      if (stats.some((st) => !st)) return;
+      const colours = [...new Set(stats.map((st) => st.colour))];
+      const options = [];
+      if (stats.length !== 3) options.push(`cols-${Math.min(stats.length, 6)}`);
+      if (colours.length === 1 && colours[0] !== "gold") options.push(`stat-${colours[0]}`);
+      const size = stats.map((st) => st.size).sort((x, y) => x - y)[Math.floor(stats.length / 2)];
+      if (size <= 4) options.push("stat-s");
+      else if (size >= 6.5) options.push("stat-l");
+      const cells = stats.map((st) => {
+        const number = doc.createElement("div");
+        number.append(st.value);
+        const desc = doc.createElement("div");
+        desc.append(...st.rest);
+        const keyword = colours.length > 1 ? [st.colour] : [];
+        return [...keyword, number, desc];
+      });
+      const name = options.length ? `Statistics (${options.join(", ")})` : "Statistics";
+      const from = row.closest('[class^="cols"]') || row;
+      from.replaceWith(keepBlock(WebImporter.Blocks.createBlock(doc, { name, cells }), from));
+    });
+  }
+  function statisticsBlocks(main, doc) {
+    const done = /* @__PURE__ */ new Set();
+    main.querySelectorAll(".numbercounter").forEach((component) => {
+      if (done.has(component) || !component.querySelector('[data-widget="numbercounter"]')) return;
+      const row = component.closest(".colctrl");
+      const parts = row ? [...row.querySelectorAll(':scope > .row > [class*="col-"] > .row > *')] : [component];
+      const counters = parts.filter((p) => p.matches(".numbercounter"));
+      const others = parts.filter((p) => !p.matches(".numbercounter") && p.textContent.trim());
+      if (row && others.length && stdReviewPage(doc)) {
+        const columns = [...row.querySelectorAll(':scope > .row > [class*="col-"]')].map((col) => [...col.querySelectorAll(":scope > .row > *")]).filter((ps) => ps.some((pt) => pt.textContent.trim()));
+        if (columns.length >= 2 && columns.every((ps) => ps.filter((pt) => pt.matches(".numbercounter")).length === 1)) {
+          counters.forEach((c) => done.add(c));
+          statisticsRow(row, columns, doc);
+          return;
+        }
+      }
+      if (row && (others.length || counters.length < 2)) return;
+      counters.forEach((c) => done.add(c));
+      const stats = counters.map((c) => statCell(c, doc));
+      const colours = [...new Set(stats.map((s) => s.colour))];
+      const options = [];
+      if (counters.length !== 3) options.push(`cols-${Math.min(counters.length, 6)}`);
+      if (colours.length === 1 && colours[0] !== "gold") options.push(`stat-${colours[0]}`);
+      const sizes = stats.map((s) => s.size).filter(Boolean);
+      const size = sizes.length ? sizes.sort((a, b) => a - b)[Math.floor(sizes.length / 2)] : 5;
+      if (size <= 4) options.push("stat-s");
+      else if (size >= 6.5) options.push("stat-l");
+      if (stats.some((s) => s.centred)) options.push("text-center");
+      const cells = stats.map((s) => {
+        const desc = doc.createElement("div");
+        desc.append(...s.desc);
+        const keyword = colours.length > 1 ? [s.colour === "white" ? "gold" : s.colour] : [];
+        return [...keyword, s.value, desc];
+      });
+      const name = options.length ? `Statistics (${options.join(", ")})` : "Statistics";
+      const from = row ? row.closest('[class^="cols"]') || row : component;
+      from.replaceWith(keepBlock(WebImporter.Blocks.createBlock(doc, { name, cells }), from));
+    });
+  }
+  var WIDGET_VARIANTS = [
+    [/medical-information-request/, "medical-information-request"],
+    [/mapbox|coverage|map\b/, "map"],
+    [/calculator|surfaces-rental/, "calculator"]
+  ];
+  function widgetBlock(doc, variant, href) {
+    const a = doc.createElement("a");
+    a.setAttribute("href", href);
+    a.textContent = href;
+    return keepBlock(WebImporter.Blocks.createBlock(doc, { name: `Widget (${variant})`, cells: [[a]] }));
+  }
+  function microApps(main, doc) {
+    main.querySelectorAll(".c-remoteComponent").forEach((component) => {
+      const value = (component.querySelector(".hdnSelComp") || {}).value || component.querySelector(".hdnSelComp") && component.querySelector(".hdnSelComp").getAttribute("value") || "";
+      const raw = value.split("|")[1];
+      if (!raw) return;
+      let url;
+      try {
+        url = new URL(raw.trim());
+      } catch (e) {
+        return;
+      }
+      url.host = "microapp.stryker.com";
+      const hit = WIDGET_VARIANTS.find(([re]) => re.test(url.pathname.toLowerCase()));
+      const from = component.closest(".remotecomponent") || component;
+      from.replaceWith(widgetBlock(doc, hit ? hit[1] : "product-explorer", url.href));
+    });
+    main.querySelectorAll(".c-cventComponent").forEach((component) => {
+      const box = component.querySelector("[data-calendar-id]");
+      if (!box) return;
+      const href = `https://www.cvent.com/c/calendar/${box.getAttribute("data-calendar-id")}?widget=${box.getAttribute("data-widget-id") || ""}`;
+      (component.closest(".cventcomponent") || component).replaceWith(widgetBlock(doc, "cvent", href));
+    });
+  }
+  var hexOf2 = (rgba) => {
+    const m = String(rgba).match(/(\d+)\D+(\d+)\D+(\d+)/);
+    return m ? `#${m.slice(1, 4).map((c) => Number(c).toString(16).padStart(2, "0")).join("")}` : "";
+  };
+  function chartBlock(component, doc) {
+    const value = (cls) => {
+      const input = component.querySelector(`input.${cls}`);
+      return input ? (input.value || input.getAttribute("value") || "").trim() : "";
+    };
+    const pie = component.matches('[data-widget="pie-chart"]');
+    const rows = [];
+    const title = value("chartTitle");
+    if (title) {
+      const cell = doc.createElement("div");
+      if (/<p[\s>]/.test(title)) {
+        const parsed = new DOMParser().parseFromString(title, "text/html");
+        [...parsed.body.querySelectorAll("span")].reverse().forEach((span) => {
+          const size = (span.className.match(/\bfontsize-(\d+(?:-\d+)?)em\b/) || [])[1];
+          const tags = [size ? `text-${size}` : "", /\burw-egyptienne\b/.test(span.className) ? "serif" : ""].filter(Boolean);
+          const inner = [...span.childNodes];
+          if (/\bfutura-bold\b/.test(span.className)) {
+            const strong = doc.createElement("strong");
+            strong.append(...inner);
+            span.replaceWith(strong);
+            return;
+          }
+          if (tags.length) span.replaceWith(doc.createTextNode(`[[${tags.join(",")}]`), ...inner, doc.createTextNode("]"));
+          else span.replaceWith(...inner);
+        });
+        cell.append(...parsed.body.childNodes);
+      } else {
+        const p = doc.createElement("p");
+        p.textContent = title;
+        cell.append(p);
+      }
+      rows.push([cell]);
+    }
+    [...component.querySelectorAll("select option")].forEach((option) => {
+      const raw = option.textContent.trim();
+      const parts = pie ? raw.split(/\s*\+\s*/) : raw.split("|");
+      const label = pie ? parts[0] : parts[1];
+      const colour = hexOf2(pie ? parts[2] : parts[0]);
+      if (label === void 0) return;
+      rows.push([label.trim(), option.getAttribute("value") || "", colour]);
+    });
+    if (!pie && value("yAxisTitle")) rows.push(["Axis title", value("yAxisTitle")]);
+    if (!pie && value("maxValue")) rows.push(["Axis maximum", value("maxValue")]);
+    let type = value("chartType").toLowerCase() === "bar" ? "bar" : "column";
+    if (pie) type = "pie";
+    const options = [type];
+    if (!pie && value("dataLabelDisplay") === "true") options.push("data-labels");
+    return WebImporter.Blocks.createBlock(doc, { name: `Chart (${options.join(", ")})`, cells: rows });
+  }
+  function charts(main, doc) {
+    main.querySelectorAll('.c-animated-bar-chart, [data-widget="pie-chart"]').forEach((component) => {
+      if (!component.querySelector("select option")) return;
+      const from = component.closest(".animatedbarchart, .pieChart") || component;
+      const block = chartBlock(component, doc);
+      block.setAttribute("data-std-table", "");
+      from.replaceWith(keepBlock(block, from));
+    });
+  }
+  function dmSetImages(path) {
+    try {
+      const xhr = new XMLHttpRequest();
+      xhr.open("GET", `https://media-assets.stryker.com/is/image/${path}?req=set,json`, false);
+      xhr.send();
+      if (xhr.status !== 200) return [];
+      const text11 = xhr.responseText;
+      const json = JSON.parse(text11.slice(text11.indexOf("{"), text11.lastIndexOf("}") + 1));
+      return [].concat(json.set && json.set.item || []).map((item) => item.i && item.i.n).filter(Boolean);
+    } catch (e) {
+      return [];
+    }
+  }
+  function mediaGalleries(main, doc) {
+    main.querySelectorAll(".mixedmediagallery").forEach((component) => {
+      const asset = component.querySelector("[data-asset-path]");
+      const path = asset && asset.getAttribute("data-asset-path");
+      if (!path) {
+        component.remove();
+        return;
+      }
+      const type = (asset.getAttribute("data-asset-type") || "").toLowerCase();
+      const link4 = (name) => {
+        const a = doc.createElement("a");
+        a.href = `https://media-assets.stryker.com/is/image/${name.replace(/ /g, "%20")}`;
+        a.textContent = a.href;
+        return a;
+      };
+      const images = dmSetImages(path);
+      const rows = (images.length ? images : [path]).map((name) => [link4(name)]);
+      const block = WebImporter.Blocks.createBlock(doc, {
+        name: type === "spinset" ? "Media Gallery (spin-set)" : "Media Gallery",
+        cells: rows
+      });
+      block.setAttribute("data-std-table", "");
+      component.replaceWith(keepBlock(block, component));
+    });
+  }
+  function newsLists(main, doc) {
+    main.querySelectorAll(".c-newsandannouncements").forEach((component) => {
+      const canonical = doc.querySelector('link[rel="canonical"]');
+      let folder = "";
+      try {
+        folder = new URL(canonical ? canonical.href : doc.location.href).pathname.replace(/\/index\.html$/, "").replace(/\.html$/, "");
+      } catch (e) {
+        folder = "";
+      }
+      if (!folder) return;
+      const labels = [...component.querySelectorAll(".tab-link")].map((t) => t.textContent.trim());
+      const rows = [["Folder", folder]];
+      if (labels[0]) rows.push(["All", labels[0]]);
+      labels.slice(1).forEach((label) => rows.push(["Tab", label, label]));
+      const dates = !!component.querySelector(".news h5");
+      const block = WebImporter.Blocks.createBlock(doc, {
+        name: dates ? "News List (show-dates)" : "News List",
+        cells: rows
+      });
+      block.setAttribute("data-std-table", "");
+      const from = component.closest(".newsandannouncements") || component;
+      from.replaceWith(keepBlock(block, from));
+    });
+  }
   function counterRows(main, doc, h) {
     main.querySelectorAll(".colctrl").forEach((colctrl) => {
       const row = colctrl.querySelector(":scope > .row");
@@ -17776,7 +19509,7 @@ var CustomImportScript = (() => {
         const widget = col.querySelector('[data-widget="numbercounter"]');
         const number = widget && widget.querySelector(".numbercounter-number");
         const colour = number && /(?:^|;)\s*color\s*:\s*([^;]+)/i.exec(number.getAttribute("style") || "");
-        const keyword = colour ? (STAT_COLOURS.find(([re]) => re.test(colour[1].trim())) || [])[1] : "";
+        const keyword = colour ? (COUNTER_COLOURS.find(([re]) => re.test(colour[1].trim())) || [])[1] : "";
         const label = widget && [...widget.children].find((el3) => !el3.querySelector(".numbercounter-number") && h.text(el3));
         const desc = doc.createElement("p");
         if (label) {
@@ -17802,7 +19535,13 @@ var CustomImportScript = (() => {
     });
   }
   function numberCounters(main, doc, h) {
-    counterRows(main, doc, h);
+    if (STD_DRAFT_IMPORT) newsLists(main, doc);
+    if (STD_DRAFT_IMPORT) mediaGalleries(main, doc);
+    if (STD_DRAFT_IMPORT) microApps(main, doc);
+    if (STD_DRAFT_IMPORT) statisticsBlocks(main, doc);
+    if (stdProductPage(doc)) typedStatistics(main, doc);
+    if (STD_DRAFT_IMPORT) charts(main, doc);
+    if (!STD_DRAFT_IMPORT) counterRows(main, doc, h);
     main.querySelectorAll(".numbercounter").forEach((component) => {
       const widget = component.querySelector('[data-widget="numbercounter"]');
       if (!widget) return;
@@ -17834,9 +19573,10 @@ var CustomImportScript = (() => {
         const size = sized && (VW.exec(sized.className) || [])[1];
         const source = sized && size ? sized : label.querySelector('[style*="text-align"]') || label;
         const nodes = [...source.cloneNode(true).childNodes];
+        const serif = STD_DRAFT_IMPORT && !!source.closest(".urw-egyptienne");
         nodes.forEach((n, i) => {
           if (n.nodeType !== 3 || !n.textContent.trim()) return;
-          nodes[i] = doc.createTextNode(`[[body-font]${n.textContent.trim()}]`);
+          nodes[i] = doc.createTextNode(`[[${serif ? "serif" : "body-font"}]${n.textContent.trim()}]`);
         });
         p.append(...size ? [doc.createTextNode(`[[headline-${size}]`), ...nodes, doc.createTextNode("]")] : nodes);
       }
@@ -17846,7 +19586,27 @@ var CustomImportScript = (() => {
   var WHITE = /^(?:#fff|#ffffff|white|rgb\(\s*255\s*,\s*255\s*,\s*255\s*\))$/i;
   var BLACK = /^(?:#000|#000000|black|rgb\(\s*0\s*,\s*0\s*,\s*0\s*\))$/i;
   var COLOURED_BOX = '.has-background:not(.bg-white), .c-full-bleed-panel[class*="bg-"]';
+  function reviewWhiteText(main, doc, h) {
+    main.querySelectorAll('[style*="color"]').forEach((el3) => {
+      const m = (el3.getAttribute("style") || "").match(/(?:^|;)\s*color\s*:\s*([^;]+)/i);
+      if (!m || !WHITE.test(m[1].trim()) || !el3.closest(COLOURED_BOX) || !h.text(el3)) return;
+      if (el3.parentElement.closest('[style*="color"]') && WHITE.test((el3.parentElement.closest('[style*="color"]').getAttribute("style") || "").replace(/.*color\s*:\s*([^;]+).*/i, "$1").trim())) return;
+      const own = el3.cloneNode(true);
+      own.querySelectorAll('[style*="color"]').forEach((c) => {
+        const colour = ((c.getAttribute("style") || "").match(/(?:^|;)\s*color\s*:\s*([^;]+)/i) || [])[1];
+        if (colour && !WHITE.test(colour.trim()) && !BLACK.test(colour.trim())) c.remove();
+      });
+      if (!h.text(own)) return;
+      el3.prepend(doc.createTextNode("[[color-white]"));
+      el3.append(doc.createTextNode("]"));
+      el3.setAttribute("data-white-tag", "");
+    });
+  }
   function whiteText(main, doc, h) {
+    if (STD_DRAFT_IMPORT) {
+      reviewWhiteText(main, doc, h);
+      return;
+    }
     main.querySelectorAll('[style*="color"]').forEach((el3) => {
       const m = (el3.getAttribute("style") || "").match(/(?:^|;)\s*color\s*:\s*([^;]+)/i);
       if (!m || !WHITE.test(m[1].trim()) || !el3.closest(COLOURED_BOX) || !h.text(el3)) return;
@@ -17869,7 +19629,11 @@ var CustomImportScript = (() => {
       });
     });
   }
-  function eventCalendars(main) {
+  function eventCalendars(main, doc) {
+    if (STD_DRAFT_IMPORT) {
+      eventCalendarBlocks(main, doc);
+      return;
+    }
     main.querySelectorAll(".c-event").forEach((component) => (component.closest(".event") || component).remove());
   }
   function convertBeforeRows(main, doc, h) {
@@ -17878,7 +19642,7 @@ var CustomImportScript = (() => {
     interactiveImages(main, doc);
     numberCounters(main, doc, h);
     accordionsInColumns(main, doc, h);
-    eventCalendars(main);
+    eventCalendars(main, doc);
     pageHeroes(main, doc, h);
     engagementCtas(main, doc, h);
     groupLists(main, doc, h);
@@ -18373,9 +20137,2026 @@ var CustomImportScript = (() => {
     "/us/en/training-and-education/orthopaedics/trauma-extremities/te-virtual-learning-center/upper-extremities/shoulder-exposure/treating-walch-b3-glenoids-with-augmented-reverse-tsas-by-dr--ge.html": ["/content/experience-fragments/stryker/corporate/en/training_and_educati/wright_meded_vlc/upper_extremities/treating-walch-b3-glenoids-with-augmented-reverse-tsas-by-dr--ge/master"]
   };
 
+  // tools/importer/product-detail-xf.js
+  var product_detail_xf_default = {
+    "/us/en/acute-care/products/arise-1000-ex.html": [
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/lead-gen-social/master",
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/footer-links/master"
+    ],
+    "/us/en/acute-care/products/bari-10a.html": [
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/lead-gen-social/master",
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/footer-links/master"
+    ],
+    "/us/en/acute-care/products/barimatt-plus.html": [
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/lead-gen-social/master",
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/footer-links/master"
+    ],
+    "/us/en/acute-care/products/bedside-stands.html": [
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/lead-gen-social/master",
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/footer-links/master"
+    ],
+    "/us/en/acute-care/products/comfortgel-se.html": [
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/lead-gen-social/master",
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/footer-links/master"
+    ],
+    "/us/en/acute-care/products/comfortgel.html": [
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/lead-gen-social/master",
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/footer-links/master"
+    ],
+    "/us/en/acute-care/products/cub.html": [
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/lead-gen-social/master",
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/footer-links/master"
+    ],
+    "/us/en/acute-care/products/eye-surgery.html": [
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/lead-gen-social/master",
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/footer-links/master"
+    ],
+    "/us/en/acute-care/products/fluoroscopy-stretcher.html": [
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/lead-gen-social/master",
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/footer-links/master"
+    ],
+    "/us/en/acute-care/products/gynnie.html": [
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/lead-gen-social/master",
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/footer-links/master"
+    ],
+    "/us/en/acute-care/products/ibed-wireless.html": [
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/lead-gen-social/master"
+    ],
+    "/us/en/acute-care/products/intouch.html": [
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/lead-gen-social/master",
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/footer-links/master"
+    ],
+    "/us/en/acute-care/products/isoair.html": [
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/lead-gen-social/master",
+      null,
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/footer-links/master"
+    ],
+    "/us/en/acute-care/products/isoflex-lal.html": [
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/lead-gen-social/master",
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/footer-links/master"
+    ],
+    "/us/en/acute-care/products/isoflex-se.html": [
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/lead-gen-social/master",
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/footer-links/master"
+    ],
+    "/us/en/acute-care/products/isolibrium.html": [
+      "/content/experience-fragments/stryker/acute-care/en/products/isolibrium_770039638/hotspot/master",
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/lead-gen-social/master",
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/footer-links/master"
+    ],
+    "/us/en/acute-care/products/isotour.html": [
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/lead-gen-social/master",
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/footer-links/master"
+    ],
+    "/us/en/acute-care/products/ld-304.html": [
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/lead-gen-social/master",
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/footer-links/master"
+    ],
+    "/us/en/acute-care/products/michael-graves-with-stryker.html": [
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/lead-gen-social/master",
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/footer-links/master"
+    ],
+    "/us/en/acute-care/products/mv3.html": [
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/lead-gen-social/master",
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/footer-links/master"
+    ],
+    "/us/en/acute-care/products/nara-bassinet.html": [
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/lead-gen-social/master",
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/footer-links/master"
+    ],
+    "/us/en/acute-care/products/prime-series.html": [
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/lead-gen-social/master",
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/footer-links/master"
+    ],
+    "/us/en/acute-care/products/prime-tc.html": [
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/lead-gen-social/master",
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/footer-links/master"
+    ],
+    "/us/en/acute-care/products/primex-x-ray.html": [
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/lead-gen-social/master",
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/footer-links/master"
+    ],
+    "/us/en/acute-care/products/procuity-icu.html": [
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/lead-gen-social/master",
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/footer-links/master"
+    ],
+    "/us/en/acute-care/products/procuity.html": [
+      "/content/experience-fragments/stryker/acute-care/en/products/analytics/analytics-cta/master",
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/lead-gen-social/master",
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/footer-links/master"
+    ],
+    "/us/en/acute-care/products/proform.html": [
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/lead-gen-social/master",
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/footer-links/master"
+    ],
+    "/us/en/acute-care/products/s3.html": [
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/lead-gen-social/master",
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/footer-links/master"
+    ],
+    "/us/en/acute-care/products/side-seating.html": [
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/lead-gen-social/master",
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/footer-links/master"
+    ],
+    "/us/en/acute-care/products/sofcare-chair-cushion.html": [
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/lead-gen-social/master",
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/footer-links/master"
+    ],
+    "/us/en/acute-care/products/sofcare-overlay.html": [
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/lead-gen-social/master",
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/footer-links/master"
+    ],
+    "/us/en/acute-care/products/spr-plus.html": [
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/lead-gen-social/master",
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/footer-links/master"
+    ],
+    "/us/en/acute-care/products/stretcher-chairs.html": [
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/lead-gen-social/master",
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/footer-links/master"
+    ],
+    "/us/en/acute-care/products/surgistool.html": [
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/lead-gen-social/master",
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/footer-links/master"
+    ],
+    "/us/en/acute-care/products/symmetry-plus.html": [
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/lead-gen-social/master",
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/footer-links/master"
+    ],
+    "/us/en/acute-care/products/transport.html": [
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/lead-gen-social/master",
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/footer-links/master"
+    ],
+    "/us/en/acute-care/products/tru-fit.html": [
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/lead-gen-social/master",
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/footer-links/master"
+    ],
+    "/us/en/acute-care/products/trurize.html": [
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/lead-gen-social/master",
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/footer-links/master"
+    ],
+    "/us/en/acute-care/products/ultracomfort--se.html": [
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/lead-gen-social/master",
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/footer-links/master"
+    ],
+    "/us/en/acute-care/products/unity-furniture.html": [
+      "/content/experience-fragments/stryker/acute-care/en/products/unity_furniture/sleeper-bench/master",
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/lead-gen-social/master",
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/footer-links/master"
+    ],
+    "/us/en/acute-care/products/vocera-analytics.html": [
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/social-icons/master",
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/acute_care/vocera/vocera-resources-links/master"
+    ],
+    "/us/en/communications/products/Fortress-wall-system.html": [
+      "/content/experience-fragments/stryker/communications/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/communications/en/contact_information/contact/master"
+    ],
+    "/us/en/communications/products/accend-surgical-light.html": [
+      "/content/experience-fragments/stryker/communications/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/communications/en/contact_information/contact/master"
+    ],
+    "/us/en/communications/products/berchtold-led-f-gen.html": [
+      "/content/experience-fragments/stryker/communications/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/communications/en/contact_information/contact/master"
+    ],
+    "/us/en/communications/products/connected-or-ip.html": [
+      "/content/experience-fragments/stryker/communications/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/communications/en/contact_information/contact/master"
+    ],
+    "/us/en/communications/products/connected-or-lite.html": [
+      "/content/experience-fragments/stryker/communications/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/communications/en/contact_information/contact/master"
+    ],
+    "/us/en/communications/products/customized-suspension-solutions.html": [
+      "/content/experience-fragments/stryker/communications/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/communications/en/contact_information/contact/master"
+    ],
+    "/us/en/communications/products/equipment-management-accessories.html": [
+      "/content/experience-fragments/stryker/communications/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/communications/en/contact_information/contact/master"
+    ],
+    "/us/en/communications/products/hospital-status.html": [
+      "/content/experience-fragments/stryker/communications/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/communications/en/contact_information/contact/master"
+    ],
+    "/us/en/communications/products/isuite-diagnostic-4k-large-monitor-systems.html": [
+      "/content/experience-fragments/stryker/communications/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/communications/en/contact_information/contact/master"
+    ],
+    "/us/en/communications/products/isuite-ehr-connectivity.html": [
+      "/content/experience-fragments/stryker/communications/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/communications/en/contact_information/contact/master"
+    ],
+    "/us/en/communications/products/isuite-live-video.html": [
+      "/content/experience-fragments/stryker/communications/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/communications/en/contact_information/contact/master"
+    ],
+    "/us/en/communications/products/isuite-media-management.html": [
+      "/content/experience-fragments/stryker/communications/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/communications/en/contact_information/contact/master"
+    ],
+    "/us/en/communications/products/nurse-documentation-stations.html": [
+      "/content/experience-fragments/stryker/communications/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/communications/en/contact_information/contact/master"
+    ],
+    "/us/en/communications/products/oculan.html": [
+      "/content/experience-fragments/stryker/communications/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/communications/en/contact_information/contact/master"
+    ],
+    "/us/en/communications/products/operon-accessories.html": [
+      "/content/experience-fragments/stryker/communications/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/communications/en/contact_information/contact/master"
+    ],
+    "/us/en/communications/products/operon-d770.html": [
+      "/content/experience-fragments/stryker/communications/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/communications/en/contact_information/contact/master"
+    ],
+    "/us/en/communications/products/operon-d830.html": [
+      "/content/experience-fragments/stryker/communications/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/communications/en/contact_information/contact/master"
+    ],
+    "/us/en/communications/products/operon-d860.html": [
+      "/content/experience-fragments/stryker/communications/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/communications/en/contact_information/contact/master"
+    ],
+    "/us/en/communications/products/or-renovation-services.html": [
+      "/content/experience-fragments/stryker/communications/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/communications/en/contact_information/contact/master"
+    ],
+    "/us/en/communications/products/project-services.html": [
+      "/content/experience-fragments/stryker/communications/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/communications/en/contact_information/contact/master"
+    ],
+    "/us/en/communications/products/room-cameras.html": [
+      "/content/experience-fragments/stryker/communications/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/communications/en/contact_information/contact/master"
+    ],
+    "/us/en/communications/products/s-series-equipment-management-system.html": [
+      "/content/experience-fragments/stryker/communications/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/communications/en/contact_information/contact/master"
+    ],
+    "/us/en/communications/products/slx-surgical-light.html": [
+      "/content/experience-fragments/stryker/communications/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/communications/en/contact_information/contact/master"
+    ],
+    "/us/en/communications/products/sterile-control--.html": [
+      "/content/experience-fragments/stryker/communications/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/communications/en/contact_information/contact/master"
+    ],
+    "/us/en/communications/products/strykecam-4k.html": [
+      "/content/experience-fragments/stryker/communications/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/communications/en/contact_information/contact/master"
+    ],
+    "/us/en/communications/products/surgical-monitor-mounting.html": [
+      "/content/experience-fragments/stryker/communications/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/communications/en/contact_information/contact/master"
+    ],
+    "/us/en/communications/products/teletom.html": [
+      "/content/experience-fragments/stryker/communications/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/communications/en/contact_information/contact/master"
+    ],
+    "/us/en/communications/products/universal-device-connection.html": [
+      "/content/experience-fragments/stryker/communications/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/communications/en/contact_information/contact/master"
+    ],
+    "/us/en/communications/products/universal-display-mount.html": [
+      "/content/experience-fragments/stryker/communications/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/communications/en/contact_information/contact/master"
+    ],
+    "/us/en/communications/products/visum-blade-led.html": [
+      "/content/experience-fragments/stryker/communications/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/communications/en/contact_information/contact/master"
+    ],
+    "/us/en/communications/products/visum-led-ii.html": [
+      "/content/experience-fragments/stryker/communications/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/communications/en/contact_information/contact/master"
+    ],
+    "/us/en/communications/products/wall-control.html": [
+      "/content/experience-fragments/stryker/communications/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/communications/en/contact_information/contact/master"
+    ],
+    "/us/en/communications/products/wall-control/sirca-exam-light.html": [
+      "/content/experience-fragments/stryker/communications/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/communications/en/contact_information/contact/master"
+    ],
+    "/us/en/communications/products/wall-mounted-lcd-displays.html": [
+      "/content/experience-fragments/stryker/communications/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/communications/en/contact_information/contact/master"
+    ],
+    "/us/en/craniomaxillofacial/products/pediatric-mandibular-distractor.html": [
+      "/content/experience-fragments/stryker/craniomaxillofacial/en/products/pediatric-mandibular-distractor/master"
+    ],
+    "/us/en/craniomaxillofacial/products/sternalplate.html": [
+      "/content/experience-fragments/stryker/craniomaxillofacial/en/products/sternal_plate/count-on-us/count-on-us-v2",
+      "/content/experience-fragments/stryker/craniomaxillofacial/en/products/sternal_plate/pull-out-force/pull-out-force-v2",
+      "/content/experience-fragments/stryker/craniomaxillofacial/en/products/sternal_plate/related-products/master"
+    ],
+    "/us/en/craniomaxillofacial/products/tmj-concepts.html": [
+      "/content/experience-fragments/stryker/craniomaxillofacial/en/products/tmj-concepts/master"
+    ],
+    "/us/en/emergency-care/products/code-stat.html": [
+      "/content/experience-fragments/stryker/emergency-care/en/lead_gen_form/social-icons/master",
+      "/content/experience-fragments/stryker/emergency-care/en/products/us/services_and_support/services-and-support/master",
+      "/content/experience-fragments/stryker/emergency-care/en/business_unit/footer/master"
+    ],
+    "/us/en/emergency-care/products/data-professional-services.html": [
+      "/content/experience-fragments/stryker/emergency-care/en/lead_gen_form/social-icons/master",
+      "/content/experience-fragments/stryker/emergency-care/en/products/us/services_and_support/services-and-support/master"
+    ],
+    "/us/en/emergency-care/products/evacuation-chair.html": [
+      "/content/experience-fragments/stryker/emergency-care/en/products/us/services_and_support/services-and-support/master",
+      "/content/experience-fragments/stryker/emergency-care/en/lead_gen_form/social-icons/master",
+      "/content/experience-fragments/stryker/emergency-care/en/business_unit/footer/master"
+    ],
+    "/us/en/emergency-care/products/heartsine-samaritan-pad-360p.html": [
+      "/content/experience-fragments/stryker/emergency-care/en/homepage/social-icons/master",
+      "/content/experience-fragments/stryker/emergency-care/en/products/us/services_and_support/services-and-support/master"
+    ],
+    "/us/en/emergency-care/products/heartsine-samaritan-pad-450p.html": [
+      "/content/experience-fragments/stryker/emergency-care/en/homepage/social-icons/master",
+      "/content/experience-fragments/stryker/emergency-care/en/products/us/services_and_support/services-and-support/master"
+    ],
+    "/us/en/emergency-care/products/lifelink-central.html": [
+      "/content/experience-fragments/stryker/emergency-care/en/lead_gen_form/social-icons/master",
+      "/content/experience-fragments/stryker/emergency-care/en/products/us/services_and_support/services-and-support/master",
+      "/content/experience-fragments/stryker/emergency-care/en/business_unit/footer/master"
+    ],
+    "/us/en/emergency-care/products/lifenet-care.html": [
+      "/content/experience-fragments/stryker/emergency-care/en/lead_gen_form/social-icons/master",
+      "/content/experience-fragments/stryker/emergency-care/en/products/us/services_and_support/services-and-support/master",
+      "/content/experience-fragments/stryker/emergency-care/en/business_unit/footer/master"
+    ],
+    "/us/en/emergency-care/products/lifenet-system.html": [
+      "/content/experience-fragments/stryker/emergency-care/en/data_solutions/professional-services/master",
+      "/content/experience-fragments/stryker/emergency-care/en/lead_gen_form/social-icons/master",
+      "/content/experience-fragments/stryker/emergency-care/en/products/us/services_and_support/services-and-support/master",
+      "/content/experience-fragments/stryker/emergency-care/en/business_unit/footer/master"
+    ],
+    "/us/en/emergency-care/products/lifepak-1000-defibrillator.html": [
+      "/content/experience-fragments/stryker/emergency-care/en/lead_gen_form/social-icons/master",
+      "/content/experience-fragments/stryker/emergency-care/en/products/us/services_and_support/services-and-support/master",
+      "/content/experience-fragments/stryker/emergency-care/en/business_unit/footer/master"
+    ],
+    "/us/en/emergency-care/products/lifepak-15.html": [
+      "/content/experience-fragments/stryker/emergency-care/en/homepage/social-icons/master",
+      "/content/experience-fragments/stryker/emergency-care/en/products/us/services_and_support/services-and-support/master",
+      "/content/experience-fragments/stryker/emergency-care/en/business_unit/footer/master"
+    ],
+    "/us/en/emergency-care/products/lifepak-35.html": [
+      "/content/experience-fragments/stryker/emergency-care/en/products/us/lifepak_35/product_page/intuitive-clinically-advanced-proven/master",
+      "/content/experience-fragments/stryker/emergency-care/en/lead_gen_form/social-icons/master",
+      "/content/experience-fragments/stryker/emergency-care/en/business_unit/footer/master"
+    ],
+    "/us/en/emergency-care/products/lifepak-cr2.html": [
+      "/content/experience-fragments/stryker/emergency-care/en/products/us/lifepak_cr2/callout/master",
+      "/content/experience-fragments/stryker/emergency-care/en/lead_gen_form/social-icons/master",
+      "/content/experience-fragments/stryker/emergency-care/en/business_unit/footer/master"
+    ],
+    "/us/en/emergency-care/products/lithium-ion-battery.html": [
+      "/content/experience-fragments/stryker/emergency-care/en/lead_gen_form/social-icons/master",
+      "/content/experience-fragments/stryker/emergency-care/en/business_unit/footer/master"
+    ],
+    "/us/en/emergency-care/products/lucas-3.html": [
+      "/content/experience-fragments/stryker/emergency-care/en/products/lucas/lucas-clinical-evidence/master",
+      "/content/experience-fragments/stryker/emergency-care/en/products/lucas/lucas-product-specifications/master",
+      "/content/experience-fragments/stryker/emergency-care/en/products/lucas/sidebar-links/master",
+      "/content/experience-fragments/stryker/emergency-care/en/business_unit/footer/master"
+    ],
+    "/us/en/emergency-care/products/mcgrath-mac-ems.html": [
+      "/content/experience-fragments/stryker/emergency-care/en/lead_gen_form/social-icons/master",
+      "/content/experience-fragments/stryker/emergency-care/en/products/us/services_and_support/services-and-support/master",
+      "/content/experience-fragments/stryker/emergency-care/en/business_unit/footer/master"
+    ],
+    "/us/en/emergency-care/products/mx-pro-bariatric-transport.html": [
+      "/content/experience-fragments/stryker/emergency-care/en/products/us/services_and_support/services-and-support/master",
+      "/content/experience-fragments/stryker/emergency-care/en/lead_gen_form/social-icons/master",
+      "/content/experience-fragments/stryker/emergency-care/en/business_unit/footer/master"
+    ],
+    "/us/en/emergency-care/products/performance-load.html": [
+      "/content/experience-fragments/stryker/emergency-care/en/products/us/services_and_support/services-and-support/master",
+      "/content/experience-fragments/stryker/emergency-care/en/lead_gen_form/social-icons/master",
+      "/content/experience-fragments/stryker/emergency-care/en/business_unit/footer/master"
+    ],
+    "/us/en/emergency-care/products/performance-pro-xt.html": [
+      "/content/experience-fragments/stryker/emergency-care/en/products/us/services_and_support/services-and-support/master",
+      "/content/experience-fragments/stryker/emergency-care/en/lead_gen_form/social-icons/master",
+      "/content/experience-fragments/stryker/emergency-care/en/business_unit/footer/master"
+    ],
+    "/us/en/emergency-care/products/power-load.html": [
+      "/content/experience-fragments/stryker/emergency-care/en/products/us/services_and_support/services-and-support/master",
+      "/content/experience-fragments/stryker/emergency-care/en/homepage/social-icons/master"
+    ],
+    "/us/en/emergency-care/products/power-pro-2.html": [
+      "/content/experience-fragments/stryker/emergency-care/en/products/pp2/sem/master1",
+      "/content/experience-fragments/stryker/emergency-care/en/products/pp2/sem/master",
+      "/content/experience-fragments/stryker/emergency-care/en/products/pp2/sem/master2",
+      "/content/experience-fragments/stryker/emergency-care/en/lead_gen_form/social-icons/master",
+      "/content/experience-fragments/stryker/emergency-care/en/products/us/services_and_support/services-and-support/tech-support-and-procare",
+      "/content/experience-fragments/stryker/emergency-care/en/business_unit/footer/master"
+    ],
+    "/us/en/emergency-care/products/stair-pro.html": [
+      "/content/experience-fragments/stryker/emergency-care/en/products/us/services_and_support/services-and-support/master",
+      "/content/experience-fragments/stryker/emergency-care/en/lead_gen_form/social-icons/master",
+      "/content/experience-fragments/stryker/emergency-care/en/business_unit/footer/master"
+    ],
+    "/us/en/emergency-care/products/xpedition-powered-stair-chair.html": [
+      "/content/experience-fragments/stryker/emergency-care/en/homepage/social-icons/master",
+      "/content/experience-fragments/stryker/emergency-care/en/products/us/services_and_support/services-and-support/master"
+    ],
+    "/us/en/emergency-care/products/xpr-restraints.html": [
+      "/content/experience-fragments/stryker/emergency-care/en/lead_gen_form/social-icons/master",
+      "/content/experience-fragments/stryker/emergency-care/en/business_unit/footer/master"
+    ],
+    "/us/en/emergency-care/products/xps-siderails.html": [
+      "/content/experience-fragments/stryker/emergency-care/en/lead_gen_form/social-icons/master",
+      "/content/experience-fragments/stryker/emergency-care/en/products/us/services_and_support/services-and-support/master",
+      "/content/experience-fragments/stryker/emergency-care/en/business_unit/footer/master"
+    ],
+    "/us/en/endoscopy/products/10-0-mm-laparoscopic-instruments.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/1488-hd-3-chip-camera-system.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/1588-aim-camera-system.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/1588-aim-laproscopes.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/1588-sterilization-trays.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/1688-camera-head-with-4k-image-resolution0.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/1788-platform.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/4k-32--surgical-display.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/4k-32--surgical-monitor-.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/5-0-mm-laparoscopic-instruments.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/5-0-mm-sliding-lock-graspers.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/ahto-pump.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/aim-4k-autoclavable-camera.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/arthroscopic-instrument-trays.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/breisky-adapt-and-deaver-adapt.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/connected-or-hub0.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/cystoscope-hardware.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/cystoscope-instrumentation.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/dermacell.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/eikon-lt-adapt-se.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/eikon-lt.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/flexible-instruments.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/gynecologic-laparscopy-instruments.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/hardware.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/ideal-eyes-hd-autocalvable-eyepiece-arthroscopes.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/insufflator-accessories.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/iris-u-kits.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/l-11-light-source-and-auto-light-technology0.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/l10-aim-light-source.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/laparoscope-accessories.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/laparoscopic-instrument-accessories.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/laparoscopic-instrument-trays.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/laser-cystoscope-system.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/microcart.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/molli.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/products/molli/molli-marker/master",
+      "/content/experience-fragments/stryker/endoscopy/en/products/molli/white-paper/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/or-control--device-voice-.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/photonguide-and-photonguide-adapt.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/pinpoint.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/pneumoclear.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/pneumosurexl.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/precision-ac.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/precision-ideal-eyes-hd-autocalvable-c-mount-arthorscopes.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/precision-ideal-eyes-hd-autoclavable-laparoscopes.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/precision-light-source.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/printers.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/pump-accessories.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/reposable-electro-surgical-tips.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/resectoscope-accessories.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/resectoscope.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/rev360-22-24-fr-resection-products.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/rev360-ideal-eyes-autocalvable-hysteroscopes.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/rev360-kits.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/rev360-semi-flexible-instrumentation.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/semi-rigid-autoclavable-uretroscopes.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/serfas.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/shavers.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/soloassist-ii-robotic-scope-holder.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/spy-elite.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/spy-phi.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/sterilization-trays.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/strykeflow2-pump.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/suction-irrigation-tips.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/suction-irrigation.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/synk-wireless-platform.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/thermedx-fluidsmart-fluid-management-system.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/ureteroscope-accessories.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/urology-gynecology-sterilization-trays.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/video-carts.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/vip-package.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/endoscopy/products/visual-urethrotome.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    "/us/en/interventional-spine/campaign/mild-procedure.html": [
+      "/content/experience-fragments/stryker/interventional-spine/en/campaigns/mild/body-copy/master"
+    ],
+    "/us/en/interventional-spine/campaign/vertebral-compression-fractures.html": [
+      "/content/experience-fragments/stryker/interventional-spine/en/campaigns/vertebral_compressio/signs-of-a-vcf/master"
+    ],
+    "/us/en/interventional-spine/products/bone-cements-and-mixer-and-delivery-systems.html": [
+      "/content/experience-fragments/stryker/interventional-spine/en/business_unit_page/social-icons/master",
+      "/content/experience-fragments/stryker/interventional-spine/en/business_unit_page/footer-links/master"
+    ],
+    "/us/en/interventional-spine/products/dekompressor-disc-removal-system.html": [
+      "/content/experience-fragments/stryker/interventional-spine/en/business_unit_page/social-icons/master",
+      "/content/experience-fragments/stryker/interventional-spine/en/business_unit_page/footer-links/master"
+    ],
+    "/us/en/interventional-spine/products/ivas-elite-balloon-system.html": [
+      "/content/experience-fragments/stryker/interventional-spine/en/business_unit_page/social-icons/master",
+      "/content/experience-fragments/stryker/interventional-spine/en/business_unit_page/footer-links/master"
+    ],
+    "/us/en/interventional-spine/products/mild-procedure.html": [
+      "/content/experience-fragments/stryker/interventional-spine/en/business_unit_page/social-icons/master",
+      "/content/experience-fragments/stryker/interventional-spine/en/business_unit_page/footer-links/master"
+    ],
+    "/us/en/interventional-spine/products/multigen2-rf-generator-and-venom-cannula-and-electrode-system.html": [
+      "/content/experience-fragments/stryker/interventional-spine/en/business_unit_page/social-icons/master",
+      "/content/experience-fragments/stryker/interventional-spine/en/business_unit_page/footer-links/master"
+    ],
+    "/us/en/interventional-spine/products/omnicurve-curved-balloon-system.html": [
+      "/content/experience-fragments/stryker/interventional-spine/en/business_unit_page/social-icons/master",
+      "/content/experience-fragments/stryker/interventional-spine/en/business_unit_page/footer-links/master"
+    ],
+    "/us/en/interventional-spine/products/optablate-bone-tumor-ablation-system.html": [
+      "/content/experience-fragments/stryker/interventional-spine/en/business_unit_page/social-icons/master",
+      "/content/experience-fragments/stryker/interventional-spine/en/business_unit_page/footer-links/master"
+    ],
+    "/us/en/interventional-spine/products/optablate-bvn.html": [
+      "/content/experience-fragments/stryker/interventional-spine/en/business_unit_page/social-icons/master",
+      "/content/experience-fragments/stryker/interventional-spine/en/business_unit_page/footer-links/master"
+    ],
+    "/us/en/interventional-spine/products/spinejack-system.html": [
+      "/content/experience-fragments/stryker/interventional-spine/en/business_unit_page/social-icons/master",
+      "/content/experience-fragments/stryker/interventional-spine/en/business_unit_page/footer-links/master"
+    ],
+    "/us/en/interventional-spine/products/vcf-accessories.html": [
+      "/content/experience-fragments/stryker/interventional-spine/en/business_unit_page/social-icons/master",
+      "/content/experience-fragments/stryker/interventional-spine/en/business_unit_page/footer-links/master"
+    ],
+    "/us/en/joint-replacement/products/Insignia.html": [
+      "/content/experience-fragments/stryker/joint-replacement/en/products/insignia/size-specific-collar/master",
+      "/content/experience-fragments/stryker/joint-replacement/en/products/insignia/instrumentation/master"
+    ],
+    "/us/en/neurovascular/products/axs-catalyst--6.html": [
+      "/content/experience-fragments/stryker/neurovascular/en/products/axs-catalyst-6/master"
+    ],
+    "/us/en/neurovascular/products/axs-catalyst-5.html": [
+      "/content/experience-fragments/stryker/neurovascular/en/kb---axs-catalyst-5/axs-5-v2"
+    ],
+    "/us/en/neurovascular/products/axs-catalyst-7.html": [
+      "/content/experience-fragments/stryker/neurovascular/en/products/axs-catalyst-7/master"
+    ],
+    "/us/en/neurovascular/products/axs-infinity-ls.html": [
+      "/content/experience-fragments/stryker/neurovascular/en/products/axs-infinity-ls/master"
+    ],
+    "/us/en/neurovascular/products/axs-infinity-plus.html": [
+      "/content/experience-fragments/stryker/neurovascular/en/products/axs-infinity-plus/body"
+    ],
+    "/us/en/neurovascular/products/axs-lift.html": [
+      "/content/experience-fragments/stryker/neurovascular/en/products/axs-lift-intracranial-base-catheter/master",
+      "/content/experience-fragments/stryker/neurovascular/en/products/axs-lift-intracranial-base-catheter/2-in-1",
+      "/content/experience-fragments/stryker/neurovascular/en/products/axs-lift-intracranial-base-catheter/axs-lift-anatomy"
+    ],
+    "/us/en/neurovascular/products/axs-offset.html": [
+      "/content/experience-fragments/stryker/neurovascular/en/products/axs-offset/master"
+    ],
+    "/us/en/neurovascular/products/broadway-system.html": [
+      "/content/experience-fragments/stryker/neurovascular/en/products/broadway-system/master"
+    ],
+    "/us/en/neurovascular/products/excelsior--1018--microcatheter.html": [
+      "/content/experience-fragments/stryker/neurovascular/en/products/excelsior-1018/master"
+    ],
+    "/us/en/neurovascular/products/excelsior--sl-10--microcatheter.html": [
+      "/content/experience-fragments/stryker/neurovascular/en/products/excelsior-sl-10/master"
+    ],
+    "/us/en/neurovascular/products/excelsior--xt-17-microcatheter.html": [
+      "/content/experience-fragments/stryker/neurovascular/en/products/excelsior-xt-17/master"
+    ],
+    "/us/en/neurovascular/products/excelsior--xt-27--microcatheter.html": [
+      "/content/experience-fragments/stryker/neurovascular/en/products/excelsior-xt-27/master"
+    ],
+    "/us/en/neurovascular/products/flowgate2--balloon-guide-catheter.html": [
+      "/content/experience-fragments/stryker/neurovascular/en/products/flowgate2/flowgate2us"
+    ],
+    "/us/en/neurovascular/products/guider-softip-xf.html": [
+      "/content/experience-fragments/stryker/neurovascular/en/products/guider-softip-xf/master"
+    ],
+    "/us/en/neurovascular/products/inzone-detachment-system.html": [
+      "/content/experience-fragments/stryker/neurovascular/en/products/inzone-hero/inzone-hero-us"
+    ],
+    "/us/en/neurovascular/products/merci-balloon-guide-catheter.html": [
+      "/content/experience-fragments/stryker/neurovascular/en/products/merci-balloon-guide-catheter/master"
+    ],
+    "/us/en/neurovascular/products/neuroform-ez-stent-system.html": [
+      "/content/experience-fragments/stryker/neurovascular/en/products/neuroform-ez/master"
+    ],
+    "/us/en/neurovascular/products/surpass-evolve.html": [
+      "/content/experience-fragments/stryker/neurovascular/en/products/surpass-evolve/master"
+    ],
+    "/us/en/neurovascular/products/surpass-streamline-flow-diverter.html": [
+      "/content/experience-fragments/stryker/neurovascular/en/products/surpass-streamline/master"
+    ],
+    "/us/en/neurovascular/products/synchro-select-guidewires.html": [
+      "/content/experience-fragments/stryker/neurovascular/en/products/synchro-select-guidewires/master"
+    ],
+    "/us/en/neurovascular/products/target--360-detachable-coils.html": [
+      null
+    ],
+    "/us/en/neurovascular/products/target--3d-detachable-coils.html": [
+      null
+    ],
+    "/us/en/neurovascular/products/target-helical-detachable-coils.html": [
+      "/content/experience-fragments/stryker/neurovascular/en/products/target-helical-detachable-coils/master"
+    ],
+    "/us/en/neurovascular/products/trak-21.html": [
+      "/content/experience-fragments/stryker/neurovascular/en/products/trevo-trak-21/master"
+    ],
+    "/us/en/neurovascular/products/transend--guidewires.html": [
+      "/content/experience-fragments/stryker/neurovascular/en/products/transend/master"
+    ],
+    "/us/en/neurovascular/products/transform-occlusion-balloon-catheter.html": [
+      "/content/experience-fragments/stryker/neurovascular/en/products/transform/master"
+    ],
+    "/us/en/neurovascular/products/trevo--xp-provue-retriever-.html": [
+      "/content/experience-fragments/stryker/neurovascular/en/products/trevo-xp/master"
+    ],
+    "/us/en/neurovascular/products/wingspan-stent-system.html": [
+      "/content/experience-fragments/stryker/neurovascular/en/products/wingspan-stent-system/master"
+    ],
+    "/us/en/nse/products/bone-vac/bone-dust-viability.html": [
+      "/content/experience-fragments/stryker/neurosurgical/en/products/bone_vac/bone_dust_viability/bone-dust-viability-chart/master"
+    ],
+    "/us/en/nse/products/qosmic-led-headlight.html": [
+      "/content/experience-fragments/stryker/neurosurgical/en/products/qosmic_led_headlight/a-new-stratosphere-of-quality/master"
+    ],
+    "/us/en/nse/products/sonopet-iq.html": [
+      "/content/experience-fragments/stryker/neurosurgical/en/products/sonopet_iq/header/master",
+      "/content/experience-fragments/stryker/neurosurgical/en/products/sonopet_iq/rapid-readiness-image-labels/master",
+      "/content/experience-fragments/stryker/neurosurgical/en/products/sonopet_iq/right-sized-for-mis/master"
+    ],
+    "/us/en/orthopaedic-instruments/products/npseal.html": [
+      "/content/experience-fragments/stryker/orthopaedic-instruments/en/products/npseal/the-power-of-npwt/master",
+      "/content/experience-fragments/stryker/orthopaedic-instruments/en/products/npseal/incisions/simple-design-in-a-slim-footprint",
+      "/content/experience-fragments/stryker/orthopaedic-instruments/en/products/npseal/effective-care-doesn-t-have-to-be-complicated/master",
+      "/content/experience-fragments/stryker/orthopaedic-instruments/en/products/npseal/simple-design/master"
+    ],
+    "/us/en/peripheral-vascular/products/artix-thrombectomy-system.html": [
+      "/content/experience-fragments/stryker/peripheral_vascular/en/contact/social-media/master"
+    ],
+    "/us/en/peripheral-vascular/products/clottriever-system.html": [
+      "/content/experience-fragments/stryker/peripheral_vascular/en/contact/social-media/master"
+    ],
+    "/us/en/peripheral-vascular/products/flowtriever-system.html": [
+      "/content/experience-fragments/stryker/peripheral_vascular/en/contact/social-media/master"
+    ],
+    "/us/en/sage/products/hygh-tec.html": [
+      "/content/experience-fragments/stryker/sage/en/business_unit/social-icons/master",
+      "/content/experience-fragments/stryker/sage/en/footer/footer/master"
+    ],
+    "/us/en/sage/products/sage-air-pump.html": [
+      "/content/experience-fragments/stryker/sage/en/business_unit/social-icons/master",
+      "/content/experience-fragments/stryker/sage/en/footer/footer/master"
+    ],
+    "/us/en/sage/products/sage-airtap-lc.html": [
+      "/content/experience-fragments/stryker/sage/en/products/airtap_lc/did-you-know/master",
+      "/content/experience-fragments/stryker/sage/en/business_unit/social-icons/master",
+      "/content/experience-fragments/stryker/sage/en/footer/footer/master"
+    ],
+    "/us/en/sage/products/sage-airtap-xxl.html": [
+      "/content/experience-fragments/stryker/sage/en/business_unit/social-icons/master",
+      "/content/experience-fragments/stryker/sage/en/footer/footer/master"
+    ],
+    "/us/en/sage/products/sage-airtap.html": [
+      "/content/experience-fragments/stryker/sage/en/products/prevalon_airtap/did-you-know/master",
+      "/content/experience-fragments/stryker/sage/en/business_unit/social-icons/master",
+      "/content/experience-fragments/stryker/sage/en/footer/footer/master"
+    ],
+    "/us/en/sage/products/sage-barrier-cream-cloths.html": [
+      "/content/experience-fragments/stryker/sage/en/business_unit/social-icons/master",
+      "/content/experience-fragments/stryker/sage/en/footer/footer/master"
+    ],
+    "/us/en/sage/products/sage-bath-cloths.html": [
+      "/content/experience-fragments/stryker/sage/en/business_unit/social-icons/master",
+      "/content/experience-fragments/stryker/sage/en/footer/footer/master"
+    ],
+    "/us/en/sage/products/sage-chg-cloths.html": [
+      "/content/experience-fragments/stryker/sage/en/products/sage_2_chlorhexidine/features/features-2",
+      "/content/experience-fragments/stryker/sage/en/business_unit/social-icons/master",
+      "/content/experience-fragments/stryker/sage/en/footer/footer/master"
+    ],
+    "/us/en/sage/products/sage-foot-and-leg-stabilizer-wedge.html": [
+      "/content/experience-fragments/stryker/sage/en/business_unit/social-icons/master",
+      "/content/experience-fragments/stryker/sage/en/footer/footer/master"
+    ],
+    "/us/en/sage/products/sage-halfmats.html": [
+      "/content/experience-fragments/stryker/sage/en/business_unit/social-icons/master",
+      "/content/experience-fragments/stryker/sage/en/footer/footer/master"
+    ],
+    "/us/en/sage/products/sage-heel-protector-i.html": [
+      "/content/experience-fragments/stryker/sage/en/business_unit/social-icons/master",
+      "/content/experience-fragments/stryker/sage/en/footer/footer/master"
+    ],
+    "/us/en/sage/products/sage-heel-protector-ii.html": [
+      "/content/experience-fragments/stryker/sage/en/business_unit/social-icons/master",
+      "/content/experience-fragments/stryker/sage/en/footer/footer/master"
+    ],
+    "/us/en/sage/products/sage-heel-protector-iii.html": [
+      "/content/experience-fragments/stryker/sage/en/business_unit/social-icons/master",
+      "/content/experience-fragments/stryker/sage/en/footer/footer/master"
+    ],
+    "/us/en/sage/products/sage-heel-protector-or.html": [
+      "/content/experience-fragments/stryker/sage/en/business_unit/social-icons/master",
+      "/content/experience-fragments/stryker/sage/en/footer/footer/master"
+    ],
+    "/us/en/sage/products/sage-incontinence-clean-up-cloths.html": [
+      "/content/experience-fragments/stryker/sage/en/business_unit/social-icons/master",
+      "/content/experience-fragments/stryker/sage/en/footer/footer/master"
+    ],
+    "/us/en/sage/products/sage-m--microclimate-body-pads.html": [
+      "/content/experience-fragments/stryker/sage/en/business_unit/social-icons/master",
+      "/content/experience-fragments/stryker/sage/en/footer/footer/master"
+    ],
+    "/us/en/sage/products/sage-m-care.html": [
+      "/content/experience-fragments/stryker/sage/en/business_unit/social-icons/master",
+      "/content/experience-fragments/stryker/sage/en/footer/footer/master"
+    ],
+    "/us/en/sage/products/sage-mats.html": [
+      "/content/experience-fragments/stryker/sage/en/products/prevalon_mats/did-you-know/master",
+      "/content/experience-fragments/stryker/sage/en/business_unit/social-icons/master",
+      "/content/experience-fragments/stryker/sage/en/footer/footer/master"
+    ],
+    "/us/en/sage/products/sage-multi-position-mats.html": [
+      "/content/experience-fragments/stryker/sage/en/business_unit/social-icons/master",
+      "/content/experience-fragments/stryker/sage/en/footer/footer/master"
+    ],
+    "/us/en/sage/products/sage-nose-to-toes.html": [
+      "/content/experience-fragments/stryker/sage/en/business_unit/social-icons/master",
+      "/content/experience-fragments/stryker/sage/en/footer/footer/master"
+    ],
+    "/us/en/sage/products/sage-oral-hygiene-systems-for-non-ventilated-patients.html": [
+      "/content/experience-fragments/stryker/sage/en/business_unit/social-icons/master",
+      "/content/experience-fragments/stryker/sage/en/footer/footer/master"
+    ],
+    "/us/en/sage/products/sage-oral-hygiene-systems-for-ventilated-patients.html": [
+      "/content/experience-fragments/stryker/sage/en/business_unit/social-icons/master",
+      "/content/experience-fragments/stryker/sage/en/footer/footer/master"
+    ],
+    "/us/en/sage/products/sage-oral-hygiene-tools.html": [
+      "/content/experience-fragments/stryker/sage/en/business_unit/social-icons/master",
+      "/content/experience-fragments/stryker/sage/en/footer/footer/master"
+    ],
+    "/us/en/sage/products/sage-oral-solutions-and-moisturizers.html": [
+      "/content/experience-fragments/stryker/sage/en/business_unit/social-icons/master",
+      "/content/experience-fragments/stryker/sage/en/footer/footer/master"
+    ],
+    "/us/en/sage/products/sage-primafit.html": [
+      "/content/experience-fragments/stryker/sage/en/business_unit/social-icons/master",
+      "/content/experience-fragments/stryker/sage/en/footer/footer/master"
+    ],
+    "/us/en/sage/products/sage-primofit.html": [
+      "/content/experience-fragments/stryker/sage/en/business_unit/social-icons/master",
+      "/content/experience-fragments/stryker/sage/en/footer/footer/master"
+    ],
+    "/us/en/sage/products/sage-rinse-free-shampoo-caps.html": [
+      "/content/experience-fragments/stryker/sage/en/business_unit/social-icons/master",
+      "/content/experience-fragments/stryker/sage/en/footer/footer/master"
+    ],
+    "/us/en/sage/products/sage-self-oral-care.html": [
+      "/content/experience-fragments/stryker/sage/en/business_unit/social-icons/master",
+      "/content/experience-fragments/stryker/sage/en/footer/footer/master"
+    ],
+    "/us/en/sage/products/sage-sps.html": [
+      "/content/experience-fragments/stryker/sage/en/business_unit/social-icons/master",
+      "/content/experience-fragments/stryker/sage/en/footer/footer/master"
+    ],
+    "/us/en/sage/products/sage-tap-1-0.html": [
+      "/content/experience-fragments/stryker/sage/en/business_unit/social-icons/master",
+      "/content/experience-fragments/stryker/sage/en/footer/footer/master"
+    ],
+    "/us/en/sage/products/sage-tap-2-0.html": [
+      "/content/experience-fragments/stryker/sage/en/business_unit/social-icons/master",
+      "/content/experience-fragments/stryker/sage/en/footer/footer/master"
+    ],
+    "/us/en/sage/products/sage-tap-lc.html": [
+      "/content/experience-fragments/stryker/sage/en/business_unit/social-icons/master",
+      "/content/experience-fragments/stryker/sage/en/footer/footer/master"
+    ],
+    "/us/en/sage/products/sage-tap-xl-xxl.html": [
+      "/content/experience-fragments/stryker/sage/en/business_unit/social-icons/master",
+      "/content/experience-fragments/stryker/sage/en/footer/footer/master"
+    ],
+    "/us/en/sage/products/sage-traptex.html": [
+      "/content/experience-fragments/stryker/sage/en/business_unit/social-icons/master",
+      "/content/experience-fragments/stryker/sage/en/footer/footer/master"
+    ],
+    "/us/en/smart-care/products/ambient-monitoring.html": [
+      "/content/experience-fragments/stryker/smart_care/en/products/us/ambient_monitoring/tabs-content/master",
+      "/content/experience-fragments/stryker/smart_care/en/products/us/ambient_monitoring/tabs-content/master1",
+      "/content/experience-fragments/stryker/smart_care/en/products/us/ambient_monitoring/tabs-content/master2",
+      "/content/experience-fragments/stryker/smart_care/en/business_unit/form_sidebar/quick-links/master"
+    ],
+    "/us/en/smart-care/products/sync-badge.html": [
+      "/content/experience-fragments/stryker/smart_care/en/products/us/sync_badge/interpreter-callout/master",
+      "/content/experience-fragments/stryker/acute-care/en/services/proassure/proassure-cta/master",
+      "/content/experience-fragments/stryker/smart_care/en/business_unit/form_sidebar/quick-links/master",
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/acute_care/vocera/vocera-resources-links/master"
+    ],
+    "/us/en/smart-care/products/virtual-monitoring.html": [
+      "/content/experience-fragments/stryker/smart_care/en/products/us/ambient_monitoring/tabs-content/master",
+      "/content/experience-fragments/stryker/smart_care/en/products/us/ambient_monitoring/tabs-content/master1",
+      "/content/experience-fragments/stryker/smart_care/en/products/us/ambient_monitoring/tabs-content/master2",
+      "/content/experience-fragments/stryker/smart_care/en/business_unit/form_sidebar/quick-links/master"
+    ],
+    "/us/en/smart-care/products/virtual-nursing.html": [
+      "/content/experience-fragments/stryker/smart_care/en/business_unit/form_sidebar/quick-links/master"
+    ],
+    "/us/en/smart-care/products/vocera-accessories.html": [
+      "/content/experience-fragments/stryker/acute-care/en/services/proassure/proassure-cta/master",
+      "/content/experience-fragments/stryker/smart_care/en/business_unit/form_sidebar/quick-links/master",
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/acute_care/vocera/vocera-resources-links/master"
+    ],
+    "/us/en/smart-care/products/vocera-collaboration-suite.html": [
+      "/content/experience-fragments/stryker/acute-care/en/services/proassure/proassure-cta/master",
+      "/content/experience-fragments/stryker/smart_care/en/business_unit/form_sidebar/quick-links/master",
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/acute_care/vocera/vocera-resources-links/master"
+    ],
+    "/us/en/smart-care/products/vocera-ease.html": [
+      "/content/experience-fragments/stryker/acute-care/en/services/proassure/proassure-cta/master",
+      "/content/experience-fragments/stryker/smart_care/en/business_unit/form_sidebar/quick-links/master",
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/acute_care/vocera/vocera-resources-links/master"
+    ],
+    "/us/en/smart-care/products/vocera-edge.html": [
+      "/content/experience-fragments/stryker/acute-care/en/services/proassure/proassure-cta/master",
+      "/content/experience-fragments/stryker/smart_care/en/business_unit/form_sidebar/quick-links/master",
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/acute_care/vocera/vocera-resources-links/master"
+    ],
+    "/us/en/smart-care/products/vocera-engage.html": [
+      "/content/experience-fragments/stryker/acute-care/en/services/proassure/proassure-cta/master",
+      "/content/experience-fragments/stryker/smart_care/en/business_unit/form_sidebar/quick-links/master",
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/acute_care/vocera/vocera-resources-links/master"
+    ],
+    "/us/en/smart-care/products/vocera-smartbadge.html": [
+      "/content/experience-fragments/stryker/acute-care/en/services/proassure/proassure-cta/master",
+      "/content/experience-fragments/stryker/smart_care/en/business_unit/form_sidebar/quick-links/master",
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/acute_care/vocera/vocera-resources-links/master"
+    ],
+    "/us/en/smart-care/products/vocera-vina.html": [
+      "/content/experience-fragments/stryker/acute-care/en/services/proassure/proassure-cta/master",
+      "/content/experience-fragments/stryker/smart_care/en/business_unit/form_sidebar/quick-links/master",
+      "/content/experience-fragments/stryker/acute-care/en/business_unit/acute_care/vocera/vocera-resources-links/master"
+    ],
+    "/us/en/spine/systems/niagara.html": [
+      "/content/experience-fragments/stryker/spine/en/products/now_sold_by_vb_spine/now-sold-by-vb-spine/master"
+    ],
+    "/us/en/sports-medicine/products/2-0-knot-pusher-suture-cutter-and-slotted-cannula-set.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/Adaptable-Arm-Positioner.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/sm-test/sm-test"
+    ],
+    "/us/en/sports-medicine/products/All-inside-meniscal-repair-system.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/AlphaVent-hard-body-screw-in-anchor-platform.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/AlphaVent_Knotless.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/FlowPort-Touch-cannula-system.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/GraftJacket-Now-Ultra-Thick.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/Iconix-HA-plus.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/Iconix-Knotless.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/ProCinch-adjustable-suspensory-fixation-system.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/allosource-tissue-bank.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/big-dog.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/biosteon-intraline-ha-plla-composite-anchors.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/champion-shoulder-instrumentation-set.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/champion-sliders.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/champion-slingshot-single-portal-suture-passing-system.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/champion-suture-passer.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/cinchlock-ss-and-cinchlock-flex-knotless-anchor-system.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/cobra.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/conquest-manual-instruments.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/crossblade-series-cutters.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/crossblade-xl-diamond-burs.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/crossfire-2-integrated-resection-and-energy-system.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/crossflow-integrated-arthroscopy-pump.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/crossflow-tubing.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/cutter-cannula-set.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/dri-lok-cannula.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/flosteady-select.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/flosteady-tubing.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/formula-series-cutters-and-burs.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/formula-shaver-handpieces.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/g--force-tenodesis-system.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/gateway.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/gravity.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/hip-check.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/iconix-all-suture-anchor.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/iconix-speed.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/injector-ii-capsule-closure.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/inspace.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/products/InSpace/verma-quote/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/products/InSpace/shorter-op-time/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/products/InSpace/pain-relief/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/products/InSpace/safe-and-effective/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/knotilus-knotless-anchor-system.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/knotilus-plus.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/microfx-osteochondral-drilling-system.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/nano-tack-peek-anchor.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/nanopass-suture-management-system.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/nanotack-tt.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/omega.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/peek-intraline.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/peek-zip-anchor.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/phoenix-microfracture-system.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/pivot-complete-hip-arthroscopy-access-and-instrumentation-kit.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/pivot-guardian-distraction-system.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/portal-entry-kit.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/reelx-stt-reelx-knotless-peek-anchor.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/samurai-blade.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/serfas-energy-platform.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/sharpshooter-inside-out-meniscal-repair-system.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/slingshot-capsule-restoration-system.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/slot-meniscal-transplantation-set.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/speed.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/sportsuite-vision.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/header---waitlist",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/suture-and-tape-offerings.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/tps-small-joint-series-cutters-and-burs.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/transport-and-flowport-cannulas.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/twinloop-flex-anchor-system.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/versitomic-flexible-reaming-system.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/sports-medicine/products/versitomic-isi.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/surgical-technologies/products/cactus-controlled-substance-waste-management-system.html": [
+      "/content/experience-fragments/stryker/surgical-technologies/en/footer_contact/quick-links/master",
+      "/content/experience-fragments/stryker/surgical-technologies/en/footer_contact/resources/master"
+    ],
+    "/us/en/surgical-technologies/products/neptune-s.html": [
+      "/content/experience-fragments/stryker/surgical-technologies/en/footer_contact/quick-links/master",
+      "/content/experience-fragments/stryker/surgical-technologies/en/footer_contact/resources/master"
+    ],
+    "/us/en/surgical-technologies/products/neptune-waste-management-system.html": [
+      "/content/experience-fragments/stryker/surgical-technologies/en/footer_contact/quick-links/master",
+      "/content/experience-fragments/stryker/surgical-technologies/en/footer_contact/resources/master"
+    ],
+    "/us/en/surgical-technologies/products/photonblade-3-se.html": [
+      "/content/experience-fragments/stryker/surgical-technologies/en/footer_contact/quick-links/master",
+      "/content/experience-fragments/stryker/surgical-technologies/en/footer_contact/resources/master"
+    ],
+    "/us/en/surgical-technologies/products/procedural-oxygen-mask.html": [
+      "/content/experience-fragments/stryker/surgical-technologies/en/products/procedural_oxygen_ma/page-body/master"
+    ],
+    "/us/en/surgical-technologies/products/safeair-smoke-evacuation.html": [
+      "/content/experience-fragments/stryker/surgical-technologies/en/footer_contact/quick-links/master",
+      "/content/experience-fragments/stryker/surgical-technologies/en/footer_contact/resources/master"
+    ],
+    "/us/en/surgical-technologies/products/surgicount-safety-sponge-system.html": [
+      "/content/experience-fragments/stryker/surgical-technologies/en/footer_contact/quick-links/master",
+      "/content/experience-fragments/stryker/surgical-technologies/en/footer_contact/resources/master"
+    ],
+    "/us/en/sustainability/products/Conference.html": [
+      "/content/experience-fragments/stryker/sustainability-solutions/en/contact_information/contact/master"
+    ],
+    "/us/en/sustainability/products/ReprocessedSoundStar.html": [
+      "/content/experience-fragments/stryker/sustainability-solutions/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sustainability-solutions/en/contact_information/contact/master"
+    ],
+    "/us/en/sustainability/products/acunav.html": [
+      "/content/experience-fragments/stryker/sustainability-solutions/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sustainability-solutions/en/contact_information/contact/master"
+    ],
+    "/us/en/sustainability/products/agilis.html": [
+      "/content/experience-fragments/stryker/sustainability-solutions/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sustainability-solutions/en/contact_information/contact/master"
+    ],
+    "/us/en/sustainability/products/covidien-kendall.html": [
+      "/content/experience-fragments/stryker/sustainability-solutions/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sustainability-solutions/en/contact_information/contact/master"
+    ],
+    "/us/en/sustainability/products/ensite-x.html": [
+      "/content/experience-fragments/stryker/sustainability-solutions/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sustainability-solutions/en/contact_information/contact/master"
+    ],
+    "/us/en/sustainability/products/ep-sustainability.html": [
+      "/content/experience-fragments/stryker/sustainability-solutions/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sustainability-solutions/en/contact_information/contact/master"
+    ],
+    "/us/en/sustainability/products/harmonic.html": [
+      "/content/experience-fragments/stryker/sustainability-solutions/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sustainability-solutions/en/contact_information/contact/master"
+    ],
+    "/us/en/sustainability/products/inquiry.html": [
+      "/content/experience-fragments/stryker/sustainability-solutions/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sustainability-solutions/en/contact_information/contact/master"
+    ],
+    "/us/en/sustainability/products/ivus.html": [
+      "/content/experience-fragments/stryker/sustainability-solutions/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sustainability-solutions/en/contact_information/contact/master"
+    ],
+    "/us/en/sustainability/products/masimo-lncs.html": [
+      "/content/experience-fragments/stryker/sustainability-solutions/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sustainability-solutions/en/contact_information/contact/master"
+    ],
+    "/us/en/sustainability/products/myosure.html": [
+      "/content/experience-fragments/stryker/sustainability-solutions/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sustainability-solutions/en/contact_information/contact/master"
+    ],
+    "/us/en/sustainability/products/nellcor-oximax.html": [
+      "/content/experience-fragments/stryker/sustainability-solutions/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sustainability-solutions/en/contact_information/contact/master"
+    ],
+    "/us/en/sustainability/products/quality.html": [
+      "/content/experience-fragments/stryker/sustainability-solutions/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sustainability-solutions/en/contact_information/contact/master"
+    ],
+    "/us/en/sustainability/products/rd-set.html": [
+      "/content/experience-fragments/stryker/sustainability-solutions/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sustainability-solutions/en/contact_information/contact/master"
+    ],
+    "/us/en/sustainability/products/save-simply-philips-ecg.html": [
+      "/content/experience-fragments/stryker/sustainability-solutions/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sustainability-solutions/en/contact_information/contact/master"
+    ],
+    "/us/en/sustainability/products/save-simply-sage-prevalon-mats.html": [
+      "/content/experience-fragments/stryker/sustainability-solutions/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sustainability-solutions/en/contact_information/contact/master"
+    ],
+    "/us/en/sustainability/products/sss-impact.html": [
+      "/content/experience-fragments/stryker/sustainability-solutions/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sustainability-solutions/en/contact_information/contact/master"
+    ],
+    "/us/en/sustainability/products/sss-impact/Supplychain.html": [
+      "/content/experience-fragments/stryker/sustainability-solutions/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sustainability-solutions/en/contact_information/contact/master"
+    ],
+    "/us/en/sustainability/products/viewflex.html": [
+      "/content/experience-fragments/stryker/sustainability-solutions/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sustainability-solutions/en/contact_information/contact/master"
+    ]
+  };
+
+  // tools/importer/review-pages-xf.js
+  var review_pages_xf_default = {
+    "/us/en/joint-replacement/systems/Mako_SmartRobotics_Overview.html": [
+      "/content/experience-fragments/stryker/joint-replacement/en/systems/mako_smartrobotics_o/global-statistics/master",
+      "/content/experience-fragments/stryker/joint-replacement/en/training_and_educati/stryker_training_aca/sta-callout-and-signup-invite/master"
+    ],
+    "/us/en/communications/systems/-isuite-experience/connected-or-operating-system.html": [],
+    "/us/en/sports-medicine/procedures/complex-instability.html": [
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/sports-medicine/en/contact_information/contact/master"
+    ],
+    "/us/en/portfolios/medical-surgical-equipment/integration-and-connectivity/or-integration/rise.html": [
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/header/master",
+      "/content/experience-fragments/stryker/endoscopy/en/contact_information/contact/master"
+    ],
+    // stryker.com news features (template news-detail), reviewed as the standard pages are
+    "/us/en/about/news/features/a-humbling-exchange.html": [],
+    "/us/en/about/news/2022/features/sparking-curiosity-at-stryker-s-second-annual-de-i-summit.html": [],
+    "/us/en/about/news/features/a-winning-spirit.html": [
+      "/content/experience-fragments/stryker/corporate/en/about/news/features/a_winning_spirit/a-winning-spirit/master"
+    ],
+    "/us/en/about/news/features/innovation-inspired-by-insights--the-next-generation--first-comp.html": [
+      "/content/experience-fragments/stryker/corporate/en/about/news/features/innovation_inspired_/text/body-copy-2/master",
+      "/content/experience-fragments/stryker/corporate/en/about/news/features/innovation_inspired_/text/body-copy-1/master"
+    ],
+    "/us/en/about/news/features/stryker-donates-22-500-emergency-relief-bed-kits-to-project-c-u-.html": [
+      "/content/experience-fragments/stryker/corporate/en/about/news/features/stryker_donates_22_5/text/text/master"
+    ]
+  };
+
+  // tools/importer/product-detail-slide-xf.js
+  var product_detail_slide_xf_default = {
+    "/us/en/acute-care/products/arise-1000-ex.html": [
+      ["/content/experience-fragments/stryker/acute-care/en/products/arise_1000_ex/hero/master", null]
+    ],
+    "/us/en/acute-care/products/bari-10a.html": [
+      ["/content/experience-fragments/stryker/acute-care/en/products/bari10a/hero/master", null]
+    ],
+    "/us/en/acute-care/products/barimatt-plus.html": [
+      ["/content/experience-fragments/stryker/acute-care/en/products/barimatt_plus/hero/master", null]
+    ],
+    "/us/en/acute-care/products/bedside-stands.html": [
+      ["/content/experience-fragments/stryker/acute-care/en/products/bedside_stands/hero-desktop/master", null]
+    ],
+    "/us/en/acute-care/products/comfortgel-se.html": [
+      ["/content/experience-fragments/stryker/acute-care/en/products/comfortgel_se/hero/master", null]
+    ],
+    "/us/en/acute-care/products/comfortgel.html": [
+      ["/content/experience-fragments/stryker/acute-care/en/products/comfortgel_1033612095/hero/master", null]
+    ],
+    "/us/en/acute-care/products/cub.html": [
+      ["/content/experience-fragments/stryker/acute-care/en/products/cub_2002854361/hero/master", null]
+    ],
+    "/us/en/acute-care/products/eye-surgery.html": [
+      ["/content/experience-fragments/stryker/acute-care/en/products/eyesurgery/hero/master", null]
+    ],
+    "/us/en/acute-care/products/fluoroscopy-stretcher.html": [
+      ["/content/experience-fragments/stryker/acute-care/en/products/fluoroscopy_682225560/hero/master", null]
+    ],
+    "/us/en/acute-care/products/gynnie.html": [
+      ["/content/experience-fragments/stryker/acute-care/en/products/gynnie_296930044/hero/master", null]
+    ],
+    "/us/en/acute-care/products/ibed-wireless.html": [
+      ["/content/experience-fragments/stryker/acute-care/en/products/connected_solutions/hero-/master", "/content/experience-fragments/stryker/acute-care/en/products/connected_solutions/hero-/hero-mobile"]
+    ],
+    "/us/en/acute-care/products/intouch.html": [
+      ["/content/experience-fragments/stryker/acute-care/en/products/intouch_176844626/hero/master", null]
+    ],
+    "/us/en/acute-care/products/isoair.html": [
+      ["/content/experience-fragments/stryker/acute-care/en/products/isoair/master", null]
+    ],
+    "/us/en/acute-care/products/isoflex-lal.html": [
+      ["/content/experience-fragments/stryker/acute-care/en/products/isoflex_lal/hero/master", null]
+    ],
+    "/us/en/acute-care/products/isoflex-se.html": [
+      ["/content/experience-fragments/stryker/acute-care/en/products/isoflex_se/hero/master", null]
+    ],
+    "/us/en/acute-care/products/isolibrium.html": [
+      ["/content/experience-fragments/stryker/acute-care/en/products/isolibrium_770039638/hero/master", null]
+    ],
+    "/us/en/acute-care/products/isotour.html": [
+      ["/content/experience-fragments/stryker/acute-care/en/products/isotour_124925642/hero/master", null]
+    ],
+    "/us/en/acute-care/products/ld-304.html": [
+      ["/content/experience-fragments/stryker/acute-care/en/products/ld304_1664320189/hero/master", null]
+    ],
+    "/us/en/acute-care/products/michael-graves-with-stryker.html": [
+      ["/content/experience-fragments/stryker/acute-care/en/products/michael_graves/hero/master", null]
+    ],
+    "/us/en/acute-care/products/mv3.html": [
+      ["/content/experience-fragments/stryker/acute-care/en/products/mv3_927218581/hero/master", null]
+    ],
+    "/us/en/acute-care/products/nara-bassinet.html": [
+      ["/content/experience-fragments/stryker/acute-care/en/products/nara_2117989796/hero/master", null]
+    ],
+    "/us/en/acute-care/products/prime-series.html": [
+      ["/content/experience-fragments/stryker/acute-care/en/products/prime_series/hero/master", "/content/experience-fragments/stryker/acute-care/en/products/prime_series/hero/hero-mobile"]
+    ],
+    "/us/en/acute-care/products/prime-tc.html": [
+      ["/content/experience-fragments/stryker/acute-care/en/products/prime_tc/hero/master", null]
+    ],
+    "/us/en/acute-care/products/primex-x-ray.html": [
+      ["/content/experience-fragments/stryker/acute-care/en/products/prime_x_ray/hero/master", null]
+    ],
+    "/us/en/acute-care/products/procuity-icu.html": [
+      ["/content/experience-fragments/stryker/acute-care/en/products/procuity/zm-x--hero-desktop/master", "/content/experience-fragments/stryker/acute-care/en/products/procuity/zm-x--hero-desktop/zm-x--hero-mobile"]
+    ],
+    "/us/en/acute-care/products/procuity.html": [
+      ["/content/experience-fragments/stryker/acute-care/en/products/procuity/hero-desktop/master", "/content/experience-fragments/stryker/acute-care/en/products/procuity/hero-desktop/le-x----z-x--hero-mobile"]
+    ],
+    "/us/en/acute-care/products/proform.html": [
+      ["/content/experience-fragments/stryker/acute-care/en/products/proform_2029112971/hero/master", null]
+    ],
+    "/us/en/acute-care/products/s3.html": [
+      ["/content/experience-fragments/stryker/acute-care/en/products/s3/hero/master", null]
+    ],
+    "/us/en/acute-care/products/side-seating.html": [
+      ["/content/experience-fragments/stryker/acute-care/en/products/side_seating/hero/master", null]
+    ],
+    "/us/en/acute-care/products/sofcare-chair-cushion.html": [
+      ["/content/experience-fragments/stryker/acute-care/en/products/sofcare_chair_cushio/hero/master", null]
+    ],
+    "/us/en/acute-care/products/sofcare-overlay.html": [
+      ["/content/experience-fragments/stryker/acute-care/en/products/sofcare_overlay/hero/master", null]
+    ],
+    "/us/en/acute-care/products/spr-plus.html": [
+      ["/content/experience-fragments/stryker/acute-care/en/products/spr_plus/hero/master", null]
+    ],
+    "/us/en/acute-care/products/stretcher-chairs.html": [
+      ["/content/experience-fragments/stryker/acute-care/en/products/stretcher_chair/hero/master", null]
+    ],
+    "/us/en/acute-care/products/surgistool.html": [
+      ["/content/experience-fragments/stryker/acute-care/en/products/surgistool_chair/hero/master", null]
+    ],
+    "/us/en/acute-care/products/symmetry-plus.html": [
+      ["/content/experience-fragments/stryker/acute-care/en/products/symmetry_plus/hero/master", null]
+    ],
+    "/us/en/acute-care/products/transport.html": [
+      ["/content/experience-fragments/stryker/acute-care/en/products/transport_843230611/hero/master", null]
+    ],
+    "/us/en/acute-care/products/tru-fit.html": [
+      ["/content/experience-fragments/stryker/acute-care/en/products/tru_fit/hero/master", null]
+    ],
+    "/us/en/acute-care/products/trurize.html": [
+      ["/content/experience-fragments/stryker/acute-care/en/products/trurize_1491731121/hero/master", null]
+    ],
+    "/us/en/acute-care/products/ultracomfort--se.html": [
+      ["/content/experience-fragments/stryker/acute-care/en/products/ultracomfort_se/hero/master", null]
+    ],
+    "/us/en/acute-care/products/unity-furniture.html": [
+      ["/content/experience-fragments/stryker/acute-care/en/products/unity_furniture/hero/master", null]
+    ],
+    "/us/en/communications/products/oculan.html": [
+      ["/content/experience-fragments/stryker/communications/en/products/oculan/master", "/content/experience-fragments/stryker/communications/en/products/oculan/oculan-mobile"]
+    ],
+    "/us/en/communications/products/operon-d860.html": [
+      ["/content/experience-fragments/stryker/communications/en/products/operon-d860/hero", "/content/experience-fragments/stryker/communications/en/products/operon-d860/hero---mobile"]
+    ],
+    "/us/en/communications/products/strykecam-4k.html": [
+      ["/content/experience-fragments/stryker/communications/en/products/strykecam-hd/hero", "/content/experience-fragments/stryker/communications/en/products/strykecam-hd/hero---mobile"]
+    ],
+    "/us/en/communications/systems/-isuite-experience/connected-or-operating-system.html": [
+      ["/content/experience-fragments/stryker/communications/en/systems/isuite_experience/connected-or/master", null]
+    ],
+    "/us/en/craniomaxillofacial/products/sternalplate.html": [
+      ["/content/experience-fragments/stryker/craniomaxillofacial/en/products/sternal_plate/carousel-test/carousel-test-desktop-2", "/content/experience-fragments/stryker/craniomaxillofacial/en/products/sternal_plate/carousel-test/carousel-test-mobile"],
+      ["/content/experience-fragments/stryker/craniomaxillofacial/en/products/sternal_plate/pull-out-force/carousel-test-desktop", "/content/experience-fragments/stryker/craniomaxillofacial/en/products/sternal_plate/pull-out-force/carousel-test-mobile"]
+    ],
+    "/us/en/craniomaxillofacial/products/titanium-palatal-splints.html": [
+      ["/content/experience-fragments/stryker/craniomaxillofacial/en/products/titanium_palatal_spl/carousel/carousel-video/master", "/content/experience-fragments/stryker/craniomaxillofacial/en/products/titanium_palatal_spl/carousel/carousel-video/mobile"]
+    ],
+    "/us/en/emergency-care/products/code-stat.html": [
+      ["/content/experience-fragments/stryker/emergency-care/en/products/us/code_stat/hero/master", null],
+      ["/content/experience-fragments/stryker/emergency-care/en/products/us/code_stat/full-width-image/master", null]
+    ],
+    "/us/en/emergency-care/products/data-professional-services.html": [
+      ["/content/experience-fragments/stryker/emergency-care/en/products/us/data_professional_se/hero/master", null]
+    ],
+    "/us/en/emergency-care/products/evacuation-chair.html": [
+      ["/content/experience-fragments/stryker/emergency-care/en/products/us/evacuation_chair/hero/master", null]
+    ],
+    "/us/en/emergency-care/products/heartsine-samaritan-pad-360p.html": [
+      ["/content/experience-fragments/stryker/emergency-care/en/products/us/heartsine_samaritan__1358105743/hero/master", null],
+      ["/content/experience-fragments/stryker/emergency-care/en/products/us/heartsine_samaritan__1358105743/full-width-image/master", null]
+    ],
+    "/us/en/emergency-care/products/heartsine-samaritan-pad-450p.html": [
+      ["/content/experience-fragments/stryker/emergency-care/en/products/us/heartsine_samaritan_/hero/master", null],
+      ["/content/experience-fragments/stryker/emergency-care/en/products/us/heartsine_samaritan_/full-width-image/master", null]
+    ],
+    "/us/en/emergency-care/products/lifelink-central.html": [
+      ["/content/experience-fragments/stryker/emergency-care/en/products/us/lifelink_central/hero/master", null]
+    ],
+    "/us/en/emergency-care/products/lifenet-care.html": [
+      ["/content/experience-fragments/stryker/emergency-care/en/products/lifenet_care/hero/master", null]
+    ],
+    "/us/en/emergency-care/products/lifenet-system.html": [
+      ["/content/experience-fragments/stryker/emergency-care/en/products/us/lifenet_system/hero/master", null]
+    ],
+    "/us/en/emergency-care/products/lifepak-1000-defibrillator.html": [
+      ["/content/experience-fragments/stryker/emergency-care/en/products/us/lifepak_1000_defibri/hero/master", null],
+      ["/content/experience-fragments/stryker/emergency-care/en/products/us/lifepak_1000_defibri/full-width-image/master", null]
+    ],
+    "/us/en/emergency-care/products/lifepak-15.html": [
+      ["/content/experience-fragments/stryker/emergency-care/en/products/us/lifepak_15/hero/hero-v4", null],
+      ["/content/experience-fragments/stryker/emergency-care/en/products/us/lifepak_15/full-width-image/full-width-v4", null],
+      ["/content/experience-fragments/stryker/emergency-care/en/products/us/lifepak_15/full-width-image/quote-v4", null]
+    ],
+    "/us/en/emergency-care/products/lifepak-35.html": [
+      ["/content/experience-fragments/stryker/emergency-care/en/products/us/lifepak_35/hero/master", null],
+      ["/content/experience-fragments/stryker/emergency-care/en/products/us/lifepak_35/product_page/quotes/master", "/content/experience-fragments/stryker/emergency-care/en/products/us/lifepak_35/product_page/quotes/master-mobile"],
+      ["/content/experience-fragments/stryker/emergency-care/en/products/us/lifepak_35/product_page/quotes/hospital-workflow", "/content/experience-fragments/stryker/emergency-care/en/products/us/lifepak_35/product_page/quotes/minimal-mobile"],
+      ["/content/experience-fragments/stryker/emergency-care/en/products/us/lifepak_35/product_page/quotes/navigation", "/content/experience-fragments/stryker/emergency-care/en/products/us/lifepak_35/product_page/quotes/navigation-mobile"]
+    ],
+    "/us/en/emergency-care/products/lifepak-cr2.html": [
+      ["/content/experience-fragments/stryker/emergency-care/en/products/us/lifepak_cr2/hero/master", "/content/experience-fragments/stryker/emergency-care/en/products/us/lifepak_cr2/hero/master"],
+      ["/content/experience-fragments/stryker/emergency-care/en/products/us/lifepak_cr2/lifestyle-photos/master", "/content/experience-fragments/stryker/emergency-care/en/products/us/lifepak_cr2/lifestyle-photos/lifestyle-collage-mobile"]
+    ],
+    "/us/en/emergency-care/products/lithium-ion-battery.html": [
+      ["/content/experience-fragments/stryker/emergency-care/en/products/us/lithium_ion/hero/master", null]
+    ],
+    "/us/en/emergency-care/products/lucas-3.html": [
+      ["/content/experience-fragments/stryker/emergency-care/en/products/us/lucas_3/hero/master", "/content/experience-fragments/stryker/emergency-care/en/products/us/lucas_3/hero/hero-mobile"]
+    ],
+    "/us/en/emergency-care/products/mcgrath-mac-ems.html": [
+      ["/content/experience-fragments/stryker/emergency-care/en/products/us/mcgrath_mac_ems/hero/master", null]
+    ],
+    "/us/en/emergency-care/products/mx-pro-bariatric-transport.html": [
+      ["/content/experience-fragments/stryker/emergency-care/en/products/us/mx_pro_bariatric/hero/master", null]
+    ],
+    "/us/en/emergency-care/products/performance-load.html": [
+      ["/content/experience-fragments/stryker/emergency-care/en/products/us/performance_load/hero/master", null]
+    ],
+    "/us/en/emergency-care/products/performance-pro-xt.html": [
+      ["/content/experience-fragments/stryker/emergency-care/en/products/us/performance_pro_xt/hero/master", null]
+    ],
+    "/us/en/emergency-care/products/power-pro-2.html": [
+      ["/content/experience-fragments/stryker/emergency-care/en/products/pp2/hero/master", null]
+    ],
+    "/us/en/emergency-care/products/stair-pro.html": [
+      ["/content/experience-fragments/stryker/emergency-care/en/products/us/stair_pro/hero/master", null]
+    ],
+    "/us/en/emergency-care/products/xpedition-powered-stair-chair.html": [
+      ["/content/experience-fragments/stryker/emergency-care/en/products/us/xpedition/image/header", null],
+      ["/content/experience-fragments/stryker/emergency-care/en/products/us/xpedition/image/master", null]
+    ],
+    "/us/en/emergency-care/products/xpr-restraints.html": [
+      ["/content/experience-fragments/stryker/emergency-care/en/products/xpr/hero/master1", null]
+    ],
+    "/us/en/emergency-care/products/xps-siderails.html": [
+      ["/content/experience-fragments/stryker/emergency-care/en/products/us/xps_siderails/hero/master", null]
+    ],
+    "/us/en/endoscopy/products/1788-platform.html": [
+      ["/content/experience-fragments/stryker/endoscopy/en/products/_1788_platform/hero-image/master", "/content/experience-fragments/stryker/endoscopy/en/products/_1788_platform/hero-image/mobile"]
+    ],
+    "/us/en/endoscopy/products/molli.html": [
+      ["/content/experience-fragments/stryker/endoscopy/en/products/molli/hero/master", "/content/experience-fragments/stryker/endoscopy/en/products/molli/hero/hero---mobile"]
+    ],
+    "/us/en/endoscopy/products/spy-phi.html": [
+      ["/content/experience-fragments/stryker/endoscopy/en/products/spy_phi/hero/master", "/content/experience-fragments/stryker/endoscopy/en/products/spy_phi/hero/hero---mobile"]
+    ],
+    "/us/en/foot-and-ankle/products/augment.html": [
+      ["/content/experience-fragments/stryker/foot-and-ankle/en/products/augment/carousel-slide-desktop/master", null],
+      ["/content/experience-fragments/stryker/foot-and-ankle/en/products/augment/carousel-slide-desktop/master", null],
+      ["/content/experience-fragments/stryker/foot-and-ankle/en/products/augment/carousel-slide-desktop/master", null],
+      ["/content/experience-fragments/stryker/foot-and-ankle/en/products/augment/carousel-slide-desktop/master", null]
+    ],
+    "/us/en/foot-and-ankle/products/prostep.html": [
+      ["/content/experience-fragments/stryker/foot-and-ankle/en/products/prostep/master", null]
+    ],
+    "/us/en/joint-replacement/products/Insignia.html": [
+      ["/content/experience-fragments/stryker/joint-replacement/en/products/insignia/insignia_carousel/carousel---desktop/master", "/content/experience-fragments/stryker/joint-replacement/en/products/insignia/insignia_carousel/carousel---desktop/mobile-hero"]
+    ],
+    "/us/en/joint-replacement/products/Triathlon_Revision.html": [
+      ["/content/experience-fragments/stryker/joint-replacement/en/products/triathlon_revision/hero/master", "/content/experience-fragments/stryker/joint-replacement/en/products/triathlon_revision/hero/mobile"]
+    ],
+    "/us/en/joint-replacement/products/accolade-ii.html": [
+      ["/content/experience-fragments/stryker/joint-replacement/en/products/accolade-ii/clinical-performance-carousel-1", null],
+      ["/content/experience-fragments/stryker/joint-replacement/en/products/accolade-ii/clinical-performance-carousel-2", null],
+      ["/content/experience-fragments/stryker/joint-replacement/en/products/accolade-ii/clinical-performance-carousel-3", null],
+      ["/content/experience-fragments/stryker/joint-replacement/en/products/accolade-ii/clinical-performance-carousel-4", null],
+      ["/content/experience-fragments/stryker/joint-replacement/en/products/accolade-ii/clinical-performance-carousel-5", null]
+    ],
+    "/us/en/joint-replacement/products/gmrs.html": [
+      ["/content/experience-fragments/stryker/joint-replacement/en/products/gmrs-hero/master", "/content/experience-fragments/stryker/joint-replacement/en/products/gmrs-hero/mobile"]
+    ],
+    "/us/en/joint-replacement/products/triathlon-hinge.html": [
+      ["/content/experience-fragments/stryker/joint-replacement/en/products/traithlon_hinge/hero/master", "/content/experience-fragments/stryker/joint-replacement/en/products/traithlon_hinge/hero/mobile"]
+    ],
+    "/us/en/joint-replacement/products/triathlon-ts.html": [
+      ["/content/experience-fragments/stryker/joint-replacement/en/products/triathlon_ts/gmrs-hero/v2", "/content/experience-fragments/stryker/joint-replacement/en/products/triathlon_ts/gmrs-hero/mobile"]
+    ],
+    "/us/en/joint-replacement/systems/Mako_SmartRobotics_Overview.html": [
+      ["/content/experience-fragments/stryker/joint-replacement/en/systems/mako_smartrobotics_o/mako-means-more-hero/master", "/content/experience-fragments/stryker/joint-replacement/en/systems/mako_smartrobotics_o/mako-means-more-hero/mobile"]
+    ],
+    "/us/en/nse/products/core-2-console.html": [
+      ["/content/experience-fragments/stryker/neurosurgical/en/products/core_2_console/core-2-console-header/master", "/content/experience-fragments/stryker/neurosurgical/en/products/core_2_console/core-2-console-header/core-2-console-header-1---mobile"],
+      ["/content/experience-fragments/stryker/neurosurgical/en/products/core_2_console/core-2-console-header/core-2-console-header-3", "/content/experience-fragments/stryker/neurosurgical/en/products/core_2_console/core-2-console-header/core-2-console-header-30"],
+      ["/content/experience-fragments/stryker/neurosurgical/en/products/core_2_console/core-2-console-header/core-2-console-header-2", "/content/experience-fragments/stryker/neurosurgical/en/products/core_2_console/core-2-console-header/core-2-console-header-2---mobile"]
+    ],
+    "/us/en/nse/products/qosmic-led-headlight.html": [
+      ["/content/experience-fragments/stryker/neurosurgical/en/products/qosmic_led_headlight/carousel/master", null]
+    ],
+    "/us/en/nse/products/sonopet-iq.html": [
+      ["/content/experience-fragments/stryker/neurosurgical/en/products/sonopet_iq/pulse-control-carousel/master", null],
+      ["/content/experience-fragments/stryker/neurosurgical/en/products/sonopet_iq/lap-tip-carousel-video/master", null],
+      ["/content/experience-fragments/stryker/neurosurgical/en/products/sonopet_iq/right-sized-for-mis/carousel---desktop", "/content/experience-fragments/stryker/neurosurgical/en/products/sonopet_iq/right-sized-for-mis/carousel---mobile"]
+    ],
+    "/us/en/nse/products/spine-guidance-software-copilot.html": [
+      ["/content/experience-fragments/stryker/neurosurgical/en/products/copilot/copilot-carousel/master", null]
+    ],
+    "/us/en/orthopaedic-instruments/products/System-9-Power-Tools.html": [
+      ["/content/experience-fragments/stryker/orthopaedic-instruments/en/products/system_9/hero-banner/master", "/content/experience-fragments/stryker/orthopaedic-instruments/en/products/system_9/hero-banner/mobile"]
+    ],
+    "/us/en/orthopaedic-instruments/products/bpx.html": [
+      ["/content/experience-fragments/stryker/orthopaedic-instruments/en/products/bpx/desktop-hero/master", null],
+      ["/content/experience-fragments/stryker/orthopaedic-instruments/en/products/bpx/your-grip-your-way-desktop/master", null]
+    ],
+    "/us/en/orthopaedic-instruments/products/cd-nxt.html": [
+      ["/content/experience-fragments/stryker/orthopaedic-instruments/en/products/cd_nxt/hero-ambient-video/master", "/content/experience-fragments/stryker/orthopaedic-instruments/en/products/cd_nxt/hero-ambient-video/mobile"]
+    ],
+    "/us/en/orthopaedic-instruments/products/npseal.html": [
+      ["/content/experience-fragments/stryker/orthopaedic-instruments/en/products/npseal/portable-healing-carousel/master", "/content/experience-fragments/stryker/orthopaedic-instruments/en/products/npseal/portable-healing-carousel/master1"]
+    ],
+    "/us/en/orthopaedic-instruments/products/steri-shield-8.html": [
+      ["/content/experience-fragments/stryker/orthopaedic-instruments/en/products/steri_shield_8/carousel/master", "/content/experience-fragments/stryker/orthopaedic-instruments/en/products/steri_shield_8/carousel/mobile"],
+      ["/content/experience-fragments/stryker/orthopaedic-instruments/en/products/steri_shield_8/lightest-stryker-helmet/master", null],
+      ["/content/experience-fragments/stryker/orthopaedic-instruments/en/products/steri_shield_8/the-toga/master", null]
+    ],
+    "/us/en/orthopaedic-instruments/products/tpx-hd.html": [
+      ["/content/experience-fragments/stryker/orthopaedic-instruments/en/products/tpx_hd/total-joint-and-trauma-hero/master", null],
+      ["/content/experience-fragments/stryker/orthopaedic-instruments/en/products/tpx_hd/foot-and-ankle-hero/master", null],
+      ["/content/experience-fragments/stryker/orthopaedic-instruments/en/products/tpx_hd/oral-and-maxillofacial/master", null]
+    ],
+    "/us/en/portfolios/medical-surgical-equipment/integration-and-connectivity/or-integration/rise.html": [
+      ["/content/experience-fragments/stryker/corporate/en/portfolios/medical_and_surgical/integration_and_conn/or_integration/rise/hero---desktop/master", "/content/experience-fragments/stryker/corporate/en/portfolios/medical_and_surgical/integration_and_conn/or_integration/rise/hero---desktop/hero---mobile"]
+    ],
+    "/us/en/sage/products/hygh-tec.html": [
+      ["/content/experience-fragments/stryker/sage/en/products/hygh_tec/hero/master", null]
+    ],
+    "/us/en/sage/products/sage-air-pump.html": [
+      ["/content/experience-fragments/stryker/sage/en/products/prevalon_air_pump/hero/master", null]
+    ],
+    "/us/en/sage/products/sage-airtap-lc.html": [
+      ["/content/experience-fragments/stryker/sage/en/products/airtap_lc/hero/master", null]
+    ],
+    "/us/en/sage/products/sage-airtap-xxl.html": [
+      ["/content/experience-fragments/stryker/sage/en/products/prevalon_airtap_xxl/hero/master", null]
+    ],
+    "/us/en/sage/products/sage-airtap.html": [
+      ["/content/experience-fragments/stryker/sage/en/products/prevalon_airtap/hero/master", null]
+    ],
+    "/us/en/sage/products/sage-barrier-cream-cloths.html": [
+      ["/content/experience-fragments/stryker/sage/en/products/comfort_shield_barri/hero/master", null],
+      ["/content/experience-fragments/stryker/sage/en/business_unit/homecare-callout/master", "/content/experience-fragments/stryker/sage/en/business_unit/homecare-callout/carousel-option-mobile"]
+    ],
+    "/us/en/sage/products/sage-bath-cloths.html": [
+      ["/content/experience-fragments/stryker/sage/en/products/sage_bath_cloths/hero/master", null],
+      ["/content/experience-fragments/stryker/sage/en/business_unit/homecare-callout/master", "/content/experience-fragments/stryker/sage/en/business_unit/homecare-callout/carousel-option-mobile"]
+    ],
+    "/us/en/sage/products/sage-chg-cloths.html": [
+      ["/content/experience-fragments/stryker/sage/en/products/sage_2_chlorhexidine/hero/master", null],
+      ["/content/experience-fragments/stryker/sage/en/business_unit/homecare-callout/master", "/content/experience-fragments/stryker/sage/en/business_unit/homecare-callout/carousel-option-mobile"]
+    ],
+    "/us/en/sage/products/sage-foot-and-leg-stabilizer-wedge.html": [
+      ["/content/experience-fragments/stryker/sage/en/products/prevalon_foot_and_le/hero/master", null]
+    ],
+    "/us/en/sage/products/sage-halfmats.html": [
+      ["/content/experience-fragments/stryker/sage/en/products/halfmats/hero/master", null]
+    ],
+    "/us/en/sage/products/sage-heel-protector-i.html": [
+      ["/content/experience-fragments/stryker/sage/en/products/prevalon_heel_protec/hero/master", null],
+      ["/content/experience-fragments/stryker/sage/en/business_unit/homecare-callout/master", "/content/experience-fragments/stryker/sage/en/business_unit/homecare-callout/carousel-option-mobile"]
+    ],
+    "/us/en/sage/products/sage-heel-protector-ii.html": [
+      ["/content/experience-fragments/stryker/sage/en/products/prevalon_heel_protec_1531116922/hero/master", null],
+      ["/content/experience-fragments/stryker/sage/en/business_unit/homecare-callout/master", "/content/experience-fragments/stryker/sage/en/business_unit/homecare-callout/carousel-option-mobile"]
+    ],
+    "/us/en/sage/products/sage-heel-protector-iii.html": [
+      ["/content/experience-fragments/stryker/sage/en/products/prevalon_heel_protec_1409719329/hero/master", null],
+      ["/content/experience-fragments/stryker/sage/en/business_unit/homecare-callout/master", "/content/experience-fragments/stryker/sage/en/business_unit/homecare-callout/carousel-option-mobile"]
+    ],
+    "/us/en/sage/products/sage-heel-protector-or.html": [
+      ["/content/experience-fragments/stryker/sage/en/products/prevalon_heel_protec_1686015655/hero/master", null]
+    ],
+    "/us/en/sage/products/sage-incontinence-clean-up-cloths.html": [
+      ["/content/experience-fragments/stryker/sage/en/products/incontinence_clean_u/hero/master", null]
+    ],
+    "/us/en/sage/products/sage-m--microclimate-body-pads.html": [
+      ["/content/experience-fragments/stryker/sage/en/products/sage_m2_microclimate/hero/master", null],
+      ["/content/experience-fragments/stryker/sage/en/business_unit/homecare-callout/master", "/content/experience-fragments/stryker/sage/en/business_unit/homecare-callout/carousel-option-mobile"]
+    ],
+    "/us/en/sage/products/sage-m-care.html": [
+      ["/content/experience-fragments/stryker/sage/en/products/m_care/hero/master", null]
+    ],
+    "/us/en/sage/products/sage-mats.html": [
+      ["/content/experience-fragments/stryker/sage/en/products/prevalon_mats/hero/master", null]
+    ],
+    "/us/en/sage/products/sage-multi-position-mats.html": [
+      ["/content/experience-fragments/stryker/sage/en/products/mp_mats/hero/master", null]
+    ],
+    "/us/en/sage/products/sage-nose-to-toes.html": [
+      ["/content/experience-fragments/stryker/sage/en/products/nose_to_toes/hero/master", null]
+    ],
+    "/us/en/sage/products/sage-oral-hygiene-systems-for-non-ventilated-patients.html": [
+      ["/content/experience-fragments/stryker/sage/en/products/sage_oral_hygiene_sy/hero/master", null],
+      ["/content/experience-fragments/stryker/sage/en/business_unit/homecare-callout/master", "/content/experience-fragments/stryker/sage/en/business_unit/homecare-callout/carousel-option-mobile"]
+    ],
+    "/us/en/sage/products/sage-oral-hygiene-systems-for-ventilated-patients.html": [
+      ["/content/experience-fragments/stryker/sage/en/products/oral_care_ventilator/hero/master", null],
+      ["/content/experience-fragments/stryker/sage/en/business_unit/homecare-callout/master", "/content/experience-fragments/stryker/sage/en/business_unit/homecare-callout/carousel-option-mobile"]
+    ],
+    "/us/en/sage/products/sage-oral-hygiene-tools.html": [
+      ["/content/experience-fragments/stryker/sage/en/products/oral_hygiene_tools/hero/master", null],
+      ["/content/experience-fragments/stryker/sage/en/business_unit/homecare-callout/master", "/content/experience-fragments/stryker/sage/en/business_unit/homecare-callout/carousel-option-mobile"]
+    ],
+    "/us/en/sage/products/sage-oral-solutions-and-moisturizers.html": [
+      ["/content/experience-fragments/stryker/sage/en/products/oral_solutions_and_m/hero/master", null],
+      ["/content/experience-fragments/stryker/sage/en/business_unit/homecare-callout/master", "/content/experience-fragments/stryker/sage/en/business_unit/homecare-callout/carousel-option-mobile"]
+    ],
+    "/us/en/sage/products/sage-primafit.html": [
+      ["/content/experience-fragments/stryker/sage/en/products/sage_primafit_extern/hero/master", null]
+    ],
+    "/us/en/sage/products/sage-primofit.html": [
+      ["/content/experience-fragments/stryker/sage/en/products/sage_primofit_extern/hero/master", null]
+    ],
+    "/us/en/sage/products/sage-rinse-free-shampoo-caps.html": [
+      ["/content/experience-fragments/stryker/sage/en/products/sage_rinse_free_sham/hero/master", null],
+      ["/content/experience-fragments/stryker/sage/en/business_unit/homecare-callout/master", "/content/experience-fragments/stryker/sage/en/business_unit/homecare-callout/carousel-option-mobile"]
+    ],
+    "/us/en/sage/products/sage-self-oral-care.html": [
+      ["/content/experience-fragments/stryker/sage/en/products/self_oral_care/hero/master", null],
+      ["/content/experience-fragments/stryker/sage/en/business_unit/homecare-callout/master", "/content/experience-fragments/stryker/sage/en/business_unit/homecare-callout/carousel-option-mobile"]
+    ],
+    "/us/en/sage/products/sage-sps.html": [
+      ["/content/experience-fragments/stryker/sage/en/products/prevalon_sps/hero/master", null]
+    ],
+    "/us/en/sage/products/sage-tap-1-0.html": [
+      ["/content/experience-fragments/stryker/sage/en/products/prevalon_tap_1_0/hero/master", null]
+    ],
+    "/us/en/sage/products/sage-tap-2-0.html": [
+      ["/content/experience-fragments/stryker/sage/en/products/prevalon_tap_2_0/hero/master", null]
+    ],
+    "/us/en/sage/products/sage-tap-lc.html": [
+      ["/content/experience-fragments/stryker/sage/en/products/prevalon_tap_lc/hero/master", null]
+    ],
+    "/us/en/sage/products/sage-tap-xl-xxl.html": [
+      ["/content/experience-fragments/stryker/sage/en/products/prevalon_tap_xl_xxl/hero/master", null]
+    ],
+    "/us/en/sage/products/sage-traptex.html": [
+      ["/content/experience-fragments/stryker/sage/en/products/traptex_plumbing/hero/master", null]
+    ],
+    "/us/en/smart-care/products/ambient-monitoring.html": [
+      ["/content/experience-fragments/stryker/smart_care/en/products/us/ambient_monitoring/hero/master", "/content/experience-fragments/stryker/smart_care/en/products/us/ambient_monitoring/hero/master"]
+    ],
+    "/us/en/smart-care/products/sync-badge.html": [
+      ["/content/experience-fragments/stryker/acute-care/en/products/sync_badge/hero/master", "/content/experience-fragments/stryker/acute-care/en/products/sync_badge/hero/hero-mobile"]
+    ],
+    "/us/en/smart-care/products/virtual-monitoring.html": [
+      ["/content/experience-fragments/stryker/smart_care/en/products/us/virtual_monitoring/hero/master", "/content/experience-fragments/stryker/smart_care/en/products/us/virtual_monitoring/hero/master"]
+    ],
+    "/us/en/smart-care/products/virtual-nursing.html": [
+      ["/content/experience-fragments/stryker/smart_care/en/products/us/virtual_nursing/hero/master", null]
+    ],
+    "/us/en/sports-medicine/procedures/complex-instability.html": [
+      ["/content/experience-fragments/stryker/sports-medicine/en/procedures/complex_instability_/hero-1/master", "/content/experience-fragments/stryker/sports-medicine/en/procedures/complex_instability_/hero-1/hero-1-mobile"],
+      ["/content/experience-fragments/stryker/sports-medicine/en/procedures/complex_instability_/hero-1/hero-2", "/content/experience-fragments/stryker/sports-medicine/en/procedures/complex_instability_/hero-1/hero-2-mobile"],
+      ["/content/experience-fragments/stryker/sports-medicine/en/procedures/complex_instability_/hero-1/hero-3", "/content/experience-fragments/stryker/sports-medicine/en/procedures/complex_instability_/hero-1/hero-3-mobile"]
+    ],
+    "/us/en/sports-medicine/products/ProCinch-adjustable-suspensory-fixation-system.html": [
+      ["/content/experience-fragments/stryker/sports-medicine/en/products/procinch/procinch-family-overview/master", null],
+      ["/content/experience-fragments/stryker/sports-medicine/en/products/procinch/procinch-st-rt/master", null],
+      ["/content/experience-fragments/stryker/sports-medicine/en/products/procinch/procinch-open-loop/master", null],
+      ["/content/experience-fragments/stryker/sports-medicine/en/products/procinch/procinch-no-button/master", null],
+      ["/content/experience-fragments/stryker/sports-medicine/en/products/procinch/slotted-buttons/master", null]
+    ],
+    "/us/en/sports-medicine/products/iconix-all-suture-anchor.html": [
+      ["/content/experience-fragments/stryker/sports-medicine/en/products/iconix_517328090/Iconix/master", null],
+      ["/content/experience-fragments/stryker/sports-medicine/en/products/iconix_517328090/iconix-intellibraid-technology-slide/master", null],
+      ["/content/experience-fragments/stryker/sports-medicine/en/products/iconix_517328090/iconix-indication-locations/master", null]
+    ],
+    "/us/en/sports-medicine/products/inspace.html": [
+      ["/content/experience-fragments/stryker/sports-medicine/en/products/InSpace/InSpace-balloon-implant/master1", "/content/experience-fragments/stryker/sports-medicine/en/products/InSpace/InSpace-balloon-implant/master"],
+      ["/content/experience-fragments/stryker/sports-medicine/en/products/InSpace/patient-testimonials/master", "/content/experience-fragments/stryker/corporate/en/about/news/_2023/features/inspace_carousel_and/hero-image/mobile"],
+      ["/content/experience-fragments/stryker/sports-medicine/en/products/InSpace/jbjs-banner/master", "/content/experience-fragments/stryker/sports-medicine/en/products/InSpace/jbjs-banner/master"]
+    ],
+    "/us/en/sports-medicine/products/pivot-guardian-distraction-system.html": [
+      ["/content/experience-fragments/stryker/sports-medicine/en/products/pivot_guardian/total-hip-system/master", null],
+      ["/content/experience-fragments/stryker/sports-medicine/en/products/pivot_guardian/pivot-guardian-distraction-hip-system/master", null],
+      ["/content/experience-fragments/stryker/sports-medicine/en/products/pivot_guardian/pivot-guardian-direct-system/master", null]
+    ],
+    "/us/en/sports-medicine/products/sportsuite-vision.html": [
+      ["/content/experience-fragments/stryker/sports-medicine/en/products/ssv/hero/master", "/content/experience-fragments/stryker/sports-medicine/en/products/ssv/hero/hero---mobile"]
+    ],
+    "/us/en/sports-medicine/products/versitomic-flexible-reaming-system.html": [
+      ["/content/experience-fragments/stryker/sports-medicine/en/products/versitomic_flexible_/hero-image-3/master", null],
+      ["/content/experience-fragments/stryker/sports-medicine/en/products/versitomic_flexible_/hero-image-2/master", null],
+      ["/content/experience-fragments/stryker/sports-medicine/en/products/versitomic_flexible_/hero-image-1/master", null]
+    ],
+    "/us/en/surgical-technologies/products/procedural-oxygen-mask.html": [
+      ["/content/experience-fragments/stryker/surgical-technologies/en/products/procedural_oxygen_ma/header-carousel/master", null]
+    ],
+    "/us/en/trauma-and-extremities/products/Pangea.html": [
+      ["/content/experience-fragments/stryker/trauma-and-extremities/en/products/pangea/ambient-video-banner/master", "/content/experience-fragments/stryker/trauma-and-extremities/en/products/pangea/ambient-video-banner/mobile"]
+    ],
+    "/us/en/trauma-and-extremities/products/T2-Alpha-Humeral-Nail.html": [
+      ["/content/experience-fragments/stryker/trauma-and-extremities/en/products/T2-Alpha-Humerus/T2-Alpha-Humerus/master", "/content/experience-fragments/stryker/trauma-and-extremities/en/products/T2-Alpha-Humerus/T2-Alpha-Humerus/mobile"]
+    ],
+    "/us/en/trauma-and-extremities/products/blueprint.html": [
+      ["/content/experience-fragments/stryker/trauma-and-extremities/en/products/blueprint/us/hero_images/ambient-video/master", "/content/experience-fragments/stryker/trauma-and-extremities/en/products/blueprint/us/hero_images/ambient-video/master"]
+    ],
+    "/us/en/trauma-and-extremities/products/gamma4.html": [
+      ["/content/experience-fragments/stryker/trauma-and-extremities/en/products/gamma4/ambient-video-banner/master", "/content/experience-fragments/stryker/trauma-and-extremities/en/products/gamma4/ambient-video-banner/mobile"]
+    ],
+    "/us/en/trauma-and-extremities/products/hoffmann-compact.html": [
+      ["/content/experience-fragments/stryker/trauma-and-extremities/en/products/hoffmann_compact/hoffmann-compact/master", "/content/experience-fragments/stryker/trauma-and-extremities/en/products/hoffmann_compact/hoffmann-compact/mobile"]
+    ],
+    "/us/en/trauma-and-extremities/products/pangea-femur-reconstruction.html": [
+      ["/content/experience-fragments/stryker/trauma-and-extremities/en/products/pangea-frs/ambient-video-banner/master", "/content/experience-fragments/stryker/trauma-and-extremities/en/products/pangea-frs/ambient-video-banner/mobile"]
+    ],
+    "/us/en/trauma-and-extremities/products/pro-pelvis.html": [
+      ["/content/experience-fragments/stryker/trauma-and-extremities/en/products/pro_pelvis/pro-pelvis/master", "/content/experience-fragments/stryker/trauma-and-extremities/en/products/pro_pelvis/pro-pelvis/mobile"]
+    ],
+    "/us/en/trauma-and-extremities/products/shoulder-id.html": [
+      ["/content/experience-fragments/stryker/trauma-and-extremities/en/products/shoulder_id/ambient-video/master", "/content/experience-fragments/stryker/trauma-and-extremities/en/products/shoulder_id/ambient-video/master"]
+    ],
+    "/us/en/trauma-and-extremities/products/t2-alpha-femur-antegrade-gt-pf.html": [
+      ["/content/experience-fragments/stryker/trauma-and-extremities/en/products/t2_alpha_femur_anteg_1690556205/t2-alpha-femur-antegrade/master", "/content/experience-fragments/stryker/trauma-and-extremities/en/products/t2_alpha_femur_anteg_1690556205/t2-alpha-femur-antegrade/mobile"]
+    ],
+    "/us/en/trauma-and-extremities/products/t2-alpha-femur-retrograde.html": [
+      ["/content/experience-fragments/stryker/trauma-and-extremities/en/products/t2_alpha_femur_retro_1938167867/t2-alpha-femur-retrograde/master", "/content/experience-fragments/stryker/trauma-and-extremities/en/products/t2_alpha_femur_retro_1938167867/t2-alpha-femur-retrograde/mobile"]
+    ],
+    "/us/en/trauma-and-extremities/products/t2-alpha-tibia.html": [
+      ["/content/experience-fragments/stryker/trauma-and-extremities/en/products/t2_alpha_tibia/t2-alpha-tibia/master", "/content/experience-fragments/stryker/trauma-and-extremities/en/products/t2_alpha_tibia/t2-alpha-tibia/mobile"]
+    ],
+    "/us/en/trauma-and-extremities/products/tornier-hrs.html": [
+      ["/content/experience-fragments/stryker/trauma-and-extremities/en/products/tornier_hrs_max/carousel/master", null]
+    ],
+    "/us/en/trauma-and-extremities/products/tornier-pyrocarbon-humeral-head.html": [
+      ["/content/experience-fragments/stryker/trauma-and-extremities/en/products/tornier_pyrocarbon/carousel-image/master", null]
+    ],
+    "/us/en/trauma-and-extremities/products/variax-2-clavicle-plating-system.html": [
+      ["/content/experience-fragments/stryker/trauma-and-extremities/en/products/variax_2_clavicle/hero-banner/master", "/content/experience-fragments/stryker/trauma-and-extremities/en/products/variax_2_clavicle/hero-banner/mobile"]
+    ],
+    "/us/en/trauma-and-extremities/products/variax-2-distal-radius-and-distal-ulna.html": [
+      ["/content/experience-fragments/stryker/trauma-and-extremities/en/products/variax_2_distal_radi/hero-banner/master", "/content/experience-fragments/stryker/trauma-and-extremities/en/products/variax_2_distal_radi/hero-banner/mobile"]
+    ],
+    // the news features reviewed as the standard pages (review-pages-xf.js), from the same export
+    "/us/en/about/news/2022/features/sparking-curiosity-at-stryker-s-second-annual-de-i-summit.html": [
+      ["/content/experience-fragments/stryker/corporate/en/about/news/_2022/features/sparking_curiosity_a/hero-image/master", "/content/experience-fragments/stryker/corporate/en/about/news/_2022/features/sparking_curiosity_a/hero-image/mobile"],
+      ["/content/experience-fragments/stryker/corporate/en/about/news/_2022/features/advancing_healthcare/join-our-talent-network/join-our-talent-network-v2-desktop1", "/content/experience-fragments/stryker/corporate/en/about/news/_2022/features/advancing_healthcare/join-our-talent-network/join-our-talent-network-v2-mobile1"]
+    ],
+    "/us/en/about/news/features/a-winning-spirit.html": [
+      ["/content/experience-fragments/stryker/corporate/en/about/news/features/a_winning_spirit/hero-image/master", null]
+    ],
+    "/us/en/about/news/features/innovation-inspired-by-insights--the-next-generation--first-comp.html": [
+      ["/content/experience-fragments/stryker/corporate/en/about/news/features/innovation_inspired_/carousel/carousel---procuity-featured-article---desktop/master", null]
+    ],
+    "/us/en/about/news/features/stryker-donates-22-500-emergency-relief-bed-kits-to-project-c-u-.html": [
+      ["/content/experience-fragments/stryker/corporate/en/about/news/features/stryker_donates_22_5/carousel---stryker-donates-22-500-emergency-relief-bed-kits-to-p/master", "/content/experience-fragments/stryker/corporate/en/about/news/features/stryker_donates_22_5/carousel---stryker-donates-22-500-emergency-relief-bed-kits-to-p0/master"]
+    ]
+  };
+
   // tools/importer/transformers/long-page-detail-corp-sections.js
   var TEMPLATES = ["long-page-detail-corp", "long-page-detail-corp-fragments", "base"];
   var H1_TITLE_ONLY = ["base"];
+  var STD_TABLE = "table[data-std-table]";
   var SOURCE_REDIRECTS = {
     "/us/en/surgical-technologies/products/surgicount-safety-sponge-system/surgicount-index/badge-request---contact-us.html": "/us/en/surgical-technologies/products/surgicount-safety-sponge-system.html"
   };
@@ -18414,8 +22195,10 @@ var CustomImportScript = (() => {
     });
   }
   var CENTRED_COLUMN = ":is(.aem-GridColumn--default--10, .aem-GridColumn--default--11).aem-GridColumn--offset--default--1";
+  var NARROW_COLUMN = ".aem-GridColumn--default--8.aem-GridColumn--offset--default--2";
   function columnStyle(component) {
     if (component.closest(CENTRED_COLUMN)) return "column-10-12";
+    if (STD_DRAFT_IMPORT && component.closest(NARROW_COLUMN)) return "col-8-centre";
     const col = component.matches(".c-largeheadline") && component.querySelector(".has-background:not(.bg-white)") && component.closest('[class*="col-sm-8"]');
     const row = col && col.parentElement;
     const empty = (c) => !c.textContent.trim() && !c.querySelector("img, iframe, [data-asset-path]");
@@ -18430,7 +22213,7 @@ var CustomImportScript = (() => {
   function sourcePath(payload) {
     try {
       return new URL(payload.params.originalURL).pathname;
-    } catch (e) {
+    } catch {
       return "";
     }
   }
@@ -18458,6 +22241,55 @@ var CustomImportScript = (() => {
     a.href = path;
     a.textContent = path;
     return WebImporter.Blocks.createBlock(doc, { name: "Fragment", cells: [[a]] });
+  }
+  var STD_REVIEW_FRAGMENTS = "/drafts/astha/pages/fragments/";
+  var REVIEW_FRAGMENTS_V2 = [
+    "/mako_smartrobotics_o/global-statistics/master",
+    "/lifepak_35/product_page/intuitive-clinically-advanced-proven/master",
+    "/emergency-care/en/business_unit/footer/master",
+    // 2026-11-27: the slides' media-only fragments (their image or video, as on stryker.com) next
+    // to the review documents that held a whole slide
+    "/isolibrium_770039638/hero/master",
+    "/lifepak_35/hero/master",
+    "/lifepak_35/product_page/quotes/master",
+    "/lifepak_35/product_page/quotes/hospital-workflow",
+    "/lifepak_35/product_page/quotes/navigation",
+    "/tpx_hd/total-joint-and-trauma-hero/master",
+    "/tpx_hd/foot-and-ankle-hero/master",
+    "/tpx_hd/oral-and-maxillofacial/master",
+    "/pangea/ambient-video-banner/master",
+    "/mako_smartrobotics_o/mako-means-more-hero/master",
+    "/isuite_experience/connected-or/master",
+    "/or_integration/rise/hero---desktop/master"
+  ];
+  function stdPageList(doc, name) {
+    const value = doc && doc.documentElement && doc.documentElement.getAttribute(`data-std-page-${name}`);
+    return value ? JSON.parse(value) : null;
+  }
+  var fragmentPathRule = null;
+  function reviewFragmentPath(xf) {
+    if (fragmentPathRule) return fragmentPathRule(xf);
+    const path = xfToFragmentPath(xf);
+    const v2 = REVIEW_FRAGMENTS_V2.some((end) => (xf || "").endsWith(end));
+    const review = path && path.replace(/^\/us\/en\/fragments\//, STD_REVIEW_FRAGMENTS);
+    if (!review || !v2) return review;
+    return /\/master$/.test(review) ? review.replace(/\/master$/, "-v2/master") : `${review}-v2`;
+  }
+  function productFragments(main, doc, xfs) {
+    const slots = [...main.querySelectorAll(".experiencefragment")].filter((slot) => !slot.parentElement.closest(".experiencefragment"));
+    if (!xfs || slots.length !== xfs.length) return false;
+    slots.forEach((slot, i) => {
+      const path = xfs[i] && reviewFragmentPath(xfs[i]);
+      const empty = !text2(slot) && !slot.querySelector("img, [data-asset-path], iframe");
+      if (!path || empty) {
+        slot.remove();
+        return;
+      }
+      const block = fragmentBlock(doc, path);
+      block.setAttribute("data-keep", "section");
+      slot.replaceWith(block);
+    });
+    return true;
   }
   function buildingBlockRows(main, doc) {
     const width = (el3) => Number((el3.className.match(/\baem-GridColumn--default--(\d+)\b/) || [])[1]) || 12;
@@ -18574,6 +22406,8 @@ var CustomImportScript = (() => {
       if (!nodes.length) {
         const spacer = doc.createElement("div");
         spacer.className = "c-largeheadline";
+        const label = STD_DRAFT_IMPORT && (title.getAttribute("data-title") || "").trim();
+        if (label) spacer.setAttribute("data-anchor", label.toLowerCase().replace(/[^0-9a-z]/gi, "-").replace(/-+/g, "-").replace(/^-|-$/g, ""));
         if (title.hasAttribute("data-section-id")) spacer.setAttribute("data-section-id", title.getAttribute("data-section-id"));
         title.replaceWith(spacer);
         return;
@@ -18613,6 +22447,9 @@ var CustomImportScript = (() => {
     const links = [...nav.querySelectorAll("ul.links > li > a[href]")];
     const more = [...nav.querySelectorAll("ul.hidden-links > li > a[href]")];
     const border = nav.classList.contains("nav-border-bottom");
+    const widget = nav.closest('[data-widget="local-page-nav"]') || nav.parentElement;
+    const firstItem = stdProductPage(doc) && nav.closest(".localpagenavigation").classList.contains("first-item");
+    const topLine = STD_DRAFT_IMPORT && !firstItem && !!(widget && widget.querySelector(".margin-hr.rule-separator"));
     nav.closest(".localpagenavigation").remove();
     if (!parent && !links.length && !more.length) return null;
     const link4 = (source) => {
@@ -18632,13 +22469,13 @@ var CustomImportScript = (() => {
     };
     const rows = [[parent ? link4(parent) : ""], [list(links)]];
     if (more.length) rows.push([list(more)]);
+    const options = [border ? "border" : "", topLine ? "top-line" : ""].filter(Boolean);
     return WebImporter.Blocks.createBlock(doc, {
-      name: border ? "Local Nav Corp (border)" : "Local Nav Corp",
+      name: options.length ? `Local Nav Corp (${options.join(", ")})` : "Local Nav Corp",
       cells: rows
     });
   }
   function marketoBlock(container, doc) {
-    var _a;
     const form = container.querySelector("form[data-marketo-form-id]");
     if (!form) return null;
     const cells = [
@@ -18653,7 +22490,7 @@ var CustomImportScript = (() => {
       );
     }
     const block = WebImporter.Blocks.createBlock(doc, { name: "Marketo Form", cells });
-    const style = (_a = container.matches("[data-form-style]") ? container : container.querySelector("[data-form-style]")) == null ? void 0 : _a.getAttribute("data-form-style");
+    const style = (container.matches("[data-form-style]") ? container : container.querySelector("[data-form-style]"))?.getAttribute("data-form-style");
     if (style) block.setAttribute("data-section-style", style);
     return block;
   }
@@ -18722,8 +22559,23 @@ var CustomImportScript = (() => {
     blue: "blue",
     gold: "gold",
     purple: "purple",
-    "dark-gray": "dark"
+    teal: "teal",
+    "dark-gray": "dark",
+    "dark-blue-gradient": "dark-blue-gradient",
+    "dark-purple-gradient": "dark-purple-gradient"
   };
+  var BOX_COLOURS_STD = {
+    ...BOX_COLOURS,
+    gray: "mid-gray",
+    "lighter-gray": "pale-gray",
+    orange: "dark-gold",
+    black: "black",
+    "golden-gradient": "gold-gradient",
+    "gray-gradient": "gray-gradient",
+    "dark-teal-gradient": "teal-gradient",
+    "dark-orange-gradient": "orange-gradient"
+  };
+  var boxColours = () => STD_DRAFT_IMPORT ? BOX_COLOURS_STD : BOX_COLOURS;
   var BOX_VARIANTS = /* @__PURE__ */ new Set([
     "gray-last",
     "gray-2",
@@ -18737,25 +22589,98 @@ var CustomImportScript = (() => {
     "boxed-last",
     "gray-lead"
   ]);
+  var REVIEW_BOX_VARIANTS = /* @__PURE__ */ new Set(["gray-2", "gold-lead", "dark-lead", "gray-lead"]);
+  var SPACE_STEPS = [[0, "space-none"], [3, "space-s"], [5, ""], [10, "space-l"]];
+  function spaceStep(boxes) {
+    const values = boxes.flatMap((b) => ["top", "right", "bottom", "left"].map((side) => (b.getAttribute("style") || "").match(new RegExp(`padding-${side}\\s*:\\s*([\\d.]+)%`))).filter(Boolean).map((m) => Number(m[1])));
+    if (!values.length) return "";
+    const sorted = [...values].sort((a, b) => a - b);
+    const median = sorted[Math.floor(sorted.length / 2)];
+    const steps = stdProductPage(boxes[0].ownerDocument) && median > 0 ? SPACE_STEPS.filter(([v]) => v > 0) : SPACE_STEPS;
+    return steps.reduce((best, step) => Math.abs(step[0] - median) < Math.abs(best[0] - median) ? step : best)[1];
+  }
+  var IMAGE_BORDERS = {
+    gray: "image-border",
+    teal: "image-border-teal",
+    black: "image-border-black",
+    blue: "image-border-teal"
+  };
+  function smallImages(columns) {
+    const images = columns.map((col) => col.querySelector(".c-standalone-image img")).filter(Boolean);
+    if (!images.length || images.length !== columns.length) return false;
+    return images.every((img, i) => {
+      const { width } = img.getBoundingClientRect();
+      const room = columns[i].getBoundingClientRect().width - 30;
+      return width > 0 && room > 0 && width < room * 0.85;
+    });
+  }
+  function imageBorder(columns) {
+    const colours = columns.flatMap((col) => [...col.querySelectorAll('.c-standalone-image img[class*="bor-"]')].map((img) => (img.className.match(/\bbor-([a-z]+)/) || [])[1]));
+    const counts = {};
+    colours.forEach((c) => {
+      counts[c] = (counts[c] || 0) + 1;
+    });
+    const main = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0];
+    return IMAGE_BORDERS[main] || "";
+  }
   function cellBox(col) {
     const row = col.closest(".colctrl");
     const boxes = [...col.querySelectorAll(".has-background:not(.bg-white), .dimensional-box")].filter((b) => b.closest(".colctrl") === row && text2(b)).filter((b) => !b.parentElement.closest(".has-background:not(.bg-white), .dimensional-box"));
     if (!boxes.length) return null;
-    const colourOf = (b) => {
+    const colourOf2 = (b) => {
       const bg = (b.className.match(/\bbg-([a-z-]+)/) || [])[1];
       if (b.classList.contains("dimensional-box") && (!bg || bg === "white")) return "boxed";
-      return BOX_COLOURS[bg] || "";
+      return boxColours()[bg] || "";
     };
-    const colours = [...new Set(boxes.map(colourOf))];
+    const colours = [...new Set(boxes.map(colourOf2))];
     if (colours.length !== 1 || !colours[0]) return { colour: "", kind: "" };
     const squash = (value) => value.replace(/[\s\u00a0]+/g, "");
     const boxed = squash(boxes.map((b) => b.textContent).join(""));
-    if (boxed === squash(col.textContent)) return { colour: colours[0], kind: "whole" };
+    if (boxed === squash(col.textContent)) return { colour: colours[0], kind: "whole", boxes };
     const first = [...col.querySelectorAll(CELL_COMPONENTS)].filter((c) => !c.parentElement.closest(CELL_COMPONENTS) && text2(c))[0];
-    if (boxes.length === 1 && first && first.contains(boxes[0])) return { colour: colours[0], kind: "lead" };
+    if (boxes.length === 1 && first && first.contains(boxes[0])) return { colour: colours[0], kind: "lead", boxes };
     return { colour: "", kind: "" };
   }
+  function reviewBoxVariant(columns) {
+    const boxes = columns.map(cellBox);
+    const used = boxes.filter(Boolean);
+    if (!used.length) return "";
+    const colours = [...new Set(used.map((b) => b.colour))];
+    const kinds = [...new Set(used.map((b) => b.kind))];
+    if (colours.length !== 1 || !colours[0] || kinds.length !== 1) return "";
+    const textCols = columns.filter((col) => text2(col));
+    const colour = colours[0] === "boxed" ? ["box-white", "shadow"] : [`box-${colours[0]}`];
+    const space = spaceStep(used.flatMap((b) => b.boxes || []));
+    const standard = (cell) => [...colour, cell, space].filter(Boolean).join(", ");
+    if (kinds[0] === "lead" && used.length === textCols.length) {
+      const multi = used.length === 1 && used[0].boxes.length === 1 && used[0].boxes[0].querySelectorAll("p, h1, h2, h3, h4, h5, h6, li").length > 1;
+      if (multi && stdProductPage(columns[0].ownerDocument)) {
+        const at = boxes.findIndex(Boolean);
+        used[0].boxes[0].closest(CELL_COMPONENTS).setAttribute("data-box-end", "");
+        return [...colour, at === 0 && columns.length > 1 ? "box-first" : "", space, "box-end"].filter(Boolean).join(", ");
+      }
+      if (colours[0] === "boxed" && stdProductPage(columns[0].ownerDocument)) return "white-lead";
+      const lead = `${colours[0]}-lead`;
+      return REVIEW_BOX_VARIANTS.has(lead) ? lead : "";
+    }
+    const last = columns[columns.length - 1];
+    if (kinds[0] === "lead" && used.length === 1 && boxes[columns.length - 1] && last.querySelector(".c-standalone-video, .c-standalone-image, [data-asset-path]")) {
+      return standard("");
+    }
+    if (kinds[0] === "whole") {
+      if (used.length > 1 && used.length === textCols.length) return standard("box-all");
+      if (used.length === 1) {
+        const i = boxes.findIndex(Boolean);
+        if (i === columns.length - 1) return standard("");
+        if (i === 0) return standard("box-first");
+        const middle = `${colours[0]}-${i + 1}`;
+        return REVIEW_BOX_VARIANTS.has(middle) ? middle : "";
+      }
+    }
+    return "";
+  }
   function boxVariant(columns) {
+    if (STD_DRAFT_IMPORT) return reviewBoxVariant(columns);
     const boxes = columns.map(cellBox);
     const used = boxes.filter(Boolean);
     if (!used.length) return "";
@@ -18781,7 +22706,48 @@ var CustomImportScript = (() => {
     }
     return BOX_VARIANTS.has(name) ? name : "";
   }
+  function reviewCellNodes(col, doc) {
+    const out = [];
+    [...col.querySelectorAll(`${CELL_COMPONENTS}, .sectionseparator`)].filter((c) => !c.parentElement.closest(CELL_COMPONENTS)).forEach((c) => {
+      if (c.matches(".sectionseparator")) {
+        if (!c.classList.contains("aem-GridColumn--default--hide")) out.push(doc.createElement("hr"));
+      } else if (c.matches(".c-rich-text-editor")) {
+        out.push(...richTextNodes(c, doc).nodes);
+        if (c.hasAttribute("data-box-end")) out.push(doc.createElement("hr"));
+      } else if (c.matches(".c-standalone-image")) {
+        const nodes = imageNodes(c, doc);
+        const link4 = linkedImage(c);
+        if (link4 && nodes.length) {
+          const a = doc.createElement("a");
+          a.setAttribute("href", newTabHref(link4, absoluteAsset(link4.getAttribute("href"))));
+          a.textContent = link4.querySelector("img").getAttribute("alt") || text2(link4) || a.getAttribute("href");
+          const p = doc.createElement("p");
+          p.append(a);
+          nodes.splice(1, 0, p);
+        }
+        out.push(...nodes);
+      } else if (c.matches(".c-standalone-video")) {
+        const a = videoLink(c, doc);
+        if (a) {
+          const p = doc.createElement("p");
+          p.append(a);
+          out.push(p);
+        }
+      } else if (c.matches(".c-largeheadline")) {
+        const lines = headlineNodes(c, doc);
+        if (c.hasAttribute("data-page-title") && lines.length) {
+          out.push(titleHeading(lines, doc));
+        } else out.push(...lines);
+      } else if (c.matches(".c-curatedcta, .buttonset")) out.push(...buttonNodes(c, doc));
+      else out.push(c);
+    });
+    const isLine = (n) => n && n.nodeType === 1 && n.tagName === "HR";
+    while (isLine(out[0])) out.shift();
+    while (isLine(out[out.length - 1])) out.pop();
+    return out.filter((n, k) => !(isLine(n) && isLine(out[k - 1])));
+  }
   function cellNodes(col, doc) {
+    if (STD_DRAFT_IMPORT) return reviewCellNodes(col, doc);
     const out = [];
     [...col.querySelectorAll(CELL_COMPONENTS)].filter((c) => !c.parentElement.closest(CELL_COMPONENTS)).forEach((c) => {
       if (c.matches(".c-rich-text-editor")) {
@@ -18828,7 +22794,15 @@ var CustomImportScript = (() => {
     });
     return out;
   }
+  function reviewCentredColumn(col) {
+    const centred = (el3) => !!el3.closest('.text-center, [style*="text-align: center"], [style*="text-align:center"]');
+    const images = [...col.querySelectorAll(".c-standalone-image img")];
+    const paragraphs = [...col.querySelectorAll(".c-rich-text-editor :is(p, h1, h2, h3, h4, h5, h6, li), .c-standalone-image .title-content :is(h2, h3, h4, h5), .c-largeheadline .line")].filter((el3) => text2(el3));
+    const items = [...images, ...paragraphs];
+    return items.length > 0 && items.every(centred);
+  }
   function centredColumn(col) {
+    if (STD_DRAFT_IMPORT) return reviewCentredColumn(col);
     const CENTRED = '.text-center, [style*="text-align: center"], [style*="text-align:center"]';
     const centred = (el3) => !!el3.closest(CENTRED) || el3.matches(".line") && !!el3.querySelector(CENTRED) && [...el3.querySelectorAll(":scope > *")].every((c) => c.matches(CENTRED));
     const images = [...col.querySelectorAll(".c-standalone-image img")];
@@ -18904,8 +22878,46 @@ var CustomImportScript = (() => {
       if (inline2.some((c) => c.textContent.trim())) wrap2(inline2[0], inline2[inline2.length - 1]);
     });
   }
-  function rowCopyStyle(cells, doc) {
+  function reviewRowCopyStyle(cells, doc) {
     const copy = cells.flat().filter((n) => n.nodeType === 1 && n.copyStyle !== void 0 && n.copyStyle !== null && !/^H\d$/.test(n.tagName));
+    const serif = (style) => (style || "").split(",").map((x) => x.trim()).includes("serif");
+    if (STD_DRAFT_IMPORT) {
+      copy.filter((n) => sizeTag(n.copyStyle) || serif(n.copyStyle)).forEach((n) => tagCopy(n, [sizeTag(n.copyStyle), serif(n.copyStyle) ? "serif" : ""].filter(Boolean).join(","), doc));
+      const product = stdProductPage(doc);
+      cells.flat().filter((n) => n.nodeType === 1 && /^H[1-3]$/.test(n.tagName) && (n.stdHeadingSize || product && n.serifHeading)).forEach((n) => tagCopy(n, [n.stdHeadingSize || "", product && n.serifHeading ? "serif" : ""].filter(Boolean).join(","), doc));
+      if (product) {
+        copy.filter((n) => (n.copyStyle || "").split(",").map((x) => x.trim()).includes("disclaimer")).forEach((n) => tagCopy(n, "text-0-8", doc));
+      }
+      const rest = new Set(copy.flatMap((n) => (n.copyStyle || "").split(",").map((x) => x.trim())).filter((x) => x && x !== "serif" && !/^p-\d/.test(x) && !(product && x === "disclaimer")));
+      return [...rest].join(", ");
+    }
+    const weight = {};
+    copy.forEach((n) => {
+      weight[n.copyStyle] = (weight[n.copyStyle] || 0) + text2(n).length;
+    });
+    let dominant = Object.keys(weight).sort((a, b) => weight[b] - weight[a])[0] || "";
+    if (sizeTag(dominant) && copy.some((n) => !sizeTag(n.copyStyle))) {
+      dominant = dominant.split(",").map((s) => s.trim()).filter((s) => !/^p-\d/.test(s)).join(", ");
+    }
+    copy.filter((n) => sizeTag(n.copyStyle) && sizeTag(n.copyStyle) !== sizeTag(dominant)).forEach((n) => tagCopy(n, [sizeTag(n.copyStyle), serif(n.copyStyle) && !serif(dominant) ? "serif" : ""].filter(Boolean).join(","), doc));
+    const parts = dominant.split(",").map((s) => s.trim()).filter(Boolean);
+    if (parts.includes("serif") && !parts.some((s) => sizeTag(s))) return ["p-1", ...parts].join(", ");
+    return dominant;
+  }
+  function rowCopyStyle(cells, doc) {
+    if (STD_DRAFT_IMPORT) return reviewRowCopyStyle(cells, doc);
+    const copy = cells.flat().filter((n) => n.nodeType === 1 && n.copyStyle !== void 0 && n.copyStyle !== null && !/^H\d$/.test(n.tagName));
+    const serif = (style) => (style || "").split(",").map((x) => x.trim()).includes("serif");
+    if (STD_DRAFT_IMPORT) {
+      copy.filter((n) => sizeTag(n.copyStyle) || serif(n.copyStyle)).forEach((n) => tagCopy(n, [sizeTag(n.copyStyle), serif(n.copyStyle) ? "serif" : ""].filter(Boolean).join(","), doc));
+      const product = stdProductPage(doc);
+      cells.flat().filter((n) => n.nodeType === 1 && /^H[1-3]$/.test(n.tagName) && (n.stdHeadingSize || product && n.serifHeading)).forEach((n) => tagCopy(n, [n.stdHeadingSize || "", product && n.serifHeading ? "serif" : ""].filter(Boolean).join(","), doc));
+      if (product) {
+        copy.filter((n) => (n.copyStyle || "").split(",").map((x) => x.trim()).includes("disclaimer")).forEach((n) => tagCopy(n, "text-0-8", doc));
+      }
+      const rest = new Set(copy.flatMap((n) => (n.copyStyle || "").split(",").map((x) => x.trim())).filter((x) => x && x !== "serif" && !/^p-\d/.test(x) && !(product && x === "disclaimer")));
+      return [...rest].join(", ");
+    }
     const weight = {};
     copy.forEach((n) => {
       weight[n.copyStyle] = (weight[n.copyStyle] || 0) + text2(n).length;
@@ -18919,15 +22931,24 @@ var CustomImportScript = (() => {
     copy.filter((n) => relative(n.copyStyle)).forEach((n) => {
       dropWholeTag(n, "text-1-25");
     });
-    const serif = (style) => (style || "").split(",").map((x) => x.trim()).includes("serif");
     copy.filter((n) => sizeTag(n.copyStyle) && sizeTag(n.copyStyle) !== sizeTag(dominant)).forEach((n) => tagCopy(n, [sizeTag(n.copyStyle), serif(n.copyStyle) && !serif(dominant) ? "serif" : ""].filter(Boolean).join(","), doc));
     const parts = dominant.split(",").map((s) => s.trim()).filter(Boolean);
     if (parts.includes("serif") && !parts.some((s) => sizeTag(s))) return ["p-1", ...parts].join(", ");
     return dominant;
   }
-  var COLUMN_VARIANTS = { "8,4": "columns-67-33", "4,8": "columns-33-67", "6,6": "columns-50-50" };
+  var COLUMN_VARIANTS = {
+    "8,4": "columns-67-33",
+    "4,8": "columns-33-67",
+    "6,6": "columns-50-50",
+    "4,4,4": "columns-3-cols",
+    "3,3,3,3": "columns-4-cols"
+  };
   function columnWidth(col) {
     const m = col.className.match(/\bcol-sm-(\d+)/) || col.className.match(/\bcol-md-(\d+)/);
+    return m ? Number(m[1]) : 12;
+  }
+  function desktopWidth(col) {
+    const m = col.className.match(/\bcol-md-(\d+)/) || col.className.match(/\bcol-sm-(\d+)/);
     return m ? Number(m[1]) : 12;
   }
   function markRowEnds(main) {
@@ -18963,7 +22984,387 @@ var CustomImportScript = (() => {
       if (last) mark(last);
     });
   }
+  var TILE_MEDIA = 'img, picture, video, iframe, a[href*="/is/content/"], a[href*="/is/image/"], a[href*="youtube.com/"], a[href*="youtu.be/"]';
+  var TILE_VIDEO = 'a[href*="/is/content/"], a[href*="youtube.com/"], a[href*="youtu.be/"]';
+  var nodeText = (n) => (n.textContent || "").trim();
+  var holdsMedia = (n) => n.nodeType === 1 && (n.matches(TILE_MEDIA) || !!n.querySelector(TILE_MEDIA));
+  var isTileMedia = (n) => holdsMedia(n) && [...n.querySelectorAll("a")].every((a) => a.matches(TILE_MEDIA)) && !n.querySelector("h1, h2, h3, h4, h5, h6, ul, ol") && (n.matches(TILE_MEDIA) || n.children.length === 1);
+  var tileParts = (nodes) => nodes.filter((n) => nodeText(n) || holdsMedia(n));
+  var unitOf = (nodes) => {
+    const kinds = tileParts(nodes).map((n) => isTileMedia(n) ? "m" : "t");
+    return kinds.filter((k, i) => k !== kinds[i - 1]).join("");
+  };
+  var hrefOf = (n) => {
+    const a = n.nodeType === 1 && (n.matches("a[href]") ? n : n.querySelector("a[href]"));
+    return a ? a.getAttribute("href").split("#")[0] : "";
+  };
+  var TILE_KEEP = new RegExp("^(box-(?!all$|first$|last$)[a-z-]+|shadow|space-[a-z]+|image-border(-[a-z]+)?|text-center|image-centre)$");
+  var TILE_NOT = /-lead$|^box-first$|^left-border-bottom$/;
+  var CARD_COLOUR_LABELS = {
+    gray: "Light grey",
+    dark: "Dark grey",
+    "dark-blue-gradient": "Blue gradient",
+    "dark-purple-gradient": "Purple gradient",
+    "mid-gray": "Mid grey",
+    "pale-gray": "Pale grey",
+    "gray-gradient": "Grey gradient",
+    "teal-gradient": "Dark teal gradient",
+    "orange-gradient": "Dark orange gradient"
+  };
+  var cardColourLabel = (c) => CARD_COLOUR_LABELS[c] || c.replace(/-/g, " ").replace(/^./, (x) => x.toUpperCase());
+  function dropLineBoxes(nodes, colour) {
+    nodes.filter((n) => n.nodeType === 1).forEach((n) => {
+      [...n.matches("p, h1, h2, h3, h4, h5, h6, li") ? [n] : [], ...n.querySelectorAll("p, h1, h2, h3, h4, h5, h6, li")].forEach((line) => {
+        if (line.firstChild?.nodeType === 3 && line.firstChild.nodeValue === `[[box-${colour}]` && line.lastChild?.nodeType === 3 && line.lastChild.nodeValue === "]") {
+          line.firstChild.remove();
+          line.lastChild.remove();
+        }
+      });
+    });
+  }
+  function tileCards(cells, variant, doc, colours = []) {
+    if (cells.some((c) => c.some((n) => n.nodeType === 1 && (n.matches("table") || n.querySelector("table"))))) return null;
+    const filled = cells.filter((c) => tileParts(c).length);
+    const units = filled.map(unitOf);
+    const names = variant.split(", ").filter(Boolean);
+    const boxed = names.some((v) => v.startsWith("box-") && v !== "box-first") && (cells.length !== 2 || names.includes("box-all"));
+    const same = units.length > 0 && units.every((u) => u === units[0]);
+    if (!same || filled.length < 3 && !(filled.length === 2 && boxed)) return null;
+    if (!/^t?m?t?$/.test(units[0]) || names.some((v) => TILE_NOT.test(v))) return null;
+    if (stdProductPage(doc) && units[0] === "t" && cells.length === 4) return null;
+    const filledColours = cells.map((c, i) => tileParts(c).length ? colours[i] || "" : null).filter((c) => c !== null);
+    const perCard = filledColours.length === filled.length && filledColours.every(Boolean) && new Set(filledColours).size > 1;
+    const rows = filled.map((nodes, i) => {
+      if (perCard) dropLineBoxes(nodes, filledColours[i]);
+      const parts = tileParts(nodes);
+      const at = parts.findIndex(isTileMedia);
+      if (at < 0) return [parts];
+      const media = parts[at];
+      const next = parts[at + 1];
+      let rest = parts.filter((n) => n !== media);
+      const others = rest.filter((n) => n !== next).map(hrefOf).filter(Boolean);
+      if (next && next.nodeType === 1 && hrefOf(next) && !next.querySelector("strong, u") && others.includes(hrefOf(next))) {
+        rest = rest.filter((n) => n !== next);
+      }
+      return [[media], rest];
+    });
+    const textCards = rows.every((r) => r.length === 1);
+    const video2 = units[0].includes("m") && filled.every((c) => c.some((n) => n.nodeType === 1 && (n.matches(TILE_VIDEO) || !!n.querySelector(TILE_VIDEO))));
+    const perRow = { 2: "two-up", 3: "three-up" }[cells.length] || "";
+    const imageOnly = units[0] === "m" || names.includes("media-pair") && rows.every((r) => r.length === 2 && r[1].length === 1 && hrefOf(r[1][0]) && nodeText(r[1][0]) === nodeText(r[1][0].querySelector("a") || r[1][0]));
+    const options = [
+      textCards ? "text" : "",
+      video2 ? "video" : "",
+      perRow,
+      ...names.filter((v) => TILE_KEEP.test(v)),
+      units[0].startsWith("tm") ? "title-above" : "",
+      imageOnly ? "no-text" : ""
+    ].filter(Boolean);
+    const cardRows = perCard ? rows.map((r, i) => [cardColourLabel(filledColours[i]), ...r]) : rows;
+    const named = options.map((o) => o.replace(/^box-dark-(blue|purple)-gradient$/, "box-$1-gradient"));
+    return WebImporter.Blocks.createBlock(doc, {
+      name: named.length ? `Cards Corp (${named.join(", ")})` : "Cards Corp",
+      cells: cardRows
+    });
+  }
+  function xfGridRows(main, doc, selector = ".experiencefragment .aem-Grid") {
+    const num = (el3, re) => Number(((el3.className || "").match(re) || [])[1]) || 0;
+    const filled = (el3) => !!text2(el3) || !!el3.querySelector("img, [data-asset-path], iframe");
+    [...main.querySelectorAll(selector)].forEach((grid) => {
+      if (grid.closest("header, footer, .modal, .colctrl")) return;
+      const n = num(grid, /\baem-Grid--(\d+)\b/) || 12;
+      const rows = [];
+      let row = null;
+      [...grid.children].filter((el3) => el3.classList.contains("aem-GridColumn") && !el3.classList.contains("aem-GridColumn--default--hide")).forEach((item) => {
+        const span = num(item, /\baem-GridColumn--default--(\d+)\b/) || n;
+        const offset = n < 12 ? 0 : num(item, /\baem-GridColumn--offset--default--(\d+)\b/);
+        const newline = /\baem-GridColumn--default--newline\b/.test(item.className);
+        if (row && !newline && row.used + offset + span <= n) {
+          row.items.push([span, item]);
+          row.used += offset + span;
+        } else {
+          row = { used: offset + span, lead: offset, items: [[span, item]] };
+          rows.push(row);
+        }
+      });
+      rows.forEach((r) => {
+        const spanSum = r.items.reduce((sum, [span]) => sum + span, 0);
+        const centred = r.lead > 0 && r.lead * 2 + spanSum === n;
+        const base = centred ? spanSum : n;
+        const only = r.items[0][1];
+        const lone = stdProductPage(doc) && r.items.length === 1 && r.items[0][0] < n && (!!only.querySelector('.c-rich-text-editor .has-background[class*="bg-"]') || r.items[0][0] * 2 <= n && only.matches(".standaloneimage") && !text2(only));
+        if (lone) {
+          const rest = doc.createElement("div");
+          rest.className = `aem-GridColumn aem-GridColumn--default--${n - r.items[0][0]}`;
+          r.items[0][1].after(rest);
+          r.items.push([n - r.items[0][0], rest]);
+        }
+        const cells = lone ? r.items : r.items.filter(([, item]) => filled(item));
+        if (cells.length < 2 || cells.some(([, item]) => item.querySelector(".colctrl"))) return;
+        if (stdProductPage(doc) && cells.every(([, item]) => !text2(item) && item.querySelector("a[href] img"))) return;
+        const colctrl = doc.createElement("div");
+        colctrl.className = "colctrl";
+        if (centred && n === 12 && spanSum === 8) colctrl.classList.add("aem-GridColumn--default--8", "aem-GridColumn--offset--default--2");
+        const inner = doc.createElement("div");
+        inner.className = "row";
+        colctrl.append(inner);
+        cells[0][1].before(colctrl);
+        cells.forEach(([span, item]) => {
+          const col = doc.createElement("div");
+          const twelfths = Math.round(span * 12 / base);
+          col.className = `col-sm-${twelfths} col-md-${twelfths}`;
+          const phone = num(item, /\baem-GridColumn--phone--(\d+)\b/);
+          if (stdProductPage(doc) && phone) col.className += ` col-xs-${phone}`;
+          col.append(item);
+          inner.append(col);
+        });
+      });
+    });
+  }
+  function reviewColumnRows(main, doc) {
+    [...main.querySelectorAll(".colctrl")].reverse().forEach((colctrl) => {
+      const all = rowColumns(colctrl);
+      const filled = all.filter((col) => text2(col) || col.querySelector("img, [data-asset-path], iframe, form, table"));
+      const middle = stdProductPage(doc) && all.length === 3 && filled.length === 1 && filled[0] === all[1];
+      const columns = !middle && filled.length && filled.length < all.length && all.length >= 3 ? all : filled;
+      if (middle) {
+        filled[0].querySelectorAll(".c-rich-text-editor p, .c-largeheadline .line").forEach((el3) => {
+          el3.setAttribute("style", `${el3.getAttribute("style") || ""}; text-align: center;`.replace(/^; /, ""));
+        });
+      }
+      const wrapper = colctrl.parentElement && /\bcols/.test(colctrl.parentElement.className) ? colctrl.parentElement : colctrl;
+      const widths = all.map(columnWidth).join(",");
+      const halves = { "6,6": "columns-50-50", "4,8": "columns-33-67", "8,4": "columns-67-33" }[widths];
+      if (stdProductPage(doc) && all.length === 2 && filled.length === 1 && (widths === "6,6" || halves && filled[0].querySelector('.c-rich-text-editor .has-background[class*="bg-"]'))) {
+        const box = filled[0].querySelector('.c-largeheadline .has-background[class*="bg-"]') || widths !== "6,6" && filled[0].querySelector('.c-rich-text-editor .has-background[class*="bg-"]');
+        const colour = box && { "bg-gold": "box-gold", "bg-light-gray": "box-gray" }[[...box.classList].find((c) => /^bg-/.test(c))];
+        if (colour) {
+          const nodes = cellNodes(filled[0], doc);
+          rowCopyStyle([nodes], doc);
+          const cells2 = all.map((col) => col === filled[0] ? nodes : "");
+          const first = all[0] === filled[0];
+          const block2 = WebImporter.Blocks.createBlock(doc, {
+            name: `Columns (${halves}, ${colour}${first ? ", box-first" : ""})`,
+            cells: [cells2]
+          });
+          block2.setAttribute("data-keep", "section");
+          wrapper.replaceWith(block2);
+          return;
+        }
+      }
+      if (stdProductPage(doc) && all.length === 2 && filled[0] === all[0] && filled.length === 1 && columnWidth(all[0]) <= 4 && !text2(filled[0]) && filled[0].querySelector(".c-standalone-image img")) {
+        const nodes = cellNodes(filled[0], doc);
+        const linked2 = [...filled[0].querySelectorAll(".c-standalone-image")].some(linkedImage);
+        const border = imageBorder(all);
+        const block2 = WebImporter.Blocks.createBlock(doc, {
+          name: `Columns (columns-33-67${linked2 ? ", media-pair" : ""}${border ? `, ${border}` : ""})`,
+          cells: [[nodes, ""]]
+        });
+        block2.setAttribute("data-keep", "section");
+        wrapper.replaceWith(block2);
+        return;
+      }
+      if (columns.length < 2) return;
+      const form = marketoBlock(colctrl, doc);
+      if (form) {
+        form.setAttribute("data-keep", "section");
+        const asides = [...colctrl.querySelectorAll("table")].filter((t) => t.getAttribute("data-keep"));
+        asides.forEach((t) => t.setAttribute("data-keep", "join"));
+        const box = (nodes) => {
+          const div = doc.createElement("div");
+          div.setAttribute("data-keep", "join");
+          div.append(...nodes);
+          return div;
+        };
+        const at = columns.findIndex((col) => col.querySelector(".c-marketo-form"));
+        if (STD_DRAFT_IMPORT && at >= 0) {
+          const ratio = { 8: "flex-67-33", 4: "flex-33-67" }[columnWidth(columns[0])];
+          const side = [];
+          const formColumn = (col) => {
+            let top = col.querySelector(".c-marketo-form");
+            while (top.parentElement && top.parentElement !== col && !top.parentElement.matches(".row")) {
+              top = top.parentElement;
+            }
+            const items = top.parentElement ? [...top.parentElement.children] : [top];
+            return items.flatMap((item) => {
+              if (item === top) return [form];
+              const holder = doc.createElement("div");
+              holder.append(item.cloneNode(true));
+              const nodes = cellNodes(holder, doc);
+              if (!nodes.length) return [];
+              side.push(nodes);
+              return [box(nodes)];
+            });
+          };
+          const parts2 = columns.map((col, i) => {
+            if (i === at) return stdProductPage(doc) ? formColumn(col) : [form];
+            if (col.querySelector("table[data-keep]")) return asides.filter((t) => col.contains(t));
+            const nodes = cellNodes(col, doc);
+            if (nodes.length) side.push(nodes);
+            return nodes.length ? [box(nodes)] : [];
+          }).flat();
+          const copy = rowCopyStyle(side, doc);
+          form.setAttribute("data-keep", "join");
+          parts2[0].setAttribute("data-keep", "section");
+          parts2[0].setAttribute("data-section-style", ["flex", ratio, copy].filter(Boolean).join(", "));
+          wrapper.replaceWith(...parts2);
+          return;
+        }
+        const others = columns.filter((col) => !col.querySelector(".c-marketo-form") && !col.querySelector("table[data-keep]")).map((col) => cellNodes(col, doc)).filter((nodes) => nodes.length).map(box);
+        wrapper.replaceWith(form, ...asides, ...others);
+        return;
+      }
+      if (STD_DRAFT_IMPORT && colctrl.querySelector(STD_TABLE)) {
+        const box = (nodes) => {
+          const div = doc.createElement("div");
+          div.setAttribute("data-keep", "join");
+          div.append(...nodes);
+          return div;
+        };
+        const perColumn = columns.map((col) => {
+          const out = [];
+          let run = [];
+          cellNodes(col, doc).forEach((n) => {
+            if (n.nodeType === 1 && n.matches(STD_TABLE)) {
+              if (run.length) out.push(box(run));
+              run = [];
+              n.setAttribute("data-keep", "join");
+              out.push(n);
+            } else run.push(n);
+          });
+          if (run.length) out.push(box(run));
+          return out;
+        }).filter((p) => p.length);
+        const parts2 = perColumn.flat();
+        if (parts2.length) {
+          const ratio = { 8: "flex-67-33", 4: "flex-33-67" }[columnWidth(columns[0])];
+          const narrow = ratio === "flex-67-33" ? perColumn[perColumn.length - 1] : perColumn[0];
+          const side = perColumn.every((p) => p.length === 1) || ratio && perColumn.length === 2 && narrow.length === 1;
+          parts2[0].setAttribute("data-keep", "section");
+          if (side) parts2[0].setAttribute("data-section-style", ["flex", ratio].filter(Boolean).join(", "));
+          if (wrapper.hasAttribute("data-row-end")) parts2[0].setAttribute("data-row-end", wrapper.getAttribute("data-row-end"));
+          wrapper.replaceWith(...parts2);
+          return;
+        }
+      }
+      const severalBoxes = columns.some((col) => ((cellBox(col) || {}).boxes || []).length > 1);
+      if (stdProductPage(doc) && columns.length === 2 && (!boxVariant(columns) || severalBoxes)) {
+        const boxOf = (c) => c.querySelector(":scope > .dimensional-box, :scope > .has-background, :scope > div > .dimensional-box");
+        const squash = (v) => (v || "").replace(/[\s\u00a0]+/g, "");
+        const texts = columns.map((col) => [...col.querySelectorAll(".c-rich-text-editor")].filter((c) => c.closest(".colctrl") === colctrl && !c.parentElement.closest(".c-rich-text-editor") && text2(c)).map((c) => ({ c, box: boxOf(c) })).map((t) => ({ ...t, variant: t.box ? panelOptions(t.box, t.c) : "" })));
+        const onlyBoxes = (i) => texts[i].length > 0 && texts[i].every((t) => t.variant) && squash(texts[i].map((t) => t.c.textContent).join("")) === squash(columns[i].textContent);
+        const at = [0, 1].find((i) => onlyBoxes(i) && !texts[1 - i].some((t) => t.variant));
+        if (at !== void 0) {
+          const panels = texts[at].map(({ c, variant: variant2 }) => {
+            const holder = doc.createElement("div");
+            holder.append(c.cloneNode(true));
+            const nodes = cellNodes(holder, doc);
+            rowCopyStyle([nodes], doc);
+            nodes.filter((n) => n.nodeType === 1 && /^H[1-6]$/.test(n.tagName) && n.querySelector("strong")).forEach((h) => {
+              const walker = doc.createTreeWalker(h, 4);
+              const runs = [];
+              for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+                if (!t.parentElement.closest("strong") && t.nodeValue.replace(/\[\[[^\]]*\]|\]/g, "").trim()) runs.push(t);
+              }
+              runs.forEach((t) => {
+                const m = t.nodeValue.match(/^(\s*(?:\[\[[^\]]*\])*)([\s\S]*?)(\]*\s*)$/);
+                if (!m || !m[2].trim()) return;
+                t.nodeValue = `${m[1]}[[serif]${m[2]}]${m[3]}`;
+              });
+            });
+            const block2 = WebImporter.Blocks.createBlock(doc, { name: `Panel (${variant2})`, cells: [[nodes]] });
+            block2.setAttribute("data-keep", "join");
+            return block2;
+          });
+          const otherNodes = cellNodes(columns[1 - at], doc);
+          rowCopyStyle([otherNodes], doc);
+          const other = doc.createElement("div");
+          other.setAttribute("data-keep", "join");
+          other.append(...otherNodes);
+          const parts2 = at === 0 ? [...panels, other] : [other, ...panels];
+          const ratio = { 8: "flex-67-33", 4: "flex-33-67" }[columnWidth(columns[0])];
+          parts2[0].setAttribute("data-keep", "section");
+          parts2[0].setAttribute("data-section-style", ["flex", ratio].filter(Boolean).join(", "));
+          if (wrapper.hasAttribute("data-row-end")) parts2[0].setAttribute("data-row-end", wrapper.getAttribute("data-row-end"));
+          wrapper.replaceWith(...parts2);
+          return;
+        }
+      }
+      const key2 = columns.map(columnWidth).join(",");
+      const linked = filled.some((col) => [...col.querySelectorAll(".c-standalone-image")].some(linkedImage));
+      const boxes = boxVariant(columns);
+      const lineBoxed = /* @__PURE__ */ new Set();
+      if (!boxes && STD_DRAFT_IMPORT) {
+        columns.flatMap((col) => [...col.querySelectorAll(".has-background:not(.bg-white)")]).filter((b) => b.closest(".colctrl") === colctrl && text2(b) && !b.parentElement.closest(".has-background:not(.bg-white), .dimensional-box")).forEach((b) => {
+          const colour = boxColours()[(b.className.match(/\bbg-([a-z-]+)/) || [])[1]];
+          if (!colour) return;
+          const lines = b.querySelectorAll("p, h1, h2, h3, h4, h5, h6, li").length ? b.querySelectorAll("p, h1, h2, h3, h4, h5, h6, li") : b.querySelectorAll(".line");
+          lines.forEach((line) => {
+            if (!text2(line) || line.parentElement.closest("p, h1, h2, h3, h4, h5, h6, li")) return;
+            const into = line.matches(".line") && line.querySelector(":scope > div") ? line.querySelector(":scope > div") : line;
+            into.prepend(doc.createTextNode(`[[box-${colour}]`));
+            into.append(doc.createTextNode("]"));
+          });
+          lineBoxed.add(b);
+        });
+      }
+      if (!boxes) {
+        colctrl.querySelectorAll("[data-white-tag]").forEach((el3) => {
+          const inBox = el3.closest(".has-background:not(.bg-white), .dimensional-box, .c-full-bleed-panel");
+          if (!inBox || inBox.matches(".c-full-bleed-panel") || inBox.closest(".colctrl") !== colctrl) return;
+          if (lineBoxed.has(inBox)) return;
+          if (el3.firstChild && el3.firstChild.nodeValue === "[[color-white]") el3.firstChild.remove();
+          if (el3.lastChild && el3.lastChild.nodeValue === "]") el3.lastChild.remove();
+          el3.removeAttribute("data-white-tag");
+        });
+      }
+      const parts = columns.length === 2 ? [...columns[0].querySelectorAll(`${CELL_COMPONENTS}, .sectionseparator`)].filter((c) => c.closest(".colctrl") === colctrl && (text2(c) || c.matches(".sectionseparator"))) : [];
+      const firstRule = parts.length > 1 && parts[parts.length - 1].matches(".sectionseparator");
+      const centred = filled.every(centredColumn);
+      let layout = COLUMN_VARIANTS[key2] || COLUMN_VARIANTS[columns.map(desktopWidth).join(",")];
+      if (!layout && stdProductPage(doc) && columns.length === 2) {
+        const first = desktopWidth(columns[0]);
+        layout = { 4: "columns-33-67", 6: "columns-50-50", 8: "columns-67-33" }[[4, 6, 8].reduce((x, y) => Math.abs(y - first) < Math.abs(x - first) ? y : x)];
+      }
+      const variant = [
+        layout,
+        linked ? "media-pair" : "",
+        stackRow(columns) ? "stack" : "",
+        boxes,
+        imageBorder(columns),
+        centred ? "text-center" : "",
+        firstRule ? "left-border-bottom" : "",
+        // (product pages: the row's image columns; an icon beside its text, Sage CHG cloths' 25+)
+        stdProductPage(doc) && smallImages(filled.filter((col) => col.querySelector(".c-standalone-image img"))) ? "image-centre" : "",
+        stdProductPage(doc) && colctrl.getAttribute("data-std-valign") === "middle" ? "valign-middle" : ""
+      ].filter(Boolean).join(", ");
+      const cells = columns.map((col) => cellNodes(col, doc));
+      const style = rowCopyStyle(cells, doc);
+      const colours = STD_DRAFT_IMPORT && !boxes ? columns.map((col) => {
+        const box = cellBox(col);
+        return box && box.kind === "whole" && box.colour !== "boxed" ? box.colour : "";
+      }) : [];
+      const block = STD_DRAFT_IMPORT && !colctrl.hasAttribute("data-columns") && tileCards(cells, variant, doc, colours) || WebImporter.Blocks.createBlock(doc, {
+        name: variant ? `Columns (${variant})` : "Columns",
+        cells: [cells]
+      });
+      block.setAttribute("data-keep", "section");
+      if (style) block.setAttribute("data-section-style", style);
+      if (wrapper.hasAttribute("data-row-end")) block.setAttribute("data-row-end", wrapper.getAttribute("data-row-end"));
+      wrapper.replaceWith(block);
+    });
+    [...main.querySelectorAll(".c-marketo-form")].forEach((component) => {
+      const form = marketoBlock(component, doc);
+      if (!form) return;
+      form.setAttribute("data-keep", "section");
+      (component.closest(".marketoform") || component).replaceWith(form);
+    });
+  }
   function columnRows(main, doc) {
+    if (STD_DRAFT_IMPORT) {
+      reviewColumnRows(main, doc);
+      return;
+    }
     [...main.querySelectorAll(".colctrl")].reverse().forEach((colctrl) => {
       const all = rowColumns(colctrl);
       const filled = all.filter((col) => text2(col) || col.querySelector("img, [data-asset-path], iframe, form, table"));
@@ -19042,6 +23443,62 @@ var CustomImportScript = (() => {
       if (!form) return;
       form.setAttribute("data-keep", "section");
       (component.closest(".marketoform") || component).replaceWith(form);
+    });
+  }
+  function tableCellNodes(td, doc) {
+    const cell = td.cloneNode(true);
+    cell.querySelectorAll(".cell-mobile-title").forEach((el3) => el3.remove());
+    cell.querySelectorAll(".cell-content").forEach((el3) => el3.replaceWith(...el3.childNodes));
+    if (!text2(cell)) return [];
+    cell.querySelectorAll("a[href]").forEach((a) => {
+      a.setAttribute("href", newTabHref(a, absoluteAsset(a.getAttribute("href"))));
+    });
+    const div = doc.createElement("div");
+    div.append(...cell.childNodes);
+    return [div];
+  }
+  function headerRow(tr) {
+    const cells = [...tr.children].filter((c) => /^T[HD]$/.test(c.tagName));
+    if (cells.some((c) => c.tagName === "TH" && text2(c))) return true;
+    const filled = cells.filter((c) => text2(c));
+    const squash = (value) => value.replace(/[\s\u00a0]+/g, "");
+    return filled.length > 0 && filled.every((c) => squash([...c.querySelectorAll("b, strong")].filter((b) => !b.parentElement.closest("b, strong")).map((b) => b.textContent).join("")) === squash(c.textContent));
+  }
+  function dataTables(main, doc) {
+    main.querySelectorAll(".c-patenttables, .c-table").forEach((component) => {
+      if (!component.isConnected || component.parentElement.closest(".c-patenttables, .c-table")) return;
+      const table = component.querySelector("table");
+      const trs = table ? [...table.querySelectorAll("tr")].filter((tr) => text2(tr)) : [];
+      if (!trs.length) return;
+      const header = headerRow(trs[0]);
+      if (header) {
+        trs[0].querySelectorAll("b, strong").forEach((b) => b.replaceWith(...b.childNodes));
+      }
+      const sheet = component.matches(".c-patenttables");
+      const options = [
+        header ? "" : "no-header",
+        sheet || component.matches(".mobile-enabled") ? "mobile-stacked" : "",
+        sheet ? "sheet" : ""
+      ].filter(Boolean);
+      let rows = trs.map((tr) => [...tr.children].filter((c) => /^T[HD]$/.test(c.tagName)).map((td) => tableCellNodes(td, doc)));
+      const width = Math.max(...rows.map((r) => r.length));
+      const used = [...Array(width).keys()].filter((i) => rows.some((r) => r[i] && r[i].length));
+      rows = rows.map((r) => used.map((i) => r[i] || []));
+      const block = WebImporter.Blocks.createBlock(doc, {
+        name: options.length ? `Table (${options.join(", ")})` : "Table",
+        cells: rows
+      });
+      block.setAttribute("data-std-table", "");
+      block.setAttribute("data-keep", "body");
+      const subheading = component.querySelector(".component-subheading");
+      const parts = [block];
+      if (subheading && text2(subheading)) {
+        const h3 = doc.createElement("h3");
+        h3.textContent = text2(subheading);
+        h3.setAttribute("data-keep", "body");
+        parts.unshift(h3);
+      }
+      (component.closest(".table.parbase, .patenttables") || component).replaceWith(...parts);
     });
   }
   function tableRows(table) {
@@ -19145,16 +23602,32 @@ var CustomImportScript = (() => {
   }
   function fullWidthImages(main, doc) {
     main.querySelectorAll(".imgBoxId.full-width-img").forEach((box) => {
-      var _a, _b;
       const img = box.querySelector("img");
       if (!img) return;
-      const desktop = ((_b = (_a = box.querySelector("source[srcset]") || {}).getAttribute) == null ? void 0 : _b.call(_a, "srcset")) || img.getAttribute("src");
+      const desktop = (box.querySelector("source[srcset]") || {}).getAttribute?.("srcset") || img.getAttribute("src");
       const phone = img.getAttribute("src");
       const alt = img.getAttribute("alt") || "";
+      const sources = [.../* @__PURE__ */ new Set([desktop, phone])].filter(Boolean);
+      if (stdReviewPage(doc)) {
+        box.replaceWith(...sources.map((src, i) => {
+          const one = doc.createElement("div");
+          one.setAttribute("data-keep", "nodes");
+          const device = ["desktop-only", "mobile-only"][i];
+          one.setAttribute("data-section-style", sources.length > 1 ? `full-width-image, ${device}` : "full-width-image");
+          const p = doc.createElement("p");
+          const image3 = doc.createElement("img");
+          image3.setAttribute("src", src);
+          image3.setAttribute("alt", alt);
+          p.append(image3);
+          one.append(p);
+          return one;
+        }));
+        return;
+      }
       const holder = doc.createElement("div");
       holder.setAttribute("data-keep", "nodes");
       holder.setAttribute("data-section-style", box.classList.contains("bg-shadow") ? "full-width-image, shadow" : "full-width-image");
-      [.../* @__PURE__ */ new Set([desktop, phone])].filter(Boolean).forEach((src) => {
+      sources.forEach((src) => {
         const p = doc.createElement("p");
         const image3 = doc.createElement("img");
         image3.setAttribute("src", src);
@@ -19178,11 +23651,39 @@ var CustomImportScript = (() => {
     return el3;
   }
   var TITLE_SIZES = ["1-25", "1-5", "1-75", "2", "2-5"];
-  function titleFromHeading(heading2, doc) {
+  function reviewTitleFromHeading(heading2, doc) {
     const level = heading2.tagName;
     const h1 = renameTo(heading2, "h1", doc);
     const spans = [...h1.querySelectorAll('[class*="fontsize-"]')].filter((span) => text2(span) === text2(h1));
-    const size = spans.map((span) => (/\bfontsize-([\d-]+)em\b/.exec(span.className) || [])[1]).find((n) => TITLE_SIZES.includes(n));
+    let size = spans.map((span) => (/\bfontsize-([\d-]+)em\b/.exec(span.className) || [])[1]).find((n) => TITLE_SIZES.includes(n));
+    if (size && stdReviewPage(doc)) {
+      const factor = spans.map((span) => /\bfontsize-(\d+)(?:-(\d+))?em\b/.exec(span.className) || []).filter((m) => m[1]).reduce((f, m) => f * Number(`${m[1]}.${m[2] || 0}`), 1);
+      const off = (n) => Math.abs(Math.log(Number(n.replace("-", ".")) / factor));
+      size = TITLE_SIZES.reduce((x, y) => off(y) < off(x) ? y : x);
+    }
+    const h4Enlarged = level === "H4" && size === "2-5";
+    if (size) spans.forEach((span) => span.classList.remove(...[...span.classList].filter((c) => c.startsWith("fontsize-"))));
+    if (h4Enlarged) spans[0].classList.add("fontsize-h4-2-5");
+    if (/^H[4-6]$/.test(level) && !h1.querySelector(".futura-bold, b, strong")) {
+      const bold = doc.createElement("span");
+      bold.className = "futura-bold";
+      bold.append(...h1.childNodes);
+      h1.append(bold);
+    }
+    if (size && !h4Enlarged) sizeTagged(h1, `text-${size}`, doc);
+    return h1;
+  }
+  function titleFromHeading(heading2, doc) {
+    if (STD_DRAFT_IMPORT) return reviewTitleFromHeading(heading2, doc);
+    const level = heading2.tagName;
+    const h1 = renameTo(heading2, "h1", doc);
+    const spans = [...h1.querySelectorAll('[class*="fontsize-"]')].filter((span) => text2(span) === text2(h1));
+    let size = spans.map((span) => (/\bfontsize-([\d-]+)em\b/.exec(span.className) || [])[1]).find((n) => TITLE_SIZES.includes(n));
+    if (size && stdReviewPage(doc)) {
+      const factor = spans.map((span) => /\bfontsize-(\d+)(?:-(\d+))?em\b/.exec(span.className) || []).filter((m) => m[1]).reduce((f, m) => f * Number(`${m[1]}.${m[2] || 0}`), 1);
+      const off = (n) => Math.abs(Math.log(Number(n.replace("-", ".")) / factor));
+      size = TITLE_SIZES.reduce((x, y) => off(y) < off(x) ? y : x);
+    }
     const h4Enlarged = level === "H4" && size === "2-5";
     if (size) spans.forEach((span) => span.classList.remove(...[...span.classList].filter((c) => c.startsWith("fontsize-"))));
     if (h4Enlarged) spans[0].classList.add("fontsize-h4-2-5");
@@ -19200,6 +23701,93 @@ var CustomImportScript = (() => {
       sizeTagged(h1, serif ? "text-1-75,serif" : "text-1-75", doc);
     }
     return h1;
+  }
+  var assetName = (src) => ((src || "").match(/\/is\/(?:image|content)\/([^?#]+)/) || [])[1] || "";
+  function iconSources(main) {
+    const names = /* @__PURE__ */ new Set();
+    main.querySelectorAll('.standaloneimage[class*="aem-GridColumn--default--"]').forEach((col) => {
+      const grid = col.parentElement && col.parentElement.className.match(/\baem-Grid--default--(\d+)\b/);
+      const width = col.className.match(/\baem-GridColumn--default--(\d+)\b/);
+      let beside = col.nextElementSibling && col.nextElementSibling.matches(".text, .largeheadline") && text2(col.nextElementSibling);
+      let share = grid && width ? Number(width[1]) / Number(grid[1]) : 1;
+      const block = col.parentElement && col.parentElement.parentElement;
+      if (!beside && grid && width && block && block.matches(".buildingblock")) {
+        const outer = block.parentElement && block.parentElement.className.match(/\baem-Grid--default--(\d+)\b/);
+        const blockWidth = block.className.match(/\baem-GridColumn--default--(\d+)\b/);
+        if (outer && blockWidth) share *= Number(blockWidth[1]) / Number(outer[1]);
+        beside = block.nextElementSibling && text2(block.nextElementSibling);
+      }
+      if (!grid || !width || !beside || share * 4 > 1) return;
+      col.querySelectorAll("img").forEach((img) => names.add(assetName(img.getAttribute("src"))));
+    });
+    names.delete("");
+    return names;
+  }
+  function iconBlocks(root, icons, doc) {
+    root.querySelectorAll("table").forEach((table) => {
+      const trs = [...table.querySelectorAll(":scope > tbody > tr, :scope > tr")];
+      const head = trs[0] && trs[0].firstElementChild;
+      const m = head && head.textContent.trim().match(/^(Cards Corp|Columns)(?: \((.*)\))?$/);
+      if (!m) return;
+      const names = [...table.querySelectorAll("img")].map((img) => assetName(img.getAttribute("src"))).concat([...table.querySelectorAll("a[href]")].map((a) => assetName(a.getAttribute("href"))).filter((n) => n && !/\.(?:m3u8|mp4)$/.test(n)));
+      if (!names.length || !names.every((n) => icons.has(n))) return;
+      const media = (n) => n.nodeType === 1 && (n.matches("img, picture") || !!n.querySelector("img, picture") || n.matches("a[href], p") && icons.has(assetName((n.matches("a") ? n : n.querySelector("a[href]"))?.getAttribute("href"))));
+      const units = [];
+      trs.slice(1).forEach((tr) => {
+        const cells2 = [...tr.children];
+        if (m[1] === "Cards Corp" && cells2.length === 2) {
+          units.push({ row: units.length, nodes: [...cells2[0].childNodes, ...cells2[1].childNodes] });
+          return;
+        }
+        if (m[1] === "Columns" && cells2.length === 2 && [...cells2[0].childNodes].some(media) && ![...cells2[1].childNodes].some(media)) {
+          const nodes = [...cells2[0].childNodes];
+          const at = nodes.findIndex(media);
+          const row2 = units.length ? units[units.length - 1].row + 1 : 0;
+          units.push({
+            row: row2,
+            nodes: [nodes[at], ...nodes.filter((n, k) => k !== at), ...cells2[1].childNodes]
+          });
+          return;
+        }
+        const row = units.length ? units[units.length - 1].row + 1 : 0;
+        cells2.forEach((cell) => {
+          const nodes = [...cell.childNodes];
+          const at = nodes.findIndex(media);
+          if (at < 0) return;
+          units.push({ row, nodes: [nodes[at], ...nodes.filter((n, k) => k !== at)] });
+        });
+      });
+      if (!units.length) return;
+      const perRow = m[1] === "Cards Corp" ? { "two-up": 2, "three-up": 3 }[(m[2] || "").split(", ").find((v) => /-up$/.test(v))] || 3 : 0;
+      const grouped = [];
+      units.forEach((unit, i) => {
+        const at = perRow ? Math.floor(i / perRow) : unit.row;
+        (grouped[at] = grouped[at] || []).push(unit.nodes);
+      });
+      const rows = grouped.filter(Boolean);
+      const cells = rows.every((r) => r.length === 1) ? rows.map(([nodes]) => [[nodes[0]], nodes.slice(1)]) : rows.map((r) => r.map((nodes) => {
+        const [icon, ...rest] = nodes;
+        const paragraph = (inline2) => {
+          const p = doc.createElement("p");
+          p.append(...inline2);
+          return p;
+        };
+        const block = (n) => n.nodeType === 1 && /^(P|H[1-6]|UL|OL|DIV|TABLE)$/.test(n.tagName);
+        const filled = (list) => list.some((n) => n.nodeType === 1 || n.textContent.trim());
+        const out = [block(icon) ? icon : paragraph([icon])];
+        let run = [];
+        rest.forEach((n) => {
+          if (block(n)) {
+            if (filled(run)) out.push(paragraph(run));
+            run = [];
+            out.push(n);
+          } else run.push(n);
+        });
+        if (filled(run)) out.push(paragraph(run));
+        return out;
+      }));
+      table.replaceWith(WebImporter.Blocks.createBlock(doc, { name: "Columns (icon-text)", cells }));
+    });
   }
   function dropDamVideos(main) {
     main.querySelectorAll(".c-standalone-video").forEach((video2) => {
@@ -19235,43 +23823,69 @@ var CustomImportScript = (() => {
   }
   function transform(hookName, element, payload) {
     if (hookName !== "beforeTransform") return;
+    if (STD_DRAFT_IMPORT) {
+      element.querySelectorAll(".overlayparsys").forEach((overlay) => {
+        const box = overlay.querySelector('.has-background[class*="bg-"]');
+        const bg = box && [...box.classList].find((c) => /^bg-/.test(c));
+        if (bg) overlay.setAttribute("data-std-box", bg);
+      });
+    }
     if (!payload || !payload.template || !TEMPLATES.includes(payload.template.name)) return;
     const doc = element.ownerDocument;
     const main = doc.querySelector('[role="main"]') || element;
     const path = sourcePath(payload);
+    const productXf = stdProductPage(doc) && payload.template.name === "long-page-detail-corp-fragments";
     main.querySelectorAll("a[href]").forEach((a) => {
       const href = a.getAttribute("href").replace(/^https:\/\/www\.stryker\.com/, "");
       if (SOURCE_REDIRECTS[href]) a.setAttribute("href", SOURCE_REDIRECTS[href]);
     });
     main.querySelectorAll(".hero-space").forEach((el3) => el3.remove());
-    main.querySelectorAll('.c-standalone-image img[class*="bor-"]').forEach((img) => {
-      img.closest(".c-standalone-image").setAttribute("data-image-border", "");
-    });
+    if (!STD_DRAFT_IMPORT) {
+      main.querySelectorAll('.c-standalone-image img[class*="bor-"]').forEach((img) => {
+        img.closest(".c-standalone-image").setAttribute("data-image-border", "");
+      });
+    }
+    if (stdReviewPage(doc)) {
+      const STEPS = ["8", "1-25", "1-5", "1-75", "2", "2-5"];
+      main.querySelectorAll('span[style*="font-size"]').forEach((span) => {
+        const m = (span.getAttribute("style") || "").match(/font-size:\s*(\d+(?:\.\d+)?)px/i);
+        if (!m) return;
+        const factor = Number(m[1]) / 14;
+        const off = (n) => Math.abs(Math.log((n === "8" ? 0.8 : Number(n.replace("-", "."))) / factor));
+        const step = STEPS.reduce((x, y) => off(y) < off(x) ? y : x);
+        if (Math.abs(factor - 1) > 0.1) span.classList.add(`fontsize-${step}em`);
+      });
+    }
     dropDamVideos(main);
-    banners(main, doc);
+    if (!STD_DRAFT_IMPORT) banners(main, doc);
     main.querySelectorAll(".fullWidthImageHero").forEach((el3) => el3.setAttribute("data-keep", "section"));
     fullWidthImages(main, doc);
     spaceUrlColons(main, doc);
     const nav = localNav(main, doc);
-    if (nav) {
+    if (nav && !STD_DRAFT_IMPORT) {
       const COMPONENT2 = '[class^="c-"], [class*=" c-"]';
       const first = [...main.querySelectorAll(COMPONENT2)].find((c) => !c.parentElement.closest(COMPONENT2));
       const empty = first && first.matches(".c-largeheadline") && !text2(first) && !first.querySelector("img, picture, video, iframe, [data-asset-path]");
       if (empty) first.setAttribute("data-spacer", "");
     }
-    experienceFragments(main, doc, long_page_detail_corp_xf_default[path] || [], long_page_detail_corp_xf_slots_default[path]);
+    const pageXfs = stdPageList(doc, "xfs") || product_detail_xf_default[path] || (STD_REVIEW_IMPORT ? review_pages_xf_default[path] : void 0);
+    if (!(stdProductPage(doc) && productFragments(main, doc, pageXfs))) {
+      experienceFragments(main, doc, long_page_detail_corp_xf_default[path] || [], long_page_detail_corp_xf_slots_default[path]);
+    }
     sectionTitles(main, doc);
     downloadTitles(main, doc);
     videoCaptions(main, doc);
-    const hasTitle = !!(main.querySelector(".h1-title h1") && text2(main.querySelector(".h1-title h1"))) || !!main.querySelector(".fullWidthImageHero h1, .c-autocarousel h1") || main.hasAttribute("data-banner-title");
+    if (STD_DRAFT_IMPORT) dataTables(main, doc);
+    const hasTitle = productXf || !!(main.querySelector(".h1-title h1") && text2(main.querySelector(".h1-title h1"))) || !!main.querySelector(".fullWidthImageHero h1, .c-autocarousel h1") || main.hasAttribute("data-banner-title");
     main.removeAttribute("data-banner-title");
     const isFragment = payload.template.name === "long-page-detail-corp-fragments";
     const titleHeadings = H1_TITLE_ONLY.includes(payload.template.name) ? "h1" : ":is(h1, h2, h3, h4, h5, h6)";
     let firstTitle = !hasTitle && !isFragment && [...main.querySelectorAll(`.c-largeheadline, .c-rich-text-editor ${titleHeadings}`)].find((el3) => text2(el3) && !el3.closest(".h1-title"));
     const firstHeadline = firstTitle && firstTitle.matches(".c-largeheadline") ? firstTitle : null;
     if (firstTitle && !firstHeadline) firstTitle = titleFromHeading(firstTitle, doc);
+    const slideTitle = stdProductPage(doc) ? [...main.querySelectorAll(".c-autocarousel .c-rich-text-editor h1")].find((x) => text2(x) && !x.closest(".slick-cloned")) : null;
     main.querySelectorAll(".c-rich-text-editor h1").forEach((h) => {
-      if (h === firstTitle) return;
+      if (h === firstTitle || h === slideTitle) return;
       const squash = (value) => value.replace(/[\s\u00a0]+/g, "");
       const bold = [...h.querySelectorAll(".futura-bold, b, strong")].filter((b) => !b.parentElement.closest(".futura-bold, b, strong"));
       const serif = squash(bold.map((b) => b.textContent).join("")) !== squash(h.textContent);
@@ -19287,15 +23901,47 @@ var CustomImportScript = (() => {
         if (!b.closest(".futura-bold") && !b.querySelector(".futura-bold")) b.replaceWith(...b.childNodes);
       });
     }
+    const icons = stdProductPage(doc) ? iconSources(main) : null;
     const helpers = {
       cellNodes,
       richText,
       text: text2,
       tagCopy
     };
-    if (isFragment) buildingBlockRows(main, doc);
+    const pageSlides = stdPageList(doc, "slides") || product_detail_slide_xf_default[path];
+    if (stdProductPage(doc) && pageSlides) {
+      const slides = [...main.querySelectorAll(".carouselslide")].filter((s) => !s.closest(".slick-cloned") && !s.classList.contains("slick-cloned"));
+      slides.forEach((slide, i) => {
+        const pair = pageSlides[i];
+        const overlay = slide.querySelector(".overlayparsys");
+        if (!pair || !pair[1] || slide.closest(".c-autocarousel") || overlay && text2(overlay)) return;
+        const kept = (xf, style) => {
+          const a = doc.createElement("a");
+          a.setAttribute("href", reviewFragmentPath(xf));
+          a.textContent = reviewFragmentPath(xf);
+          const box = doc.createElement("div");
+          box.setAttribute("data-keep", "nodes");
+          box.setAttribute("data-section-style", style);
+          box.append(WebImporter.Blocks.createBlock(doc, { name: "Fragment", cells: [[a]] }));
+          return box;
+        };
+        slide.replaceWith(kept(pair[0], "desktop-only"), kept(pair[1], "mobile-only"));
+        const done = doc.documentElement.getAttribute("data-std-media-slides");
+        doc.documentElement.setAttribute("data-std-media-slides", [done, pair[0]].filter(Boolean).join("|"));
+      });
+    }
+    if (isFragment && !STD_DRAFT_IMPORT) buildingBlockRows(main, doc);
     convertBeforeRows(main, doc, helpers);
     markRowEnds(main);
+    if (stdProductPage(doc)) {
+      main.querySelectorAll(".standaloneimage").forEach((col) => {
+        const img = col.querySelector("img");
+        const name = img && (assetName(img.getAttribute("src")) || assetName(img.getAttribute("data-src")));
+        if (name && /(^|\/)vertical-separator$/i.test(name)) col.remove();
+      });
+      main.querySelectorAll(".sectionseparator.aem-GridColumn--default--hide").forEach((el3) => el3.remove());
+    }
+    if (STD_DRAFT_IMPORT) xfGridRows(main, doc, productXf ? ".aem-Grid" : void 0);
     columnRows(main, doc);
     gridRows(main);
     convertAfterRows(main, doc, helpers);
@@ -19311,9 +23957,12 @@ var CustomImportScript = (() => {
     buildArticle(element, {
       keep: ".c-resourcesanddownload, [data-keep]",
       spacer: false,
-      componentStyle: columnStyle
+      componentStyle: columnStyle,
+      // review build of the shared fragments: Text style sizes, icon rows side by side
+      stdText: STD_DRAFT_IMPORT && payload.template.name === "long-page-detail-corp-fragments"
     });
-    formsWithAside(element);
+    if (icons && icons.size) iconBlocks(element, icons, doc);
+    if (!STD_DRAFT_IMPORT) formsWithAside(element);
     if (nav) element.prepend(nav, doc.createElement("hr"));
   }
 
@@ -19475,7 +24124,7 @@ var CustomImportScript = (() => {
     try {
       const { hostname } = new URL(payload.params.originalURL);
       if (hostname === "www.stryker.com") return CORP_HOST_RE;
-    } catch (e) {
+    } catch {
     }
     return PATIENTS_HOST_RE;
   }
@@ -19669,7 +24318,7 @@ var CustomImportScript = (() => {
     let u;
     try {
       u = new URL(urlStr, "https://x/");
-    } catch (e) {
+    } catch {
       return false;
     }
     if (u.pathname.startsWith("/is/image/")) {
@@ -19736,7 +24385,7 @@ var CustomImportScript = (() => {
   var PAGE_TEMPLATE = {
     name: "base",
     group: "legal",
-    description: "www.stryker.com legal, governance and policy pages (#517): built as the long-page-detail-corp pages (H1 or underlined H2 title, rich text, section titles as underlined H2 with their ids, Accordion, conventions buttons, Columns, small print as a `disclaimer` section); source tables as `Table (no-header, striped)` blocks; `published` with `last-updated: show` (false where the source hides the line).",
+    description: "www.stryker.com legal, governance and policy pages (#517): built as the long-page-detail-corp pages (H1 or underlined H2 title, rich text, section titles as underlined H2 with their ids, Accordion, conventions buttons, Columns, small print as a `disclaimer` section); source tables as `Table (no-header)` blocks; `published` with `last-updated: show` (false where the source hides the line).",
     urls: [
       "https://www.stryker.com/us/en/legal/terms-of-use.html",
       "https://www.stryker.com/us/en/about/governance/bylaws.html",
@@ -19750,7 +24399,7 @@ var CustomImportScript = (() => {
     transform3
   ];
   function executeTransformers(hookName, element, payload) {
-    const enhancedPayload = __spreadProps(__spreadValues({}, payload), { template: PAGE_TEMPLATE });
+    const enhancedPayload = { ...payload, template: PAGE_TEMPLATE };
     transformers.forEach((fn) => {
       try {
         fn.call(null, hookName, element, enhancedPayload);
@@ -19827,7 +24476,7 @@ var CustomImportScript = (() => {
       });
       const tiles = group.some((bb) => bb.querySelector(".c-standalone-image img[src]"));
       const block = WebImporter.Blocks.createBlock(document, {
-        name: heads && "Columns (color-heads)" || (tiles ? "Columns" : "Columns (striped)"),
+        name: heads && "Columns (blue-lead)" || (tiles ? "Columns" : "Columns (striped)"),
         cells: [cells]
       });
       block.setAttribute("data-keep", "flow");
@@ -19855,7 +24504,7 @@ var CustomImportScript = (() => {
       }));
       if (!cells.length) return;
       const block = WebImporter.Blocks.createBlock(document, {
-        name: "Table (no-header, striped, body-bold)",
+        name: "Table (no-header)",
         cells
       });
       block.setAttribute("data-keep", "flow");
@@ -19881,9 +24530,9 @@ var CustomImportScript = (() => {
       if (!styles.includes("separator")) return;
       let hr = table.previousElementSibling;
       while (hr && hr.tagName !== "HR") hr = hr.previousElementSibling;
-      let title = hr == null ? void 0 : hr.previousElementSibling;
-      while ((title == null ? void 0 : title.tagName) === "TABLE") title = title.previousElementSibling;
-      if ((title == null ? void 0 : title.tagName) !== "H1") return;
+      let title = hr?.previousElementSibling;
+      while (title?.tagName === "TABLE") title = title.previousElementSibling;
+      if (title?.tagName !== "H1") return;
       const u = document.createElement("u");
       u.append(...title.childNodes);
       title.append(u);
@@ -19907,7 +24556,10 @@ var CustomImportScript = (() => {
       if (table.querySelector('a[href^="tel:"], h4 + p')) addVariant(table, "contact-lines");
       if (table.querySelector("p > strong > a > u")) addVariant(table, "arrow-links");
     });
-    blockTables(main, "Accordion (divided").forEach((table) => addVariant(table, "futura-labels"));
+    blockTables(main, "Accordion (divided").forEach((table) => {
+      addVariant(table, "futura-labels");
+      dropVariant(table, "divided");
+    });
   }
   function trimEmptyCells(main) {
     main.querySelectorAll("table").forEach((table) => {
@@ -19960,12 +24612,11 @@ var CustomImportScript = (() => {
     "neurovascular/dfu"
   ];
   function sectionStyles(main, document, url, extra) {
-    var _a, _b, _c, _d;
-    const widths = ((_a = WIDTH_STYLES.find(([key2]) => url.includes(key2))) == null ? void 0 : _a[1]) || [];
+    const widths = WIDTH_STYLES.find(([key2]) => url.includes(key2))?.[1] || [];
     const hrs = [...main.children].filter((n) => n.tagName === "HR");
     const ends = [...hrs, null];
-    const drop = ((_b = DROP_STYLES.find(([key2]) => url.includes(key2))) == null ? void 0 : _b[1]) || [];
-    const copyWidth = (_c = COPY_WIDTH.find(([key2]) => url.includes(key2))) == null ? void 0 : _c[1];
+    const drop = DROP_STYLES.find(([key2]) => url.includes(key2))?.[1] || [];
+    const copyWidth = COPY_WIDTH.find(([key2]) => url.includes(key2))?.[1];
     const count = Math.max(widths.length, hrs.length + 1, ...[...extra.keys()].map((i) => i + 1));
     for (let i = 0; i < count; i += 1) {
       const add = [...extra.get(i) || []].filter((v) => !drop.includes(v));
@@ -19973,7 +24624,7 @@ var CustomImportScript = (() => {
       if (BOLD_BODY.some((key2) => url.includes(key2)) && !add.includes("bold-body")) add.push("bold-body");
       if (copyWidth && !widths[i] && !add.some((a) => a.startsWith("headline"))) {
         let titled = false;
-        let n = i ? (_d = hrs[i - 1]) == null ? void 0 : _d.nextElementSibling : main.firstElementChild;
+        let n = i ? hrs[i - 1]?.nextElementSibling : main.firstElementChild;
         for (; n && n !== ends[i]; n = n.nextElementSibling) {
           if (n.matches("h1, h2") || n.querySelector("h1, h2")) titled = true;
         }
@@ -20012,13 +24663,10 @@ var CustomImportScript = (() => {
     });
   }
   function indentedLists(main, document) {
-    const indent = (p) => {
-      var _a;
-      return parseInt(((_a = (p.getAttribute("style") || "").match(/margin-left:\s*(\d+)px/)) == null ? void 0 : _a[1]) || "0", 10);
-    };
+    const indent = (p) => parseInt((p.getAttribute("style") || "").match(/margin-left:\s*(\d+)px/)?.[1] || "0", 10);
     main.querySelectorAll("p").forEach((first) => {
       const prev = first.previousElementSibling;
-      if (!first.isConnected || !indent(first) || (prev == null ? void 0 : prev.matches("p")) && indent(prev)) return;
+      if (!first.isConnected || !indent(first) || prev?.matches("p") && indent(prev)) return;
       const run = [];
       for (let n = first; n && n.matches("p") && indent(n); n = n.nextElementSibling) run.push(n);
       const steps = [...new Set(run.map(indent))].sort((a, b) => a - b);
@@ -20047,14 +24695,12 @@ var CustomImportScript = (() => {
     });
   }
   function publishedDate(document) {
-    var _a;
-    const value = ((_a = document.querySelector("#hiddenPublishedDate")) == null ? void 0 : _a.getAttribute("value")) || "";
+    const value = document.querySelector("#hiddenPublishedDate")?.getAttribute("value") || "";
     const m = value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
     return m ? `${m[3]}-${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}` : "";
   }
   var HERO_OPTIONS = "image-slide, text-above, framed, top-18, left-7-5, size-3-5";
   function heroImage2(main, document, url) {
-    var _a;
     if (!url.includes("legal/icrc")) return;
     const imgs = [...main.querySelectorAll('p > a[href*="media-assets.stryker.com"]')].filter((a) => text4(a) === a.getAttribute("href"));
     if (!imgs.length) return;
@@ -20071,7 +24717,7 @@ var CustomImportScript = (() => {
     cells.push([[heading2, ...rest]]);
     const hero2 = WebImporter.Blocks.createBlock(document, { name: `Hero Corp (${HERO_OPTIONS})`, cells });
     holder.replaceWith(hero2);
-    while (((_a = main.firstElementChild) == null ? void 0 : _a.tagName) === "HR") main.firstElementChild.remove();
+    while (main.firstElementChild?.tagName === "HR") main.firstElementChild.remove();
     main.querySelectorAll("table").forEach((table) => {
       if (text4(table.querySelector("th, tr")) === "Section Metadata" && (text4(table).includes("full-width-image") || text4(table).includes("spacer") && !text4(table).includes("large"))) table.remove();
     });
@@ -20080,7 +24726,7 @@ var CustomImportScript = (() => {
     if (!url.includes("/hemorrhagic-stroke/mri")) return;
     main.querySelectorAll("table").forEach((table) => {
       const head = table.querySelector("th, td");
-      if (/^Columns \(columns[- ]50[- ]50\)$/.test(text4(head))) head.textContent = "Columns (columns 50 50, stack)";
+      if (/^Columns \(columns[- ]50[- ]50\)$/.test(text4(head))) head.textContent = "Columns (columns-50-50, stack)";
     });
   }
   function committeeColumns(main, document, url) {
@@ -20106,7 +24752,6 @@ var CustomImportScript = (() => {
     if (document.querySelector("#publishedDate.hidden")) document.body.setAttribute("data-date-hidden", "");
   }
   function transformPage(payload, group, built2) {
-    var _a, _b;
     const { document, url, params } = payload;
     const main = document.body;
     const hcp = !!document.querySelector(".g-hcpbanner");
@@ -20121,7 +24766,7 @@ var CustomImportScript = (() => {
     contacts(main, document, contactReport);
     splitStandaloneLinks(main, document);
     executeTransformers("beforeTransform", main, payload);
-    built2 == null ? void 0 : built2(main, document);
+    built2?.(main, document);
     executeTransformers("afterTransform", main, payload);
     const bracketStyles = stripBrackets(main, document);
     committeeColumns(main, document, url);
@@ -20138,7 +24783,7 @@ var CustomImportScript = (() => {
     main.appendChild(document.createElement("hr"));
     const meta = WebImporter.Blocks.getMetadata(document);
     if (meta.Title) meta.Title = meta.Title.replace(/\s*\|\s*Stryker\s*$/i, "");
-    const keywords = (_b = (_a = document.querySelector('meta[name="keywords" i]')) == null ? void 0 : _a.getAttribute("content")) == null ? void 0 : _b.trim();
+    const keywords = document.querySelector('meta[name="keywords" i]')?.getAttribute("content")?.trim();
     if (keywords) meta.Keywords = keywords;
     meta.site = "corp";
     applyBaseMeta(meta, url, group);
@@ -20174,7 +24819,7 @@ var CustomImportScript = (() => {
   var PAGE_TEMPLATE2 = {
     name: "base",
     group: "patents",
-    description: "www.stryker.com patents and trademarks pages (#518). Patents index: Columns (columns-50-50, stack) hero [gold H1 (bold + italic) + notice | image], the product-line links as plain paragraphs in a `separator` section, the document code in a `disclaimer` section. Patents tables and trademarks: each source table as one `Table (no-header, striped, stacked)` (columns empty in every row dropped); trademarks first has its H1 and description in a `serif, p-1-5, width-50` section. `published` from the source date with `last-updated: show`.",
+    description: "www.stryker.com patents and trademarks pages (#518). Patents index: Columns (columns-50-50, stack) hero [gold H1 (bold + italic) + notice | image], the product-line links as plain paragraphs in a `separator` section, the document code in a `disclaimer` section. Patents tables and trademarks: each source table as one `Table (no-header, mobile-stacked)` (columns empty in every row dropped); trademarks first has its H1 and description in a `serif, p-1-5, width-50` section. `published` from the source date with `last-updated: show`.",
     urls: [
       "https://www.stryker.com/us/en/about/patents.html",
       "https://www.stryker.com/us/en/about/patents/Spine-patents.html",
@@ -20188,7 +24833,7 @@ var CustomImportScript = (() => {
   ]];
   var transformers2 = [transform2, transform3];
   function executeTransformers2(hookName, element, payload) {
-    const enhancedPayload = __spreadProps(__spreadValues({}, payload), { template: PAGE_TEMPLATE2 });
+    const enhancedPayload = { ...payload, template: PAGE_TEMPLATE2 };
     transformers2.forEach((fn) => {
       try {
         fn.call(null, hookName, element, enhancedPayload);
@@ -20208,13 +24853,11 @@ var CustomImportScript = (() => {
     return p;
   }
   function publishedDate2(document) {
-    var _a;
-    const value = ((_a = document.querySelector("#hiddenPublishedDate")) == null ? void 0 : _a.getAttribute("value")) || "";
+    const value = document.querySelector("#hiddenPublishedDate")?.getAttribute("value") || "";
     const m = value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
     return m ? `${m[3]}-${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}` : "";
   }
   function pageHero(document, src) {
-    var _a;
     const component = src.querySelector(".c-page-hero");
     if (!component) return { nodes: [], rule: false };
     const heading2 = [];
@@ -20237,7 +24880,7 @@ var CustomImportScript = (() => {
     const media = [];
     const img = component.querySelector("img");
     if (img) {
-      const source = (_a = img.closest("picture")) == null ? void 0 : _a.querySelector("source[srcset]");
+      const source = img.closest("picture")?.querySelector("source[srcset]");
       const out = document.createElement("img");
       out.src = source ? source.getAttribute("srcset").split(/\s+/)[0] : img.getAttribute("src");
       out.alt = img.getAttribute("alt") || "";
@@ -20284,7 +24927,7 @@ var CustomImportScript = (() => {
       const used = [...Array(width).keys()].filter((i) => rows.some((r) => r[i]));
       if (!rows.length || !used.length) return null;
       return WebImporter.Blocks.createBlock(document, {
-        name: "Table (no-header, striped, stacked)",
+        name: "Table (no-header, mobile-stacked)",
         cells: rows.map((r) => used.map((i) => r[i] || ""))
       });
     }).filter(Boolean);
@@ -20366,7 +25009,7 @@ var CustomImportScript = (() => {
   var LIVE_PAGES = /^\/us\/en\/training-and-education\/medical-and-surgical-equipment--\/sage\/focusrn(\/upcoming-events)?\.html$/;
   var transformers3 = [transform2, transform3];
   function executeTransformers3(hookName, element, payload) {
-    const enhancedPayload = __spreadProps(__spreadValues({}, payload), { template: PAGE_TEMPLATE3 });
+    const enhancedPayload = { ...payload, template: PAGE_TEMPLATE3 };
     transformers3.forEach((fn) => {
       try {
         fn.call(null, hookName, element, enhancedPayload);
@@ -20399,7 +25042,7 @@ var CustomImportScript = (() => {
     if (LIVE_PAGES.test(href)) a.setAttribute("data-live", `https://www.stryker.com${href}`);
     const newTab2 = (source.getAttribute("target") || "").toLowerCase() === "_blank";
     a.href = newTab2 ? `${href}#_blank` : href;
-    a.textContent = label != null ? label : text6(source);
+    a.textContent = label ?? text6(source);
     return a;
   }
   function inline(document, source, tag = "p") {
@@ -20412,8 +25055,8 @@ var CustomImportScript = (() => {
     walk(source, out);
     out.normalize();
     const { firstChild, lastChild } = out;
-    if ((firstChild == null ? void 0 : firstChild.nodeType) === 3) firstChild.textContent = firstChild.textContent.trimStart();
-    if ((lastChild == null ? void 0 : lastChild.nodeType) === 3) lastChild.textContent = lastChild.textContent.trimEnd();
+    if (firstChild?.nodeType === 3) firstChild.textContent = firstChild.textContent.trimStart();
+    if (lastChild?.nodeType === 3) lastChild.textContent = lastChild.textContent.trimEnd();
     out.childNodes.forEach((child) => {
       if (child.nodeType === 3) child.textContent = child.textContent.replace(/\s+/g, " ");
     });
@@ -20428,8 +25071,7 @@ var CustomImportScript = (() => {
     return tag === "h1" ? wrap(document, el2(document, "strong", value), tag) : el2(document, tag, value);
   }
   function publishedDate3(document) {
-    var _a;
-    const value = ((_a = document.querySelector("#hiddenPublishedDate")) == null ? void 0 : _a.getAttribute("value")) || "";
+    const value = document.querySelector("#hiddenPublishedDate")?.getAttribute("value") || "";
     const m = value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
     return m ? `${m[3]}-${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}` : "";
   }
@@ -20572,7 +25214,6 @@ var CustomImportScript = (() => {
   }
   var webinar_default = {
     transform: (payload) => {
-      var _a;
       const { document, url, params } = payload;
       const source = new URL(params.originalURL || url);
       const published = publishedDate3(document);
@@ -20586,7 +25227,7 @@ var CustomImportScript = (() => {
       const content = { A: layoutA, B: layoutB, C: layoutC }[layout](document, src);
       const main = document.createElement("div");
       main.append(...content, ...disclaimerSection2(document, document.body));
-      while ((_a = main.lastElementChild) == null ? void 0 : _a.matches("hr")) main.lastElementChild.remove();
+      while (main.lastElementChild?.matches("hr")) main.lastElementChild.remove();
       document.body.replaceChildren(main);
       executeTransformers3("afterTransform", main, payload);
       main.querySelectorAll("a[data-live]").forEach((a) => {
@@ -20636,7 +25277,7 @@ var CustomImportScript = (() => {
   };
   var transformers4 = [transform2, transform3];
   function executeTransformers4(hookName, element, payload) {
-    const enhancedPayload = __spreadProps(__spreadValues({}, payload), { template: PAGE_TEMPLATE4 });
+    const enhancedPayload = { ...payload, template: PAGE_TEMPLATE4 };
     transformers4.forEach((fn) => {
       try {
         fn.call(null, hookName, element, enhancedPayload);
@@ -20648,8 +25289,7 @@ var CustomImportScript = (() => {
   var clean3 = (s) => (s || "").replace(/[\s\u00a0]+/g, " ").trim();
   var text7 = (el3) => el3 ? clean3(el3.textContent) : "";
   function publishedDate4(document) {
-    var _a;
-    const value = ((_a = document.querySelector("#hiddenPublishedDate")) == null ? void 0 : _a.getAttribute("value")) || "";
+    const value = document.querySelector("#hiddenPublishedDate")?.getAttribute("value") || "";
     const m = value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
     return m ? `${m[3]}-${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}` : "";
   }
@@ -20716,7 +25356,6 @@ var CustomImportScript = (() => {
     return [document.createElement("hr"), ...paras, sectionMetadata3(document, "disclaimer")];
   }
   function buildBio(document, src, kind) {
-    var _a;
     const nodes = [];
     const fragment = xfFragmentPath(BACK_XFS[kind]);
     if (fragment) {
@@ -20752,7 +25391,7 @@ var CustomImportScript = (() => {
       const out = bioParagraph(document, p);
       if (out) bio.push(out);
     });
-    const imgSrc = ((_a = rte.closest(".aem-Grid")) == null ? void 0 : _a.querySelector(".c-standalone-image img")) || src.querySelector(".c-standalone-image img");
+    const imgSrc = rte.closest(".aem-Grid")?.querySelector(".c-standalone-image img") || src.querySelector(".c-standalone-image img");
     const imgCell = imgSrc ? [image2(document, imgSrc)] : [];
     nodes.push(WebImporter.Blocks.createBlock(document, { name: "Columns (columns-58-42)", cells: [[bio, imgCell]] }));
     return nodes;
@@ -20901,7 +25540,7 @@ var CustomImportScript = (() => {
   var PAGE_TEMPLATE5 = {
     name: "base",
     group: "footnotes",
-    description: 'www.stryker.com Interventional Spine footnotes (#516), base template. Detail pages: the shared "\u276E BACK" link as a Fragment block; the page hero (gold H1, document code subhead in an `h-serif` section) then each revision as a bold label, a bold date line and its numbered references (a `separator` section only when the hero has no subhead). Index: the hero, then an Accordion (divided) in a `separator` section, one row per document (label "<code> <title>"; body: the current-revision lines, references, disclaimer and a bold + italic "View past revisions" link, the gold button). The source document code (.c-disclaimer) closes the page as a `disclaimer` section; `published` and `last-updated: show` give the "Last Updated" line.',
+    description: 'www.stryker.com Interventional Spine footnotes (#516), base template. Detail pages: the shared "\u276E BACK" link as a Fragment block; the page hero (gold H1, document code subhead in an `h-serif` section) then each revision as a bold label, a bold date line and its numbered references (a `separator` section only when the hero has no subhead). Index: the hero, then an Accordion in a `separator` section, one row per document (label "<code> <title>"; body: the current-revision lines, references, disclaimer and a bold + italic "View past revisions" link, the gold button). The source document code (.c-disclaimer) closes the page as a `disclaimer` section; `published` and `last-updated: show` give the "Last Updated" line.',
     urls: [
       "https://www.stryker.com/us/en/interventional-spine/footnotes.html",
       "https://www.stryker.com/us/en/interventional-spine/footnotes/1000-001-358.html"
@@ -20913,7 +25552,7 @@ var CustomImportScript = (() => {
   var BACK_XF = "/content/experience-fragments/stryker/corporate/en/interventional-spine/footnotes/back-button/master";
   var transformers5 = [transform2];
   function executeTransformers5(hookName, element, payload) {
-    const enhancedPayload = __spreadProps(__spreadValues({}, payload), { template: PAGE_TEMPLATE5 });
+    const enhancedPayload = { ...payload, template: PAGE_TEMPLATE5 };
     transformers5.forEach((fn) => {
       try {
         fn.call(null, hookName, element, enhancedPayload);
@@ -20925,8 +25564,7 @@ var CustomImportScript = (() => {
   var clean4 = (s) => (s || "").replace(/[\s\u00a0]+/g, " ").trim();
   var text8 = (el3) => el3 ? clean4(el3.textContent) : "";
   function publishedDate5(document) {
-    var _a;
-    const value = ((_a = document.querySelector("#hiddenPublishedDate")) == null ? void 0 : _a.getAttribute("value")) || "";
+    const value = document.querySelector("#hiddenPublishedDate")?.getAttribute("value") || "";
     const m = value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
     return m ? `${m[3]}-${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}` : "";
   }
@@ -21044,7 +25682,7 @@ var CustomImportScript = (() => {
       });
       const holder = document.createElement("div");
       holder.append(group);
-      parse2(group, { document, name: "Accordion (divided)" });
+      parse2(group, { document, name: "Accordion" });
       nodes.push(...holder.childNodes);
     }
     if (rule) nodes.push(sectionMetadata4(document, "separator"));
@@ -21276,10 +25914,7 @@ var CustomImportScript = (() => {
       title.push(node);
       node = node.nextSibling;
     }
-    if (!node || !title.some((n) => {
-      var _a;
-      return n.nodeName === "H1" || ((_a = n.querySelector) == null ? void 0 : _a.call(n, "h1"));
-    })) return;
+    if (!node || !title.some((n) => n.nodeName === "H1" || n.querySelector?.("h1"))) return;
     title.push(node);
     let start = marker;
     while (start.parentElement !== main) start = start.parentElement;
@@ -21320,7 +25955,7 @@ var CustomImportScript = (() => {
     relatedProducts(document);
     heroTitle(document);
     carousel(document);
-    before == null ? void 0 : before(document);
+    before?.(document);
     const result = transformPage(payload, group, built2);
     placeTitle(result[0].element);
     hoistNestedBlocks(result[0].element);
@@ -21330,6 +25965,312 @@ var CustomImportScript = (() => {
     preprocess,
     transform: (payload) => transformEventPage(payload, "events")
   };
+
+  // tools/importer/slide-position.js
+  var SLIDE_SIDES = { "text-left": [6, 50], "text-right": [55, 5], "text-wide": [5, 5] };
+  var SLIDE_HEIGHTS = {
+    "text-top": 5,
+    "text-upper": 18,
+    "text-middle": 30,
+    "text-lower": 45
+  };
+  function slidePosition(left, right, top, inset = 0) {
+    const options = [];
+    let shift = 0;
+    if (left !== null && right !== null) {
+      const start = left + (100 - left - right) * inset / 100;
+      const distance = ([l2, r2]) => inset > 0 ? Math.abs(l2 - start) : Math.abs(l2 - left) + Math.abs(r2 - right);
+      const [side, [l, r]] = Object.entries(SLIDE_SIDES).map((entry) => [entry, distance(entry[1])]).sort((a, b) => a[1] - b[1])[0][0];
+      options.push(side);
+      shift = Math.max(shift, Math.abs(l - left), Math.abs(r - right));
+    }
+    if (top !== null) {
+      const [height, t] = Object.entries(SLIDE_HEIGHTS).sort((a, b) => Math.abs(a[1] - top) - Math.abs(b[1] - top))[0];
+      options.push(height);
+      shift = Math.max(shift, Math.abs(t - top));
+    }
+    return { options, shift };
+  }
+
+  // tools/importer/hero-corp-std-import.js
+  var BOXES = {
+    "bg-white": "box-white",
+    "bg-gold": "box-gold",
+    "bg-blue": "box-blue",
+    "bg-light-gray": "box-gray",
+    "bg-dark-gray": "box-dark",
+    "bg-golden-gradient": "box-gold-gradient",
+    "bg-dark-purple-gradient": "box-purple-gradient",
+    "bg-dark-blue-gradient": "box-blue-gradient",
+    "bg-purple": "box-purple",
+    "bg-teal": "box-teal",
+    "bg-black": "box-black",
+    "bg-lighter-gray": "box-pale-gray",
+    "bg-gray": "box-mid-gray",
+    "bg-orange": "box-dark-gold",
+    "bg-gray-gradient": "box-gray-gradient",
+    "bg-dark-teal-gradient": "box-teal-gradient",
+    "bg-dark-orange-gradient": "box-orange-gradient"
+  };
+  var COLOURS2 = [
+    [/^(#ffb500|rgba?\(\s*255\s*,\s*181\s*,\s*0\s*(,\s*1\s*)?\))$/i, "gold"],
+    [/^(#fff(fff)?|white|rgba?\(\s*255\s*,\s*255\s*,\s*255\s*(,\s*1\s*)?\))$/i, "white"],
+    [/^(#edeeec|rgba?\(\s*237\s*,\s*238\s*,\s*236\s*(,\s*1\s*)?\))$/i, "light-gray"],
+    [/^(#1c5687|rgba?\(\s*28\s*,\s*86\s*,\s*135\s*(,\s*1\s*)?\))$/i, "blue"]
+  ];
+  var CLASS_COLOURS = {
+    "color-gold": "gold",
+    "color-white": "white",
+    "color-light-gray": "light-gray",
+    "color-blue": "blue"
+  };
+  function colourOf(node, stop) {
+    let el3 = node.nodeType === 1 ? node : node.parentElement;
+    while (el3 && el3 !== stop) {
+      const style = el3.getAttribute && el3.getAttribute("style") || "";
+      const m = style.match(/(?:^|;)\s*color\s*:\s*([^;]+)/i);
+      if (m) {
+        const value = m[1].trim();
+        const hit = COLOURS2.find(([re]) => re.test(value));
+        return hit ? hit[1] : "other";
+      }
+      const cls = [...el3.classList || []].find((c) => CLASS_COLOURS[c]);
+      if (cls) return CLASS_COLOURS[cls];
+      el3 = el3.parentElement;
+    }
+    return "";
+  }
+  function colourOptions(headline2) {
+    const counts = { title: {}, subline: {} };
+    const doc = headline2.ownerDocument;
+    const walker = doc.createTreeWalker(headline2, 4);
+    let node = walker.nextNode();
+    while (node) {
+      const len = node.textContent.trim().length;
+      if (len) {
+        const bold = !!node.parentElement.closest(".futura-bold, b, strong");
+        const role = bold ? "title" : "subline";
+        const colour = colourOf(node, headline2) || "black";
+        counts[role][colour] = (counts[role][colour] || 0) + len;
+      }
+      node = walker.nextNode();
+    }
+    const uniform = STD_DRAFT_IMPORT && stdProductPage(doc);
+    return ["title", "subline"].flatMap((role) => {
+      const entries = Object.entries(counts[role]).sort((a, b) => b[1] - a[1]);
+      const [top] = entries;
+      if (uniform && entries.length > 1) return [];
+      return top && ["gold", "white", "light-gray", "blue"].includes(top[0]) ? [`${role}-${top[0]}`] : [];
+    });
+  }
+  function sizeBrackets(root) {
+    const doc = root.ownerDocument;
+    root.querySelectorAll('span[class*="fontsize-"]').forEach((span) => {
+      if (!span.textContent.trim()) return;
+      const cls = [...span.classList].find((c) => /^fontsize-/.test(c));
+      let tag = "";
+      let m = cls.match(/^fontsize-(\d+(?:-\d+)?)-?vw$/);
+      if (m) tag = `size-${m[1]}-vw`;
+      m = cls.match(/^fontsize-(\d+(?:-\d+)?)em$/);
+      if (m) tag = `text-${m[1]}`;
+      if (!tag || span.querySelector('span[class*="fontsize-"]')) return;
+      span.prepend(doc.createTextNode(`[[${tag}]`));
+      span.append(doc.createTextNode("]"));
+    });
+  }
+  function slideOptions({
+    left,
+    right,
+    top,
+    overlay,
+    headline: headline2,
+    inset = 0
+  }) {
+    const options = [...slidePosition(left, right, top, inset).options];
+    const boxed = headline2 && headline2.querySelector('.has-background[class*="bg-"]');
+    const bg = boxed && [...boxed.classList].find((c) => BOXES[c]) || overlay && BOXES[overlay.getAttribute("data-std-box")] && overlay.getAttribute("data-std-box");
+    if (bg) options.push(BOXES[bg]);
+    if (headline2) options.push(...colourOptions(headline2));
+    if (overlay && overlay.classList.contains("mobile_Bottom")) options.push("mobile-below");
+    if (overlay && (overlay.classList.contains("mobile-text-black") || overlay.querySelector(".mobile-text-black"))) options.push("mobile-text-black");
+    return options;
+  }
+  function dropColourTags(lines, colours) {
+    if (!colours.size) return;
+    const TOKEN = /\[\[([^\][]+)\]|\]/g;
+    lines.forEach((line) => {
+      const doc = line.ownerDocument;
+      const walker = doc.createTreeWalker(line, 4);
+      const nodes = [];
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) nodes.push(n);
+      const stack = [];
+      const edits = [];
+      nodes.forEach((node) => {
+        TOKEN.lastIndex = 0;
+        let m = TOKEN.exec(node.nodeValue);
+        while (m) {
+          if (m[1] !== void 0) {
+            const classes = m[1].split(",").map((c) => c.trim());
+            const kept = classes.filter((c) => !colours.has((c.match(/^color-(.+)$/) || [])[1]));
+            const token = {
+              node,
+              start: m.index,
+              end: m.index + m[0].length,
+              kept,
+              changed: kept.length !== classes.length
+            };
+            stack.push(token);
+            if (token.changed) edits.push(token);
+          } else if (stack.length) {
+            const open = stack.pop();
+            if (open.changed && !open.kept.length) {
+              edits.push({
+                node,
+                start: m.index,
+                end: m.index + 1,
+                kept: null,
+                changed: true
+              });
+            }
+          }
+          m = TOKEN.exec(node.nodeValue);
+        }
+      });
+      edits.reverse().forEach((e) => {
+        let out = "";
+        if (e.kept && e.kept.length) out = `[[${e.kept.join(",")}]`;
+        e.node.nodeValue = e.node.nodeValue.slice(0, e.start) + out + e.node.nodeValue.slice(e.end);
+      });
+    });
+  }
+  function takeStripe(element) {
+    const marked = element.closest("[data-std-stripe]") || element.querySelector("[data-std-stripe]");
+    if (marked) return marked.getAttribute("data-std-stripe");
+    let el3 = element;
+    for (let i = 0; el3 && i < 6; i += 1) {
+      let next = el3.nextElementSibling;
+      while (next && !next.matches(".fullbleedpanel") && !next.textContent.trim() && !next.querySelector("img, iframe, [data-asset-path]")) next = next.nextElementSibling;
+      if (next) {
+        const panel = next.matches(".fullbleedpanel") ? next.querySelector(".c-full-bleed-panel") : null;
+        if (!panel || panel.textContent.replace(/[\s\u00a0]+/g, "") || panel.querySelector("img, iframe")) return "";
+        let stripe = "";
+        if (panel.classList.contains("bg-gold")) stripe = "stripe-gold";
+        else if (panel.classList.contains("bg-golden-gradient")) stripe = "stripe-gradient";
+        if (stripe) next.remove();
+        return stripe;
+      }
+      el3 = el3.parentElement;
+    }
+    return "";
+  }
+  function slideVideo(slide) {
+    const asset = slide.querySelector('.c-standalone-video [data-asset-path], [data-asset-type^="video"][data-asset-path]');
+    const path = asset && asset.getAttribute("data-asset-path");
+    if (!path || path.startsWith("/content/dam/")) return "";
+    const base = "https://media-assets.stryker.com/is";
+    return `${base}/content/${path}.m3u8?poster=${base}/image/${path}?fit=constrain,1&wid=909&hei=511`;
+  }
+  function productSlide(slide, overlay) {
+    const ef = slide.querySelector(".experienceFragment-ef");
+    const col = ef && ef.querySelector(".standaloneimage");
+    if (!overlay || !col) return false;
+    let offset = Number((col.className.match(/aem-GridColumn--offset--default--(\d+)/) || [])[1] || 0);
+    let width = Number((col.className.match(/aem-GridColumn--default--(\d+)/) || [])[1] || 0);
+    const block = col.parentElement && col.parentElement.parentElement;
+    const inner = Number((col.parentElement && col.parentElement.className || "").match(/aem-Grid--default--(\d+)/)?.[1] || 0);
+    if (block && block.matches(".buildingblock") && inner) {
+      const blockOffset = Number((block.className.match(/aem-GridColumn--offset--default--(\d+)/) || [])[1] || 0);
+      const blockWidth = Number((block.className.match(/aem-GridColumn--default--(\d+)/) || [])[1] || 0);
+      if (blockWidth) {
+        offset = blockOffset + offset * blockWidth / inner;
+        width = width * blockWidth / inner;
+      }
+    }
+    const dark = /\bbg-(?!white)[a-z-]+/.test(ef.className);
+    return offset >= 5 && width > 0 && offset + width <= 12 && !dark;
+  }
+  var cleanText = (value) => (value || "").replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim();
+  function introLine(el3) {
+    const doc = el3.ownerDocument;
+    const box = doc.createElement("div");
+    [...el3.childNodes].forEach((n) => box.append(n.cloneNode(true)));
+    const sizeSpan = box.querySelector('[class*="fontsize-"]');
+    let size = sizeSpan ? (sizeSpan.className.match(/fontsize-(\d+(?:-\d+)?)em/) || [])[1] || "" : "";
+    let tagged = false;
+    let serif = !!box.querySelector(".urw-egyptienne");
+    let gold = !!box.querySelector('[style*="ffb500" i], [style*="255, 181, 0"], [style*="255,181,0"]');
+    const walker = doc.createTreeWalker(box, 4);
+    const texts = [];
+    for (let t = walker.nextNode(); t; t = walker.nextNode()) texts.push(t);
+    let open = 0;
+    texts.forEach((t) => {
+      t.nodeValue = t.nodeValue.replace(/\[\[([^\]]+)\]/g, (m, raw) => {
+        open += 1;
+        raw.split(",").map((c) => c.trim()).forEach((c) => {
+          const s = c.match(/^(?:text|size)-(\d+(?:-\d+)?)$/);
+          if (s && !size) {
+            [, size] = s;
+            tagged = true;
+          }
+          if (c === "serif") serif = true;
+          if (c === "color-gold") gold = true;
+        });
+        return "";
+      });
+    });
+    for (let i = texts.length - 1; i >= 0 && open > 0; i -= 1) {
+      while (open > 0 && texts[i].nodeValue.includes("]")) {
+        const at = texts[i].nodeValue.lastIndexOf("]");
+        texts[i].nodeValue = texts[i].nodeValue.slice(0, at) + texts[i].nodeValue.slice(at + 1);
+        open -= 1;
+      }
+    }
+    box.querySelectorAll("span, font").forEach((span) => span.replaceWith(...span.childNodes));
+    box.querySelectorAll("*").forEach((node) => {
+      [...node.attributes].forEach((attr) => {
+        if (!(node.tagName === "A" && attr.name === "href")) node.removeAttribute(attr.name);
+      });
+    });
+    return {
+      node: box,
+      size,
+      serif,
+      gold,
+      tagged
+    };
+  }
+  function introCopy(overlay) {
+    const doc = overlay.ownerDocument;
+    const lines = [...overlay.querySelectorAll("h1, h2, h3, p")].filter((el3) => !el3.parentElement.closest("h1, h2, h3, p") && !el3.closest(".curatedcta, .buttonset, .c-curatedcta") && cleanText(el3.textContent.replace(/\[\[[^\]]+\]|\]/g, "")));
+    let title = false;
+    return lines.map((el3) => {
+      const line = introLine(el3);
+      let tag = "p";
+      if (/^H[1-3]$/.test(el3.tagName)) tag = title ? "h2" : "h1";
+      if (tag === "h1") title = true;
+      const out = doc.createElement(tag);
+      if (tag === "h1") {
+        line.node.querySelectorAll("strong, b").forEach((s) => s.replaceWith(...s.childNodes));
+        const strong = doc.createElement("strong");
+        const inner = line.gold ? doc.createElement("em") : strong;
+        while (line.node.firstChild) inner.append(line.node.firstChild);
+        if (inner !== strong) strong.append(inner);
+        out.append(strong);
+      } else {
+        while (line.node.firstChild) out.append(line.node.firstChild);
+      }
+      let size = Number((line.size || "1").replace("-", "."));
+      if (line.tagged) size = size * 14 / ({ h1: 28, h2: 24.5 }[tag] || 14);
+      const words = [];
+      if (Math.abs(size - 1) >= 0.1) words.push(`text-${String(Math.round(size * 100) / 100).replace(".", "-")}`);
+      if (line.serif && tag === "p") words.push("serif");
+      if (words.length) {
+        out.prepend(doc.createTextNode(`[[${words.join(",")}]`));
+        out.append(doc.createTextNode("]"));
+      }
+      return out;
+    });
+  }
 
   // tools/importer/parsers/hero-image-slide.js
   function copyImage(source, document) {
@@ -21346,14 +26287,54 @@ var CustomImportScript = (() => {
     const headings = [...overlay.querySelectorAll("h1, h2, h3, h4, h5, h6")];
     const lineEls = [...overlay.querySelectorAll(".line")];
     let lines = headings.length ? headings : [...overlay.querySelectorAll(".line, p")];
-    if (headings.length && lineEls.length) {
+    const product = STD_DRAFT_IMPORT && stdProductPage(document);
+    if (headings.length && lineEls.length && product) {
+      lines = lineEls.flatMap((line) => {
+        const parts = [...line.querySelectorAll("h1, h2, h3, h4, h5, h6, p")].filter((el3) => !el3.parentElement.closest("h1, h2, h3, h4, h5, h6, p"));
+        return parts.length ? parts : [line];
+      });
+    } else if (!headings.length && lineEls.length && product && stdReviewPage(document)) {
+      lines = lineEls.flatMap((line) => {
+        const parts = [...line.querySelectorAll("p")].filter((el3) => !el3.parentElement.closest("p"));
+        return parts.length ? parts : [line];
+      });
+    } else if (headings.length && lineEls.length) {
       lines = lineEls.map((line) => line.querySelector("h1, h2, h3, h4, h5, h6") || line);
+    } else if (STD_DRAFT_IMPORT && headings.length) {
+      lines = [...overlay.querySelectorAll("h1, h2, h3, h4, h5, h6, p")].filter((el3) => !el3.parentElement.closest("h1, h2, h3, h4, h5, h6, p") && !el3.closest(".curatedcta, .buttonset, .c-curatedcta") && !(el3.tagName === "P" && el3.querySelector("a") && clean5(el3.textContent) === clean5(el3.querySelector("a").textContent)));
     }
     lines.forEach((line) => {
       if (!clean5(line.textContent)) return;
       const el3 = document.createElement(/^H[1-6]$/.test(line.tagName) ? line.tagName.toLowerCase() : "p");
       const box = document.createElement("div");
       box.innerHTML = line.innerHTML;
+      if (STD_DRAFT_IMPORT) sizeBrackets(box);
+      if (product) tagStdColours(box, { gold: true });
+      if (product && el3.tagName === "H1") {
+        const STEPS = ["1-25", "1-5", "1-75", "2", "2-5"];
+        const off = (step2, f) => Math.abs(Math.log(Number(step2.replace("-", ".")) / f));
+        const step = (f) => STEPS.reduce((x, y) => off(y, f) < off(x, f) ? y : x);
+        let sized = /\[\[size-/.test(box.textContent);
+        const walker = document.createTreeWalker(box, 4);
+        for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+          t.nodeValue = t.nodeValue.replace(/\[\[text-(\d+(?:-\d+)?)\]/g, (all, n) => {
+            sized = true;
+            return `[[text-${step(2 * Number(n.replace("-", ".")))}]`;
+          });
+        }
+        if (!sized) {
+          box.prepend(document.createTextNode("[[text-2]"));
+          box.append(document.createTextNode("]"));
+        }
+      }
+      if (product && el3.tagName === "P" && !box.querySelector(".urw-egyptienne") && !line.closest(".largeheadline, .c-largeheadline")) {
+        const squash = (v) => v.replace(/\[\[[^\][]*\]|\]/g, "").replace(/[\s\u00a0]+/g, "");
+        const bold = [...box.querySelectorAll("span.futura-bold, b")].filter((b) => !b.parentElement.closest("span.futura-bold, b"));
+        if (squash(bold.map((b) => b.textContent).join("")) !== squash(box.textContent)) {
+          box.prepend(document.createTextNode("[[body-font]"));
+          box.append(document.createTextNode("]"));
+        }
+      }
       box.querySelectorAll("span.futura-bold, b").forEach((span) => {
         const strong = document.createElement("strong");
         while (span.firstChild) strong.append(span.firstChild);
@@ -21376,17 +26357,140 @@ var CustomImportScript = (() => {
     });
     return out;
   }
+  function xfSlideCopy(slide, overlay, document) {
+    if (overlay && clean5(overlay.textContent)) return [];
+    const xf = slide.querySelector(".experienceFragment-ef") || slide.querySelector(".experienceFragment-ef-mobile");
+    const texts = xf ? [...xf.querySelectorAll(".c-rich-text-editor")] : [];
+    const LEVEL = {
+      H1: 2,
+      H2: 1.75,
+      H3: 1.5,
+      H4: 1.25
+    };
+    const STEPS = ["1-25", "1-5", "1-75", "2", "2-5"];
+    const step = (factor) => STEPS.reduce((x, y) => Math.abs(Math.log(Number(y.replace("-", ".")) / factor)) < Math.abs(Math.log(Number(x.replace("-", ".")) / factor)) ? y : x);
+    const sized = (line) => {
+      if (!LEVEL[line.tagName]) return;
+      const walker = document.createTreeWalker(line, 4);
+      for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+        const m = t.nodeValue.match(/\[\[text-(\d+(?:-\d+)?)\]/);
+        if (m) {
+          t.nodeValue = t.nodeValue.replace(m[0], `[[text-${step(LEVEL[line.tagName] * Number(m[1].replace("-", ".")))}]`);
+          return;
+        }
+      }
+      line.prepend(document.createTextNode(`[[text-${step(LEVEL[line.tagName])}]`));
+      line.append(document.createTextNode("]"));
+    };
+    return texts.flatMap((rich) => headline(rich, document)).map((line) => {
+      sized(line);
+      if (!/^H[23]$/.test(line.tagName)) return line;
+      const bold = [...line.querySelectorAll("strong")].map((b) => b.textContent).join("");
+      const plain = clean5(line.textContent.replace(/\[\[[^\][]+\]|\]/g, ""));
+      if (clean5(bold.replace(/\[\[[^\][]+\]|\]/g, "")) === plain) return line;
+      line.querySelectorAll("strong").forEach((b) => {
+        b.prepend(document.createTextNode("[[std-sans]"));
+        b.append(document.createTextNode("]"));
+      });
+      line.prepend(document.createTextNode("[[serif]"));
+      line.append(document.createTextNode("]"));
+      return line;
+    });
+  }
+  function measuredTextTop(slide, overlay, { top, left, right, padTop }) {
+    const doc = overlay.ownerDocument;
+    const box = slide.getBoundingClientRect();
+    const view = doc.defaultView;
+    if (box.height && view && view.getComputedStyle(overlay).position === "absolute") {
+      const walker = doc.createTreeWalker(overlay, 4);
+      const tops = [];
+      for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+        if (t.nodeValue.trim()) {
+          const range = doc.createRange();
+          range.selectNodeContents(t);
+          const rect = range.getBoundingClientRect();
+          if (rect.height > 0) tops.push(rect.top);
+        }
+      }
+      const at = tops.length ? (Math.min(...tops) - box.top) / box.height * 100 : -1;
+      if (at >= 0 && at <= 100) return Math.round(at * 10) / 10;
+    }
+    const img = slide.querySelector(".experienceFragment-ef img") || slide.querySelector("img");
+    const w = img && (img.naturalWidth || Number(img.getAttribute("width"))) || 1440;
+    const h = img && (img.naturalHeight || Number(img.getAttribute("height"))) || 488;
+    const width = 100 - (left || 0) - (right || 0);
+    return Math.round(((top || 0) + padTop * width * w / (100 * h)) * 10) / 10;
+  }
   function percent(style, re) {
     const m = style.match(re);
     return m ? String(parseFloat(m[1])).replace(".", "-") : null;
   }
-  function parse3(element, { document }) {
+  function parse3(element, context) {
+    const { document } = context;
+    const slides = [...element.querySelectorAll(".carouselslide:not(.slick-cloned)")];
+    if (STD_DRAFT_IMPORT && slides.length > 1 && !element.hasAttribute("data-std-slide")) {
+      const settings = element.querySelector(".slider-wrapper") || element;
+      const styles = ["carousel"];
+      if (settings.getAttribute("data-autoplay") === "true") styles.push("autoplay");
+      if (settings.getAttribute("data-transition") === "true") styles.push("fade");
+      const out = [document.createElement("hr")];
+      slides.forEach((one) => {
+        const holder = document.createElement("div");
+        const single = document.createElement("div");
+        single.setAttribute("data-std-slide", "");
+        single.append(one.cloneNode(true));
+        holder.append(single);
+        parse3(single, context);
+        const colour = ["btn-gray", "btn-blue", "btn-purple"].find((c) => one.querySelector(`.curatedcta a.${c}`));
+        const own = colour ? [...styles, colour] : styles;
+        out.push(...holder.childNodes, WebImporter.Blocks.createBlock(document, {
+          name: "Section Metadata",
+          cells: { style: own.join(", ") }
+        }), document.createElement("hr"));
+      });
+      element.replaceWith(...out);
+      return;
+    }
     const slide = element.querySelector(".carouselslide:not(.slick-cloned)") || element;
     const desktop = slide.querySelector(".experienceFragment-ef img");
     const mobile = slide.querySelector(".experienceFragment-ef-mobile img");
     const overlay = slide.querySelector(".overlayparsys");
-    const first = desktop || mobile || slide.querySelector("img");
+    let first = desktop || mobile || slide.querySelector("img");
+    let ambient = "";
+    if (!first && stdReviewPage(document)) {
+      const link4 = [...slide.querySelectorAll('table a[href*=".m3u8"]')].map((a) => a.getAttribute("href").match(/\/is\/content\/(.+?)\.m3u8/)).find(Boolean);
+      const path = slide.querySelector("[data-asset-path]")?.getAttribute("data-asset-path") || (link4 ? decodeURIComponent(link4[1]) : "");
+      if (path && !path.startsWith("/content/dam/")) {
+        const base = "https://media-assets.stryker.com/is";
+        ambient = `${base}/content/${path}.m3u8?poster=${base}/image/${path}?fit=constrain,1&wid=909&hei=511`;
+        first = document.createElement("img");
+        first.setAttribute("src", `${base}/image/${path}?$max_width_1440$`);
+        first.setAttribute("alt", "");
+      }
+    }
     if (!first) return;
+    if (stdProductPage(document) && productSlide(slide, overlay)) {
+      const copy = introCopy(overlay);
+      overlay.querySelectorAll(".curatedcta a.btn[href]").forEach((btn) => {
+        const p = document.createElement("p");
+        const strong = document.createElement("strong");
+        const a = document.createElement("a");
+        a.setAttribute("href", btn.getAttribute("href"));
+        a.textContent = clean5(btn.textContent);
+        if (btn.classList.contains("btn-gold")) {
+          const em = document.createElement("em");
+          em.append(a);
+          strong.append(em);
+        } else strong.append(a);
+        p.append(strong);
+        copy.push(p);
+      });
+      element.replaceWith(WebImporter.Blocks.createBlock(document, {
+        name: "Hero Corp (page-hero, no-rule, mobile-below)",
+        cells: [[copy], [copyImage(desktop || first, document)]]
+      }));
+      return;
+    }
     const variants = ["image-slide"];
     const cells = [[copyImage(first, document)]];
     if (desktop && mobile) cells.push([copyImage(mobile, document)]);
@@ -21398,7 +26502,11 @@ var CustomImportScript = (() => {
         const a = document.createElement("a");
         a.setAttribute("href", btn.getAttribute("href"));
         a.textContent = clean5(btn.textContent);
-        strong.append(a);
+        if (STD_DRAFT_IMPORT && btn.classList.contains("btn-gold")) {
+          const em = document.createElement("em");
+          em.append(a);
+          strong.append(em);
+        } else strong.append(a);
         p.append(strong);
         lines.push(p);
       });
@@ -21430,6 +26538,67 @@ var CustomImportScript = (() => {
           else variants.push(token);
         }
       }
+    }
+    if (STD_DRAFT_IMPORT && overlay) {
+      const style = overlay.getAttribute("style") || "";
+      const num = (re) => {
+        const m = style.match(re);
+        return m ? parseFloat(m[1]) : null;
+      };
+      const padded = stdProductPage(document) && overlay.querySelector('.largeheadline[style*="padding-left"]');
+      const inset = padded ? parseFloat(((padded.getAttribute("style") || "").match(/padding-left:\s*(\d+(?:\.\d+)?)%/i) || [])[1] || "0") : 0;
+      const paddedTop = stdProductPage(document) && overlay.querySelector('.largeheadline[style*="padding-top"]');
+      const padTop = paddedTop ? parseFloat(((paddedTop.getAttribute("style") || "").match(/padding-top:\s*(\d+(?:\.\d+)?)%/i) || [])[1] || "0") : 0;
+      const top = num(/top:\s*(\d+(?:\.\d+)?)%/i);
+      const left = num(/margin-left:\s*(\d+(?:\.\d+)?)%/i);
+      const right = num(/width:\s*calc\(\s*100%\s*-\s*[\d.]+%\s*-\s*(\d+(?:\.\d+)?)%\s*\)/i);
+      const buttonTop = stdProductPage(document) && overlay.hasAttribute("data-std-text-top") ? Number(overlay.getAttribute("data-std-text-top")) : null;
+      let textTop = padTop > 0 ? measuredTextTop(slide, overlay, {
+        top,
+        left,
+        right,
+        padTop
+      }) : null;
+      if (buttonTop !== null) textTop = buttonTop;
+      const options = slideOptions({
+        left,
+        right,
+        top: textTop !== null ? textTop : top,
+        overlay,
+        headline: overlay.querySelector(".c-largeheadline") || overlay,
+        inset
+      });
+      const colours = new Set(options.map((o) => (o.match(/^(?:title|subline)-(.+)$/) || [])[1]).filter(Boolean));
+      if (options.some((o) => /^box-(blue|dark|purple-gradient|blue-gradient)$/.test(o))) colours.add("white");
+      const copy = cells[cells.length - 1];
+      if (copy && Array.isArray(copy[0])) dropColourTags(copy[0], colours);
+      const lead = stdReviewPage(document) ? xfSlideCopy(slide, overlay, document) : [];
+      if (lead.length) {
+        cells.push([lead]);
+        const placed = [
+          "text-left",
+          "text-right",
+          "text-wide",
+          "text-top",
+          "text-upper",
+          "text-middle",
+          "text-lower",
+          "mobile-below",
+          "mobile-above"
+        ];
+        options.splice(0, options.length, ...options.filter((o) => !placed.includes(o)), "text-right", "text-top", "mobile-above");
+      }
+      const video2 = slideVideo(slide) || ambient;
+      if (video2) {
+        const a = document.createElement("a");
+        a.setAttribute("href", video2);
+        a.textContent = video2;
+        cells.unshift([a]);
+        options.push("video-background");
+      }
+      const stripe = takeStripe(element);
+      if (stripe) options.push(stripe);
+      variants.splice(1, variants.length - 1, ...options);
     }
     element.replaceWith(WebImporter.Blocks.createBlock(document, {
       name: `Hero Corp (${variants.join(", ")})`,
@@ -21608,14 +26777,12 @@ var CustomImportScript = (() => {
   var outermost = (el3, selector) => !el3.parentElement.closest(selector);
   function embeds(document) {
     document.querySelectorAll(".adobesignwebform").forEach((el3) => {
-      var _a;
       if (!outermost(el3, ".adobesignwebform")) return;
-      const href = (_a = el3.querySelector("iframe[src]")) == null ? void 0 : _a.getAttribute("src");
+      const href = el3.querySelector("iframe[src]")?.getAttribute("src");
       if (href) el3.replaceWith(placeholder(document, "Adobe Sign form", "", href));
     });
     document.querySelectorAll(".remotecomponent").forEach((el3) => {
-      var _a;
-      const [name, href] = (((_a = el3.querySelector("input.hdnSelComp")) == null ? void 0 : _a.getAttribute("value")) || "").split("|");
+      const [name, href] = (el3.querySelector("input.hdnSelComp")?.getAttribute("value") || "").split("|");
       el3.replaceWith(placeholder(document, "Stryker remote component", name, href));
     });
     document.querySelectorAll(".cventcomponent").forEach((el3) => {
@@ -21756,6 +26923,21 @@ var CustomImportScript = (() => {
   }
 
   // tools/importer/parsers/cards-corp-teaser.js
+  var SOURCE_HOST = "www.stryker.com";
+  function pagePath(item) {
+    const a = item.querySelector("h3 a[href]") || item.querySelector("a.action-link[href]");
+    if (!a) return null;
+    let url;
+    try {
+      url = new URL(a.getAttribute("href"), `https://${SOURCE_HOST}/`);
+    } catch (e) {
+      return null;
+    }
+    if (url.hostname !== SOURCE_HOST || !url.pathname.startsWith("/us/")) return null;
+    if (/^\/content\/dam\//.test(url.pathname) || /\.(pdf|jpe?g|png|gif|zip|docx?|xlsx?|pptx?|mp4)$/i.test(url.pathname)) return null;
+    const path = url.pathname.replace(/\.html?$/i, "").split("/").map((seg) => seg.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")).join("/");
+    return path.replace(/(^|\/)index$/, "$1");
+  }
   function clean6(text11) {
     return (text11 || "").replace(/ /g, " ").replace(/\s+/g, " ").trim();
   }
@@ -21779,8 +26961,10 @@ var CustomImportScript = (() => {
     if (title && clean6(title.textContent)) {
       const h3 = document.createElement("h3");
       const titleLink = title.querySelector("a[href]");
-      if (titleLink) h3.append(link3(document, titleLink, clean6(titleLink.textContent)));
-      else h3.textContent = clean6(title.textContent);
+      const sans = stdProductPage(document) && title.classList.contains("futura-bold");
+      const words = (t) => sans ? `[[futura-bold]${t}]` : t;
+      if (titleLink) h3.append(link3(document, titleLink, words(clean6(titleLink.textContent))));
+      else h3.textContent = words(clean6(title.textContent));
       body.push(h3);
     }
     item.querySelectorAll(".desc-container > p, :scope > p.description").forEach((source) => {
@@ -21803,10 +26987,19 @@ var CustomImportScript = (() => {
     }
     return body;
   }
-  function parse5(element, { document }) {
+  function parse5(element, { document, linkOnly = false }) {
     const items = [...element.querySelectorAll(".item")].filter((item) => item.querySelector("img, h3"));
     if (!items.length) return;
-    const cells = items.map((item) => [imageCell(item, document), textCell(item, document)]);
+    const cells = items.map((item) => {
+      const path = linkOnly && pagePath(item);
+      if (path) {
+        const a = document.createElement("a");
+        a.setAttribute("href", path);
+        a.textContent = path;
+        return [a];
+      }
+      return [imageCell(item, document), textCell(item, document)];
+    });
     const cols = items[0].className;
     let variant = "";
     if (/\bcol-sm-4\b/.test(cols)) variant = ", three-up";
@@ -21820,7 +27013,7 @@ var CustomImportScript = (() => {
     "stryker/safe": ["pic_4", "pic_1", "pic_2", "pic_3"],
     "stryker/saan_2018": ["JVB_2031", "39847828304_ec62829212_k", "SVA-SAAN%20Event", "Howard%20Event%2027-Feb-2018", "JVB_2030"]
   };
-  var textOf = (el3) => ((el3 == null ? void 0 : el3.textContent) || "").replace(/\s+/g, " ").trim();
+  var textOf = (el3) => (el3?.textContent || "").replace(/\s+/g, " ").trim();
   function holderOf(document, ...nodes) {
     const holder = document.createElement("div");
     holder.className = "c-rich-text-editor";
@@ -21830,66 +27023,56 @@ var CustomImportScript = (() => {
   function galleries(document) {
     document.querySelectorAll(".mixedmediagallery").forEach((el3) => {
       const viewer = el3.querySelector("[data-asset-path]");
-      const path = (viewer == null ? void 0 : viewer.getAttribute("data-asset-path")) || "";
-      const names = SETS[path];
-      if (!names) {
-        el3.replaceWith(placeholder(document, "Spin or media viewer", path.replace(/^stryker\//, ""), ""));
+      const path = viewer?.getAttribute("data-asset-path") || "";
+      if (!path) {
+        el3.remove();
         return;
       }
-      const nodes = names.map((name) => {
-        const img = document.createElement("img");
-        img.src = `${DM}stryker/${name}?$max_width_720$`;
-        img.alt = "";
-        const p = document.createElement("p");
-        p.append(img);
-        return p;
+      const spin = (viewer.getAttribute("data-asset-type") || "").toLowerCase() === "spinset";
+      const names = SETS[path] || [path.replace(/^stryker\//, "")];
+      const rows = names.map((name) => {
+        const a = document.createElement("a");
+        a.href = `${DM}stryker/${name}`;
+        a.textContent = a.href;
+        return [a];
       });
-      el3.replaceWith(holderOf(document, ...nodes));
+      el3.replaceWith(holderOf(document, WebImporter.Blocks.createBlock(document, {
+        name: spin ? "Media Gallery (spin-set)" : "Media Gallery",
+        cells: rows
+      })));
     });
   }
-  function charts(document) {
-    document.querySelectorAll(".animatedbarchart").forEach((el3) => {
-      const rows = [...el3.querySelectorAll("select.hdnChartSeries option")].map((o) => {
-        const label = (o.textContent.split("|")[1] || "").trim();
-        return [label, `${o.getAttribute("value")}%`];
-      });
-      const nodes = [];
-      el3.querySelectorAll(".defaultTitle p").forEach((p) => {
-        if (!textOf(p)) return;
-        const out = document.createElement("p");
-        out.textContent = textOf(p);
-        nodes.push(out);
-      });
-      if (rows.length) {
-        nodes.push(WebImporter.Blocks.createBlock(document, {
-          name: "Table (no-header, striped)",
-          cells: rows
-        }));
-      }
-      el3.replaceWith(holderOf(document, ...nodes));
+  var hexOf3 = (rgba) => {
+    const m = String(rgba).match(/(\d+)\D+(\d+)\D+(\d+)/);
+    return m ? `#${m.slice(1, 4).map((c) => Number(c).toString(16).padStart(2, "0")).join("")}` : "";
+  };
+  function chartBlock2(document, el3, pie) {
+    const rows = [];
+    const title = [...el3.querySelectorAll(".defaultTitle, .defaultSubtitle, .defaultTitle p")].map((t) => textOf(t)).filter(Boolean);
+    [...new Set(title)].forEach((t) => {
+      const p = document.createElement("p");
+      p.textContent = t;
+      rows.push([p]);
     });
+    const options = el3.querySelectorAll(pie ? "select.chartData option" : "select.hdnChartSeries option");
+    options.forEach((o) => {
+      const raw = o.textContent.trim();
+      const parts = pie ? raw.split(/\s*\+\s*/) : raw.split("|");
+      const label = pie ? parts[0] : parts[1];
+      if (label === void 0) return;
+      rows.push([label.trim(), o.getAttribute("value") || "", hexOf3(pie ? parts[2] : parts[0])]);
+    });
+    if (!options.length) return;
+    el3.replaceWith(holderOf(document, WebImporter.Blocks.createBlock(document, {
+      name: pie ? "Chart (pie)" : "Chart (column)",
+      cells: rows
+    })));
+  }
+  function charts2(document) {
+    document.querySelectorAll(".animatedbarchart").forEach((el3) => chartBlock2(document, el3, false));
   }
   function pieCharts(document) {
-    document.querySelectorAll(".pieChart").forEach((el3) => {
-      const rows = [...el3.querySelectorAll("select.chartData option")].map((o) => {
-        const label = (o.textContent.split(" + ")[0] || "").trim();
-        return [label, o.getAttribute("value")];
-      });
-      const nodes = [];
-      el3.querySelectorAll(".defaultTitle, .defaultSubtitle").forEach((t) => {
-        if (!textOf(t)) return;
-        const out = document.createElement("p");
-        out.textContent = textOf(t);
-        nodes.push(out);
-      });
-      if (rows.length) {
-        nodes.push(WebImporter.Blocks.createBlock(document, {
-          name: "Table (no-header, striped)",
-          cells: rows
-        }));
-      }
-      el3.replaceWith(holderOf(document, ...nodes));
-    });
+    document.querySelectorAll(".pieChart").forEach((el3) => chartBlock2(document, el3, true));
   }
   function newsWidgets(document) {
     document.querySelectorAll(".newsandannouncements").forEach((el3) => {
@@ -21900,8 +27083,7 @@ var CustomImportScript = (() => {
       }
       const nodes = [];
       items.forEach((item) => {
-        var _a;
-        const src = (_a = item.querySelector("img")) == null ? void 0 : _a.getAttribute("src");
+        const src = item.querySelector("img")?.getAttribute("src");
         if (src) {
           const img = document.createElement("img");
           img.src = src;
@@ -21976,7 +27158,7 @@ var CustomImportScript = (() => {
     });
     downloads(document);
     galleries(document);
-    charts(document);
+    charts2(document);
     pieCharts(document);
     newsWidgets(document);
     prepareForms(document);
@@ -22043,7 +27225,7 @@ var CustomImportScript = (() => {
     main.querySelectorAll(`${HEADING}, p`).forEach((el3) => {
       if (inTable(el3) || !/^_{5,}$/.test(el3.textContent.replace(/\s/g, ""))) return;
       const title = el3.previousElementSibling;
-      if ((title == null ? void 0 : title.matches(HEADING)) && !title.querySelector("u")) {
+      if (title?.matches(HEADING) && !title.querySelector("u")) {
         const u = document.createElement("u");
         u.append(...title.childNodes);
         title.append(u);
@@ -22052,10 +27234,7 @@ var CustomImportScript = (() => {
     });
   }
   function heroHeadline(main) {
-    const hero2 = [...main.querySelectorAll("table")].find((t) => {
-      var _a;
-      return /^Hero Corp/i.test((_a = t.querySelector("th") || t.querySelector("td")) == null ? void 0 : _a.textContent.trim());
-    });
+    const hero2 = [...main.querySelectorAll("table")].find((t) => /^Hero Corp/i.test((t.querySelector("th") || t.querySelector("td"))?.textContent.trim()));
     return hero2 && [...hero2.querySelectorAll("p, li")].find((p) => p.textContent.trim());
   }
   function asHeading(el3, document) {
@@ -22074,12 +27253,11 @@ var CustomImportScript = (() => {
     return before ? null : h2;
   }
   function openingTitle(main, document, title) {
-    var _a;
     const first = [...main.querySelectorAll("p, li, h2, h3, h4, h5, h6")].find((el3) => el3.textContent.trim());
-    if ((first == null ? void 0 : first.tagName) !== "P") return null;
+    if (first?.tagName !== "P") return null;
     if (key(first.textContent) === key(title)) return first;
     const bold = first.firstElementChild;
-    if ((bold == null ? void 0 : bold.tagName) !== "STRONG" || ((_a = bold.nextElementSibling) == null ? void 0 : _a.tagName) !== "BR") return null;
+    if (bold?.tagName !== "STRONG" || bold.nextElementSibling?.tagName !== "BR") return null;
     const h1 = document.createElement("h1");
     h1.append(...bold.childNodes);
     bold.nextElementSibling.remove();
@@ -22088,7 +27266,6 @@ var CustomImportScript = (() => {
     return h1;
   }
   function oneHeading(main, document, sourceH1, promote) {
-    var _a;
     let h1s = [...main.querySelectorAll("h1")];
     if (!h1s.length && (sourceH1.length || promote)) {
       const wanted = sourceH1.map(key).filter(Boolean);
@@ -22098,7 +27275,7 @@ var CustomImportScript = (() => {
       if (candidate) h1s = [candidate.tagName === "H1" ? candidate : asHeading(candidate, document)];
     }
     h1s.slice(1).forEach((h) => retag(h, "h2", document));
-    return { chosen: ((_a = h1s[0]) == null ? void 0 : _a.textContent.replace(/\s+/g, " ").trim()) || "", count: sourceH1.length };
+    return { chosen: h1s[0]?.textContent.replace(/\s+/g, " ").trim() || "", count: sourceH1.length };
   }
   function normalizeBase(main, document, sourceH1, promote) {
     unwrapNested(main);
@@ -22120,10 +27297,7 @@ var CustomImportScript = (() => {
   };
   var PROMOTE = /* @__PURE__ */ new Set(["landing", "forms", "events"]);
   var import_base_default = {
-    preprocess: (payload) => {
-      var _a, _b;
-      return (_b = (_a = BUILDERS[groupOf(payload.url)]).preprocess) == null ? void 0 : _b.call(_a, payload);
-    },
+    preprocess: (payload) => BUILDERS[groupOf(payload.url)].preprocess?.(payload),
     transform: (payload) => {
       const sourceH1 = [...payload.document.querySelectorAll("h1")].map((h) => h.textContent.replace(/\s+/g, " ").trim()).filter(Boolean);
       const group = groupOf(payload.url);

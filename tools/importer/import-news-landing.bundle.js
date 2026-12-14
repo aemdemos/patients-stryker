@@ -1,26 +1,9 @@
 /* eslint-disable */
 var CustomImportScript = (() => {
   var __defProp = Object.defineProperty;
-  var __defProps = Object.defineProperties;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
-  var __getOwnPropDescs = Object.getOwnPropertyDescriptors;
   var __getOwnPropNames = Object.getOwnPropertyNames;
-  var __getOwnPropSymbols = Object.getOwnPropertySymbols;
   var __hasOwnProp = Object.prototype.hasOwnProperty;
-  var __propIsEnum = Object.prototype.propertyIsEnumerable;
-  var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
-  var __spreadValues = (a, b) => {
-    for (var prop in b || (b = {}))
-      if (__hasOwnProp.call(b, prop))
-        __defNormalProp(a, prop, b[prop]);
-    if (__getOwnPropSymbols)
-      for (var prop of __getOwnPropSymbols(b)) {
-        if (__propIsEnum.call(b, prop))
-          __defNormalProp(a, prop, b[prop]);
-      }
-    return a;
-  };
-  var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   var __export = (target, all) => {
     for (var name in all)
       __defProp(target, name, { get: all[name], enumerable: true });
@@ -49,7 +32,7 @@ var CustomImportScript = (() => {
     try {
       const { hostname } = new URL(payload.params.originalURL);
       if (hostname === "www.stryker.com") return CORP_HOST_RE;
-    } catch (e) {
+    } catch {
     }
     return PATIENTS_HOST_RE;
   }
@@ -258,7 +241,7 @@ var CustomImportScript = (() => {
   };
   var transformers = [transform];
   function executeTransformers(hookName, element, payload) {
-    const enhancedPayload = __spreadProps(__spreadValues({}, payload), { template: PAGE_TEMPLATE });
+    const enhancedPayload = { ...payload, template: PAGE_TEMPLATE };
     transformers.forEach((fn) => {
       try {
         fn.call(null, hookName, element, enhancedPayload);
@@ -283,8 +266,7 @@ var CustomImportScript = (() => {
   };
   var GOLD = /(?:#ffb500|rgb\(\s*255\s*,\s*181\s*,\s*0\s*\))/i;
   function publishedDate(document) {
-    var _a;
-    const value = ((_a = document.querySelector("#hiddenPublishedDate")) == null ? void 0 : _a.getAttribute("value")) || "";
+    const value = document.querySelector("#hiddenPublishedDate")?.getAttribute("value") || "";
     const m = value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
     return m ? `${m[3]}-${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}` : "";
   }
@@ -293,8 +275,7 @@ var CustomImportScript = (() => {
     return m ? `${m[1]}:${m[2]}` : "";
   }
   function pageTitle(document, hero) {
-    var _a;
-    const src = hero == null ? void 0 : hero.querySelector("h1");
+    const src = hero?.querySelector("h1");
     if (!src) return [];
     const h1 = document.createElement("h1");
     const title = clean(src.textContent);
@@ -309,7 +290,7 @@ var CustomImportScript = (() => {
       h1.textContent = title;
     }
     const cell = [h1];
-    const intro = clean((_a = hero.querySelector("p.content")) == null ? void 0 : _a.textContent);
+    const intro = clean(hero.querySelector("p.content")?.textContent);
     if (intro) {
       const p = document.createElement("p");
       p.textContent = intro;
@@ -318,7 +299,6 @@ var CustomImportScript = (() => {
     return [WebImporter.Blocks.createBlock(document, { name: "Columns (page-title)", cells: [[cell]] })];
   }
   function newsList(document, widget, path) {
-    var _a, _b;
     const rows = [["Pages", `${path}/`]];
     if (ALSO_TAGGED[path]) rows.push(["Also tagged", ALSO_TAGGED[path].join(", ")]);
     const size = widget.getAttribute("data-list-size");
@@ -326,15 +306,12 @@ var CustomImportScript = (() => {
     const items = [...widget.querySelectorAll("div.news")];
     const show = [
       items.some((it) => it.querySelector("img")) && "image",
-      items.some((it) => {
-        var _a2;
-        return clean((_a2 = it.querySelector("p")) == null ? void 0 : _a2.textContent);
-      }) && "description"
+      items.some((it) => clean(it.querySelector("p")?.textContent)) && "description"
     ].filter(Boolean);
     if (show.length) rows.push(["Show", show.join(", ")]);
-    const countText = (_a = widget.querySelector(".news-count-indicator")) == null ? void 0 : _a.getAttribute("data-text");
+    const countText = widget.querySelector(".news-count-indicator")?.getAttribute("data-text");
     if (countText) rows.push(["Showing", countText.replace(/\$\{(\w+)\}/g, "{$1}")]);
-    const readMore = clean((_b = widget.querySelector("a.action-link")) == null ? void 0 : _b.textContent);
+    const readMore = clean(widget.querySelector("a.action-link")?.textContent);
     if (readMore) rows.push(["Read More", readMore]);
     const loadMore = [...widget.querySelectorAll("button")].find((b) => /load more/i.test(b.textContent));
     if (loadMore) rows.push(["Load More", clean(loadMore.textContent)]);
@@ -346,7 +323,6 @@ var CustomImportScript = (() => {
   }
   function copyInline(document, from, to) {
     from.childNodes.forEach((n) => {
-      var _a, _b;
       if (n.nodeType === 3) to.append(document.createTextNode(n.textContent.replace(/\u00a0/g, " ")));
       else if (n.nodeName === "BR") to.append(document.createElement("br"));
       else if (n.nodeName === "A") {
@@ -363,8 +339,8 @@ var CustomImportScript = (() => {
         }
         copyInline(document, n, a);
         to.append(a);
-      } else if (n.nodeName === "B" || n.nodeName === "STRONG" || ((_a = n.classList) == null ? void 0 : _a.contains("futura-bold"))) {
-        if (((_b = to.closest) == null ? void 0 : _b.call(to, "strong")) || n.querySelector(".standalone-link, a")) copyInline(document, n, to);
+      } else if (n.nodeName === "B" || n.nodeName === "STRONG" || n.classList?.contains("futura-bold")) {
+        if (to.closest?.("strong") || n.querySelector(".standalone-link, a")) copyInline(document, n, to);
         else {
           const strong = document.createElement("strong");
           copyInline(document, n, strong);
@@ -412,8 +388,8 @@ var CustomImportScript = (() => {
         const h = document.createElement(el.nodeName.toLowerCase());
         copyInline(document, el, h);
         const { firstChild: first, lastChild: last } = h;
-        if ((first == null ? void 0 : first.nodeType) === 3) first.textContent = first.textContent.trimStart();
-        if ((last == null ? void 0 : last.nodeType) === 3) last.textContent = last.textContent.trimEnd();
+        if (first?.nodeType === 3) first.textContent = first.textContent.trimStart();
+        if (last?.nodeType === 3) last.textContent = last.textContent.trimEnd();
         if (clean(h.textContent)) nodes.push(h);
         return;
       }
@@ -495,7 +471,7 @@ var CustomImportScript = (() => {
           title: meta.Title || document.title,
           template: PAGE_TEMPLATE.name,
           tabs: widget ? widget.querySelectorAll(".tab-link").length : 0,
-          "list-size": (widget == null ? void 0 : widget.getAttribute("data-list-size")) || "",
+          "list-size": widget?.getAttribute("data-list-size") || "",
           "last-updated": published && showDate ? "show" : ""
         }
       }];

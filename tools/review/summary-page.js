@@ -19,7 +19,7 @@ import {
 import { setPeople } from './owners.js';
 import { keysOfHtml, toPosition } from './blockkeys.js';
 import {
-  threadState, threadKindOf, roleOf, firstText,
+  threadState, threadKindOf, roleOf, firstText, NOTE_CATEGORIES,
 } from './threads.js';
 import { REVIEW } from './config.js';
 import loadPages from './pages.js';
@@ -48,9 +48,8 @@ const TEST_REVIEWERS = /^(tool test( b)?|save-route test|browser test|screenshot
 const NAMES = {
   columns: 'Columns', 'cards-corp': 'Cards', 'hero-corp': 'Hero', video: 'Video', 'page-nav': 'Page Nav',
 };
-const CATEGORIES = {
-  text: 'Text', layout: 'Layout', image: 'Image', link: 'Link', other: 'Other',
-};
+// (the QA notes' categories: threads.js, one list)
+const CATEGORIES = NOTE_CATEGORIES;
 const WIDTHS = Object.fromEntries(REVIEW.widths.map((w) => [w.vp, w.label.toLowerCase()]));
 const TEXT_LABELS = {
   '': 'default (Humanist 14)',
