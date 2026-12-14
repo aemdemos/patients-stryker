@@ -74,10 +74,11 @@ body.news-detail-std main .cards-corp.text li:has(.cards-corp-card-title) {
    lines — in the one centred column of 8 of the 12 grid columns (stryker.com news articles:
    909px from x 265 at 1440px), so the whole article shares one width, its small print too
    (stryker.com: the references in the article column, "References" from x 265 at 1440px, e.g.
-   Why AEDs belong on back-to-school checklists); the hero slides and the date line keep the page
-   width. A Full width band keeps its background across the window, its content in the column */
+   Why AEDs belong on back-to-school checklists); the title and its date line too (as the news-detail
+   template: stryker.com's title in the article column); the hero slides, and a date line alone above
+   a hero, keep the page width. A Full width band keeps its background across the window, its content in the column */
 @media (width >= 900px) {
-  body.news-detail-std main > .section:not(.hero-container, .hero-corp-container, .carousel-corp-container, :has(h5.first-published)) > div {
+  body.news-detail-std main > .section:not(.hero-container, .hero-corp-container, .carousel-corp-container, :has(h5.first-published):not(:has(h1))) > div {
     max-width: calc(min(100%, var(--container-max)) * 2 / 3);
   }
 
