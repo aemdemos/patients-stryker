@@ -40,7 +40,29 @@ export const PAGE_STATES = ['in-review', 'waiting-aoe', 'waiting-customer', 'app
 export const TAG_COLOURS = ['gray', 'red', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink'];
 export const TAG_KINDS = TAG_COLOURS.map((c) => `tag-${c}`);
 export const tagColour = (kind) => (TAG_KINDS.includes(kind) ? kind.slice(4) : null);
-export const ORG_KINDS = ['batch', 'group', 'representative', 'owner-aoe', 'owner-reviewer', ...TAG_KINDS];
+/*
+ * The QA notes' categories (10 Dec 2026, the customer's list; shared by the notes, the checklist
+ * and the summaries): key → label. Keys of notes saved before stay (text, image, layout, link).
+ */
+export const NOTE_CATEGORIES = {
+  text: 'Content',
+  image: 'Images & Assets',
+  layout: 'Layout & Presentation',
+  responsive: 'Responsive Behavior',
+  link: 'Links, CTAs & Functionality',
+  accessibility: 'Accessibility',
+  other: 'Other',
+};
+/*
+ * The QA checklist (14 Dec 2026): per page, which of the categories the team has checked
+ * (check-<category>: true / false, on item page), so the customer's team keeps track of what
+ * was looked at already. Either side ticks; organisation like the tags: no status, approval or
+ * activity depends on it. pageState gives { <category>: { by, at } } for the ticked ones.
+ */
+export const CHECK_CATEGORIES = Object.keys(NOTE_CATEGORIES);
+export const CHECK_KINDS = CHECK_CATEGORIES.map((c) => `check-${c}`);
+export const checkCategory = (kind) => (CHECK_KINDS.includes(kind) ? kind.slice(6) : null);
+export const ORG_KINDS = ['batch', 'group', 'representative', 'owner-aoe', 'owner-reviewer', ...TAG_KINDS, ...CHECK_KINDS];
 export const isOrg = (r) => ORG_KINDS.includes(r.kind);
 // who organises what (30 Nov 2026): batches are the AOE team's plan; groups and their
 // representatives both sides' (the customer often knows best which pages are alike)
@@ -51,7 +73,7 @@ export const ORG_BY_ROLE = {
   // (each side assigns its own people; the AOE team the reviewers' owners too)
   'owner-aoe': ['aoe'],
   'owner-reviewer': ['aoe', 'reviewer'],
-  ...Object.fromEntries(TAG_KINDS.map((k) => [k, ['aoe', 'reviewer']])),
+  ...Object.fromEntries([...TAG_KINDS, ...CHECK_KINDS].map((k) => [k, ['aoe', 'reviewer']])),
 };
 /**
  * A page's owners (2 Dec 2026): one person per side, or none; the side holding the page (its
@@ -112,7 +134,7 @@ export const orgProblem = (kind, value) => {
     }
     return v === null || (typeof v === 'string' && PERSON_REF.test(v)) ? null : 'an owner is a person of the review (or null)';
   }
-  if (kind === 'representative' || kind === 'group' || TAG_KINDS.includes(kind)) {
+  if (kind === 'representative' || kind === 'group' || TAG_KINDS.includes(kind) || CHECK_KINDS.includes(kind)) {
     let v;
     try {
       v = JSON.parse(value);
@@ -120,7 +142,8 @@ export const orgProblem = (kind, value) => {
       v = undefined;
     }
     if (kind === 'group') return v === null || (typeof v === 'string' && GROUP_ID.test(v)) ? null : 'a group is an id like product-detail-g3 (or null)';
-    return typeof v === 'boolean' ? null : `${TAG_KINDS.includes(kind) ? 'a tag' : 'representative'} is true or false`;
+    const what = (TAG_KINDS.includes(kind) && 'a tag') || (CHECK_KINDS.includes(kind) && 'a check') || 'representative';
+    return typeof v === 'boolean' ? null : `${what} is true or false`;
   }
   const problem = batchProblem(value);
   return problem && problem.replace(/a batch/g, `a ${kind}`);
@@ -330,6 +353,9 @@ export function pageState(allRows) {
     owners: { aoe: refOf(orgValue('owner-aoe')), reviewer: refOf(orgValue('owner-reviewer')) },
     // (its colour tags, in palette order)
     tags: TAG_COLOURS.filter((c) => orgValue(`tag-${c}`) === true),
+    // (its QA checklist: the categories checked, by whom and when)
+    checks: Object.fromEntries(CHECK_CATEGORIES.filter((c) => orgValue(`check-${c}`) === true)
+      .map((c) => [c, { by: org.get(`check-${c}`).reviewer, at: org.get(`check-${c}`).time }])),
   };
 }
 

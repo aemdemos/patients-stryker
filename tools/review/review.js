@@ -37,6 +37,9 @@ import {
   TAG_COLOURS, tagDots, tagLabel, openTagMenu,
 } from './tags.js';
 import {
+  CHECK_CATEGORIES, checkLabel, checkCount, checklistItems, checkFilter,
+} from './checklist.js';
+import {
   ownerPicker, nameOf, myRef, candidates, ownerChoices, SIDES, OWNER_KINDS,
 } from './owners.js';
 import {
@@ -507,6 +510,8 @@ function baseOf(item, kind) {
 
 // the page status follows every change (drawn further down)
 const statusHooks = { render: () => {} };
+// (the page list through the filters again: set once the filters are there)
+const filterHooks = { apply: () => {} };
 // each message shows its sending state (sending…, not sent): updated in place, the chats are
 // not drawn again (someone may be typing in them)
 const sendingHooks = { update: () => {} };
@@ -2086,6 +2091,48 @@ function tagsLine() {
   );
 }
 
+/**
+ * the page's QA checklist (14 Dec 2026): as saved here or in the overview, unsent ticks too;
+ * { <category>: { by, at, saving } }
+ */
+function pageChecks() {
+  const known = orgOf.get(state.page)?.checks || {};
+  return Object.fromEntries(CHECK_CATEGORIES.map((c) => {
+    const s = savedOf('page', `check-${c}`);
+    if (!s) return [c, known[c] || null];
+    if (s.value !== true) return [c, null];
+    return [c, { by: s.reviewer, at: s.time, saving: s.unsaved || !!sendingOf('page', `check-${c}`) }];
+  }).filter(([, v]) => v));
+}
+
+// (the Checklist box starts closed; opened, it stays open from page to page in this tab)
+const CHECKLIST_OPEN = storageKey('checklist-open');
+/** the QA checklist box, under the status: a tick per category, who ticked it when (both sides) */
+function renderChecklist() {
+  const box = $('.rv-checklist');
+  if (!box) return;
+  if (!box.dataset.wired) {
+    box.dataset.wired = '1';
+    box.open = window.sessionStorage.getItem(CHECKLIST_OPEN) === '1';
+    box.addEventListener('toggle', () => window.sessionStorage.setItem(CHECKLIST_OPEN, box.open ? '1' : '0'));
+  }
+  const checks = pageChecks();
+  box.querySelector('.rv-checklist-count').textContent = checkCount(checks);
+  // (a tick in use keeps its focus through the redraw)
+  const list = box.querySelector('.rv-checklist-list');
+  const focused = [...list.querySelectorAll('input')].indexOf(document.activeElement);
+  list.replaceChildren(...checklistItems(checks, (c, on) => {
+    saveRow('page', `check-${c}`, on);
+    // (the filters see it at once)
+    const o = orgOf.get(state.page) || { path: state.page };
+    o.checks = pageChecks();
+    orgOf.set(state.page, o);
+    renderChecklist();
+    filterHooks.apply();
+  }, when));
+  if (focused >= 0) list.querySelectorAll('input')[focused]?.focus();
+}
+
 /** the status banner (Feedback panel) and the toolbar badge: whose turn it is, prominently */
 function renderPageStatus() {
   const own = pageState(currentRows());
@@ -2107,9 +2154,11 @@ function renderPageStatus() {
   // (the page box: the status as a dot before the title, 3 Dec 2026)
   picker?.setStatus(st.state, `${STATUS_LABELS[st.state]}${by ? `, ${by}` : ''}`);
   // the buttons: each side its own statuses (threads.js); pressing the current one clears it
+  renderChecklist();
+  // (each button in its status's colour, 14 Dec 2026: the one chosen with a ring and a tick)
   $('.rv-status-actions').replaceChildren(...STATES_BY_ROLE[me.role === 'aoe' ? 'aoe' : 'reviewer'].map((value) => el('button', {
     type: 'button',
-    class: `rv-page-state rv-page-state-${value}`,
+    class: `rv-page-state rv-page-state-${value} st-${value === 'skip' ? 'skipped' : value}`,
     'aria-pressed': String(st.pageState === value),
     onclick: async () => {
       const clearing = st.pageState === value;
@@ -2850,6 +2899,7 @@ function filterWords(f = getFilters()) {
     f.group === 'none' ? 'no group' : (f.group && `group ${f.group}`) || '',
     f.reps ? 'representatives' : '',
     f.area ? areaLabel(f.area) : '',
+    f.checks.length ? `${f.checkMode === 'done' ? 'checked' : 'not checked yet'}: ${f.checks.map(checkLabel).join(', ')}` : '',
   ].filter(Boolean).join(' · ');
 }
 
@@ -2957,6 +3007,12 @@ function filterPanel() {
     // (colour tags, 7 Dec 2026: shared with the status page)
     el('p', { class: 'rv-filter-head' }, 'Tag'),
     select('Tag', f.tag, [['', 'Any tag'], ...TAG_COLOURS.map((c) => [c, `${tagLabel(c)} (${allPages.filter((p) => orgOf.get(p.path)?.tags?.includes(c)).length})`]), ['none', 'No tag']], (v) => set({ tag: v })),
+    // (the QA checklist, 14 Dec 2026: shared with the status page; none ticked: all)
+    el('p', { class: 'rv-filter-head' }, 'QA checklist (none ticked: all)'),
+    checkFilter(f, (change) => {
+      set(change);
+      filterPanel();
+    }, (c) => allPages.filter((p) => !orgOf.get(p.path)?.checks?.[c]).length),
   ].filter(Boolean));
 }
 
@@ -3231,6 +3287,7 @@ async function start() {
     }
   };
   statusHooks.render = renderPageStatus;
+  filterHooks.apply = applyFilters;
   if (!PREVIEW) {
     $('.rv-blocked').hidden = false;
     return;

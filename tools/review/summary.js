@@ -17,7 +17,7 @@ import { REVIEW } from './config.js';
 import { keyOf } from './sync.js';
 import { pageKeys, toPosition } from './blockkeys.js';
 import {
-  threadState, roleOf, threadKindOf, firstText,
+  threadState, roleOf, threadKindOf, firstText, NOTE_CATEGORIES,
 } from './threads.js';
 
 // the designs a block's content fits and its group (groups.js): only with the design panel
@@ -65,15 +65,8 @@ const NAMES = {
   'related-categories': 'Related Categories',
   fragment: 'Fragment',
 };
-const CATEGORIES = {
-  text: 'Content',
-  image: 'Images & Assets',
-  layout: 'Layout & Presentation',
-  responsive: 'Responsive Behavior',
-  link: 'Links, CTAs & Functionality',
-  accessibility: 'Accessibility',
-  other: 'Other',
-};
+// (the QA notes' categories: threads.js, one list)
+const CATEGORIES = NOTE_CATEGORIES;
 const CHOICE_KINDS = ['variant', 'width', 'background', 'text'];
 const BACKGROUNDS = ['grey-band', 'gold-box', 'purple-band', 'blue-band'];
 
