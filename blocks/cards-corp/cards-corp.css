@@ -690,6 +690,29 @@ body.corp.standardised main .cards-corp.text .cards-corp-card-body p {
   margin: 0;
 }
 
+/* text cards with Text style boxes (stryker.com Q&A cards): a row's boxes line up — each card
+   shares its row's two tracks (subgrid), so the question boxes are as tall as the row's tallest
+   and the answer boxes reach the bottom of the card (stryker.com, Mako: Robotics driving
+   innovation across specialties: the gold boxes 56px a row, 79px when one question takes two
+   lines; the grey boxes down to the card's end); the question centred, as on stryker.com */
+body.corp.standardised main .cards-corp.text.block:has(p.text-marker-box) li {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  row-gap: 0;
+}
+
+body.corp.standardised main .cards-corp.text.block:has(p.text-marker-box) .cards-corp-card-body {
+  display: grid;
+  grid-row: 1 / -1;
+  grid-template-rows: subgrid;
+  row-gap: 0;
+}
+
+body.corp.standardised main .cards-corp.text .cards-corp-card-body p.text-marker-box.box-gold {
+  text-align: center;
+}
+
 body.corp.standardised .cards-corp:is(.image-border, .image-border-teal, .image-border-black) .cards-corp-card-image img {
   box-sizing: border-box;
   border: 1px solid var(--cards-corp-image-border);
