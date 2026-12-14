@@ -29,6 +29,24 @@ body.news-detail-std main > .section.disclaimer :is(strong, b) {
   font-family: var(--body-font-family);
 }
 
+/* a section heading alone in its section (the standardised import keeps each stryker.com
+   component a section of its own): the heading's own 15px to the text below it, not the 30px
+   between sections (stryker.com news h2 → text 15px at every width, e.g. "Values align for
+   military members and veterans at Stryker" of Military members on a mission to make healthcare
+   better, "Here are three things to know…" of How Stryker is innovating in operating room
+   design); a heading drawn as a line (underlined, no text) keeps the section gap */
+body.news-detail-std main > .section:has(> .default-content-wrapper:only-child > h2:only-child):not(:has(h2 > u)),
+body.news-detail-std main > .section:has(> .default-content-wrapper:only-child > .prosemirror-editor:only-child h2):not(:has(h2 > u)) {
+  margin-bottom: var(--space-block);
+}
+
+/* a Text style run in a section heading (Serif, a size) sits at the top of the heading's line,
+   so its own font doesn't make the line taller: 26px a line as stryker.com (its news h2 25.97px,
+   e.g. "Every year, the DE&I Summit…" of Employees share why DE&I matters; was 32–34px) */
+body.news-detail-std main .default-content-wrapper h2 span.text-marker {
+  vertical-align: top;
+}
+
 /* the reading width: from 900px every section of the article — text, Columns rows, boxes,
    lines — in the one centred column of 8 of the 12 grid columns (stryker.com news articles:
    909px from x 265 at 1440px), so the whole article shares one width, its small print too
