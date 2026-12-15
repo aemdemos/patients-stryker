@@ -36,7 +36,7 @@ body.corp.standardised .hero-corp {
   --corp-image-slide-next-line-height-s: 1.4286; /* later lines below 900px */
   --corp-image-slide-line-height: 1.35;
 
-  /* the large headline sizes (Text style hl15, hl2, hl3, hl45) switch with the hero: 2vw a step
+  /* the large headline sizes (Text style hl15, hl2, hl3, hl45, hl8) switch with the hero: 2vw a step
      below 900px, as on stryker.com's phone hero up to 840px (Neptune S at 700px: the hl2 title
      28px, the hl15 subline 21px), a hundredth of the content width from 900px (styles-corp.css
      switches it at 600px for the rest of the page) */
