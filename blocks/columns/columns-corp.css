@@ -2438,6 +2438,16 @@ body.corp.standardised main .columns.icon-text.block > div > div > .columns-img-
 
     flex: 1 1 0;
     max-width: calc(100% / 3);
+    column-gap: var(--container-gutter);
+  }
+}
+
+/* (tablets: the icon 15px from its text, not 30px, so a statistic's large number fits its
+   narrow item — customer review check, Mako at 600px: "million+" at 35px ran 14px past its 200px
+   item to the next icon; from 900px the source's 30px again) */
+@media (width >= 900px) {
+  body.corp.standardised main .columns.icon-text.block > div > div:has(> .columns-img-col ~ *):nth-child(n):nth-child(n):nth-child(n):nth-child(n):nth-child(n) {
+    column-gap: calc(2 * var(--container-gutter));
   }
 }
 
