@@ -58,6 +58,27 @@ body.corp.standardised .sticky-nav-mobile .sticky-nav-mobile-close {
     display: none;
   }
 
+  /* tablets: the bar's labels fit their boxes (customer review, Mako: at 600–649px "Resources
+     and Downloads" ran out of its box — seven labels in 600px, "DOWNLOADS" 92px at 14px in
+     about 77px): the label text 11.5px at 600px up to its 14px from about 730px, the boxes 2px
+     and the text 1px in at the sides, a long word broken only as a last resort; from 900px as before */
+  body.corp.standardised .sticky-nav {
+    --sticky-nav-corp-label-min: 11.5px; /* the label text at 600px */
+    --sticky-nav-corp-label-inset: 2px; /* the label boxes */
+    --sticky-nav-corp-text-inset: 1px; /* the label text in them */
+    --sticky-nav-corp-item-inset: 4px; /* the bar's own label box padding (sticky-nav.css), from 900px */
+  }
+
+  body.corp.standardised .sticky-nav .sticky-nav-item {
+    padding-inline: var(--sticky-nav-corp-label-inset);
+  }
+
+  body.corp.standardised .sticky-nav .sticky-nav-item p {
+    padding-inline: var(--sticky-nav-corp-text-inset);
+    font-size: clamp(var(--sticky-nav-corp-label-min), 1.92vw, var(--body-font-size-m));
+    overflow-wrap: anywhere;
+  }
+
   /* a hero right above the bar meets it: stryker.com sets the jump bar on the hero's bottom
      edge (Isolibrium, LIFEPAK 35, Mako, RISE); after other content the section gap stays
      (SafeAir, TPX HD). Phones hide the bar, so the hero keeps its gap there */
@@ -71,4 +92,14 @@ body.corp.standardised .sticky-nav-mobile .sticky-nav-mobile-close {
    1440), not at the left of the five-label cluster */
 body.corp.standardised .sticky-nav .sticky-nav-list {
   justify-content: center;
+}
+
+@media (width >= 900px) {
+  body.corp.standardised .sticky-nav .sticky-nav-item {
+    padding-inline: var(--sticky-nav-corp-item-inset);
+  }
+
+  body.corp.standardised .sticky-nav .sticky-nav-item p {
+    padding-inline: var(--space-block-xs);
+  }
 }
