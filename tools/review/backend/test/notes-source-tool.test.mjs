@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 /*
  * QA notes on the source screenshot (25 Nov 2026), in a browser on the review's dev server (Stage
- * by default): with Render showing, + Add QA note switches it to the Screenshot; both sides are
- * outlined; a click on the screenshot places a note there (its pin on the screenshot, not on the
- * migrated page); from Render, the note's line in the panel goes back to the screenshot and its
- * pin; after a reload it is still there, "On the source"; in Flip mode on Render, note mode shows
- * the Screenshot. On a published page nobody used, with a screenshot (purged after).
+ * by default): with the Screenshot showing, + Add QA note outlines both sides; a click on the
+ * screenshot places a note there (its pin on the screenshot, not on the migrated page); on Render
+ * (16 Dec 2026) the note's line in the panel selects it there, over Render, without leaving it;
+ * after a reload it is still there, "On the source"; in Flip mode on Render, note mode stays on
+ * Render (notes go on it too since 16 Dec 2026). On a published page nobody used, with a screenshot
+ * (purged after).
  * usage: node tools/review/backend/test/notes-source-tool.test.mjs <dev server, e.g. http://localhost:3220>
  */
 import { createRequire } from 'module';
@@ -51,18 +52,14 @@ try {
   await open();
   await p.waitForFunction(() => document.querySelector('.rv-src-page img') && document.querySelector('.rv-pagebox-body .rv-chat'), null, { timeout: 90000 });
   await p.waitForTimeout(2500);
-  if (REVIEW.compare.includes('live')) {
-    await p.click('[data-cmp="live"]');
-    await p.waitForTimeout(800);
-  }
-  // 1. note mode: Render → Screenshot, both sides outlined
+  // 1. note mode on the Screenshot: both sides outlined
   await p.click('[data-action="note"]');
   const mode = await p.evaluate(() => ({
     src: document.querySelector('[data-cmp="src"]').getAttribute('aria-pressed'),
     std: getComputedStyle(document.querySelector('.rv-std')).outlineStyle,
     srcLine: getComputedStyle(document.querySelector('.rv-src')).outlineStyle,
   }));
-  check('note mode with Render showing: the Screenshot shown, both sides outlined', mode.src === 'true' && mode.std === 'solid' && mode.srcLine === 'solid', JSON.stringify(mode));
+  check('note mode on the Screenshot: both sides outlined', mode.src === 'true' && mode.std === 'solid' && mode.srcLine === 'solid', JSON.stringify(mode));
   // 2. a click on the screenshot: a note there (30 Nov 2026: once the screenshot is checked
   // against the live page; a click is a small area around the spot)
   await p.waitForFunction(() => !document.querySelector('.rv-src-check-busy'), null, { timeout: 240000 });
@@ -84,14 +81,15 @@ try {
   }));
   check('its pin is on the screenshot, not on the migrated page; "On the source" in the panel', pins.src === 1 && pins.std === 0 && /On the source/.test(pins.meta), JSON.stringify(pins));
   await p.keyboard.press('Escape');
-  // 3. from Render, the note's line goes back to its screenshot and pin
+  // 3. on Render: the note's line selects it there, over Render (16 Dec 2026: no switch back)
   if (REVIEW.compare.includes('live')) {
     await p.click('[data-cmp="live"]');
-    await p.waitForTimeout(800);
+    await p.waitForFunction(() => document.querySelector('.rv-live iframe')?.src.startsWith('blob:') && document.querySelector('.rv-live .rv-live-msg')?.hidden, null, { timeout: 90000 });
+    await p.waitForTimeout(1500);
     await p.click('.rv-note .rv-note-main');
-    const back = await p.waitForFunction(() => document.querySelector('[data-cmp="src"]').getAttribute('aria-pressed') === 'true'
-      && document.querySelector('.rv-src-pins .rv-pin.rv-sel'), null, { timeout: 15000 }).then(() => true).catch(() => false);
-    check('from Render, the note\'s line shows its screenshot and its pin', back);
+    const there = await p.waitForFunction(() => document.querySelector('[data-cmp="live"]').getAttribute('aria-pressed') === 'true'
+      && document.querySelector('.rv-live .rv-src-over .rv-pin.rv-sel'), null, { timeout: 15000 }).then(() => true).catch(() => false);
+    check('on Render, the note\'s line selects it over Render (no switch to the Screenshot)', there);
   }
   // 4. after a reload: still there
   await open();
@@ -103,14 +101,14 @@ try {
   }
   const kept = await p.evaluate(() => document.querySelectorAll('.rv-src-pins .rv-pin').length);
   check('after a reload: the pin on the screenshot again', kept === 1, kept);
-  // 5. Flip mode on Render: note mode shows the Screenshot
+  // 5. Flip mode on Render: note mode stays on Render
   if (REVIEW.compare.includes('live')) {
     await p.click('[data-mode="flip"]');
     await p.click('[data-cmp="live"]');
     await p.waitForTimeout(800);
     await p.click('[data-action="note"]');
-    const flip = await p.evaluate(() => document.querySelector('[data-cmp="src"]').getAttribute('aria-pressed'));
-    check('Flip mode on Render: note mode shows the Screenshot', flip === 'true', flip);
+    const flip = await p.evaluate(() => document.querySelector('[data-cmp="live"]').getAttribute('aria-pressed'));
+    check('Flip mode on Render: note mode stays on Render', flip === 'true', flip);
     await p.click('[data-action="note"]');
   }
   check('no page errors', errors.length === 0, errors.join(' | '));

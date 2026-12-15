@@ -3,7 +3,8 @@
  * The review extension pilot (25 Nov 2026, tools/review/extension): in Chromium with the
  * extension loaded, the review tool offers Compare with: Live, the real stryker.com page (framed:
  * the extension lifts its framing headers for review pages only), with its own scripts running;
- * Scroll Sync both ways through the extension's bridge; note mode switches Live to Screenshot.
+ * Scroll Sync both ways through the extension's bridge; note mode stays on Live (16 Dec 2026: the
+ * extension 0.5+ captures the window for the note's picture; notes-live-tool.test.mjs).
  * Without the extension: no Live, Render with its warning; with it, Render is gone. The Extension
  * button (30 Nov 2026: everyone's, in the top bar before the name) and the start page's box, for
  * the AOE team and reviewers alike. At phone width (the pages drawn full size: they scroll). On a
@@ -126,10 +127,10 @@ try {
     await p.waitForTimeout(1500);
     const back = await stdY();
     check(`… and back: the real page scrolled to the top, the migrated page follows (${back} px)`, back < 400, back);
-    // 4. note mode: Live becomes Screenshot
+    // 4. note mode: stays on Live (the extension captures the window for the note's picture)
     await p.click('[data-action="note"]');
-    const cmp = await p.evaluate(() => document.querySelector('[data-cmp="src"]').getAttribute('aria-pressed'));
-    check('note mode with Live showing: the Screenshot shown', cmp === 'true', cmp);
+    const cmp = await p.evaluate(() => document.querySelector('[data-cmp="real"]').getAttribute('aria-pressed'));
+    check('note mode with Live showing: stays on Live', cmp === 'true', cmp);
     await p.click('[data-action="note"]');
     // (the AOE team, with the extension: the button says installed)
     const ap = await ctx.newPage();
