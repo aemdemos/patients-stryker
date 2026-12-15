@@ -298,7 +298,8 @@ export default {
     // (other builds, main #575) an empty (or missing) stryker.com description stays empty: an
     // empty Description row publishes <meta name="description" content="">, as stryker.com's
     // <meta name="description"/>, instead of the one EDS writes from the first paragraph
-    if (!meta.Description && !STD_DRAFT_IMPORT) {
+    // (the standardised pages build too: the page's real description, empty when stryker.com's is)
+    if (!meta.Description && (!STD_DRAFT_IMPORT || STD_PAGES_IMPORT)) {
       const { Title, ...rest } = meta;
       Object.keys(meta).forEach((key) => delete meta[key]);
       Object.assign(meta, Title === undefined ? {} : { Title }, { Description: '' }, rest);
@@ -314,6 +315,13 @@ export default {
     if (firstPublished) meta['first-published'] = firstPublished;
     // standardised pages build: the page switches on the standardised look (scripts/corp.js)
     if (STD_PAGES_IMPORT) meta.standardised = 'true';
+    // standardised pages build: the page's tags as the customer's AEM export has them (cq:tags,
+    // std-pages-xf.js), comma-separated as the news pages' `tags` row; the stryker.com grids find
+    // pages by them (query index)
+    if (STD_PAGES_IMPORT) {
+      const entry = stdPageEntry(new URL(params.originalURL).pathname);
+      if (entry && entry.tags && entry.tags.length) meta.tags = entry.tags.join(', ');
+    }
     // the Last Updated line is not shown for now (`show` turns it on, scripts/corp.js)
     if (published) {
       meta.published = published;
