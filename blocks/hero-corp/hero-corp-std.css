@@ -6,6 +6,12 @@
  * are Text style markers.
  */
 
+/* a slide's headline box is the size container of its large Text styles (capped at the end) */
+:where(body.corp.standardised .hero-corp.image-slide) .hero-corp-headline {
+  container-type: inline-size;
+}
+
+
 body.corp.standardised .hero-corp {
   /* image-slide: headline over the image (stryker.com c-autocarousel slide + c-largeheadline) */
   --hero-box-top: 35%;
@@ -475,6 +481,18 @@ body.corp.standardised .hero-corp.image-slide:is(.subline-gold, .subline-white, 
   color: var(--corp-subline-colour);
 }
 
+/* a headline taller than the slide where it sits over the image (hero-corp-std.js
+   fitImageSlide, any width): the slide as tall as the headline, the image covering it */
+body.corp.standardised .hero-corp.image-slide.headline-fit {
+  min-height: var(--hero-slide-fit);
+  max-height: none;
+}
+
+body.corp.standardised .hero-corp.image-slide.headline-fit > div:first-child :is(picture, img, video) {
+  height: 100%;
+  object-fit: cover;
+}
+
 @media (width >= 600px) {
   body.corp.standardised .hero-corp.large-header {
     margin-bottom: var(--space-inset-l);
@@ -542,18 +560,6 @@ body.corp.standardised .hero-corp.image-slide:is(.subline-gold, .subline-white, 
     max-height: var(--corp-image-slide-max-height);
     margin-bottom: var(--space-inset-l);
     overflow: clip;
-  }
-
-  /* a headline taller than the slide window (hero-corp-std.js fitImageSlide): the slide as tall
-     as the headline, the image covering it */
-  body.corp.standardised .hero-corp.image-slide.headline-fit {
-    min-height: var(--hero-slide-fit);
-    max-height: none;
-  }
-
-  body.corp.standardised .hero-corp.image-slide.headline-fit > div:first-child :is(picture, img, video) {
-    height: 100%;
-    object-fit: cover;
   }
 
   /* a framed banner keeps its whole image (no slide window) */
@@ -676,3 +682,12 @@ body.corp.standardised .hero-corp.page-hero.mobile-below > .hero-corp-copy {
     order: 0;
   }
 }
+
+/* a large Text style in a slide's headline box is at most 14% of the box's text width per
+   letter-em, so a long word stays in the box (customer review check, LIFEPAK 35 at 600px:
+   "compressions⁴" at 35px, 265px in the Left column's 224px, its footnote over the image);
+   boxes of the usual widths keep the size (35px from a 250px text width) */
+body.corp.standardised .hero-corp.image-slide .hero-corp-headline span.text-marker.ts-xl { font-size: min(var(--corp-font-scale-1-5), 14cqi); }
+body.corp.standardised .hero-corp.image-slide .hero-corp-headline span.text-marker.ts-xxl { font-size: min(var(--corp-font-scale-1-75), 14cqi); }
+body.corp.standardised .hero-corp.image-slide .hero-corp-headline span.text-marker.ts-xxxl { font-size: min(var(--corp-font-scale-2), 14cqi); }
+body.corp.standardised .hero-corp.image-slide .hero-corp-headline span.text-marker.ts-xxxxl { font-size: min(var(--corp-font-scale-2-5), 14cqi); }

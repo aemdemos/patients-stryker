@@ -268,8 +268,9 @@ function setupImageSlide(block) {
 }
 
 /**
- * image-slide, from 600px (the headline over the image): a headline taller than the slide
- * window (a third of the window's width) makes the slide as tall as the headline and its
+ * image-slide, where the headline sits over the image (from 600px; on phones too for slides
+ * that keep it there): a headline taller than the slide window makes the slide as tall as the
+ * headline and its
  * buttons, the image covering it, instead of being cut (customer review, LIFEPAK 35: "In tablet
  * view, text in carousel is getting cut off" — the Left column's half-width box on a 200–300px
  * tall slide). Slides whose headline fits keep their height (`headline-fit` and
@@ -279,11 +280,12 @@ function setupImageSlide(block) {
 function fitImageSlide(block) {
   const content = block.lastElementChild;
   if (!content || !window.ResizeObserver) return;
-  const wide = window.matchMedia('(width >= 600px)');
   const fit = () => {
     block.classList.remove('headline-fit');
     block.style.removeProperty('--hero-slide-fit');
-    if (!wide.matches) return;
+    // only where the headline sits over the image (from 600px, and on phones for slides that
+    // keep it there); below the image the slide grows with it anyway
+    if (getComputedStyle(content).position !== 'absolute') return;
     const need = [...content.children].reduce((sum, el) => {
       const c = getComputedStyle(el);
       const margins = parseFloat(c.marginTop) + parseFloat(c.marginBottom);
