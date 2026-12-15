@@ -163,11 +163,26 @@ body.product-detail.standardised main .procare-dialog-close::after {
     max-height: calc(100% - 2 * var(--space-section));
     margin-block: var(--space-section);
   }
+}
 
-  /* a local navigation right above the hero (customer review, Connected OR: "extra
-     padding/spacing"): as stryker.com's .localpagenavigation, the 40px bar 15px under the page
-     header (main starts 10px under it, so 5px more) and the hero right under the bar, no section
-     gap (stryker.com 1440 / 1024 / 841px: header 242, bar 257–297, hero from 297) */
+/* the local navigation card on phones and tablets (below 900px; customer review, Connected OR:
+   "styling of drop down menu is incorrect"): as stryker.com's, 30px in from the window's edges
+   (the 15px page margin and 15px more) and 15px under the page header, as the long-page-detail
+   pages show it (stryker.com 400 / 600 / 750px: the card at 30px, 15px under the header) */
+body.product-detail.standardised main > .section.local-nav-corp-container .local-nav-corp-nav {
+  margin: var(--space-block) var(--space-block) var(--space-block-l);
+}
+
+/* a local navigation bar (900px and up, the tablet range shows the phone card: customer review)
+   right above the hero (customer review, Connected OR: "extra padding/spacing"): as stryker.com's
+   .localpagenavigation, the 40px bar 15px under the page header (main starts 10px under it, so
+   5px more) and the hero right under the bar, no section gap (stryker.com 1440 / 1024px: header
+   242, bar 257–297, hero from 297) */
+@media (width >= 900px) {
+  body.product-detail.standardised main > .section.local-nav-corp-container .local-nav-corp-nav {
+    margin: 0;
+  }
+
   body.product-detail.standardised main > .section.local-nav-corp-container:has(+ .section.hero-corp-container) {
     margin-bottom: 0;
     padding-top: var(--space-block-xs);

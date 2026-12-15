@@ -2,9 +2,10 @@
    TEACH talks pages at 375 / 1000 / 1440). Futura 14px uppercase. Phones: a card with the
    page name and a dropdown arrow, 20px clear above and below, opening the list of the parent
    and all the links. From
-   600px (stryker.com 840px): a 40px bar, the parent link (bold black, 17.5px) on the left,
+   900px (stryker.com shows it from 840px; the tablet range keeps the phone card, customer
+   review): a 40px bar, the parent link (bold black, 17.5px) on the left,
    the section's links (grey, "|" between them) on the right, then the "•••" more menu.
-   `border`: a 1px rule under the bar. `overlay`: from 600px the bar a see-through light grey
+   `border`: a 1px rule under the bar. `overlay`: from 900px the bar a see-through light grey
    band the page's full width, laid over the top of the hero below it, its links black
    (stryker.com localpage_nav_Overlay: spine medical education). `top-line`: a 1px grey rule
    above the navigation, the bar 15px below it, at every width (stryker.com .margin-hr
@@ -86,13 +87,18 @@
   padding: var(--space-block-s);
 }
 
-/* the parent page first, in bold black */
+/* the parent page first, in bold (its link keeps the list's grey); the current page in bold
+   black (stryker.com ul.mobile-list li:first-child, li a.active: Connected OR) */
 .local-nav-corp .local-nav-corp-list li:first-child a:any-link {
+  font-weight: var(--font-weight-bold);
+}
+
+.local-nav-corp .local-nav-corp-list a:any-link[aria-current="page"] {
   color: var(--color-black);
   font-weight: var(--font-weight-bold);
 }
 
-/* the bar's parts are for 600px and up */
+/* the bar's parts are for 900px and up */
 .local-nav-corp .local-nav-corp-parent,
 .local-nav-corp .local-nav-corp-links,
 .local-nav-corp .local-nav-corp-more {
@@ -101,7 +107,7 @@
 
 /* `rule-above`: a 1px grey rule across the content width above the bar (stryker.com
    .rule-separator.grey-hr between the healthcare professionals line and the local nav: iSuite
-   room design, ProCare): on phones 50px under the header, the card 16px under it; from 600px
+   room design, ProCare): on phones 50px under the header, the card 16px under it; from 900px
    the bar's title 18px under it */
 .local-nav-corp.rule-above {
   margin-top: var(--space-section-l);
@@ -112,7 +118,7 @@
   margin-top: var(--space-block);
 }
 
-@media (width >= 600px) {
+@media (width >= 900px) {
   /* the bar's text near its top, as on stryker.com (3px down, the rule 17px below it) */
   .local-nav-corp .local-nav-corp-nav {
     display: flex;
@@ -236,7 +242,7 @@
 
 /* overlay (see the top): the band over the hero's top edge, its text 15px down (the parent
    link 14px and the links 18px below the band's top, as on stryker.com) */
-@media (width >= 600px) {
+@media (width >= 900px) {
   .local-nav-corp.overlay .local-nav-corp-nav {
     height: var(--corp-local-nav-overlay-height);
     padding-top: var(--space-block-l);
