@@ -106,6 +106,26 @@ function decorateIconLinks(main) {
   });
 }
 
+// a footnote reference: digits, commas, ranges, asterisks, daggers
+const FOOTNOTE = /^[\d,–\-*†‡§\s]*[\d*†‡§][\d,–\-*†‡§\s]*$/;
+
+/**
+ * A footnote superscript in a list item touches the word before it, as on stryker.com
+ * ("drops<sup>3</sup>"): the document conversion puts a space on both sides of the <sup> in
+ * list items ("drops <sup>3</sup> "), which showed as a gap (customer review, LIFEPAK 35:
+ * "Extra space in front of all footnote superscripts").
+ * @param {Element} main
+ */
+function tightenListFootnotes(main) {
+  main.querySelectorAll('li sup').forEach((sup) => {
+    if (!FOOTNOTE.test(sup.textContent)) return;
+    const prev = sup.previousSibling;
+    if (prev && prev.nodeType === Node.TEXT_NODE && /\S\s+$/.test(prev.nodeValue)) {
+      prev.nodeValue = prev.nodeValue.replace(/\s+$/, '');
+    }
+  });
+}
+
 /**
  * Corp decoration of <main> (and of fragments, which run decorateMain too).
  */
@@ -125,6 +145,7 @@ export function decorateMain(main) {
     block.closest('.section')?.classList.add('hero-container');
   });
   decorateIconLinks(main);
+  tightenListFootnotes(main);
 }
 
 // section styles of a tab-panel section that lay out its own panel (they stay on the panel, as
