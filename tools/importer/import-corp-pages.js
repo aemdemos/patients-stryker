@@ -284,12 +284,6 @@ export default {
     if (meta.Title) meta.Title = meta.Title.replace(/\s*\|\s*Stryker\s*$/i, '');
     const keywords = document.querySelector('meta[name="keywords" i]')?.getAttribute('content')?.trim();
     if (keywords) meta.Keywords = keywords;
-    // standardised pages build: the page's AEM tags (cq:tags in the customer's export,
-    // std-pages-xf.js) in a `tags` row before `site`, as the long-page-detail pages carry them in DA
-    if (STD_PAGES_IMPORT) {
-      const tags = stdPageEntry(new URL(params.originalURL).pathname)?.tags || [];
-      if (tags.length) meta.tags = tags.join(', ');
-    }
     meta.site = 'corp';
     // review build: a stryker.com product page is a product-detail page; the standardised pages
     // build: the page's own EDS template (preprocess)
@@ -304,7 +298,8 @@ export default {
     // (other builds, main #575) an empty (or missing) stryker.com description stays empty: an
     // empty Description row publishes <meta name="description" content="">, as stryker.com's
     // <meta name="description"/>, instead of the one EDS writes from the first paragraph; the
-    // standardised pages build too (not the review build)
+    // standardised pages build too, for every page it imports whatever its template (not the
+    // review build)
     if (!meta.Description && (!STD_DRAFT_IMPORT || STD_PAGES_IMPORT)) {
       const { Title, ...rest } = meta;
       Object.keys(meta).forEach((key) => delete meta[key]);
