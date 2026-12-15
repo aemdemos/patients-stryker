@@ -422,7 +422,7 @@ export default function parse(element, context) {
     const lead = stdReviewPage(document) ? xfSlideCopy(slide, overlay, document) : [];
     if (lead.length) {
       cells.push([lead]);
-      const placed = ['text-left', 'text-right', 'text-wide', 'text-top', 'text-upper', 'text-middle',
+      const placed = ['text-left', 'text-narrow', 'text-right', 'text-wide', 'text-top', 'text-upper', 'text-middle',
         'text-lower', 'mobile-below', 'mobile-above'];
       options.splice(0, options.length, ...options.filter((o) => !placed.includes(o)), 'text-right', 'text-top', 'mobile-above');
     }

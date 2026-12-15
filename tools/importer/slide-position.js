@@ -4,14 +4,16 @@
  * On stryker.com authors type the headline position freely (slide dialog: marginLeft,
  * marginRight, verticalMargin in % of the slide); 478 slides use 189 combinations. They fall
  * into three columns and four heights, which hero-corp offers as named options (values in
- * blocks/hero-corp/hero-corp.css):
- *   side    text-left (L6 R50), text-right (L55 R5), text-wide (L5 R5)
+ * blocks/hero-corp/hero-corp-std.css):
+ *   side    text-left (L5 R50), text-narrow (L5 R60), text-right (L55 R5), text-wide (L5 R5)
  *   height  text-top (5), text-upper (18), text-middle (30), text-lower (45)
  * Each slide takes the nearest of each. `shift` is the largest move in percentage points, so
  * an import can list the slides that move noticeably (above 10 points) for a visual check.
  */
 
-export const SLIDE_SIDES = { 'text-left': [6, 50], 'text-right': [55, 5], 'text-wide': [5, 5] };
+export const SLIDE_SIDES = {
+  'text-left': [5, 50], 'text-narrow': [5, 60], 'text-right': [55, 5], 'text-wide': [5, 5],
+};
 export const SLIDE_HEIGHTS = {
   'text-top': 5, 'text-upper': 18, 'text-middle': 30, 'text-lower': 45,
 };
@@ -23,7 +25,8 @@ export const SLIDE_HEIGHTS = {
  * @param {number} [inset] the headline's own left padding in % of the overlay (review build:
  *   stryker.com Large Headline padding-left, e.g. Pangea 5%). The hero has no inner spacing
  *   setting, so a padded headline takes the column whose start is nearest to where its text
- *   starts (Pangea: 5% + 5% of the 90% overlay = 9.5% → the left column, 6%)
+ *   starts (Pangea: 5% + 5% of the 90% overlay = 9.5% → the left column, 5%; text-left comes
+ *   before text-narrow, so an equal start keeps the left column)
  * @returns {{options: string[], shift: number}} the hero-corp options and the largest move
  */
 export function slidePosition(left, right, top, inset = 0) {

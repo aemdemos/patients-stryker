@@ -1041,6 +1041,14 @@ body.corp .columns:is(.gray-last, .faculty).block > div > div:last-child :is(p, 
   line-height: var(--heading-line-height-hero);
 }
 
+/* Bold right under an image, in review (standardised pages): the inline bold rule decides (scripts/corp.js
+   decorateInlineBold): a Bold lead-in that shares its line keeps the body font there
+   (.bold-inline), Bold alone on its line under an image stays Futura bold (stryker.com Neptune S
+   "Did you know?": the coloured statistics "up to 70% of the total waste" … Futura bold) */
+body.corp.standardised .columns:where(:not(.large-serif-copy)) .columns-img-col + p:not(.columns-bold) strong:not(.bold-inline, :where(em > strong, :has(> em))) {
+  font-family: var(--display-font-family);
+}
+
 /* in review (draft pages): Bold in a Futura (sans) Text style marker under an image is Futura
    bold (Mako global statistics "2,000+"), and so is a Bold paragraph all in one marker: a
    title (stryker.com span.futura-bold, RISE "Tone mode" at 1.75x), not a lead-in */
@@ -2448,6 +2456,21 @@ body.corp.standardised main .columns.icon-text.block > div > div > .columns-img-
 @media (width >= 900px) {
   body.corp.standardised main .columns.icon-text.block > div > div:has(> .columns-img-col ~ *):nth-child(n):nth-child(n):nth-child(n):nth-child(n):nth-child(n) {
     column-gap: calc(2 * var(--container-gutter));
+  }
+}
+
+/* icon-text with Two equal (columns-50-50, in review): two cells a row, half the row each, the
+   icon beside its text (stryker.com Neptune S "Did you know?" 2 x 2 statistics: 87px icons at
+   x31 / x735, the text from x148 / x852 at 1440px) */
+@media (width >= 600px) {
+  body.corp.standardised main .columns.icon-text.columns-50-50.block > div > div:has(> .columns-img-col ~ *):nth-child(n):nth-child(n):nth-child(n):nth-child(n):nth-child(n) {
+    max-width: 50%;
+  }
+}
+
+@media (width >= 1200px) {
+  body.corp.standardised main .columns.icon-text.columns-50-50.block > div > div:has(> .columns-img-col ~ *):nth-child(n):nth-child(n):nth-child(n):nth-child(n):nth-child(n) {
+    --columns-icon-cell: 6;
   }
 }
 
