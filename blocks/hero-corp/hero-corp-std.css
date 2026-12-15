@@ -29,7 +29,7 @@ body.corp.standardised .hero-corp {
      Large Headline padding 4%, Stryker's Journey to Zero harm continues with Neptune S: 20px of
      the 504px box at 1440px, 14px of the 351px box at 390px) */
   --corp-slide-box-inset: 0.04;
-  --corp-slide-box-padding-right: 5%; /* from 900px, the space at the box's right (5% of the slide) */
+  --corp-slide-box-padding-right: 7%; /* from 900px, the space at the box's right (7% of the slide) */
   --corp-image-slide-line-size-s: 21px; /* a line without a Text style size, below 900px */
   --corp-image-slide-line-size: 14px; /* …from 1400px; 1vw below */
   --corp-image-slide-line-height-s: normal; /* the first line below 900px */
@@ -596,7 +596,7 @@ body.corp.standardised .hero-corp.image-slide:is(.subline-gold, .subline-white, 
 
   /* the headline over the image, in its column (padding included) and starting the height's
      distance down, with the box's own 4% inside it at the top, left and bottom (stryker.com
-     Neptune S: the 504px box from x 72, its text from x 92, 20px above and below) and 5% of
+     Neptune S: the 504px box from x 72, its text from x 92, 20px above and below) and 7% of
      the slide at its right; the
      distance shrinks, so a headline too tall for the space below moves up inside the slide
      and keeps the bottom space */
