@@ -2421,14 +2421,14 @@ body:where(.corp).standardised.baseline-grid .hero-corp.image-slide {
 }
 
 /* line heights: the element's size times its multiplier, rounded up to the step */
-body:where(.corp).standardised.baseline-grid main :is(p, li) {
+body:where(.corp).standardised.baseline-grid main :is(p, li):where(:not(.section.disclaimer *)) {
   line-height: round(up, 1.5em, var(--grid-step));
 }
 
 /* …and the smaller Text style sizes inside them (Small 0.8×, Large 1.25×): text × 1.5 on their own
    size, rounded up to the step (otherwise they take the paragraph's line height, e.g. 20px Large
    text on 24px instead of 32px) */
-body:where(.corp).standardised.baseline-grid main span.text-marker:is(.ts-s, .ts-l) {
+body:where(.corp).standardised.baseline-grid main span.text-marker:is(.ts-s, .ts-l):where(:not(.section.disclaimer *)) {
   line-height: round(up, 1.5em, var(--grid-step));
 }
 
@@ -2467,12 +2467,21 @@ body:where(.corp).standardised.baseline-grid main :is(h3, h4, h5, h6) {
   margin-block-end: calc(4 * var(--grid-step));
 }
 
-body:where(.corp).standardised.baseline-grid main :is(p, ul, ol) {
+body:where(.corp).standardised.baseline-grid main :is(p, ul, ol):where(:not(.section.disclaimer *)) {
   margin-block-end: calc(6 * var(--grid-step));
 }
 
-body:where(.corp).standardised.baseline-grid main :is(p, ul, ol, h1, h2, h3, h4, h5, h6):last-child {
+body:where(.corp).standardised.baseline-grid main :is(p, ul, ol, h1, h2, h3, h4, h5, h6):last-child:where(:not(.section.disclaimer *)) {
   margin-block-end: 0;
+}
+
+/* the disclaimer section (small print and reference lists) keeps the look it has without the grid:
+   the theme's paragraph rules skip it (:where adds no specificity) and inside it the line height and
+   gaps take the site's default values again (styles.css :root) */
+body:where(.corp).standardised.baseline-grid main > .section.disclaimer {
+  --paragraph-line-height: 1.375;
+  --space-block: 15px;
+  --space-section: 30px;
 }
 
 /* inside blocks too (the customer's decision: vertical spacing and line heights in blocks on the

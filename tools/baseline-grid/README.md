@@ -70,7 +70,7 @@ node tools/baseline-grid/report.mjs   --config tools/baseline-grid/configs/news-
 | `pages[].before` | optional: the same page without the grid; adds the before → after share and the length change to the summary |
 | `pages[].source` | optional: the stryker.com page, linked in the report |
 | `pages[].slug` | optional: the file name (default: the last part of the path) |
-| `skip` | optional: more selectors not to measure (the header, footer, navigation, videos, forms and widgets are always skipped) |
+| `skip` | optional: more selectors not to measure (the header, footer, navigation, videos, forms, widgets and the disclaimer section are always skipped; the disclaimer keeps its own spacing by decision) |
 | `largeText` | optional: the regular expression for large-text class names (default: the Text style sizes X-large and up, and the Headline sizes) |
 | `largeBlocks` | optional: a selector for display text in blocks that takes the heading multiplier too (default: the statistics numbers, `.statistics .statistics-value`) |
 
