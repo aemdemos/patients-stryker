@@ -5,7 +5,52 @@
  * that opens the sections in a grey panel: the block builds it, hidden by default.
  */
 body.corp.standardised .sticky-nav-mobile {
+  /* measured: stryker.com .c-navigation-bar a.menu-trigger (Mako SmartRobotics, 400px) */
+  --sticky-nav-corp-toggle-size: 40px;
+  --sticky-nav-corp-toggle-inset: 2%; /* right and bottom, of the window */
+  --sticky-nav-corp-icon-size: 16px;
+  --sticky-nav-corp-dots-line-height: 45px; /* the "⋮" glyph's line, as the source <i> */
+  --sticky-nav-corp-close-font: arial, sans-serif; /* the source's "X" */
+
   display: block;
+}
+
+/* the button as stryker.com draws it (customer review: "the jump nav mobile menu open and
+   close icons look off"): 2% in from the window's right and bottom edges; closed, the
+   strykericons "⋮" glyph (icon-optionvertical, U+E235) 16px on a 45px line; open, an Arial
+   16px "X" on a 40px line, 2% in from the right of the window's left 20% (the source's
+   trigger widens to that strip: its "X" 38.4px from the left at 400px) */
+body.corp.standardised .sticky-nav-mobile .sticky-nav-mobile-toggle {
+  right: var(--sticky-nav-corp-toggle-inset);
+  bottom: var(--sticky-nav-corp-toggle-inset);
+}
+
+body.corp.standardised .sticky-nav-mobile.sticky-nav-mobile-open .sticky-nav-mobile-toggle {
+  right: calc(80% + 20% * 0.02);
+}
+
+body.corp.standardised .sticky-nav-mobile :is(.sticky-nav-mobile-dots, .sticky-nav-mobile-close) {
+  width: var(--sticky-nav-corp-toggle-size);
+  height: var(--sticky-nav-corp-toggle-size);
+  font-size: var(--sticky-nav-corp-icon-size);
+  text-align: center;
+}
+
+body.corp.standardised .sticky-nav-mobile .sticky-nav-mobile-dots {
+  background: none;
+  font-family: var(--corp-icon-font-family);
+  font-style: normal;
+  font-weight: var(--font-weight-regular);
+  line-height: var(--sticky-nav-corp-dots-line-height);
+}
+
+body.corp.standardised .sticky-nav-mobile .sticky-nav-mobile-dots::before {
+  content: "\e235";
+}
+
+body.corp.standardised .sticky-nav-mobile .sticky-nav-mobile-close {
+  font-family: var(--sticky-nav-corp-close-font);
+  line-height: var(--sticky-nav-corp-toggle-size);
 }
 
 @media (width >= 600px) {

@@ -163,6 +163,15 @@ body.product-detail.standardised main .procare-dialog-close::after {
     max-height: calc(100% - 2 * var(--space-section));
     margin-block: var(--space-section);
   }
+
+  /* a local navigation right above the hero (customer review, Connected OR: "extra
+     padding/spacing"): as stryker.com's .localpagenavigation, the 40px bar 15px under the page
+     header (main starts 10px under it, so 5px more) and the hero right under the bar, no section
+     gap (stryker.com 1440 / 1024 / 841px: header 242, bar 257–297, hero from 297) */
+  body.product-detail.standardised main > .section.local-nav-corp-container:has(+ .section.hero-corp-container) {
+    margin-bottom: 0;
+    padding-top: var(--space-block-xs);
+  }
 }
 
 /* a news article's date line (product-detail.js, `first-published`): stryker.com's date widget
