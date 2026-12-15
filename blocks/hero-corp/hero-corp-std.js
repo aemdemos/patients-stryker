@@ -268,6 +268,38 @@ function setupImageSlide(block) {
 }
 
 /**
+ * image-slide, from 600px (the headline over the image): a headline taller than the slide
+ * window (a third of the window's width) makes the slide as tall as the headline and its
+ * buttons, the image covering it, instead of being cut (customer review, LIFEPAK 35: "In tablet
+ * view, text in carousel is getting cut off" — the Left column's half-width box on a 200–300px
+ * tall slide). Slides whose headline fits keep their height (`headline-fit` and
+ * --hero-slide-fit, hero-corp-std.css).
+ * @param {Element} block the hero-corp block
+ */
+function fitImageSlide(block) {
+  const content = block.lastElementChild;
+  if (!content || !window.ResizeObserver) return;
+  const wide = window.matchMedia('(width >= 600px)');
+  const fit = () => {
+    block.classList.remove('headline-fit');
+    block.style.removeProperty('--hero-slide-fit');
+    if (!wide.matches) return;
+    const need = [...content.children].reduce((sum, el) => {
+      const c = getComputedStyle(el);
+      const margins = parseFloat(c.marginTop) + parseFloat(c.marginBottom);
+      return sum + el.getBoundingClientRect().height + margins;
+    }, 0);
+    if (need > block.getBoundingClientRect().height + 1) {
+      block.classList.add('headline-fit');
+      block.style.setProperty('--hero-slide-fit', `${Math.ceil(need)}px`);
+    }
+  };
+  // the slide and its headline and buttons (the headline grows when the web fonts arrive)
+  const observer = new ResizeObserver(fit);
+  [block, ...content.children].forEach((el) => observer.observe(el));
+}
+
+/**
  * page-hero: the copy first, the image beside it (on phones under it); no image = no-image.
  * @param {Element} block the hero-corp block
  */
@@ -293,6 +325,9 @@ export default async function decorate(block) {
   });
   await loadMediaFragments(block);
   setupRows(block);
-  if (block.classList.contains('image-slide')) setupImageSlide(block);
+  if (block.classList.contains('image-slide')) {
+    setupImageSlide(block);
+    fitImageSlide(block);
+  }
   if (block.classList.contains('page-hero')) setupPageHero(block);
 }

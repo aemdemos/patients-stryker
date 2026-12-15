@@ -544,6 +544,18 @@ body.corp.standardised .hero-corp.image-slide:is(.subline-gold, .subline-white, 
     overflow: clip;
   }
 
+  /* a headline taller than the slide window (hero-corp-std.js fitImageSlide): the slide as tall
+     as the headline, the image covering it */
+  body.corp.standardised .hero-corp.image-slide.headline-fit {
+    min-height: var(--hero-slide-fit);
+    max-height: none;
+  }
+
+  body.corp.standardised .hero-corp.image-slide.headline-fit > div:first-child :is(picture, img, video) {
+    height: 100%;
+    object-fit: cover;
+  }
+
   /* a framed banner keeps its whole image (no slide window) */
   body.corp.standardised .hero-corp.image-slide.framed {
     max-height: none;
