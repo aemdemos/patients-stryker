@@ -23,8 +23,8 @@
 import { loadCSS } from '../../scripts/aem.js';
 import decorateDMAssets from '../../scripts/dm-support.js';
 
-// image-slide swaps its desktop / mobile crops at 600px
-const CROSSOVER = '(width >= 600px)';
+// image-slide swaps its desktop / mobile crops at 900px
+const CROSSOVER = '(width >= 900px)';
 
 const BOX_SPACING = {
   mt: 'marginTop', mr: 'marginRight', mb: 'marginBottom', ml: 'marginLeft', pt: 'paddingTop', pr: 'paddingRight', pb: 'paddingBottom', pl: 'paddingLeft',
@@ -268,7 +268,7 @@ function setupImageSlide(block) {
 }
 
 /**
- * image-slide, where the headline sits over the image (from 600px; on phones too for slides
+ * image-slide, where the headline sits over the image (from 900px; below it too for slides
  * that keep it there): a headline taller than the slide window makes the slide as tall as the
  * headline and its
  * buttons, the image covering it, instead of being cut (customer review, LIFEPAK 35: "In tablet
@@ -283,7 +283,7 @@ function fitImageSlide(block) {
   const fit = () => {
     block.classList.remove('headline-fit');
     block.style.removeProperty('--hero-slide-fit');
-    // only where the headline sits over the image (from 600px, and on phones for slides that
+    // only where the headline sits over the image (from 900px, and below it for slides that
     // keep it there); below the image the slide grows with it anyway
     if (getComputedStyle(content).position !== 'absolute') return;
     const need = [...content.children].reduce((sum, el) => {
