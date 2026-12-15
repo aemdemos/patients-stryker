@@ -20,14 +20,20 @@ export const slugOf = (page) => page.slug || new URL(page.url).pathname.replace(
  */
 export const resultName = (page, version, width) => `${slugOf(page)}${version === 'before' ? '.before' : ''}-${width}.json`;
 
-/** What the validator does not measure: the site frame and embedded media, forms and widgets. */
-export const DEFAULT_SKIP = 'header, footer, nav, .sticky-nav, .carousel-corp-dots, .widget, .marketo-form, form, .dm-video-wrapper, video';
+/**
+ * What the validator does not measure: the site frame, embedded media, forms and widgets, and the
+ * disclaimer section (small print and reference lists), which keeps its own spacing by decision.
+ */
+export const DEFAULT_SKIP = 'header, footer, nav, .sticky-nav, .carousel-corp-dots, .widget, .marketo-form, form, .dm-video-wrapper, video, .section.disclaimer';
 
 /**
  * Class names of large text: the Text style sizes that take the heading multiplier (X-large and
  * larger, and the Headline sizes), as in the baseline-grid theme.
  */
 export const DEFAULT_LARGE_TEXT = '\\bts-(xl|xxl|xxxl|xxxxl|hl\\d+)\\b';
+
+/** Display text in blocks that takes the heading multiplier too: the statistics numbers. */
+export const DEFAULT_LARGE_BLOCKS = '.statistics .statistics-value';
 
 /**
  * Whether a paragraph's line spacing follows the formula: every baseline-to-baseline distance is a

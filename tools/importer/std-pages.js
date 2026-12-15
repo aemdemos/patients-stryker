@@ -23,6 +23,31 @@ export function stdPageEntry(page) {
   return key ? STD_PAGES_XF[key] : null;
 }
 
+/**
+ * stryker.com template names the patients site already uses for its own templates (templates/…):
+ * a standardised stryker.com page with one of these names gets `-corp` added, so it never takes
+ * the patients pages' styling.
+ */
+const PATIENTS_TEMPLATES = new Set(['condition-detail', 'legal', 'long-page-detail', 'procedure-detail']);
+
+/**
+ * The EDS template for a page of the standardised pages build: stryker.com's own template name,
+ * as it is, with `-corp` added where the patients site already uses the name, and news articles
+ * on the standardised news template (news-detail-std; news-detail is the 741 existing news pages').
+ * @param {string} sourceTemplate The page's stryker.com template (cq:template, std-pages-xf.js, or
+ *   its body's data-template)
+ * @param {string} page The page path (for the message)
+ * @returns {string} The EDS template
+ * @throws {Error} When the page has no stryker.com template at all
+ */
+export function stdTemplate(sourceTemplate, page) {
+  if (!sourceTemplate) {
+    throw new Error(`Standardised pages build: ${page} has no stryker.com template (not in the AEM export, no data-template); the page is not imported.`);
+  }
+  if (sourceTemplate === 'news-detail') return 'news-detail-std';
+  return PATIENTS_TEMPLATES.has(sourceTemplate) ? `${sourceTemplate}-corp` : sourceTemplate;
+}
+
 // the XFs news articles place (their body XFs and slide XFs), and the XFs other pages place
 const placed = (news) => new Set(Object.values(STD_PAGES_XF)
   .filter((entry) => (entry.template === 'news-detail') === news)

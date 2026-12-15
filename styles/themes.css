@@ -2333,3 +2333,244 @@ body.zip-doctor-request .marketo-form {
 body.procedure-detail.pd-spinejack-system main > .section > .default-content-wrapper h3 {
   font-weight: var(--font-weight-bold);
 }
+
+/* baseline-grid: Stryker's digital brand guidelines, typography and layout, "Hierarchy:
+   spacing", and the baseline-grid method (line heights as multiples of one base unit), for the
+   comparison copies of the review pages (/us/en/drafts/standardisation/baseline-grid/), on any
+   corp template (news-detail-std, product-detail, procedure-detail-corp); standardised pages only,
+   with the specificity it had as a news theme (body:where(.corp) adds none):
+   - base font size 16px (the guideline's base; stryker.com's 14px text sizes × 16/14), the
+     spacing index 0.25rem → a 4px unit
+   - space between elements in multiples of the unit
+   - line heights a multiplier of the element's own size (paragraphs 1.5x, headings 1.125x),
+     rounded up to the unit
+   - 2rem below page headings, 1.5rem below section headings, 1rem below subheadings, 1.5rem
+     between paragraphs
+   - the space inside a Text style box around a line the same on every side (1.5rem) */
+body:where(.corp).standardised.baseline-grid {
+  /* the base font size and the text sizes from it (× 16/14: the 3.5px steps become 4px ones) */
+  --body-font-size-m: 16px;
+  --body-font-size-s: 15px;
+  --body-font-size-xs: 14px;
+  --body-font-size-l: 20px;
+  --body-font-size-xl: 24px;
+  --heading-font-size-hero-xl: 56px;
+  --heading-font-size-xxxl: 49px;
+  --heading-font-size-xxxl-s: 42px;
+  --heading-font-size-xxl: 32px;
+  --heading-font-size-xxl-scaled: 48px;
+  --heading-font-size-xxl-l: 48px;
+  --heading-font-size-xl: 28px;
+  --heading-font-size-l: 24px;
+  --heading-font-size-l-scaled: 30px;
+  --heading-font-size-dark-base: 28px;
+  --heading-font-size-ml: 25px;
+  --heading-font-size-m: 20px;
+  --heading-font-size-hero-max: 48px;
+  --heading-font-size-s: 17px;
+  --heading-font-size-xs: 16px;
+  --heading-font-size-compact: 19px;
+  --heading-font-size-compact-m: 23px;
+
+  /* the unit: 0.25rem of the base font size */
+  --grid-step: calc(var(--body-font-size-m) / 4);
+
+  /* the line-height multipliers */
+  --body-line-height: 1.5;
+  --paragraph-line-height: 1.5;
+  --heading-line-height: 1.125;
+  --heading-line-height-h4: 1.125;
+  --heading-line-height-hero: 1.125;
+
+  /* the site's gaps as whole units, the nearest to each (5 → 4, 10 → 12, 15 → 16, 20 → 20,
+     25 → 24, 30 → 32, 50 → 48, 90 → 92) */
+  --space-block-xxs: var(--grid-step);
+  --space-block-xs: var(--grid-step);
+  --space-block-s: calc(3 * var(--grid-step));
+  --space-block: calc(4 * var(--grid-step));
+  --space-block-l: calc(5 * var(--grid-step));
+  --space-inset-m: calc(6 * var(--grid-step));
+  --space-inset-l: calc(8 * var(--grid-step));
+  --space-section: calc(8 * var(--grid-step));
+  --space-section-l: calc(12 * var(--grid-step));
+  --space-section-xl: calc(23 * var(--grid-step));
+
+  /* a box around a line of text (Text style): the same space on every side, 1.5rem */
+  --corp-line-box-padding: calc(6 * var(--grid-step));
+
+  /* the gap between an underlined heading and its line: 2 units */
+  --heading-underline-gap: calc(2 * var(--grid-step));
+
+  /* a slide's text over its phone image: its 5% inset, rounded to the unit */
+  --corp-slide-phone-inset: round(5%, var(--grid-step));
+}
+
+/* coloured section boxes: their share of the box width (5% above, 3% at the sides and below),
+   rounded to the unit (set on the sections: the box width is theirs) */
+body:where(.corp).standardised.baseline-grid main > .section {
+  --section-box-padding: round(calc(var(--section-box-w) * 0.05), var(--grid-step))
+    max(0px, round(calc(var(--section-box-w) * 0.03 - var(--container-gutter)), var(--grid-step)))
+    round(calc(var(--section-box-w) * 0.03), var(--grid-step));
+}
+
+/* slide headlines on a photo: their lines by the same formula (text × 1.5, rounded up) */
+body:where(.corp).standardised.baseline-grid .hero-corp.image-slide {
+  --corp-image-slide-line-height: round(up, 1.5em, var(--grid-step));
+  --corp-image-slide-line-height-s: round(up, 1.5em, var(--grid-step));
+  --corp-image-slide-next-line-height-s: round(up, 1.5em, var(--grid-step));
+}
+
+/* line heights: the element's size times its multiplier, rounded up to the step */
+body:where(.corp).standardised.baseline-grid main :is(p, li):where(:not(.section.disclaimer *)) {
+  line-height: round(up, 1.5em, var(--grid-step));
+}
+
+/* …and the smaller Text style sizes inside them (Small 0.8×, Large 1.25×): text × 1.5 on their own
+   size, rounded up to the step (otherwise they take the paragraph's line height, e.g. 20px Large
+   text on 24px instead of 32px) */
+body:where(.corp).standardised.baseline-grid main span.text-marker:is(.ts-s, .ts-l):where(:not(.section.disclaimer *)) {
+  line-height: round(up, 1.5em, var(--grid-step));
+}
+
+/* headings, large text, and Small or Large text inside a heading: × 1.125 */
+body:where(.corp).standardised.baseline-grid main :is(h1, h2, h3, h4, h5, h6),
+body:where(.corp).standardised.baseline-grid main span.text-marker:is(.ts-xl, .ts-xxl, .ts-xxxl, .ts-xxxxl, .ts-hl15, .ts-hl2, .ts-hl3, .ts-hl45),
+body:where(.corp).standardised.baseline-grid main :is(h1, h2, h3, h4, h5, h6) span.text-marker:is(.ts-s, .ts-l) {
+  line-height: round(up, 1.125em, var(--grid-step));
+}
+
+/* the connect band's heading (section style connect-band, "Connect with us"): its own line height
+   (styles-corp.css) rounded to the step too */
+body:where(.corp).standardised.baseline-grid main .section.connect-band > .default-content-wrapper h2 {
+  margin-bottom: round(var(--corp-band-gap), var(--grid-step));
+  padding-top: round(4%, var(--grid-step));
+  padding-bottom: round(calc(3% + var(--space-block) + var(--corp-band-strut-s)), var(--grid-step));
+  line-height: round(up, 1.125em, var(--grid-step));
+}
+
+@media (width >= 600px) {
+  body:where(.corp).standardised.baseline-grid main .section.connect-band > .default-content-wrapper h2 {
+    padding-bottom: round(calc(3% + var(--space-block) + var(--corp-band-strut)), var(--grid-step));
+  }
+}
+
+/* space below headings and between paragraphs */
+body:where(.corp).standardised.baseline-grid main h1 {
+  margin-block-end: calc(8 * var(--grid-step));
+}
+
+body:where(.corp).standardised.baseline-grid main h2 {
+  margin-block-end: calc(6 * var(--grid-step));
+}
+
+body:where(.corp).standardised.baseline-grid main :is(h3, h4, h5, h6) {
+  margin-block-end: calc(4 * var(--grid-step));
+}
+
+body:where(.corp).standardised.baseline-grid main :is(p, ul, ol):where(:not(.section.disclaimer *)) {
+  margin-block-end: calc(6 * var(--grid-step));
+}
+
+body:where(.corp).standardised.baseline-grid main :is(p, ul, ol, h1, h2, h3, h4, h5, h6):last-child:where(:not(.section.disclaimer *)) {
+  margin-block-end: 0;
+}
+
+/* the disclaimer section (small print and reference lists) keeps the look it has without the grid:
+   the theme's paragraph rules skip it (:where adds no specificity) and inside it the line height and
+   gaps take the site's default values again (styles.css :root) */
+body:where(.corp).standardised.baseline-grid main > .section.disclaimer {
+  --paragraph-line-height: 1.375;
+  --space-block: 15px;
+  --space-section: 30px;
+}
+
+/* inside blocks too (the customer's decision: vertical spacing and line heights in blocks on the
+   grid as well), on baseline-grid pages only; horizontal spacing is unchanged */
+
+/* line heights: headings and text in a block take the formula over the block's own values */
+body:where(.corp).standardised.baseline-grid main .block :is(h1, h2, h3, h4, h5, h6),
+body:where(.corp).standardised.baseline-grid main .block span.text-marker:is(.ts-xl, .ts-xxl, .ts-xxxl, .ts-xxxxl, .ts-hl15, .ts-hl2, .ts-hl3, .ts-hl45) {
+  line-height: round(up, 1.125em, var(--grid-step));
+}
+
+body:where(.corp).standardised.baseline-grid main .block :is(p, li),
+body:where(.corp).standardised.baseline-grid main .block span.text-marker:is(.ts-s, .ts-l) {
+  line-height: round(up, 1.5em, var(--grid-step));
+}
+
+/* …headlines on photos and the page intro (Hero (corp)), set more specifically by the block */
+body:where(.corp).standardised.baseline-grid main .hero-corp.image-slide .hero-corp-headline :is(h1, h2, h3),
+body:where(.corp).standardised.baseline-grid main .hero-corp.page-hero :is(h1, h2) {
+  line-height: round(up, 1.125em, var(--grid-step));
+}
+
+/* …Small or Large text inside a heading in a block: the heading formula, not the text one */
+body:where(.corp).standardised.baseline-grid main .block :is(h1, h2, h3, h4, h5, h6) span.text-marker:is(.ts-s, .ts-l) {
+  line-height: round(up, 1.125em, var(--grid-step));
+}
+
+/* …statistics: the numbers and their lines are display text, so the large-text formula (× 1.125) */
+body:where(.corp).standardised.baseline-grid main .statistics :is(.statistics-value, .statistics-value p),
+body:where(.corp).standardised.baseline-grid main .statistics .statistics-value :is(p.statistics-line, span.text-marker) {
+  line-height: round(up, 1.125em, var(--grid-step));
+}
+
+/* …headings in Columns cells (the block sets them per kind: large headline, gold bold heading) */
+body:where(.corp).standardised.baseline-grid main .columns > div > div :is(h1, h2, h3, h4, h5, h6),
+body:where(.corp).standardised.baseline-grid main .columns:not(.large-headline) > div > div h2.columns-bold-gold {
+  line-height: round(up, 1.125em, var(--grid-step));
+}
+
+/* spacing: whole steps, the nearest to each block's own value */
+
+/* Table cells (0.5em, 10px) → 12px */
+body:where(.corp).standardised.baseline-grid main .table :is(th, td) {
+  padding-block: var(--space-block-s);
+}
+
+/* buttons (9px) → 8px */
+body:where(.corp).standardised.baseline-grid main :is(a.button:any-link, button.button) {
+  padding-block: calc(2 * var(--grid-step));
+}
+
+/* Tabs labels (12px / 7px) → 12px / 8px */
+body:where(.corp).standardised.baseline-grid main .tabs .tabs-tab p,
+body:where(.corp).standardised.baseline-grid main .tabs .tabs-tab[aria-selected="true"] p {
+  padding-bottom: calc(2 * var(--grid-step));
+}
+
+/* Panel: the box's padding (a share of its width) rounded to the step, the list gap (10px) → 12px */
+body:where(.corp).standardised.baseline-grid main .panel .panel-body {
+  padding-block: round(3%, var(--grid-step));
+}
+
+body:where(.corp).standardised.baseline-grid main .panel:is(.box-white, .box-gold, .box-gray, .box-gold-gradient, .box-blue, .box-blue-gradient, .box-teal, .box-purple, .box-dark, .box-purple-gradient, .box-black, .box-pale-gray, .box-mid-gray, .box-dark-gold, .box-gray-gradient, .box-teal-gradient, .box-orange-gradient) .panel-body {
+  padding-block: round(var(--panel-corp-padding), var(--grid-step));
+}
+
+body:where(.corp).standardised.baseline-grid main .panel ul {
+  row-gap: var(--space-block-s);
+}
+
+/* Cards (corp) and Columns boxes: their padding (a share of the width) rounded to the step */
+body:where(.corp).standardised.baseline-grid main .cards-corp:is(.box-white, .box-gold, .box-gray, .box-blue, .box-teal, .box-purple, .box-dark, .box-gold-gradient, .box-blue-gradient, .box-purple-gradient, .box-black, .box-pale-gray, .box-mid-gray, .box-dark-gold, .box-gray-gradient, .box-teal-gradient, .box-orange-gradient) .cards-corp-card-body:nth-child(n) {
+  padding-block: round(var(--cards-corp-box-padding), var(--grid-step));
+}
+
+body:where(.corp).standardised.baseline-grid main .columns .columns-box {
+  padding-block: round(var(--columns-corp-box-padding, var(--space-block-l)), var(--grid-step));
+}
+
+/* gaps between items stacked on phones (twice the page gutter, 30px) → rounded to the step (32px):
+   cards, side-by-side sections and the product icon row */
+body:where(.corp).standardised.baseline-grid main .cards-corp.text ul,
+body:where(.corp).standardised.baseline-grid main .section.flex.flex-row-mobile,
+body:where(.corp).standardised.baseline-grid main .section.flex.flex-row-mobile .default-content-wrapper,
+body:where(.corp).standardised.baseline-grid main .product-detail-icon-row {
+  row-gap: round(calc(2 * var(--container-gutter)), var(--grid-step));
+}
+
+/* Columns icon-text: the space above the text (2% of the width) rounded to the step */
+body:where(.corp).standardised.baseline-grid main .columns.icon-text.block > div > div:last-child:nth-child(n) {
+  margin-top: round(2%, var(--grid-step));
+}
