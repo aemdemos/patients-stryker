@@ -3327,6 +3327,8 @@ function setUpShell() {
   if (!REVIEW.compare.includes('live') || HAS_REAL) panes.live.remove();
   else renderWarning();
   if (!HAS_REAL) panes.real.remove();
+  // (Live takes notes with an extension that captures the window: outlined in note mode)
+  else if (HAS_CAPTURE) panes.real.classList.add('rv-notable');
   panes.std.querySelector('.rv-tag').textContent = BASE_LABEL;
   panes.std.querySelector('iframe').title = `${BASE_LABEL} page`;
   document.querySelectorAll('[data-mode]').forEach((b) => {
@@ -3514,9 +3516,14 @@ async function start() {
     if (!HAS_REAL || e.origin !== REAL_ORIGIN || !e.data?.reviewLive) return;
     if (e.source !== frames.real.contentWindow) return;
     const m = e.data;
-    real.y = Number(m.y) || 0;
-    real.h = Number(m.h) || real.h;
-    placeOverlay('real');
+    // (where it is scrolled to: its scroll and description messages only. A pointer message's y
+    // is the pointer's place in the window, not the scroll: read as the scroll, the notes' layer
+    // moved against the pointer and a Live note's area was measured from it, 16 Dec 2026)
+    if (m.type === 'scroll' || m.type === 'leaves') {
+      real.y = Number(m.y) || 0;
+      real.h = Number(m.h) || real.h;
+      placeOverlay('real');
+    }
     if (m.type === 'leaves' && state.cmp === 'real') window.requestAnimationFrame(() => notes.render());
     // (its whole height: for Scroll Sync's ends)
     if (m.height) real.height = Number(m.height);
