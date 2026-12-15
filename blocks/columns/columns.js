@@ -148,6 +148,79 @@ function decorateItemBoxes(block) {
   });
 }
 
+/**
+ * white-lead: the white first-line boxes of one row are as tall as the tallest of them while
+ * the cells sit side by side, so the images and text under them line up (customer review,
+ * Mako "More integrated technologies": "Mako Spine with Copilot's automatic depth stop*" two
+ * lines, "MICS 3" one). The height goes in --columns-lead-height on the row (columns-corp.css);
+ * stacked cells (phones) keep their own height.
+ * @param {Element} block The columns block
+ */
+function equaliseLeadBoxes(block) {
+  if (!block.classList.contains('white-lead') || !window.ResizeObserver) return;
+  [...block.children].forEach((row) => {
+    const boxes = [...row.querySelectorAll(':scope > div > .columns-box')];
+    if (boxes.length < 2) return;
+    const fit = () => {
+      row.style.removeProperty('--columns-lead-height');
+      const tops = boxes.map((box) => Math.round(box.getBoundingClientRect().top));
+      if (tops.some((top) => top !== tops[0])) return;
+      const height = Math.max(...boxes.map((box) => box.getBoundingClientRect().height));
+      row.style.setProperty('--columns-lead-height', `${height}px`);
+    };
+    new ResizeObserver(fit).observe(row);
+  });
+}
+
+let accordionCount = 0;
+
+/**
+ * accordions: in each cell, a heading and the content under it (up to the next heading, image or
+ * video) are an accordion item, open to start with, as stryker.com's c-accordion panels in a
+ * column grid (Pangea plate groups: "Humerus", "PeriPRO femur" …, each under its plate image).
+ * The heading keeps its place in the page outline, with the toggle button inside it (the
+ * WAI-ARIA accordion pattern); a click folds or opens its panel (columns-corp.css draws the
+ * "-" / "+" marker and the line under the item).
+ * @param {Element} block The columns block
+ */
+function decorateAccordions(block) {
+  if (!block.classList.contains('accordions')) return;
+  const isMedia = (el) => el.matches(MEDIA) || !!el.querySelector(MEDIA);
+  block.querySelectorAll(':scope > div > div').forEach((cell) => {
+    let panel = null;
+    [...cell.children].forEach((el) => {
+      if (el.matches('h2, h3, h4, h5, h6')) {
+        accordionCount += 1;
+        const item = document.createElement('div');
+        item.className = 'columns-accordion';
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'columns-accordion-toggle';
+        button.setAttribute('aria-expanded', 'true');
+        panel = document.createElement('div');
+        panel.className = 'columns-accordion-panel';
+        panel.id = `columns-accordion-${accordionCount}`;
+        button.setAttribute('aria-controls', panel.id);
+        button.append(...el.childNodes);
+        el.append(button);
+        el.classList.add('columns-accordion-heading');
+        el.before(item);
+        item.append(el, panel);
+        const itemPanel = panel;
+        button.addEventListener('click', () => {
+          const open = button.getAttribute('aria-expanded') !== 'true';
+          button.setAttribute('aria-expanded', String(open));
+          itemPanel.hidden = !open;
+        });
+      } else if (isMedia(el)) {
+        panel = null;
+      } else if (panel) {
+        panel.append(el);
+      }
+    });
+  });
+}
+
 export default function decorate(block) {
   // convert DM links to <picture>/<video> before restructuring — the canvas
   // re-renders fields from source, so run here (idempotent), not just decorateMain
@@ -333,6 +406,8 @@ export default function decorate(block) {
 
   decorateBoxes(block);
   decorateItemBoxes(block);
+  decorateAccordions(block);
+  equaliseLeadBoxes(block);
 
   // large-numbers (corp): the stat numbers count up from 0 when the row scrolls into view, as
   // stryker.com's number counters do (Connected OR "10.8 / 8.3 / 5.9")

@@ -12,7 +12,8 @@
  * image in the first cell, text beside it), 'links', 'link-lists', 'text', 'box' (a cell box
  * chosen), 'gradient-box' (a gradient box colour chosen), 'video' / 'dm-video' (a video link / a
  * Dynamic Media one), 'rows-2+' / 'rows-4+' / 'rows-6+' (that many rows) or 'bars' (a column or
- * bar chart, not a pie) or 'rule' (a horizontal line in a cell). The panel doesn't show
+ * bar chart, not a pie) or 'rule' (a horizontal line in a cell) or 'headings' (a heading in a
+ * cell). The panel doesn't show
  * a choice that doesn't fit (one the block already has always shows); `hint` says what the
  * choice does (its tooltip). A group's "" choice is its default: the panel marks it "— default"
  * unless it is a none ("None", "Not set", "As …"). Colour lists show as swatches in the groups
@@ -590,6 +591,14 @@ export const BLOCK_OPTIONS = {
           ['phone-image-2-3', 'Photo two thirds wide on phones', { needs: ['images'], hint: 'On phones the photo is two thirds of the width' }],
           ['icon-text', 'Icon beside text', { needs: ['image-first'], hint: 'A small icon beside its text' }],
           ['caption-tight', 'Caption right under the photo', { needs: ['caption'], hint: 'No gap between a photo and its caption' }],
+        ],
+      },
+      {
+        // stryker.com c-accordion panels in a column grid (Pangea plate groups; customer review)
+        id: 'items',
+        label: 'Headings',
+        flags: [
+          ['accordions', 'Each heading opens and closes its text (accordion)', { needs: ['headings'], hint: 'Each heading in a cell and the text under it are an accordion item, open to start with: capitals, a -/+ marker, a grey line under it' }],
         ],
       },
       {

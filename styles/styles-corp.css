@@ -538,9 +538,15 @@ body.corp.standardised main :is(h1, h2, h3, h4, h5, h6) span.text-marker:is(.ts-
   color: var(--color-primary-pressed);
 }
 
+/* a label longer than the column wraps onto more lines, centred, as stryker.com's buttons
+   (white-space normal: Pangea "LEARN MORE ABOUT OUR TRAYS AND INSTRUMENTS" two lines, 56px, at
+   320–400px), not cut at both ends (the global nowrap, hidden overflow) */
 :where(body.corp) a.button:any-link,
 :where(body.corp) button.button {
+  overflow: visible;
   font-weight: 400;
+  text-align: center;
+  white-space: normal;
 }
 
 /* a bold link inside a sentence (scripts.js decorateButtons: .link-inline) is a bold teal text
@@ -818,6 +824,13 @@ body.corp main > .section:has(+ .section.spacer.small) {
    anywhere instead of widening the page on phones */
 :where(body.corp) main > .section.disclaimer :is(p, li) {
   overflow-wrap: anywhere;
+}
+
+/* a reference's bold number ("1.") in the running font, bold, as stryker.com's <b>1.</b> in
+   its .c-disclaimer (Humanist bold, not the Futura bold of <strong>; customer review, LIFEPAK
+   35: "Incorrect font family") */
+body.corp main > .section.disclaimer li > strong:first-child {
+  font-family: inherit;
 }
 
 /* section style `references-spaced` (with `disclaimer`): references the source authored

@@ -5,12 +5,78 @@
  * that opens the sections in a grey panel: the block builds it, hidden by default.
  */
 body.corp.standardised .sticky-nav-mobile {
+  /* measured: stryker.com .c-navigation-bar a.menu-trigger (Mako SmartRobotics, 400px) */
+  --sticky-nav-corp-toggle-size: 40px;
+  --sticky-nav-corp-toggle-inset: 2%; /* right and bottom, of the window */
+  --sticky-nav-corp-icon-size: 16px;
+  --sticky-nav-corp-dots-line-height: 45px; /* the "⋮" glyph's line, as the source <i> */
+  --sticky-nav-corp-close-font: arial, sans-serif; /* the source's "X" */
+
   display: block;
+}
+
+/* the button as stryker.com draws it (customer review: "the jump nav mobile menu open and
+   close icons look off"): 2% in from the window's right and bottom edges; closed, the
+   strykericons "⋮" glyph (icon-optionvertical, U+E235) 16px on a 45px line; open, an Arial
+   16px "X" on a 40px line, 2% in from the right of the window's left 20% (the source's
+   trigger widens to that strip: its "X" 38.4px from the left at 400px) */
+body.corp.standardised .sticky-nav-mobile .sticky-nav-mobile-toggle {
+  right: var(--sticky-nav-corp-toggle-inset);
+  bottom: var(--sticky-nav-corp-toggle-inset);
+}
+
+body.corp.standardised .sticky-nav-mobile.sticky-nav-mobile-open .sticky-nav-mobile-toggle {
+  right: calc(80% + 20% * 0.02);
+}
+
+body.corp.standardised .sticky-nav-mobile :is(.sticky-nav-mobile-dots, .sticky-nav-mobile-close) {
+  width: var(--sticky-nav-corp-toggle-size);
+  height: var(--sticky-nav-corp-toggle-size);
+  font-size: var(--sticky-nav-corp-icon-size);
+  text-align: center;
+}
+
+body.corp.standardised .sticky-nav-mobile .sticky-nav-mobile-dots {
+  background: none;
+  font-family: var(--corp-icon-font-family);
+  font-style: normal;
+  font-weight: var(--font-weight-regular);
+  line-height: var(--sticky-nav-corp-dots-line-height);
+}
+
+body.corp.standardised .sticky-nav-mobile .sticky-nav-mobile-dots::before {
+  content: "\e235";
+}
+
+body.corp.standardised .sticky-nav-mobile .sticky-nav-mobile-close {
+  font-family: var(--sticky-nav-corp-close-font);
+  line-height: var(--sticky-nav-corp-toggle-size);
 }
 
 @media (width >= 600px) {
   body.corp.standardised .sticky-nav-mobile {
     display: none;
+  }
+
+  /* tablets: the bar's labels fit their boxes (customer review, Mako: at 600–649px "Resources
+     and Downloads" ran out of its box — seven labels in 600px, "DOWNLOADS" 92px at 14px in
+     about 77px): the label text 11.5px at 600px up to its 14px from about 730px, the boxes 2px
+     and the text 1px in at the sides, a long word broken only as a last resort; from 900px as before */
+  body.corp.standardised .sticky-nav {
+    --sticky-nav-corp-label-min: 11.5px; /* the label text at 600px */
+    --sticky-nav-corp-label-inset: 2px; /* the label boxes */
+    --sticky-nav-corp-text-inset: 1px; /* the label text in them */
+    --sticky-nav-corp-item-inset: 4px; /* the bar's own label box padding (sticky-nav.css), from 900px */
+  }
+
+  body.corp.standardised .sticky-nav .sticky-nav-item {
+    padding-inline: var(--sticky-nav-corp-label-inset);
+  }
+
+  body.corp.standardised .sticky-nav .sticky-nav-item p {
+    padding-inline: var(--sticky-nav-corp-text-inset);
+    font-size: clamp(var(--sticky-nav-corp-label-min), 1.92vw, var(--body-font-size-m));
+    overflow-wrap: anywhere;
   }
 
   /* a hero right above the bar meets it: stryker.com sets the jump bar on the hero's bottom
@@ -26,4 +92,14 @@ body.corp.standardised .sticky-nav-mobile {
    1440), not at the left of the five-label cluster */
 body.corp.standardised .sticky-nav .sticky-nav-list {
   justify-content: center;
+}
+
+@media (width >= 900px) {
+  body.corp.standardised .sticky-nav .sticky-nav-item {
+    padding-inline: var(--sticky-nav-corp-item-inset);
+  }
+
+  body.corp.standardised .sticky-nav .sticky-nav-item p {
+    padding-inline: var(--space-block-xs);
+  }
 }

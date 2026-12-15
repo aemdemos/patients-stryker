@@ -86,6 +86,21 @@
   padding: var(--space-section-l) 0;
 }
 
+/* an image section right above a band (`full-bleed`) touches the band: no section gap and no
+   space under the image's line (customer review, Pangea: the globe over the gold statistics band —
+   stryker.com had the gap too, unintended, and authors could not flush the image) */
+:where(body.corp.standardised) main > .section:has(+ .section.full-bleed):has(> .default-content-wrapper:only-child > :is(p, .prosemirror-editor):only-child picture) {
+  margin-bottom: 0;
+}
+
+:where(body.corp.standardised) main > .section:has(+ .section.full-bleed):has(> .default-content-wrapper:only-child > :is(p, .prosemirror-editor):only-child picture) :is(picture, img) {
+  display: block;
+}
+
+:where(body.corp.standardised) main > .section:has(+ .section.full-bleed):has(> .default-content-wrapper:only-child > :is(p, .prosemirror-editor):only-child picture) .default-content-wrapper p {
+  margin-bottom: 0;
+}
+
 /* soft shadow: the stryker.com dimensional box */
 :where(body.corp.standardised) main > .section:is(.box-white, .box-gray, .box-gold, .box-blue, .box-purple, .box-teal, .box-dark, .box-gold-gradient, .box-blue-gradient, .box-purple-gradient, .box-black, .box-pale-gray, .box-mid-gray, .box-dark-gold, .box-gray-gradient, .box-teal-gradient, .box-orange-gradient).shadow:not(.carousel) {
   box-shadow: var(--shadow-soft);
