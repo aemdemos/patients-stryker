@@ -23,6 +23,34 @@ export function stdPageEntry(page) {
   return key ? STD_PAGES_XF[key] : null;
 }
 
+/**
+ * The EDS template of each stryker.com template (the page's `cq:template`, std-pages-xf.js, or its
+ * body's data-template): every page keeps its own kind of page, standardised. A stryker.com
+ * template missing here has no EDS template yet: the import stops on such a page and says so,
+ * so the team agrees on its template first (never a product page by default).
+ */
+export const STD_TEMPLATES = {
+  'product-detail': 'product-detail',
+  'procedure-detail': 'procedure-detail-corp',
+  'news-detail': 'news-detail-std',
+  'long-page-detail': 'long-page-detail-corp',
+  'event-detail': 'event-detail',
+  contactdivision: 'contact-division',
+};
+
+/**
+ * The EDS template for a page of the standardised pages build.
+ * @param {string} sourceTemplate The page's stryker.com template
+ * @param {string} page The page path (for the message)
+ * @returns {string} The EDS template
+ * @throws {Error} When the stryker.com template has no EDS template yet
+ */
+export function stdTemplate(sourceTemplate, page) {
+  const template = STD_TEMPLATES[sourceTemplate];
+  if (template) return template;
+  throw new Error(`Standardised pages build: ${page} uses the stryker.com template "${sourceTemplate || 'unknown'}", which has no EDS template yet (std-pages.js STD_TEMPLATES). Agree on its template first; the page is not imported.`);
+}
+
 // the XFs news articles place (their body XFs and slide XFs), and the XFs other pages place
 const placed = (news) => new Set(Object.values(STD_PAGES_XF)
   .filter((entry) => (entry.template === 'news-detail') === news)

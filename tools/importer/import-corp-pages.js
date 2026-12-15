@@ -26,7 +26,9 @@ import corpTextMarkersTransformer, {
   STD_DRAFT_IMPORT, STD_REVIEW_IMPORT, STD_PAGES_IMPORT, stdProductPage,
 } from './transformers/corp-text-markers.js';
 import REVIEW_XFS from './review-pages-xf.js';
-import { stdPageEntry, stdFragmentPath, setStdPage } from './std-pages.js';
+import {
+  stdPageEntry, stdFragmentPath, setStdPage, stdTemplate,
+} from './std-pages.js';
 import { procareUnit } from './procare-tile.js';
 import { markStripes, markButtonTops } from './hero-corp-std-import.js';
 import dmImagesTransformer from './transformers/patients-stryker-dm-images.js';
@@ -134,13 +136,17 @@ export default {
     assertCorpSource(params.originalURL);
     // review run (STD_REVIEW_PAGES): the chosen pages (review-pages-xf.js) are product pages,
     // whatever stryker.com's template for them, so they import as the product pages do; the
-    // standardised pages build (STD_PAGES, std-pages.js) does so for every page, with the page's
-    // XFs and slide XFs from the export
+    // standardised pages build (STD_PAGES, std-pages.js) imports every page with the same
+    // standardised rules, with the page's XFs and slide XFs from the export, but keeps its own
+    // kind of page: its EDS template from its stryker.com template (std-pages.js STD_TEMPLATES;
+    // a template without an EDS template stops the import of the page)
     const sourcePath = new URL(params.originalURL).pathname;
     if (STD_PAGES_IMPORT) {
       const entry = stdPageEntry(sourcePath);
+      const sourceTemplate = (entry && entry.template) || document.body.getAttribute('data-template');
+      document.documentElement.setAttribute('data-std-source-template', sourceTemplate || '');
       // a news article links its fragments in the std folder, every other page at their real place
-      setStdPage((entry && entry.template) || document.body.getAttribute('data-template'));
+      setStdPage(sourceTemplate);
       if (entry) {
         document.documentElement.setAttribute('data-std-page-xfs', JSON.stringify(entry.xfs));
         document.documentElement.setAttribute('data-std-page-slides', JSON.stringify(entry.slides));
@@ -195,6 +201,13 @@ export default {
           document.documentElement.setAttribute('data-std-theme', 'full-width');
         }
       }
+      // the standardised pages build: the page's own EDS template (written as `template`), checked
+      // first, so an unknown template stops before anything is imported
+      if (STD_PAGES_IMPORT) {
+        document.documentElement.setAttribute('data-std-template', stdTemplate(document.documentElement.getAttribute('data-std-source-template'), sourcePath));
+      }
+      // the standardised rules (blocks, options, Text styles) are read off this mark, for every
+      // kind of page; the template written is data-std-template's
       document.body.setAttribute('data-template', 'product-detail');
     }
     // in review, product pages: the stripe band under a carousel, read by the hero parser
@@ -231,7 +244,9 @@ export default {
     const hcp = !!document.querySelector('.g-hcpbanner');
     // in review, product pages: the template's ProCare tile is page metadata (`procare: <unit>`,
     // procare-tile.js); the tile itself is the unit's shared fragment (import-procare-tile.js)
-    const procare = stdProductPage(document) ? procareUnit(document, params.originalURL) : '';
+    // (standardised pages build: product pages only, the tile is the product template's)
+    const productPage = !STD_PAGES_IMPORT || document.documentElement.getAttribute('data-std-source-template') === 'product-detail';
+    const procare = stdProductPage(document) && productPage ? procareUnit(document, params.originalURL) : '';
     const published = publishedDate(document);
 
     // 1. beforeTransform: rebuild the page content, strip chrome
@@ -271,7 +286,8 @@ export default {
     const keywords = document.querySelector('meta[name="keywords" i]')?.getAttribute('content')?.trim();
     if (keywords) meta.Keywords = keywords;
     meta.site = 'corp';
-    // review build: a stryker.com product page is a product-detail page
+    // review build: a stryker.com product page is a product-detail page; the standardised pages
+    // build: the page's own EDS template (preprocess)
     meta.template = stdProductPage(document)
       ? document.documentElement.getAttribute('data-std-template') || 'product-detail'
       : PAGE_TEMPLATE.name;
