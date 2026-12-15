@@ -48,8 +48,9 @@ import PRODUCT_XFS from '../product-detail-xf.js';
 import REVIEW_XFS from '../review-pages-xf.js';
 import SLIDE_XFS from '../product-detail-slide-xf.js';
 import {
-  STD_DRAFT_IMPORT, STD_REVIEW_IMPORT, stdProductPage, stdReviewPage,
+  STD_DRAFT_IMPORT, STD_REVIEW_IMPORT, STD_PAGES_IMPORT, stdProductPage, stdReviewPage,
 } from './corp-text-markers.js';
+import XF_TEXT from '../std-xf-text.js';
 
 const TEMPLATES = ['long-page-detail-corp', 'long-page-detail-corp-fragments'];
 
@@ -619,18 +620,54 @@ export function dropEmptySections(main) {
 }
 
 /**
+ * The standardised pages build: a page that shows fewer XF slots than the export lists (an XF
+ * it doesn't render, e.g. Sports Medicine's "sm-test" beside its contact header and contact
+ * XFs) matches each slot to its XF by the XF's opening words (std-xf-text.js); a slot without
+ * text takes the next XF without text, in order. Null when a slot finds no XF.
+ * @param {Element[]} slots The page's XF slots, in order
+ * @param {Array<string|null>} xfs The export's XFs of the page, in order
+ * @returns {Array<string|null>|null} The XF of each slot
+ */
+function matchXfsByText(slots, xfs) {
+  const norm = (t) => t.replace(/\s+/g, ' ').trim().toLowerCase();
+  const left = xfs.map((xf, i) => ({ xf, i }));
+  const take = (k) => left.splice(k, 1)[0].xf;
+  const matched = slots.map((slot) => {
+    const t = norm(slot.textContent || '');
+    if (t) {
+      const k = left.findIndex(({ xf }) => {
+        const sig = xf && XF_TEXT[xf];
+        if (!sig) return false;
+        const head = sig.slice(0, 40);
+        return t.startsWith(head) || t.includes(head) || sig.startsWith(t.slice(0, 40));
+      });
+      if (k >= 0) return take(k);
+    }
+    const k = left.findIndex(({ xf }) => xf && !XF_TEXT[xf]);
+    return k >= 0 ? take(k) : undefined;
+  });
+  return matched.includes(undefined) ? null : matched;
+}
+
+/**
  * In review (product pages, staging build): every XF the page places becomes a Fragment block
  * in its place (docs/standardisation/fragment.md), matched to the export's list by order (the
  * page shows its XF components in the export's order). A slot count that doesn't match the
- * export leaves the slots to the long-page-detail handling.
+ * export leaves the slots to the long-page-detail handling (the standardised pages build first
+ * matches fewer slots to the export's XFs by their text, matchXfsByText).
  * @returns {boolean} true when the slots were handled
  */
 function productFragments(main, doc, xfs) {
   const slots = [...main.querySelectorAll('.experiencefragment')]
     .filter((slot) => !slot.parentElement.closest('.experiencefragment'));
-  if (!xfs || slots.length !== xfs.length) return false;
+  if (!xfs) return false;
+  let order = xfs;
+  if (slots.length !== xfs.length) {
+    order = STD_PAGES_IMPORT && slots.length < xfs.length ? matchXfsByText(slots, xfs) : null;
+    if (!order) return false;
+  }
   slots.forEach((slot, i) => {
-    const path = xfs[i] && reviewFragmentPath(xfs[i]);
+    const path = order[i] && reviewFragmentPath(order[i]);
     const empty = !text(slot) && !slot.querySelector('img, [data-asset-path], iframe');
     if (!path || empty) {
       slot.remove();
