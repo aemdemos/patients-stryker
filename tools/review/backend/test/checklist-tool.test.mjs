@@ -74,7 +74,11 @@ try {
   await p.click('.rv-checklist > summary');
   await p.check('.rv-check-item:nth-child(1) input');
   await p.check('.rv-check-item:nth-child(6) input');
-  await p.waitForTimeout(3500);
+  // (saved: no tick says "saving…" any more; the time it took, in the log)
+  const t0 = Date.now();
+  await p.waitForFunction(() => document.querySelectorAll('.rv-check-done').length === 2
+    && ![...document.querySelectorAll('.rv-check-by')].some((x) => /saving/.test(x.textContent)), null, { timeout: 30000 }).catch(() => null);
+  console.log(`  saved after ${Date.now() - t0} ms`);
   const shown = await p.evaluate(() => ({
     count: document.querySelector('.rv-checklist-count').textContent,
     by: [...document.querySelectorAll('.rv-check-done .rv-check-by')].map((x) => x.textContent),
@@ -129,7 +133,9 @@ try {
   await p.click('.rv-filter summary');
   // untick
   await p.uncheck('.rv-check-item:nth-child(1) input');
-  await p.waitForTimeout(3500);
+  await p.waitForFunction(() => document.querySelectorAll('.rv-check-done').length === 1
+    && ![...document.querySelectorAll('.rv-check-by')].some((x) => /saving/.test(x.textContent)), null, { timeout: 30000 }).catch(() => null);
+  await p.waitForTimeout(1000);
   const ov2 = (await overview()).find((x) => x.page === A)?.checks || {};
   check('unticked: only Accessibility left', Object.keys(ov2).join() === 'accessibility', JSON.stringify(ov2));
   check('no page errors', errors.length === 0, errors.join(' | '));
