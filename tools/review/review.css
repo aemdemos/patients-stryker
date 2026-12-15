@@ -433,6 +433,7 @@ body.mode-opacity .rv-rs { pointer-events: none; }
 /* note mode: the sides a note can go on outlined (the migrated page, the source screenshot) */
 .rv-stage.rv-adding :is(.rv-std, .rv-src) { outline: 3px solid var(--rv-accent); }
 .rv-stage.rv-adding .rv-src-page { cursor: crosshair; }
+.rv-notes-toggle[aria-pressed="true"] { border-color: var(--c-ink); }
 /* the pins on the source screenshot (notes.js; the ones on the migrated page are in its frame) */
 .rv-src-pins { position: absolute; top: 0; left: 0; z-index: 3; inline-size: 0; block-size: 0; }
 .rv-src-pins .rv-pin { position: absolute; display: grid; place-items: center; inline-size: 26px; block-size: 26px; margin: -13px 0 0 -13px; border: 2px solid #fff; border-radius: 50%; background: var(--rv-accent); color: #000; font: 700 12px / 1 system-ui, sans-serif; box-shadow: 0 1px 4px rgb(0 0 0 / 45%); cursor: pointer; transform: scale(var(--rv-unscale, 1)); }
@@ -445,6 +446,17 @@ body.mode-opacity .rv-rs { pointer-events: none; }
 .rv-src-pins .rv-area.rv-sel { border-style: solid; border-width: 3px; background: rgb(255 181 0 / 14%); }
 .rv-src-pins .rv-area > .rv-pin { top: 0; left: 0; pointer-events: auto; }
 .rv-src-pins .rv-area.rv-part > .rv-pin { opacity: 0.8; }
+/* the outlines hidden (16 Dec 2026: while adding a note, or by the toggle): the new note's and the selected one stay */
+.rv-src-pins.rv-notes-hidden > :not(.rv-draft, .rv-sel) { display: none; }
+
+/* the notes' layer over Live and Render (16 Dec 2026): where the frame is, scaled like it, moved
+   with its scroll; only the pins take clicks */
+.rv-src-over { position: absolute; top: 0; left: 0; z-index: 3; overflow: hidden; transform-origin: 0 0; pointer-events: none; }
+.rv-src-page-over { position: absolute; top: 0; left: 0; block-size: 0; }
+.rv-src-over .rv-pin { pointer-events: auto; }
+
+/* the moment the window is captured for a Live note's picture: the tool's own marks out of the way */
+.rv-stage.rv-capturing :is(.rv-src-over, .rv-area-layer, .rv-tag) { visibility: hidden; }
 .rv-note-side { color: var(--rv-accent-ink); }
 .rv-notes-count { color: var(--rv-accent-ink); font-weight: 700; }
 /* every chat its own card, its head in its colour: the page's general comments dark, each QA

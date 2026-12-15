@@ -170,7 +170,8 @@ keeps the invitation, later visits need no link.
   The extension removes stryker.com's framing headers only for www.stryker.com framed by a review
   page (`rules.json`, aem.page / aem.live / localhost), and its bridge inside that page sends the
   tool its anchors and scroll position (as `sync.js` does) and scrolls on request: Scroll Sync both
-  ways, the approach of fullyframe. Notes can't go on it (another site: note mode switches to the
+  ways, the approach of fullyframe. Notes go on it since 0.5.0 (16 Dec 2026, below: their picture
+  from the extension's capture of the window; an older extension: note mode switches to the
   Screenshot). (Snap, 0.2.0, was removed in 0.3.0: no more than a screenshot of
   one's own, pasted into the chat.) Without the extension nothing changes. After changing the extension: bump its
   version, `node tools/review/extension-zip.mjs`. Test: `live-extension-tool.test.mjs` (Chromium
@@ -187,6 +188,30 @@ keeps the invitation, later visits need no link.
   or focus, a tooltip: may not always be 1:1 with the live site; for the real page, the extension
   (the Extension button, top right). With the extension, Render and its pane are
   removed (Live replaces it; `?cmp=live` opens Live).
+- **QA notes on what is on screen (16 Dec 2026, the customer's feedback):**
+  - **On Live and Render too:** note mode no longer switches them to the Screenshot (only the
+    Representative, another page, and Live with an extension older than 0.5 do), so a state
+    behind a click (an open menu, tab or modal) can be noted. Their notes are the source's, in
+    the page's px at that width, with the screenshot shown or newest (`shot`; none yet: `null`)
+    and `view` (`live` / `real`), drawn on that screenshot too, at the same place; the page may
+    have moved since (the risk accepted). Over Live and Render the outlines are drawn in a layer
+    shaped like the page (`.rv-src-over`: the frame's width and scale, moved with its scroll, the
+    bridge's for Live); the wheel in note mode scrolls them.
+  - **Pictures:** Render's part drawn from its copy's document, like the migrated page; Live's cut
+    from a **capture of the window** by the extension (0.5.0: `capture.js`, a background worker,
+    `chrome.tabs.captureVisibleTab`; asked by the review page through `tool.js`, answered to that
+    page only, kept nowhere). Chrome allows that capture only to an extension with every site's
+    access (`<all_urls>`, chosen 16 Dec 2026; a site's own access isn't enough, tested). For that
+    moment the tool's outlines, labels and the area's frame are hidden (`.rv-capturing`).
+  - **Modals in the pictures:** a document's fixed and top-layer elements (an open `<dialog>`
+    modal, the back-to-top button) are drawn where they are on screen, over the page and the
+    modal's shade (`::backdrop`), at their size on screen (`note-picture.js` `onScreen`); before,
+    moved up to the area with the page, they were drawn at its top, and the shade was missing.
+  - **Outlines out of the way:** while a note is being added the other notes' outlines are hidden
+    (the new one's and the selected one stay); **Hide outlines / Show outlines** next to + Add QA
+    note toggles them any time, and leaving note mode puts back that choice (`notes.setHidden`).
+  - Test: `notes-live-tool.test.mjs` (a note over the ProCare modal of operon-d860, the outlines,
+    Render, and Live with the extension 0.5.0).
 - **QA notes as areas, with a picture (30 Nov 2026):** in note mode a layer over the pages
   (`.rv-area-layer`) takes a drag: the area to note (a click: 240 × 140 page px around the spot;
   the wheel still scrolls the page under the pointer). Where the drag starts gives the note's side
@@ -770,6 +795,7 @@ node tools/review/backend/test/owners-live.test.mjs   # the owners' rules on the
 node tools/review/backend/test/pages-of.test.mjs   # pasted pages: spreadsheet quotes, line breaks, brackets; only real non-pages reported (no backend)
 node tools/review/backend/test/paste-select-tool.test.mjs <dev server>   # pages selected from a pasted list: both sides' box, the selection, a new group with its description from the bar (test people)
 node tools/review/backend/test/tags-live.test.mjs   # colour tags on the deployed backend: both sides, several per page, many pages per save, no status change, names, bad values (test people)
+node tools/review/backend/test/notes-live-tool.test.mjs <dev server whose pages come from the preview>   # notes on what is on screen: a note over an open modal (its picture shows it), the outlines hidden while adding and the toggle, a note on Render and on Live (extension 0.5.0: the window's capture)
 node tools/review/backend/test/checklist-tool.test.mjs <dev server>   # the QA checklist in the browser: the review page's box (closed, between the status and the page comments; ticks saved with who and when; open from page to page), the status buttons' colours, the Status page's column and filter (not checked yet / checked for all), the same filter in the tool
 node tools/review/backend/test/tags-tool.test.mjs <dev server>   # tags in the browser (row menu, Tags box names, filter, selection bar) and the table (order by Page path both ways, a dragged width kept, sideways scroll); the review page's tags
 node tools/review/backend/test/notes-area-tool.test.mjs <dev server> [page]   # QA notes as areas: drags, across both sides, a click; pictures, outlines (a test person)
