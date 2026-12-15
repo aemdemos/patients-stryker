@@ -1,5 +1,16 @@
 /* cards-corp — stryker.com card grid. Source .item.col-sm-3: 1-up, 4-up from 841px (EDS 600px). */
 
+/* a large Text style in a card (a title in 1.5–2.5×) is at most 14% of the card's width per
+   letter-em, so a long word still fits a narrow card (customer review check, Connected OR at
+   600–750px: "Advanced imaging & visualization" at 35px in 170px cards ran 64px past its card and
+   the window — "visualization" is 6.7em wide; stryker.com overflows the same at 841 / 1024px);
+   cards of the usual widths keep the size (35px from a 250px card); the card's paragraphs are
+   the size containers */
+:where(body.corp.standardised .cards-corp.block .cards-corp-card-body) p {
+  container-type: inline-size;
+}
+
+
 .cards-corp > ul {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -732,7 +743,7 @@ body.corp.standardised .cards-corp.teaser.no-description .cards-corp-card-body >
 
 /* the text sizes are Text style on draft pages: bold words keep the size of their text (the
    larger bold copy size applies to real pages only) */
-body.corp.standardised .cards-corp .cards-corp-card-body p strong:not(:has(a)) {
+body.corp.standardised .cards-corp.block li .cards-corp-card-body:nth-child(n) p strong:not(:has(a)) {
   font-size: inherit;
   line-height: inherit;
 }
@@ -777,3 +788,9 @@ body.corp.standardised .cards-corp.image-centre .cards-corp-card-image img {
   max-width: 100%;
   margin-inline: auto;
 }
+
+/* (the large Text style sizes in a card, capped to the card: see the top of the file) */
+body.corp.standardised .cards-corp.block .cards-corp-card-body p span.text-marker.ts-xl { font-size: min(var(--corp-font-scale-1-5), 14cqi); }
+body.corp.standardised .cards-corp.block .cards-corp-card-body p span.text-marker.ts-xxl { font-size: min(var(--corp-font-scale-1-75), 14cqi); }
+body.corp.standardised .cards-corp.block .cards-corp-card-body p span.text-marker.ts-xxxl { font-size: min(var(--corp-font-scale-2), 14cqi); }
+body.corp.standardised .cards-corp.block .cards-corp-card-body p span.text-marker.ts-xxxxl { font-size: min(var(--corp-font-scale-2-5), 14cqi); }

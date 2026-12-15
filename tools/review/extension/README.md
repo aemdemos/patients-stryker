@@ -11,7 +11,8 @@ Live).
 3. **Load unpacked**, choose the unzipped folder.
 4. Reload the review tool: **Live** appears under Compare with.
 
-Update: unzip the new version over the old folder, then **Reload** on the extension's card.
+Update: unzip the new version over the old folder, then **Reload** on the extension's card. (0.5.0
+asks for more access, see below: Chrome may ask to confirm it.)
 
 ## What it does, and only that
 
@@ -25,15 +26,22 @@ Update: unzip the new version over the old folder, then **Reload** on the extens
   same anchors as the tool's `sync.js`), and scrolls when the tool asks. It reads nothing else and
   sends nothing anywhere else.
 - **The marker** (`tool.js`): on the review tool's pages it sets `data-review-live` on `<html>`, so
-  the tool knows it can offer Live.
+  the tool knows it can offer Live (and, since 0.5.0, `data-review-capture`).
+- **The window's picture for a QA note** (0.5.0, `capture.js`): when a note is drawn on Live, the
+  review page asks (through `tool.js`) and the extension captures the visible part of that tab, as
+  it is on screen, and hands it back to that page only; it is cut to the note's area and sent with
+  the note's first message, like every note picture. Only review pages can ask, only the tab shown
+  is captured, nothing is kept. Chrome allows this only to an extension with access to every site,
+  so 0.5.0 asks for it (Chrome lists it as able to read and change data on all sites); nothing but
+  this capture uses it.
 
 Snap (0.2.0, a picture of the Live page into a chat) was removed in 0.3.0: it took no more than a
 screenshot of one's own, pasted into the chat.
 
 ## Limits
 
-- The tool can't look inside the live page (another site): no QA notes on it (note mode switches to
-  the Screenshot), no block list. Pictures in the chats and notes on the Screenshot point at things.
+- The tool can't look inside the live page (another site): no block list. QA notes go on it since
+  0.5.0: their picture is a capture of the window (below).
 - It is the page as it is now, for the person looking: cookies, consent banners and A/B tests
   included. Links inside it open other stryker.com pages in the same frame (the tag says so).
 - For everyone (30 Nov 2026: mostly for the reviewers). Loading it needs Developer mode, which a company's browser policy may block.

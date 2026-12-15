@@ -3,8 +3,15 @@
  * pages only (body.standardised). hero-corp-std.js decorates it and loads this file; the rules of
  * hero-corp.css don't apply there. Layouts image-slide, page-hero, tagline-band, large-header,
  * long-text and their named options (see hero-corp-std.js). Text sizes, fonts and coloured words
- * are Text style markers.
+ * are Text style markers. The hero switches from its phone to its desktop layout at 900px (the
+ * EDS desktop breakpoint), not at 600px: below 900px every layout keeps its phone form.
  */
+
+/* a slide's headline box is the size container of its large Text styles (capped at the end) */
+:where(body.corp.standardised .hero-corp.image-slide) .hero-corp-headline {
+  container-type: inline-size;
+}
+
 
 body.corp.standardised .hero-corp {
   /* image-slide: headline over the image (stryker.com c-autocarousel slide + c-largeheadline) */
@@ -13,8 +20,9 @@ body.corp.standardised .hero-corp {
   --hero-box-right: 10%;
 
   /* the named headline positions (% of the slide; stryker.com's common values) */
-  --corp-slide-left-col-left: 6%;
+  --corp-slide-left-col-left: 5%;
   --corp-slide-left-col-right: 50%;
+  --corp-slide-narrow-col-right: 60%;
   --corp-slide-right-col-left: 55%;
   --corp-slide-right-col-right: 5%;
   --corp-slide-wide-inset: 5%;
@@ -22,18 +30,30 @@ body.corp.standardised .hero-corp {
   --corp-slide-upper: 18%;
   --corp-slide-middle: 30%;
   --corp-slide-lower: 45%;
-  --corp-image-slide-line-size-s: 21px; /* a line without a Text style size, below 600px */
+
+  /* the headline box's own space inside it, top, left and bottom: 4% of the box (stryker.com
+     Large Headline padding 4%, Stryker's Journey to Zero harm continues with Neptune S: 20px of
+     the 504px box at 1440px, 14px of the 351px box at 390px) */
+  --corp-slide-box-inset: 0.04;
+  --corp-slide-box-padding-right: 7%; /* from 900px, the space at the box's right (7% of the slide) */
+  --corp-image-slide-line-size-s: 21px; /* a line without a Text style size, below 900px */
   --corp-image-slide-line-size: 14px; /* …from 1400px; 1vw below */
-  --corp-image-slide-line-height-s: normal; /* the first line below 600px */
-  --corp-image-slide-next-line-height-s: 1.4286; /* later lines below 600px */
+  --corp-image-slide-line-height-s: normal; /* the first line below 900px */
+  --corp-image-slide-next-line-height-s: 1.4286; /* later lines below 900px */
   --corp-image-slide-line-height: 1.35;
+
+  /* the large headline sizes (Text style hl15, hl2, hl3, hl45) switch with the hero: 2vw a step
+     below 900px, as on stryker.com's phone hero up to 840px (Neptune S at 700px: the hl2 title
+     28px, the hl15 subline 21px), a hundredth of the content width from 900px (styles-corp.css
+     switches it at 600px for the rest of the page) */
+  --corp-headline-unit: 2vw;
   --corp-image-slide-video-bleed: 12px;
   --corp-image-slide-stripe-height: 34px;
-  --corp-image-slide-max-height: 33.33vw; /* the slide window from 600px */
+  --corp-image-slide-max-height: 33.33vw; /* the slide window from 900px */
 
   /* tagline-band */
   --corp-tagline-band-inset: 9%;
-  --corp-tagline-band-message-size: 56px; /* from 600px; --heading-font-size-xxl below */
+  --corp-tagline-band-message-size: 56px; /* from 900px; --heading-font-size-xxl below */
 
   position: relative;
 }
@@ -121,7 +141,7 @@ body.corp.standardised .hero-corp.long-text {
   padding: 0;
 }
 
-/* the image is hidden below 600px */
+/* the image is hidden below 900px */
 body.corp.standardised .hero-corp.long-text > div:first-child {
   display: none;
 }
@@ -310,12 +330,16 @@ body.corp.standardised .hero-corp.image-slide.mobile-above > :last-child {
 }
 
 /* …or over the mobile image, 5% in (stryker.com mobile_Overlay; a page theme can set it as one
-   value, --corp-slide-phone-inset) */
+   value, --corp-slide-phone-inset), plus the box's own 4% at the top, left and bottom
+   (stryker.com 19.5 + 14px at 390px) */
 body.corp.standardised .hero-corp.image-slide:has(.hero-corp-image-mobile):not(.mobile-below, .mobile-above) > div:last-child {
+  --hero-box-pad: calc(var(--corp-slide-phone-inset, 5%) + (100% - 2 * var(--corp-slide-phone-inset, 5%)) * var(--corp-slide-box-inset));
+
   position: absolute;
   grid-area: 1 / 1 / 2 / 2;
   inset: 0;
-  padding: var(--corp-slide-phone-inset, 5%);
+  box-sizing: border-box;
+  padding: var(--hero-box-pad) var(--corp-slide-phone-inset, 5%) var(--hero-box-pad) var(--hero-box-pad);
 }
 
 /* framed: in the page width with a soft shadow (stryker.com fullWidthImageHero / fullWidthImage
@@ -363,7 +387,7 @@ body.corp.standardised .hero-corp.image-slide .hero-corp-headline:is(.box-blue, 
   --text-color: var(--color-white);
 }
 
-/* headline position, named (from 600px, where the headline sits over the slide): the column… */
+/* headline position, named (from 900px, where the headline sits over the slide): the column… */
 body.corp.standardised .hero-corp.image-slide.text-left {
   --hero-box-left: var(--corp-slide-left-col-left);
   --hero-box-right: var(--corp-slide-left-col-right);
@@ -372,6 +396,13 @@ body.corp.standardised .hero-corp.image-slide.text-left {
 body.corp.standardised .hero-corp.image-slide.text-right {
   --hero-box-left: var(--corp-slide-right-col-left);
   --hero-box-right: var(--corp-slide-right-col-right);
+}
+
+/* the narrow left column, 35% of the slide (stryker.com margin-left 5%, right 60%: Neptune S,
+   brain tumors, Goldenhar syndrome, workplace cardiac emergency) */
+body.corp.standardised .hero-corp.image-slide.text-narrow {
+  --hero-box-left: var(--corp-slide-left-col-left);
+  --hero-box-right: var(--corp-slide-narrow-col-right);
 }
 
 body.corp.standardised .hero-corp.image-slide.text-wide {
@@ -386,7 +417,7 @@ body.corp.standardised .hero-corp.image-slide.text-middle { --hero-box-top: var(
 body.corp.standardised .hero-corp.image-slide.text-lower { --hero-box-top: var(--corp-slide-lower); }
 
 /* headline lines: Egyptienne light, bold = Futura bold; sizes are Text style markers, a line
-   without one takes the source's line size (21px on phones, 1vw up to 14px from 600px) */
+   without one takes the source's line size (21px on phones, 1vw up to 14px from 900px) */
 body.corp.standardised .hero-corp.image-slide .hero-corp-headline :is(h1, h2, h3, p) {
   max-width: none;
   margin: 0;
@@ -400,7 +431,10 @@ body.corp.standardised .hero-corp.image-slide .hero-corp-headline p {
   line-height: var(--corp-image-slide-next-line-height-s);
 }
 
-body.corp.standardised .hero-corp.image-slide .hero-corp-headline > p:first-child {
+/* (in the DA editor each line is in its own .prosemirror-editor: the first line is the p in the
+   first one) */
+body.corp.standardised .hero-corp.image-slide .hero-corp-headline > p:first-child,
+body.corp.standardised .hero-corp.image-slide .hero-corp-headline > .prosemirror-editor:first-child p {
   line-height: var(--corp-image-slide-line-height-s);
 }
 
@@ -457,7 +491,7 @@ body.corp.standardised .hero-corp.image-slide.stripe-gradient {
 
 /* title-<colour> / subline-<colour>: the colour of the bold words (title) and of the plain words
    (subline) of the whole headline; a Text style colour still wins, and on phones
-   mobile-text-black (from 600px they apply) */
+   mobile-text-black (from 900px they apply) */
 body.corp.standardised .hero-corp.image-slide.title-gold { --corp-title-colour: var(--color-accent); }
 body.corp.standardised .hero-corp.image-slide.title-white { --corp-title-colour: var(--color-white); }
 body.corp.standardised .hero-corp.image-slide.title-light-gray { --corp-title-colour: var(--color-surface); }
@@ -475,7 +509,23 @@ body.corp.standardised .hero-corp.image-slide:is(.subline-gold, .subline-white, 
   color: var(--corp-subline-colour);
 }
 
-@media (width >= 600px) {
+/* a headline taller than the slide where it sits over the image (hero-corp-std.js
+   fitImageSlide, any width): the slide as tall as the headline, the image covering it */
+body.corp.standardised .hero-corp.image-slide.headline-fit {
+  min-height: var(--hero-slide-fit);
+  max-height: none;
+}
+
+body.corp.standardised .hero-corp.image-slide.headline-fit > div:first-child :is(picture, img, video) {
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (width >= 900px) {
+  body.corp.standardised .hero-corp {
+    --corp-headline-unit: calc(min(100vw, var(--container-max)) / 100);
+  }
+
   body.corp.standardised .hero-corp.large-header {
     margin-bottom: var(--space-inset-l);
   }
@@ -562,18 +612,25 @@ body.corp.standardised .hero-corp.image-slide:is(.subline-gold, .subline-white, 
     grid-area: 1 / 1;
   }
 
-  /* the headline over the image, in its column and starting the height's distance down; the
-     distance shrinks, so a headline too tall for the space below moves up inside the slide */
+  /* the headline over the image, in its column (padding included) and starting the height's
+     distance down, with the box's own 4% inside it at the top, left and bottom (stryker.com
+     Neptune S: the 504px box from x 72, its text from x 92, 20px above and below) and 7% of
+     the slide at its right; the
+     distance shrinks, so a headline too tall for the space below moves up inside the slide
+     and keeps the bottom space */
   body.corp.standardised .hero-corp.image-slide > div:last-child,
   body.corp.standardised .hero-corp.image-slide:has(.hero-corp-image-mobile):not(.mobile-below, .mobile-above) > div:last-child {
+    --hero-box-pad: calc((100% - var(--hero-box-left) - var(--hero-box-right)) * var(--corp-slide-box-inset));
+
     position: absolute;
     grid-area: 1 / 1 / 2 / 2;
     inset: 0 auto 0 0;
     display: flex;
     flex-direction: column;
+    box-sizing: border-box;
     width: calc(100% - var(--hero-box-left) - var(--hero-box-right));
     margin-left: var(--hero-box-left);
-    padding: 0;
+    padding: var(--hero-box-pad) var(--corp-slide-box-padding-right) var(--hero-box-pad) var(--hero-box-pad);
   }
 
   body.corp.standardised .hero-corp.image-slide > div:last-child::before {
@@ -598,7 +655,7 @@ body.corp.standardised .hero-corp.image-slide:is(.subline-gold, .subline-white, 
     padding-bottom: 0;
   }
 
-  /* from 600px mobile-text-black no longer applies: the lines, Text style colours, gold
+  /* from 900px mobile-text-black no longer applies: the lines, Text style colours, gold
      (italic) heading words and links keep their own colours */
   body.corp.standardised .hero-corp.image-slide.mobile-text-black .hero-corp-headline * {
     --link-color: inherit;
@@ -631,19 +688,20 @@ body.corp.standardised .hero-corp.image-slide:is(.subline-gold, .subline-white, 
   }
 
   body.corp.standardised .hero-corp.image-slide .hero-corp-headline p,
-  body.corp.standardised .hero-corp.image-slide .hero-corp-headline > p:first-child {
+  body.corp.standardised .hero-corp.image-slide .hero-corp-headline > p:first-child,
+  body.corp.standardised .hero-corp.image-slide .hero-corp-headline > .prosemirror-editor:first-child p {
     font-size: min(1vw, var(--corp-image-slide-line-size));
     line-height: var(--corp-image-slide-line-height);
   }
 }
 
 /* page-hero with a phone image too (ProCuity: its desktop and its phone fragment): only one
-   shows, the phone image on phones, the desktop image from 600px */
+   shows, the phone image on phones, the desktop image from 900px */
 body.corp.standardised .hero-corp.page-hero > div:has(> .hero-corp-image-mobile) > picture:not(.hero-corp-image-mobile) {
   display: none;
 }
 
-@media (width >= 600px) {
+@media (width >= 900px) {
   body.corp.standardised .hero-corp.page-hero > div:has(> .hero-corp-image-mobile) > picture:not(.hero-corp-image-mobile) {
     display: block;
   }
@@ -654,13 +712,22 @@ body.corp.standardised .hero-corp.page-hero > div:has(> .hero-corp-image-mobile)
 }
 
 /* mobile-below ("Text below the image", as on the image slide): on phones the image comes first
-   (stryker.com's product intros: the slide image, then its text); from 600px beside the text */
+   (stryker.com's product intros: the slide image, then its text); from 900px beside the text */
 body.corp.standardised .hero-corp.page-hero.mobile-below > .hero-corp-copy {
   order: 1;
 }
 
-@media (width >= 600px) {
+@media (width >= 900px) {
   body.corp.standardised .hero-corp.page-hero.mobile-below > .hero-corp-copy {
     order: 0;
   }
 }
+
+/* a large Text style in a slide's headline box is at most 14% of the box's text width per
+   letter-em, so a long word stays in the box (customer review check, LIFEPAK 35 at 600px:
+   "compressions⁴" at 35px, 265px in the Left column's 224px, its footnote over the image);
+   boxes of the usual widths keep the size (35px from a 250px text width) */
+body.corp.standardised .hero-corp.image-slide .hero-corp-headline span.text-marker.ts-xl { font-size: min(var(--corp-font-scale-1-5), 14cqi); }
+body.corp.standardised .hero-corp.image-slide .hero-corp-headline span.text-marker.ts-xxl { font-size: min(var(--corp-font-scale-1-75), 14cqi); }
+body.corp.standardised .hero-corp.image-slide .hero-corp-headline span.text-marker.ts-xxxl { font-size: min(var(--corp-font-scale-2), 14cqi); }
+body.corp.standardised .hero-corp.image-slide .hero-corp-headline span.text-marker.ts-xxxxl { font-size: min(var(--corp-font-scale-2-5), 14cqi); }
