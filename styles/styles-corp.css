@@ -814,7 +814,7 @@ body.corp main > .section:has(+ .section.spacer.small) {
 /* a reference's bold number ("1.") in the running font, bold, as stryker.com's <b>1.</b> in
    its .c-disclaimer (Humanist bold, not the Futura bold of <strong>; customer review, LIFEPAK
    35: "Incorrect font family") */
-:where(body.corp) main > .section.disclaimer li > strong:first-child {
+body.corp main > .section.disclaimer li > strong:first-child {
   font-family: inherit;
 }
 
