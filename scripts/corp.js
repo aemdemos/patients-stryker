@@ -573,6 +573,38 @@ export function decorateLayout(main) {
 }
 
 /**
+ * In review (draft pages): buttons one after another share one width. Two or more button
+ * paragraphs in a row (a formatted link alone on each line, scripts.js decorateButtons) go into
+ * a `.button-group`, whose one grid column is as wide as the widest button, so every button
+ * of the group is as wide as the longest (stryker.com's button group: the five Red Cross
+ * buttons of How Stryker supports the Red Cross' lifesaving mission, 317px each). Sections
+ * that lay out their own buttons keep them (contact asides: side by side at their set widths;
+ * the talent banner). Runs on <main> and on fragments, after decorateButtons.
+ * @param {Element} main The container element
+ */
+export function decorateButtonGroups(main) {
+  if (!document.body.classList.contains('standardised')) return;
+  const isButton = (el) => el?.matches('p.button-wrapper')
+    && el.querySelectorAll('a.button').length === 1;
+  const wrappers = '.section:not(.contact-aside, .talent-banner) > .default-content-wrapper';
+  main.querySelectorAll(wrappers).forEach((wrapper) => {
+    [...wrapper.children].forEach((p) => {
+      // the first button of a run (not yet grouped): the paragraph before it is not a button
+      if (p.parentElement !== wrapper || !isButton(p) || isButton(p.previousElementSibling)) return;
+      const run = [p];
+      while (isButton(run[run.length - 1].nextElementSibling)) {
+        run.push(run[run.length - 1].nextElementSibling);
+      }
+      if (run.length < 2) return;
+      const group = document.createElement('div');
+      group.className = 'button-group';
+      p.before(group);
+      group.append(...run);
+    });
+  });
+}
+
+/**
  * Corp blocks built from section styles. Runs on <main> and on fragments, after the
  * section metadata is applied and before the blocks are decorated.
  * @param {Element} main The container element
