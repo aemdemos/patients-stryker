@@ -1438,6 +1438,8 @@ body.corp.standardised .columns.white-lead {
 /* 10px in from the cell, as the soft shadow box (`shadow`) is: room for the shadow
    (stryker.com: 655px boxes 10px inside their 675px columns) */
 body.corp.standardised .columns.white-lead .columns-box {
+  box-sizing: border-box;
+  min-height: var(--columns-lead-height, 0);
   margin: var(--space-block-s) var(--space-block-s) var(--space-block);
 }
 
