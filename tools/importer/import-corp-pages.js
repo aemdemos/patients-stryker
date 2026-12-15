@@ -282,6 +282,16 @@ export default {
     main.appendChild(document.createElement('hr'));
     const meta = WebImporter.Blocks.getMetadata(document);
     if (meta.Title) meta.Title = meta.Title.replace(/\s*\|\s*Stryker\s*$/i, '');
+    // standardised pages build: the share image (og:image, a stryker.com DAM thumbnail) as its
+    // Dynamic Media address, the same file name in the stryker Scene7 catalogue
+    // (…/images/Thumbnail_IsolibriumSurface.jpg → media-assets.stryker.com/is/image/stryker/
+    // Thumbnail_IsolibriumSurface), so every image of the page is a Dynamic Media link and the
+    // document holds no copied image
+    if (STD_PAGES_IMPORT) {
+      const og = document.querySelector('meta[property="og:image"]')?.getAttribute('content') || '';
+      const dam = og.match(/^https?:\/\/www\.stryker\.com\/content\/dam\/.*\/([^/?#]+)\.(?:jpe?g|png|gif|webp)$/i);
+      if (dam) meta.Image = `https://media-assets.stryker.com/is/image/stryker/${dam[1]}`;
+    }
     const keywords = document.querySelector('meta[name="keywords" i]')?.getAttribute('content')?.trim();
     if (keywords) meta.Keywords = keywords;
     meta.site = 'corp';
