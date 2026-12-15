@@ -195,6 +195,7 @@
   --corp-band-gap: 1%; /* measured: the text after the source band starts after its block's 1% padding (13.8px at 1440px, 3.6px at 390px) */
   --corp-qa-title-line-height: 23.25px; /* measured: a Q&A card question, a 17.5px span on 14px paragraph lines (46.5px for 2 lines) */
   --corp-button-group-gap: 10px; /* measured: stryker.com button group, 10px between buttons (Red Cross: 38px buttons on a 48px pitch) */
+  --corp-button-group-margin: 12px; /* the space above and below a button group: a button paragraph's own margin (styles.css p.button-wrapper) */
   --corp-gold-band-height: 34px; /* measured: the source gold full-bleed panel under a hero slide (c-full-bleed-panel bg-gold), at every width */
   --corp-hero-line-strut: 30px; /* measured: the source Large Headline line (span.line, 21px with 30px lines on phones) around a hero title, e.g. "Following in her mother's footsteps": 70px for 2 lines at 390px */
 
@@ -1476,32 +1477,18 @@ body.corp.standardised main .button-group {
   row-gap: var(--corp-button-group-gap);
   width: fit-content;
   max-width: 100%;
+  margin-block: var(--corp-button-group-margin);
 }
 
 body.corp.standardised main .section.text-center .button-group {
   margin-inline: auto;
 }
 
-/* …each button filling its row of the column (in the editor each paragraph sits in its own
-   .prosemirror-editor, the grid's item there, so the first and last are counted on those) */
+/* …each button filling its row of the column; the group, not the paragraphs, keeps the space
+   around the buttons (the same in the editor, where each paragraph sits in its own wrapper) */
 body.corp.standardised main .button-group p.button-wrapper {
   display: grid;
-}
-
-body.corp.standardised main .button-group > p.button-wrapper:not(:first-child) {
-  margin-top: 0;
-}
-
-body.corp.standardised main .button-group > p.button-wrapper:not(:last-child) {
-  margin-bottom: 0;
-}
-
-body.corp.standardised main .button-group > .prosemirror-editor:not(:first-child) p.button-wrapper {
-  margin-top: 0;
-}
-
-body.corp.standardised main .button-group > .prosemirror-editor:not(:last-child) p.button-wrapper {
-  margin-bottom: 0;
+  margin-block: 0;
 }
 
 /* ---- back-to-top control (corp.js) ---- */
