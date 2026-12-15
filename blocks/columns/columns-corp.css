@@ -784,6 +784,11 @@ body.corp .columns.icon-labels .columns-img-col {
   margin-bottom: 0;
 }
 
+/* accordions (see below): the image above an item keeps no margin, the item sets the space */
+body.corp .columns.accordions .columns-img-col {
+  margin-bottom: 0;
+}
+
 /* image-captions: a line right under an image is its caption, with no gap between them
    (stryker.com standalone image caption p.u-white-space-pre: SKILL Assist MAX "Watch SKILL
    Assist MAX in action with Pr. Laurent Spelle") */
@@ -1423,6 +1428,88 @@ body.corp .columns:is(.gold-lead, .gold-lead-copy) .columns-box {
    on .bg-gold: SKILL e-Lab "The SKILL e-Lab offers what you need") */
 body.corp .columns:is(.gold-lead, .gold-lead-copy) .columns-box :is(strong em, em strong) {
   color: var(--color-white);
+}
+
+/* accordions (columns.js): a heading and its content, an accordion item open to start with, as
+   stryker.com's c-accordion panels in a column grid (Pangea plate groups, measured at 479 / 841 /
+   1024 / 1440px): the title in Futura bold capitals, 14px on 16.1px lines on phones and 17.5px
+   on 20.1px lines from 600px, 10px above and below it, 20px under the image on phones and 30px
+   from 600px, its "-" (open) / "+" (closed) marker on the right, 5px in on phones and tablets
+   and 20px from 900px; the content 15px under the title; a 1px grey line under the item (under
+   the content when open, under the title when closed), 20px of space after it */
+body.corp .columns.accordions {
+  --columns-accordion-title-size: var(--body-font-size-m);
+  --columns-accordion-title-line: 1.15;
+  --columns-accordion-marker-inset: var(--space-block-xs);
+  --columns-accordion-image-gap: var(--space-block-l);
+}
+
+body.corp .columns.accordions .columns-accordion {
+  padding-bottom: var(--space-block-l);
+}
+
+/* (the space under the image above an item: the item's own; the image's margin none, above) */
+body.corp .columns.accordions .columns-accordion:not(:first-child) {
+  margin-top: var(--columns-accordion-image-gap);
+}
+
+body.corp .columns.accordions .columns-accordion-heading {
+  margin: 0 0 var(--space-block);
+  font-family: var(--display-font-family);
+  font-size: var(--columns-accordion-title-size);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--columns-accordion-title-line);
+  text-transform: uppercase;
+}
+
+body.corp .columns.accordions .columns-accordion-toggle {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: var(--space-block-s) 0;
+  border: 0;
+  background: none;
+  color: var(--color-black);
+  font: inherit;
+  text-align: start;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+body.corp .columns.accordions .columns-accordion-toggle::after {
+  content: "-";
+  float: right;
+  margin-right: var(--columns-accordion-marker-inset);
+}
+
+body.corp .columns.accordions .columns-accordion-toggle[aria-expanded="false"] {
+  border-bottom: 1px solid var(--color-surface-muted);
+}
+
+body.corp .columns.accordions .columns-accordion-toggle[aria-expanded="false"]::after {
+  content: "+";
+}
+
+body.corp .columns.accordions .columns-accordion-panel {
+  border-bottom: 1px solid var(--color-surface-muted);
+}
+
+body.corp .columns.accordions .columns-accordion-panel[hidden] {
+  display: none;
+}
+
+@media (width >= 600px) {
+  body.corp .columns.accordions {
+    --columns-accordion-title-size: var(--body-font-size-l);
+    --columns-accordion-image-gap: var(--space-section);
+  }
+}
+
+@media (width >= 900px) {
+  body.corp .columns.accordions {
+    --columns-accordion-marker-inset: var(--space-block-l);
+  }
 }
 
 /* white-lead, in review: the first line of each text cell in a white box with the soft shadow,

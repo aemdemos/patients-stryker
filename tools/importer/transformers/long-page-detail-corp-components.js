@@ -207,7 +207,9 @@ function tabs(main, doc, h) {
  * one open panel (stryker.com Pangea plates: the plate photo, then "HUMERUS" over its list of
  * design-rationale links, 3 per row) is a Columns row: each accordion becomes its title (a
  * Heading 4, as the source panel title) and its panel's text, so a cell holds the image, the
- * title and the links. The toggle is not kept (the panels are open on the source).
+ * title and the links. The row gets the Columns `accordions` option, which makes each title and
+ * its links an accordion item again, open to start with and folding on click, as on the source
+ * (customer review: "This content is in an open accordion element on the live site").
  */
 function plateColumns(main, doc, h) {
   main.querySelectorAll('.colctrl').forEach((colctrl) => {
@@ -228,7 +230,7 @@ function plateColumns(main, doc, h) {
       const target = group.closest('.accordion') || group.closest('.c-accordion') || group;
       target.replaceWith(h.richText(doc, [title]), ...body);
     });
-    colctrl.setAttribute('data-columns', '');
+    colctrl.setAttribute('data-columns', 'accordions');
   });
 }
 
