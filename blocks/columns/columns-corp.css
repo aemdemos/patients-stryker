@@ -2418,6 +2418,15 @@ body.corp.standardised main .columns.icon-text.block > div > div > .columns-img-
   grid-column: 2;
 }
 
+/* the icon at most its own size, as stryker.com's (customer review, LIFEPAK 35: "Icons appear a
+   little too large" — the 100px icons drawn 127px at 470px and 170px at 599px; stryker.com
+   100px, smaller only when the column is narrower: 87px at 1440px) */
+body.corp.standardised main .columns.icon-text.block > div > div > .columns-img-col:nth-child(n) img:nth-child(n) {
+  width: auto;
+  max-width: 100%;
+  height: auto;
+}
+
 @media (width >= 600px) {
   body.corp.standardised main .columns.icon-text.block > div:has(> div > .columns-img-col ~ *):nth-child(n):nth-child(n):nth-child(n):nth-child(n):nth-child(n) {
     flex-flow: row nowrap;
