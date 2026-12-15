@@ -417,7 +417,10 @@ body.corp.standardised .hero-corp.image-slide .hero-corp-headline p {
   line-height: var(--corp-image-slide-next-line-height-s);
 }
 
-body.corp.standardised .hero-corp.image-slide .hero-corp-headline > p:first-child {
+/* (in the DA editor each line is in its own .prosemirror-editor: the first line is the p in the
+   first one) */
+body.corp.standardised .hero-corp.image-slide .hero-corp-headline > p:first-child,
+body.corp.standardised .hero-corp.image-slide .hero-corp-headline > .prosemirror-editor:first-child p {
   line-height: var(--corp-image-slide-line-height-s);
 }
 
@@ -654,7 +657,8 @@ body.corp.standardised .hero-corp.image-slide:is(.subline-gold, .subline-white, 
   }
 
   body.corp.standardised .hero-corp.image-slide .hero-corp-headline p,
-  body.corp.standardised .hero-corp.image-slide .hero-corp-headline > p:first-child {
+  body.corp.standardised .hero-corp.image-slide .hero-corp-headline > p:first-child,
+  body.corp.standardised .hero-corp.image-slide .hero-corp-headline > .prosemirror-editor:first-child p {
     font-size: min(1vw, var(--corp-image-slide-line-size));
     line-height: var(--corp-image-slide-line-height);
   }
