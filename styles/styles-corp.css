@@ -570,6 +570,13 @@ body.corp.standardised main strong:has(> a.link-inline:any-link) {
   font-family: inherit;
 }
 
+/* bold inside a sentence (scripts/corp.js decorateInlineBold: .bold-inline) is bold in the font
+   around it; bold alone on its line stays Futura bold (stryker.com <b> in body copy, e.g.
+   "Immediately:" of When to use an AED, Humanist bold 17.5px). In review: draft pages only */
+body.corp.standardised main strong.bold-inline {
+  font-family: inherit;
+}
+
 /* default-content h2: rule below the heading, except gold labels (<h2><em><strong>) */
 :where(body.corp) main > .section > .default-content-wrapper h2 {
   padding-bottom: var(--heading-underline-gap);

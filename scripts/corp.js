@@ -605,6 +605,49 @@ export function decorateButtonGroups(main) {
 }
 
 /**
+ * In review (draft pages): bold inside a sentence keeps the font around it. A Bold run alone on
+ * its line (the whole paragraph or list item, or a line of it between line breaks) stays
+ * Futura bold, the authoring convention; a Bold run that shares its line with other text gets
+ * `bold-inline` and is bold in the paragraph's own font (stryker.com <b> in body copy, e.g.
+ * "Immediately:" of When to use an AED: Humanist bold). Links and headings keep their own
+ * rules. Runs on <main> and on fragments, after decorateButtons.
+ * @param {Element} main The container element
+ */
+export function decorateInlineBold(main) {
+  if (!document.body.classList.contains('standardised')) return;
+  // compared without spaces: two bold runs with only a space between them fill their line
+  const clean = (text) => text.replace(/\s+/g, '');
+  main.querySelectorAll('p, li').forEach((block) => {
+    if (!block.querySelector('strong')) return;
+    // the block's lines (split at <br>): their text, the part of it in bold and its bold runs
+    const newLine = () => ({ text: '', boldText: '', bolds: new Set() });
+    const lines = [newLine()];
+    const walker = document.createTreeWalker(block, NodeFilter.SHOW_ALL);
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      if (node.nodeType === Node.ELEMENT_NODE) {
+        if (node.matches('br')) lines.push(newLine());
+      } else {
+        const line = lines[lines.length - 1];
+        line.text += node.textContent;
+        const bold = node.parentElement.closest('strong');
+        if (bold && block.contains(bold)) {
+          line.boldText += node.textContent;
+          line.bolds.add(bold);
+        }
+      }
+    }
+    // a line with bold and other text: its bold runs are inline
+    lines.forEach(({ text, boldText, bolds }) => {
+      if (!clean(boldText) || clean(text) === clean(boldText)) return;
+      bolds.forEach((bold) => {
+        if (!bold.querySelector('a') && !bold.closest('a')) bold.classList.add('bold-inline');
+      });
+    });
+  });
+}
+
+/**
  * Corp blocks built from section styles. Runs on <main> and on fragments, after the
  * section metadata is applied and before the blocks are decorated.
  * @param {Element} main The container element
