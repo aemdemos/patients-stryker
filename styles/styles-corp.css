@@ -194,6 +194,7 @@
   --corp-band-strut: 11px; /* measured: the same at 24.5px from 600px: a 50px line box for the 39px span line (1000px and 1440px) */
   --corp-band-gap: 1%; /* measured: the text after the source band starts after its block's 1% padding (13.8px at 1440px, 3.6px at 390px) */
   --corp-qa-title-line-height: 23.25px; /* measured: a Q&A card question, a 17.5px span on 14px paragraph lines (46.5px for 2 lines) */
+  --corp-button-group-gap: 10px; /* measured: stryker.com button group, 10px between buttons (Red Cross: 38px buttons on a 48px pitch) */
   --corp-gold-band-height: 34px; /* measured: the source gold full-bleed panel under a hero slide (c-full-bleed-panel bg-gold), at every width */
   --corp-hero-line-strut: 30px; /* measured: the source Large Headline line (span.line, 21px with 30px lines on phones) around a hero title, e.g. "Following in her mother's footsteps": 70px for 2 lines at 390px */
 
@@ -1458,6 +1459,35 @@ body.corp main > .section.disclaimer:has(+ .last-modified-section, + .section:em
   background-color: var(--corp-color-gray-pressed);
 }
 
+/* buttons one after another (scripts/corp.js decorateButtonGroups, a `.button-group`): one grid
+   column as wide as the widest button, so every button of the group is as wide as the longest,
+   10px apart, as stryker.com's button group (the five Red Cross buttons of How Stryker supports
+   the Red Cross' lifesaving mission: 317px each, at every width). In review: draft pages only */
+body.corp.standardised main .button-group {
+  display: grid;
+  grid-template-columns: minmax(0, max-content);
+  row-gap: var(--corp-button-group-gap);
+  width: fit-content;
+  max-width: 100%;
+}
+
+body.corp.standardised main .section.text-center .button-group {
+  margin-inline: auto;
+}
+
+/* …each button filling its row of the column */
+body.corp.standardised main .button-group > p.button-wrapper {
+  display: grid;
+}
+
+body.corp.standardised main .button-group > p.button-wrapper:not(:first-child) {
+  margin-top: 0;
+}
+
+body.corp.standardised main .button-group > p.button-wrapper:not(:last-child) {
+  margin-bottom: 0;
+}
+
 /* ---- back-to-top control (corp.js) ---- */
 
 /* the wrapper of the round link (lazy-styles.css styles .back-to-top as the patients'
@@ -1531,7 +1561,6 @@ body.corp .back-to-top.visible {
   font-size: var(--body-font-size-xs);
   line-height: var(--paragraph-line-height);
 }
-
 
 /* section styles `flex-67-33` / `flex-33-67` (with `flex`): a block beside an aside fragment
    (e.g. Marketo form | business-unit contact links), two wrappers. Stacked below 600px, 20px apart
