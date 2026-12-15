@@ -289,7 +289,8 @@ export default {
     // document holds no copied image
     if (STD_PAGES_IMPORT) {
       const og = document.querySelector('meta[property="og:image"]')?.getAttribute('content') || '';
-      const dam = og.match(/^https?:\/\/www\.stryker\.com\/content\/dam\/.*\/([^/?#]+)\.(?:jpe?g|png|gif|webp)$/i);
+      // (a Photoshop or TIFF original too: Dynamic Media serves it as an image, XeroGel)
+      const dam = og.match(/^https?:\/\/www\.stryker\.com\/content\/dam\/.*\/([^/?#]+)\.(?:jpe?g|png|gif|webp|psd|tiff?)$/i);
       if (dam) meta.Image = `https://media-assets.stryker.com/is/image/stryker/${dam[1]}`;
     }
     const keywords = document.querySelector('meta[name="keywords" i]')?.getAttribute('content')?.trim();
