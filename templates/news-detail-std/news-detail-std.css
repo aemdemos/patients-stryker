@@ -29,14 +29,56 @@ body.news-detail-std main > .section.disclaimer :is(strong, b) {
   font-family: var(--body-font-family);
 }
 
+/* a section heading alone in its section (the standardised import keeps each stryker.com
+   component a section of its own): the heading's own 15px to the text below it, not the 30px
+   between sections (stryker.com news h2 → text 15px at every width, e.g. "Values align for
+   military members and veterans at Stryker" of Military members on a mission to make healthcare
+   better, "Here are three things to know…" of How Stryker is innovating in operating room
+   design); a heading drawn as a line (underlined, no text) keeps the section gap */
+body.news-detail-std main > .section:has(> .default-content-wrapper:only-child > h2:only-child):not(:has(h2 > u)),
+body.news-detail-std main > .section:has(> .default-content-wrapper:only-child > .prosemirror-editor:only-child h2):not(:has(h2 > u)) {
+  margin-bottom: var(--space-block);
+}
+
+/* a Text style run in a section heading (Serif, a size) sits at the top of the heading's line,
+   so its own font doesn't make the line taller: 26px a line as stryker.com (its news h2 25.97px,
+   e.g. "Every year, the DE&I Summit…" of Employees share why DE&I matters; was 32–34px) */
+body.news-detail-std main .default-content-wrapper h2 span.text-marker {
+  vertical-align: top;
+}
+
+/* Q&A cards (Cards Corp `text`, a question cell above the answer): the cards of a row line up —
+   each card shares its row's two tracks (subgrid), so a row's gold question bands are as tall
+   as the tallest and its grey answer boxes end level (stryker.com Q&A columns, e.g. Mako:
+   Robotics driving innovation across specialties; as the news-detail full-width theme does for
+   How Stryker is accelerating innovation in additive manufacturing). Cards without a question
+   cell (quote cards) keep their own layout */
+body.news-detail-std main .cards-corp.text li:has(.cards-corp-card-title) {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  row-gap: 0;
+}
+
+/* …the question at stryker.com's size from 600px: Futura bold 17.5px on 23.25px lines (its gold
+   bands 56px for one line, 79px for two at 1440px, e.g. Stryker's Journey to Zero harm continues
+   with Neptune S; 14px on phones, as the block) */
+@media (width >= 600px) {
+  body.news-detail-std main .cards-corp.text .cards-corp-card-title h3 {
+    font-size: var(--heading-font-size-m);
+    line-height: var(--corp-qa-title-line-height);
+  }
+}
+
 /* the reading width: from 900px every section of the article — text, Columns rows, boxes,
    lines — in the one centred column of 8 of the 12 grid columns (stryker.com news articles:
    909px from x 265 at 1440px), so the whole article shares one width, its small print too
    (stryker.com: the references in the article column, "References" from x 265 at 1440px, e.g.
-   Why AEDs belong on back-to-school checklists); the hero slides and the date line keep the page
-   width. A Full width band keeps its background across the window, its content in the column */
+   Why AEDs belong on back-to-school checklists); the title and its date line too (as the news-detail
+   template: stryker.com's title in the article column); the hero slides, and a date line alone above
+   a hero, keep the page width. A Full width band keeps its background across the window, its content in the column */
 @media (width >= 900px) {
-  body.news-detail-std main > .section:not(.hero-container, .hero-corp-container, .carousel-corp-container, :has(h5.first-published)) > div {
+  body.news-detail-std main > .section:not(.hero-container, .hero-corp-container, .carousel-corp-container, :has(h5.first-published):not(:has(h1))) > div {
     max-width: calc(min(100%, var(--container-max)) * 2 / 3);
   }
 

@@ -76,9 +76,14 @@
   color: inherit;
 }
 
+/* …a full-width band: the content at the page width, 50px of the band above and below it (the
+   stryker.com c-full-bleed-panel space varies by page: 84 / 101px around the grey "Did you know?"
+   band of Stryker's Journey to Zero harm continues with Neptune S, 41 / 0px around the ENRICH
+   band; 50px is the step chosen for all of them); also over the Columns rule that takes the
+   padding off a full-width band of photos */
 :where(body.corp.standardised) main > .section:is(.box-white, .box-gray, .box-gold, .box-blue, .box-purple, .box-teal, .box-dark, .box-gold-gradient, .box-blue-gradient, .box-purple-gradient, .box-black, .box-pale-gray, .box-mid-gray, .box-dark-gold, .box-gray-gradient, .box-teal-gradient, .box-orange-gradient).full-bleed:not(.carousel) {
   margin-inline: 0;
-  padding-inline: 0;
+  padding: var(--space-section-l) 0;
 }
 
 /* soft shadow: the stryker.com dimensional box */
