@@ -23,8 +23,8 @@
 import { loadCSS } from '../../scripts/aem.js';
 import decorateDMAssets from '../../scripts/dm-support.js';
 
-// image-slide swaps its desktop / mobile crops at 600px
-const CROSSOVER = '(width >= 600px)';
+// image-slide swaps its desktop / mobile crops at 900px
+const CROSSOVER = '(width >= 900px)';
 
 const BOX_SPACING = {
   mt: 'marginTop', mr: 'marginRight', mb: 'marginBottom', ml: 'marginLeft', pt: 'paddingTop', pr: 'paddingRight', pb: 'paddingBottom', pl: 'paddingLeft',
