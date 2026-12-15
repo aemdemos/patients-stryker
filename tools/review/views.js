@@ -45,7 +45,7 @@ export function mountViews(box, { onApply = () => {} } = {}) {
   let naming = false;
   const draw = () => {
     const views = savedViews();
-    const builtIn = myRef() ? [{ name: 'Assigned to me', filters: { owner: 'me' }, builtIn: true }] : [];
+    const builtIn = myRef() ? [{ name: 'Assigned to me', filters: { owners: ['me'] }, builtIn: true }] : [];
     const all = [...builtIn, ...views];
     if (naming) {
       const name = el('input', {

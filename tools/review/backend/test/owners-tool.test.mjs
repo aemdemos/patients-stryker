@@ -25,6 +25,12 @@ const base = process.argv[2] || 'http://localhost:3223';
 const SPACE = REVIEW.space;
 const admin = async (p) => (await (await fetch(actionUrl(TEST.ns), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ space: SPACE, ...p }) })).json()).body;
 let failed = 0;
+// (a filter of choices, multiselect.js since 15 Dec 2026: opened, the value ticked, closed)
+const tick = async (pg, filter, value) => {
+  await pg.click(`.st-f-${filter} summary`);
+  await pg.check(`.st-f-${filter} input[value="${value}"]`);
+  await pg.keyboard.press('Escape');
+};
 const check = (label, ok, detail = '') => {
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${label}${ok ? '' : ` ${String(detail).slice(0, 400)}`}`);
   if (!ok) failed += 1;
@@ -86,7 +92,7 @@ try {
   check('the Owners column: AOE Team, my name, marked as mine', cell.includes(`AOE Team: ${AOE_NAME}`) && mark, cell);
   await a.p.evaluate(() => document.querySelector('.st-bulk button:last-child')?.click());
   await search(a.p, '');
-  await a.p.selectOption('.st-owner', 'me');
+  await tick(a.p, 'owner', 'me');
   await a.p.waitForTimeout(800);
   const rowsMine = await a.p.evaluate(() => [...document.querySelectorAll('.st-table tbody tr .st-col-page small')].map((x) => x.textContent));
   check('Owner filter "Assigned to me": just the page', rowsMine.length === 1 && rowsMine[0] === PAGE, JSON.stringify(rowsMine));
@@ -100,7 +106,7 @@ try {
   const viewOptions = await a.p.locator('.st-views select.ui-views option').allTextContents();
   await a.p.selectOption('.st-views select.ui-views', { label: 'zz test my pages' });
   await a.p.waitForTimeout(800);
-  const applied = await a.p.evaluate(() => ({ owner: document.querySelector('.st-owner').value, rows: document.querySelectorAll('.st-table tbody tr').length }));
+  const applied = await a.p.evaluate(() => ({ owner: [...document.querySelectorAll('.st-f-owner input:checked')].map((i) => i.value).join(), rows: document.querySelectorAll('.st-table tbody tr').length }));
   check('a saved view: listed (with the built-in Assigned to me), applied again after Clear all', viewOptions.includes('zz test my pages') && viewOptions.includes('Assigned to me') && cleared > 1 && applied.owner === 'me' && applied.rows === 1, JSON.stringify({ viewOptions, cleared, applied }));
   await a.p.selectOption('.st-views select.ui-views-del', 'zz test my pages');
   await a.p.waitForTimeout(300);
@@ -124,7 +130,7 @@ try {
   // 2. the reviewer: the filter, the names, the bar
   const r = await page(rev);
   await statusFor(r.p);
-  await r.p.selectOption('.st-owner', 'me');
+  await tick(r.p, 'owner', 'me');
   await r.p.waitForTimeout(800);
   const revRows = await r.p.evaluate(() => [...document.querySelectorAll('.st-table tbody tr')].map((tr) => ({ path: tr.querySelector('.st-col-page small')?.textContent, owners: tr.querySelector('.st-col-owners')?.textContent })));
   check('reviewer: "Assigned to me" lists it, with the AOE owner\'s name', revRows.length === 1 && revRows[0].path === PAGE && revRows[0].owners.includes(`AOE Team: ${AOE_NAME}`), JSON.stringify(revRows));

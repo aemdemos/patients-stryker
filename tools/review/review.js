@@ -42,6 +42,7 @@ import {
 import {
   ownerPicker, nameOf, myRef, candidates, ownerChoices, SIDES, OWNER_KINDS,
 } from './owners.js';
+import multiSelect from './multiselect.js';
 import {
   ABOUT, NOTE, installed, latest, stateText, steps, downloadButton,
 } from './pilot.js';
@@ -1533,13 +1534,14 @@ function renderNotes() {
       title: (n.side === 'src' && 'On the source screenshot: shows it, at its width, and the pin')
         || (n.vp === state.vp ? 'Show on the page' : `Found at ${WIDTH_NAMES[n.vp]} width: switches to it and shows the pin`),
       onclick: () => {
-        if (n.vp === state.vp || n.side === 'src') {
-          notes.select(n.id);
+        // (a second click on the selected note takes the selection off)
+        if (n.vp === state.vp || n.side === 'src' || notes.selected === n.id) {
+          noteHooks.select(n.id);
           return;
         }
         // a note from the other width: switch to it, then show the pin once the page reflowed
         document.querySelector(`[data-vp="${n.vp}"]`)?.click();
-        window.setTimeout(() => notes.select(n.id), 900);
+        window.setTimeout(() => noteHooks.select(n.id), 900);
       },
     }, el('span', { class: 'rv-note-n' }, n.n), el('span', { class: 'rv-note-text' }, `${CATEGORIES[n.cat] || ''}${n.words ? ` · ${n.words}` : ''}`)),
     el(
@@ -2071,8 +2073,11 @@ noteHooks.place = (draft) => openEditor(draft);
 noteHooks.render = renderNotes;
 noteHooks.modeOff = () => setNoteMode(false);
 noteHooks.select = (id) => {
-  notes.select(id);
-  document.querySelectorAll('.rv-note').forEach((li) => li.classList.toggle('rv-on', li.dataset.note === id));
+  // (a second click on the selected note takes the selection off)
+  const result = notes.select(id);
+  const now = notes.selected;
+  document.querySelectorAll('.rv-note').forEach((li) => li.classList.toggle('rv-on', !!now && li.dataset.note === now));
+  return result;
 };
 
 /** this page: reviewed mark and page comment */
@@ -3059,11 +3064,13 @@ function filterWords(f = getFilters()) {
   return [
     f.search.trim() ? `"${f.search.trim()}"` : '',
     f.states.length ? f.states.map(stateName).join(', ') : '',
-    f.template ? `template ${f.template}` : '',
+    f.templates.length ? `template ${f.templates.join(', ')}` : '',
     f.batches.length ? f.batches.map((b) => (b === 'none' ? 'no batch' : `batch ${b}`)).join(', ') : '',
-    f.group === 'none' ? 'no group' : (f.group && `group ${f.group}`) || '',
+    f.groups.length ? f.groups.map((g) => (g === 'none' ? 'no group' : `group ${g}`)).join(', ') : '',
     f.reps ? 'representatives' : '',
-    f.area ? areaLabel(f.area) : '',
+    f.areas.length ? f.areas.map(areaLabel).join(', ') : '',
+    f.owners.length ? `owner ${f.owners.map((o) => ownerChoices().find((c) => c.value === o)?.label || o).join(', ')}` : '',
+    f.tags.length ? `tag ${f.tags.map((t) => (t === 'none' ? 'none' : tagLabel(t))).join(', ')}` : '',
     f.checks.length ? `${f.checkMode === 'done' ? 'checked' : 'not checked yet'}: ${f.checks.map(checkLabel).join(', ')}` : '',
   ].filter(Boolean).join(' · ');
 }
@@ -3089,7 +3096,8 @@ function applyFilters() {
 
 /**
  * the filter popover: the same filters as the status page (batches.js, shared with it): a search,
- * states, template, batches, group, representatives only, area, and the order; Clear all
+ * states, templates, areas, batches, groups, representatives only, owners, tags, the QA
+ * checklist and the order; Clear all
  */
 function filterPanel() {
   const f = getFilters();
@@ -3117,7 +3125,11 @@ function filterPanel() {
   const templates = [...new Set(allPages.map((p) => p.template).filter(Boolean))].sort();
   const groups = [...new Set(allPages.map((p) => orgOf.get(p.path)?.group).filter(Boolean))]
     .sort(compareGroups);
-  const inGroup = (g) => allPages.filter((p) => orgOf.get(p.path)?.group === g).length;
+  const n = (test) => allPages.filter((p) => test(p, orgOf.get(p.path) || {})).length;
+  // (several choices each, with a search box: 15 Dec 2026, multiselect.js)
+  const multi = (name, list, choices) => multiSelect({
+    name, choices, picked: f[list], inline: true, cls: `rv-f-${list}`, onChange: (values) => set({ [list]: values }),
+  }).el;
   const stateCount = (st) => allPages.filter((p) => withInfo(p).state === st).length;
   const search = el('input', {
     type: 'search', class: 'rv-filter-search', placeholder: 'Words of the title or path', 'aria-label': 'Search', value: f.search,
@@ -3151,27 +3163,28 @@ function filterPanel() {
     select('Order', f.order, Object.entries(ORDERS), (v) => set({ order: v })),
     el('p', { class: 'rv-filter-head' }, 'Status (none ticked: all)'),
     el('div', { class: 'rv-filter-states' }, ...states),
-    templates.length ? el('p', { class: 'rv-filter-head' }, 'Template') : null,
-    templates.length ? select('Template', f.template, [['', 'All templates'], ...templates.map((t) => [t, t])], (v) => set({ template: v })) : null,
-    el('p', { class: 'rv-filter-head' }, 'Area'),
-    select('Area', f.area, [['', 'All areas'], ...areas.map((a) => [a, areaLabel(a)])], (v) => set({ area: v })),
+    templates.length ? multi('Template', 'templates', templates.map((t) => ({ value: t, label: `${t} (${n((p) => p.template === t)})`, short: t }))) : null,
+    multi('Area', 'areas', areas.map((a) => ({ value: a, label: `${areaLabel(a)} (${n((p) => areaOf(p.path) === a)})`, short: areaLabel(a) }))),
     el('p', { class: 'rv-filter-head' }, 'Batches (none ticked: all)'),
     ...numbers.map((b) => box(b, `Batch ${b} (${count(b)})`)),
     count('none') && numbers.length ? box('none', `No batch (${count('none')})`) : null,
     numbers.length ? null : el('p', { class: 'rv-none' }, 'No batches yet.'),
-    el('p', { class: 'rv-filter-head' }, 'Group'),
-    select('Group', String(f.group), [['', 'All groups'], ...groups.map((g) => [g, `${groupName(g, groupInfo)} (${inGroup(g)})`]), ['none', 'In no group']], (v) => set({ group: v })),
+    multi('Group', 'groups', [
+      ...groups.map((g) => ({ value: g, label: `${groupName(g, groupInfo)} (${n((p, o) => o.group === g)})`, short: g })),
+      { value: 'none', label: `In no group (${n((p, o) => !o.group)})`, short: 'no group' },
+    ]),
     el('label', { class: 'rv-check' }, el('input', {
       type: 'checkbox',
       ...(f.reps ? { checked: '' } : {}),
       onchange: (e) => set({ reps: e.target.checked }),
     }), 'Representative pages only'),
     // (owners, 2 Dec 2026: shared with the status page)
-    el('p', { class: 'rv-filter-head' }, 'Owner'),
-    select('Owner', f.owner, [['', 'Anyone'], ...ownerChoices().map((o) => [o.value, o.label])], (v) => set({ owner: v })),
+    multi('Owner', 'owners', ownerChoices()),
     // (colour tags, 7 Dec 2026: shared with the status page)
-    el('p', { class: 'rv-filter-head' }, 'Tag'),
-    select('Tag', f.tag, [['', 'Any tag'], ...TAG_COLOURS.map((c) => [c, `${tagLabel(c)} (${allPages.filter((p) => orgOf.get(p.path)?.tags?.includes(c)).length})`]), ['none', 'No tag']], (v) => set({ tag: v })),
+    multi('Tag', 'tags', [
+      ...TAG_COLOURS.map((c) => ({ value: c, label: `${tagLabel(c)} (${n((p, o) => o.tags?.includes(c))})`, short: tagLabel(c) })),
+      { value: 'none', label: `No tag (${n((p, o) => !o.tags?.length)})`, short: 'no tag' },
+    ]),
     // (the QA checklist, 14 Dec 2026: shared with the status page; none ticked: all)
     el('p', { class: 'rv-filter-head' }, 'QA checklist (none ticked: all)'),
     checkFilter(f, (change) => {

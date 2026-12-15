@@ -244,7 +244,7 @@ function drawMine(pages, body) {
     href: './status.html',
     onclick: () => {
       clearFilters();
-      setFilters({ owner: 'me' });
+      setFilters({ owners: ['me'] });
     },
   }, 'See them');
   box.replaceChildren(...(mine.length

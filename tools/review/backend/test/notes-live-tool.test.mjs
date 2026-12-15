@@ -5,7 +5,8 @@
  * 1. a note over an open modal on the migrated page (the ProCare tile's dialog): its picture
  *    shows the modal and its shade (the page behind it only, before);
  * 2. the notes' outlines: hidden while a note is being added, shown again after; the toggle next
- *    to + Add QA note hides and shows them;
+ *    to + Add QA note hides and shows them; a second click on the selected note (in the list or
+ *    on its number) takes the selection off;
  * 3. a note on Render: note mode stays on Render, the picture is drawn from its copy, the outline
  *    shows over Render, the note is the screenshot's (view: live);
  * 4. with the review extension (0.5.0): a note on Live, note mode stays on Live, its picture from
@@ -140,6 +141,33 @@ try {
   await p.click('.rv-notes-toggle');
   await p.waitForTimeout(300);
   check('the toggle hides them, and shows them again', off === 0 && await shownStd() >= 1, `${off} / ${await shownStd()}`);
+  // (15 Dec 2026: a click on the selected note, in the list or on its number, takes the selection
+  // off; with the outlines hidden, only the selected note's shows)
+  const selectedNow = async () => ({
+    list: await p.evaluate(() => document.querySelectorAll('.rv-note.rv-on').length),
+    page: await frame.evaluate(() => document.querySelectorAll('#rv-pins .rv-area.rv-sel').length),
+  });
+  const listButton = p.locator('.rv-note', { hasText: 'an outline to hide' }).locator('.rv-note-main');
+  await listButton.click();
+  await p.waitForTimeout(500);
+  const on1 = await selectedNow();
+  await listButton.click();
+  await p.waitForTimeout(500);
+  const off1 = await selectedNow();
+  check('a click on a note in the list selects it; a second click takes the selection off', on1.list === 1 && on1.page === 1 && off1.list === 0 && off1.page === 0, JSON.stringify({ on1, off1 }));
+  await p.click('.rv-notes-toggle');
+  await p.waitForTimeout(300);
+  await listButton.click();
+  await p.waitForTimeout(500);
+  const hiddenSel = await shownStd();
+  // (its number on the page: the pin at the outline's corner; the frame may be drawn scaled)
+  const pin = await frame.evaluate(() => !!document.querySelector('#rv-pins .rv-area.rv-sel > .rv-pin'));
+  if (pin) await frame.click('#rv-pins .rv-area.rv-sel > .rv-pin');
+  await p.waitForTimeout(500);
+  const off2 = { ...(await selectedNow()), shown: await shownStd() };
+  check('… outlines hidden: the selected note\'s shows; a click on its number takes the selection off, and it is hidden too', hiddenSel === 1 && !!pin && off2.list === 0 && off2.page === 0 && off2.shown === 0, JSON.stringify({ hiddenSel, pin, off2 }));
+  await p.click('.rv-notes-toggle');
+  await p.waitForTimeout(300);
 
   // 3. a note on Render
   await p.click('[data-cmp="live"]');
