@@ -25,9 +25,9 @@ body.corp.standardised .hero-corp {
   --corp-slide-middle: 30%;
   --corp-slide-lower: 45%;
 
-  /* the headline box's own space inside it, top, left and bottom: 4% of the box (stryker.com
-     Large Headline padding 4%, Stryker's Journey to Zero harm continues with Neptune S: 20px of
-     the 504px box at 1440px, 14px of the 351px box at 390px) */
+  /* below 900px, the headline box over the phone image keeps 4% of the box inside it at the
+     top, left and bottom (stryker.com Large Headline padding 4%, Stryker's Journey to Zero harm
+     continues with Neptune S: 14px of the 351px box at 390px); from 900px the box has none */
   --corp-slide-box-inset: 0.04;
   --corp-image-slide-line-size-s: 21px; /* a line without a Text style size, below 900px */
   --corp-image-slide-line-size: 14px; /* …from 1400px; 1vw below */
@@ -593,15 +593,11 @@ body.corp.standardised .hero-corp.image-slide:is(.subline-gold, .subline-white, 
     grid-area: 1 / 1;
   }
 
-  /* the headline over the image, in its column (padding included) and starting the height's
-     distance down, with the box's own 4% inside it at the top, left and bottom (stryker.com
-     Neptune S: the 504px box from x 72, its text from x 92, 20px above and below); the
-     distance shrinks, so a headline too tall for the space below moves up inside the slide
-     and keeps the bottom space */
+  /* the headline over the image, in its column and starting the height's distance down, no
+     space inside the box (the phone padding doesn't carry over); the distance shrinks, so a
+     headline too tall for the space below moves up inside the slide */
   body.corp.standardised .hero-corp.image-slide > div:last-child,
   body.corp.standardised .hero-corp.image-slide:has(.hero-corp-image-mobile):not(.mobile-below, .mobile-above) > div:last-child {
-    --hero-box-pad: calc((100% - var(--hero-box-left) - var(--hero-box-right)) * var(--corp-slide-box-inset));
-
     position: absolute;
     grid-area: 1 / 1 / 2 / 2;
     inset: 0 auto 0 0;
@@ -610,7 +606,7 @@ body.corp.standardised .hero-corp.image-slide:is(.subline-gold, .subline-white, 
     box-sizing: border-box;
     width: calc(100% - var(--hero-box-left) - var(--hero-box-right));
     margin-left: var(--hero-box-left);
-    padding: var(--hero-box-pad) 0 var(--hero-box-pad) var(--hero-box-pad);
+    padding: 0;
   }
 
   body.corp.standardised .hero-corp.image-slide > div:last-child::before {
