@@ -665,8 +665,14 @@ export function loadHeader(doc) {
   return loadChrome(doc.querySelector('header'), 'header-corp');
 }
 
+// Back-to-top control, as stryker.com's c-back-to-top widget: shown only more than half a
+// viewport down the page, after scrolling up at least 50px; hidden again after scrolling down
+// at least 300px; never on a page with the jump bar (Sticky Nav, stryker.com .c-navigation-bar)
+const BACK_TO_TOP_SHOW_UP = 50;
+const BACK_TO_TOP_HIDE_DOWN = 300;
+
 /**
- * Back-to-top control: a fixed round button, shown once the page is scrolled 500px.
+ * Back-to-top control: a fixed round button (shown as on stryker.com, see above).
  * Built outside <main>, so it is never page content.
  * @param {Document} doc The document
  */
@@ -684,8 +690,26 @@ function decorateBackToTop(doc) {
   });
   wrap.append(cta);
   doc.body.append(wrap);
-  const update = () => wrap.classList.toggle('visible', window.scrollY >= 500);
+  let lastTrack = window.scrollY;
+  let lastY = window.scrollY;
+  const update = () => {
+    const y = window.scrollY;
+    const up = y < lastY;
+    lastY = y;
+    // checked on every scroll: a jump bar can arrive with a fragment after the footer
+    if (doc.querySelector('.sticky-nav') || y <= window.innerHeight * 0.5) {
+      wrap.classList.remove('visible');
+      lastTrack = y;
+    } else if (up && lastTrack - y >= BACK_TO_TOP_SHOW_UP) {
+      wrap.classList.add('visible');
+      lastTrack = y;
+    } else if (!up && y - lastTrack >= BACK_TO_TOP_HIDE_DOWN) {
+      wrap.classList.remove('visible');
+      lastTrack = y;
+    }
+  };
   window.addEventListener('scroll', update, { passive: true });
+  window.addEventListener('resize', update, { passive: true });
   update();
 }
 
