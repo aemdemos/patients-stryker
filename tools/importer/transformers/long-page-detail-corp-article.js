@@ -56,7 +56,9 @@
  */
 
 import { videoLink } from '../parsers/video.js';
-import { STD_DRAFT_IMPORT, stdProductPage, stdReviewPage } from './corp-text-markers.js';
+import {
+  STD_DRAFT_IMPORT, STD_PAGES_IMPORT, stdProductPage, stdReviewPage,
+} from './corp-text-markers.js';
 import { SECTION_OPTIONS } from '../../block-options/options.js';
 
 const SOURCE_ORIGIN = 'https://www.stryker.com';
@@ -268,11 +270,20 @@ function sameLineText(node, direction) {
  * label alone on its line gets the `body-font-bold` section style.
  */
 function reviewPlainBoldLabels(root, wholeParagraphs) {
+  const doc = root.ownerDocument;
   [...root.querySelectorAll('b')].forEach((b) => {
     if (b.closest('.futura-bold') || b.querySelector('.futura-bold') || b.parentElement.closest('b')) return;
     if (!text(b) || sameLineText(b, 'previousSibling') || sameLineText(b, 'nextSibling')) return;
     const block = b.closest('p, li, h1, h2, h3, h4, h5, h6');
     if (!block || block.matches('h1, h2, h3, h4, h5, h6')) return;
+    // standardised pages build: a paragraph that is plain bold as a whole (AXS Catalyst 5's
+    // "Stable delivery", CLOUT's "Indications for use") is Humanist bold on stryker.com, where
+    // Bold alone on its line is Futura on the site: the `[[body-font]…]` tag (Text style `body`)
+    if (STD_PAGES_IMPORT && text(block) === text(b) && !b.closest('a') && !b.querySelector('a, .urw-egyptienne')) {
+      b.before(doc.createTextNode('[[body-font]'));
+      b.after(doc.createTextNode(']'));
+      return;
+    }
     if (!wholeParagraphs && text(block) === text(b)) return;
     block.setAttribute('data-section-style', 'body-font-bold');
   });

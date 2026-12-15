@@ -227,19 +227,28 @@ function convertContainer(nodes, dropped, chains = false) {
   // a product page's Futura bold run: the `sans` word inside a serif or body run (the run's font
   // would cover it), nothing elsewhere; a whole serif run that is Futura bold is Futura bold
   pairs.forEach((p) => { p.hadFont = p.words.some((w) => w === 'serif' || w === 'body'); });
+  // standardised pages build: a Futura bold run that shares its paragraph with other text
+  // ("1 system includes:" of Audion's specifications, Artix's "Broad treatment range" in its own
+  // size) keeps the `sans` word too: Bold in a sentence is bold in the paragraph's font on corp
+  // pages (scripts/corp.js decorateInlineBold), Humanist, where stryker.com draws it Futura
+  const bare = (s) => s.replace(TOKEN, '').replace(/[\s\u00a0]+/g, '');
+  // (paragraphs and list items only: the inline bold rule's; a heading's Bold is Futura)
+  const inLine = nodes.length && /^(P|LI)$/.test((containerOf(nodes[0]) || {}).tagName || '');
+  const shares = (p) => STD_PAGES_IMPORT && inLine
+    && bare(all.slice(p.to, p.close.at)) !== bare(all);
   pairs.forEach((p) => {
     if (!p.words.includes('std-sans')) return;
     const target = p.merged ? p.into : p;
     if (p.merged) {
       const font = target.words.some((w) => w === 'serif' || w === 'body') || target.hadFont;
       target.words = target.words.filter((w) => w !== 'serif' && w !== 'body' && w !== 'std-sans');
-      if (font) target.words.push('sans');
+      if (font || shares(target)) target.words.push('sans');
       return;
     }
     const around = pairs.some((o) => o !== p && o.at < p.at && o.close.at > p.close.at
       && (o.merged ? o.into : o).words.some((w) => w === 'serif' || w === 'body'));
     p.words = p.words.filter((w) => w !== 'std-sans');
-    if (around) p.words.push('sans');
+    if (around || shares(p)) p.words.push('sans');
   });
   // replace, last first so the offsets in each node stay valid
   tokens.filter((t) => !t.literal).sort((a, b) => b.at - a.at).forEach((t) => {

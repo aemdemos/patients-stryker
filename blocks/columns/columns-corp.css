@@ -1051,12 +1051,14 @@ body.corp.standardised .columns:where(:not(.large-serif-copy)) .columns-img-col 
 
 /* in review (draft pages): Bold in a Futura (sans) Text style marker under an image is Futura
    bold (Mako global statistics "2,000+"), and so is a Bold paragraph all in one marker: a
-   title (stryker.com span.futura-bold, RISE "Tone mode" at 1.75x), not a lead-in */
+   title (stryker.com span.futura-bold, RISE "Tone mode" at 1.75x), not a lead-in; a marker with
+   its own font (body, serif: stryker.com plain bold "Simplified service" of Smart Equipment
+   Management, Humanist bold) keeps it */
 body.corp.standardised .columns .columns-img-col + p span.text-marker.ts-sans strong {
   font-family: var(--display-font-family);
 }
 
-body.corp.standardised .columns .columns-img-col + p:has(> span.text-marker:only-child > strong:only-child) strong {
+body.corp.standardised .columns .columns-img-col + p:has(> span.text-marker:only-child:not(:where(.ts-body, .ts-serif)) > strong:only-child) strong {
   font-family: var(--display-font-family);
 }
 

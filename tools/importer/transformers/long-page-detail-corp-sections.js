@@ -2964,7 +2964,11 @@ export default function transform(hookName, element, payload) {
   const hasTitle = productXf
     || !!(main.querySelector('.h1-title h1') && text(main.querySelector('.h1-title h1')))
     || !!main.querySelector('.fullWidthImageHero h1, .c-autocarousel h1')
-    || main.hasAttribute('data-banner-title');
+    || main.hasAttribute('data-banner-title')
+    // standardised pages build: a page hero's H1 (.c-page-hero .title, made the hero's title
+    // below) is the page title too, so the first section title (Audion's "Features and
+    // benefits") or Large Headline stays what it is on stryker.com, not a second H1
+    || (STD_PAGES_IMPORT && [...main.querySelectorAll('.c-page-hero h1')].some((x) => text(x)));
   main.removeAttribute('data-banner-title');
   // no title: the first non-empty Large Headline or rich-text heading (in source order) is
   // the page H1 (e.g. the Mako thank-you page's "Thank you for registering." H4); any other
