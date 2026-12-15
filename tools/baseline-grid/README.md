@@ -72,12 +72,13 @@ node tools/baseline-grid/report.mjs   --config tools/baseline-grid/configs/news-
 | `pages[].slug` | optional: the file name (default: the last part of the path) |
 | `skip` | optional: more selectors not to measure (the header, footer, navigation, videos, forms and widgets are always skipped) |
 | `largeText` | optional: the regular expression for large-text class names (default: the Text style sizes X-large and up, and the Headline sizes) |
+| `largeBlocks` | optional: a selector for display text in blocks that takes the heading multiplier too (default: the statistics numbers, `.statistics .statistics-value`) |
 
 ## What it measures, exactly
 
 - **Text** (`measure.mjs`): headings, paragraphs, list items, quotes and Text style runs in
   `<main>` that change the size or line height of their parent. The formula's line height uses
-  × 1.125 for headings and large text, × 1.5 for all other text.
+  × 1.125 for headings, large text and statistics numbers, × 1.5 for all other text.
 - **Spaces:** margin and padding (top and bottom) of sections, blocks, rows, cells and text
   elements, and the row gap of flex and grid layouts whose items sit above each other.
 - **Line spacing:** for each paragraph of two lines or more, a zero-size marker after every space

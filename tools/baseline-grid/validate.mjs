@@ -11,7 +11,7 @@ import { basename, join } from 'node:path';
 import { chromium } from '@playwright/test';
 import measure from './measure.mjs';
 import {
-  DEFAULT_LARGE_TEXT, DEFAULT_SKIP, resultName, slugOf, summarise,
+  DEFAULT_LARGE_BLOCKS, DEFAULT_LARGE_TEXT, DEFAULT_SKIP, resultName, slugOf, summarise,
 } from './rules.mjs';
 
 const arg = (name) => {
@@ -33,6 +33,7 @@ const options = {
   unit,
   skip: [DEFAULT_SKIP, ...(config.skip || [])].join(', '),
   largeText: config.largeText || DEFAULT_LARGE_TEXT,
+  largeBlocks: config.largeBlocks || DEFAULT_LARGE_BLOCKS,
 };
 mkdirSync(out, { recursive: true });
 

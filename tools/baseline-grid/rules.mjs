@@ -29,6 +29,9 @@ export const DEFAULT_SKIP = 'header, footer, nav, .sticky-nav, .carousel-corp-do
  */
 export const DEFAULT_LARGE_TEXT = '\\bts-(xl|xxl|xxxl|xxxxl|hl\\d+)\\b';
 
+/** Display text in blocks that takes the heading multiplier too: the statistics numbers. */
+export const DEFAULT_LARGE_BLOCKS = '.statistics .statistics-value';
+
 /**
  * Whether a paragraph's line spacing follows the formula: every baseline-to-baseline distance is a
  * whole number of steps, and in a paragraph set in one font it is the formula's line height (or
