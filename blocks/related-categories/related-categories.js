@@ -5,7 +5,7 @@ import { getLocalePrefix } from '../../scripts/utils.js';
  * Related Categories: the page's categories, built from its `tags` metadata (stryker.com
  * product pages, the template's tag crumb; EDS publishes the field as article:tag metas). The
  * block holds its heading, after an optional row of links (the column's buttons, shown above
- * the categories); the tag list sheet (`/us/en/tags`: Tag | Label | Link) gives
+ * the categories); the tag list sheet (`/rs/us/en/tags`: Tag | Label | Link) gives
  * each tag its label and landing page. One line
  * per namespace, portfolio → capability → specialty, the page's tags in their metadata order;
  * tags without a row in the sheet are not shown (as on stryker.com). Without any, the block
@@ -14,14 +14,16 @@ import { getLocalePrefix } from '../../scripts/utils.js';
 
 const GROUPS = ['portfolio', 'capability', 'specialty'];
 
-// the sheet in the page's locale folder; pages previewed under /content/… (local import
+// the sheet with the 1:1 pages, in their locale folder (/rs/<locale>/tags, since 15 Dec 2026:
+// it was /<locale>/tags, outside the drafts); the same one for every page that reads it, those
+// under /rs, /std or at their final path. Pages previewed under /content/… (local import
 // preview) read it from there too
 function tagListUrl() {
   const { pathname } = window.location;
   // the locale after the local /content prefix and the readable-settings /rs root
   const path = pathname.replace(/^\/content(?=\/)/, '').replace(/^\/rs(?=\/)/, '');
   const locale = getLocalePrefix() || (path.match(/^\/[a-z]{2}\/[a-z]{2}(?=\/)/i) || ['/us/en'])[0].toLowerCase();
-  return `${pathname.startsWith('/content/') ? '/content' : ''}${locale}/tags.json`;
+  return `${pathname.startsWith('/content/') ? '/content' : ''}/rs${locale}/tags.json`;
 }
 
 let tagList;
