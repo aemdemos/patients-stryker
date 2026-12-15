@@ -431,7 +431,7 @@ body.mode-opacity .rv-rs { pointer-events: none; }
 .rv-note-btn:hover { border-color: #d49a00; }
 .rv-note-btn[aria-pressed="true"] { border-color: var(--rv-accent); background: var(--rv-accent); color: #000; }
 /* note mode: the sides a note can go on outlined (the migrated page, the source screenshot) */
-.rv-stage.rv-adding :is(.rv-std, .rv-src) { outline: 3px solid var(--rv-accent); }
+.rv-stage.rv-adding :is(.rv-std, .rv-src, .rv-live, .rv-real.rv-notable) { outline: 3px solid var(--rv-accent); }
 .rv-stage.rv-adding .rv-src-page { cursor: crosshair; }
 .rv-notes-toggle[aria-pressed="true"] { border-color: var(--c-ink); }
 /* the pins on the source screenshot (notes.js; the ones on the migrated page are in its frame) */

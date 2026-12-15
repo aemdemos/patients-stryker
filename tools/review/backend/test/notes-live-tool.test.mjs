@@ -185,11 +185,22 @@ try {
   await p.waitForTimeout(3000);
   const capture = await p.evaluate(() => document.documentElement.dataset.reviewCapture);
   check('the extension 0.5.0: it can capture the window', capture === '1', capture);
+  const real = await p.locator('.rv-real').boundingBox();
+  // (the real page scrolled a little, and the pointer moved over it: its messages say where the
+  // pointer is, which is not where the page is scrolled to, 16 Dec 2026)
+  const live = p.frames().find((f) => /www\.stryker\.com/.test(f.url()));
+  await live.evaluate(() => window.scrollTo(0, 600));
+  await p.waitForTimeout(800);
+  for (let y = 0.1; y < 0.9; y += 0.2) await p.mouse.move(real.x + real.width / 2, real.y + real.height * y, { steps: 4 });
+  await p.waitForTimeout(500);
   await p.click('[data-action="note"]');
   await p.waitForTimeout(500);
   const stays = await p.getAttribute('[data-cmp="real"]', 'aria-pressed');
   check('note mode on Live: stays on Live', stays === 'true', stays);
-  const real = await p.locator('.rv-real').boundingBox();
+  const outlined = await p.evaluate(() => getComputedStyle(document.querySelector('.rv-real')).outlineStyle);
+  check('… Live outlined like the migrated page (yellow)', outlined === 'solid', outlined);
+  const scale = real.width / 1440;
+  const scrolled = await live.evaluate(() => window.scrollY);
   await drag(p, real.x + real.width * 0.2, real.y + real.height * 0.25, real.x + real.width * 0.7, real.y + real.height * 0.55);
   const onLive = await picture(p);
   console.log(`  on Live: ${JSON.stringify(onLive)}`);
@@ -199,6 +210,19 @@ try {
   check('… its outline over Live', overLive >= 1, overLive);
   const liveNote = (await savedNotes()).find((n) => n.view === 'real');
   check('… saved as a source note, made on Live', liveNote?.side === 'src' && !!liveNote.box, JSON.stringify(liveNote));
+  // (its area where it was drawn on the real page: its scroll plus the drag's place)
+  const expected = Math.round(scrolled + (real.height * 0.25) / scale);
+  check(`… its area where it was drawn on the page (y ${liveNote?.box?.y}, expected about ${expected})`, Math.abs((liveNote?.box?.y ?? -999) - expected) < 12, JSON.stringify(liveNote?.box));
+  // (the pointer over Live again: its outline stays where it is)
+  const where = () => p.evaluate(() => Math.round(document.querySelector('.rv-real .rv-src-over .rv-area')?.getBoundingClientRect().top ?? -1));
+  const before = await where();
+  const tops = [];
+  for (let y = 0.1; y < 0.9; y += 0.2) {
+    await p.mouse.move(real.x + real.width / 2, real.y + real.height * y, { steps: 4 });
+    await p.waitForTimeout(150);
+    tops.push(await where());
+  }
+  check('… the pointer moving over Live leaves its outline in place', tops.every((t) => Math.abs(t - before) <= 1), JSON.stringify({ before, tops }));
   check('no page errors (with the extension)', errs.length === 0, errs.join(' | '));
 } finally {
   await ctx.close();
