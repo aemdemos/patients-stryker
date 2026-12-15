@@ -22,14 +22,14 @@ Authoring yet. The raw import output with the real paths (`/us/en/…`, ready to
 - product subtitle h2 1.25em in the image-right hero; default-size text in sections that
   take a larger copy size (Related categories links); `<div>` lines; control characters
 - Related Categories (approved 2026-10-30): `blocks/related-categories` reads the page's
-  `tags` metadata (article:tag metas) and the tag list sheet `/us/en/tags` (Tag | Label |
+  `tags` metadata (article:tag metas) and the tag list sheet `/rs/us/en/tags` (since 15 Dec 2026; it was `/us/en/tags`) (Tag | Label |
   Link, 183 tags: `tools/importer/data/catalog/tag-list.json`, built by
   `pilot-tools/build-tag-list.py` from the exports and the live boxes). 304 pages; the live
   boxes are reproduced exactly on 268 of 308, 38 differ only in order (the block follows the
   page's tag order), 2 in their items; 4 boxes are hidden on live and left out
 
 ## To do before / when uploading
-- the tag list sheet to DA (`/us/en/tags`), with the pages
+- the tag list sheet to DA (`/rs/us/en/tags`, with the 1:1 pages), with the pages
 - Block Library entry for Related Categories
 - report notes still open: 28 pages with a 2-column responsive-grid row stacked (no Columns
   variant), 22 promo tiles whose modal content is not imported
