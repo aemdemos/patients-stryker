@@ -138,8 +138,8 @@ export default {
     // whatever stryker.com's template for them, so they import as the product pages do; the
     // standardised pages build (STD_PAGES, std-pages.js) imports every page with the same
     // standardised rules, with the page's XFs and slide XFs from the export, but keeps its own
-    // kind of page: its EDS template from its stryker.com template (std-pages.js STD_TEMPLATES;
-    // a template without an EDS template stops the import of the page)
+    // kind of page: stryker.com's template name (std-pages.js stdTemplate: `-corp` where the
+    // patients site uses the name, news articles news-detail-std)
     const sourcePath = new URL(params.originalURL).pathname;
     if (STD_PAGES_IMPORT) {
       const entry = stdPageEntry(sourcePath);
@@ -201,8 +201,7 @@ export default {
           document.documentElement.setAttribute('data-std-theme', 'full-width');
         }
       }
-      // the standardised pages build: the page's own EDS template (written as `template`), checked
-      // first, so an unknown template stops before anything is imported
+      // the standardised pages build: the page's own template (written as `template`)
       if (STD_PAGES_IMPORT) {
         document.documentElement.setAttribute('data-std-template', stdTemplate(document.documentElement.getAttribute('data-std-source-template'), sourcePath));
       }

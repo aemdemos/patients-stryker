@@ -24,31 +24,28 @@ export function stdPageEntry(page) {
 }
 
 /**
- * The EDS template of each stryker.com template (the page's `cq:template`, std-pages-xf.js, or its
- * body's data-template): every page keeps its own kind of page, standardised. A stryker.com
- * template missing here has no EDS template yet: the import stops on such a page and says so,
- * so the team agrees on its template first (never a product page by default).
+ * stryker.com template names the patients site already uses for its own templates (templates/…):
+ * a standardised stryker.com page with one of these names gets `-corp` added, so it never takes
+ * the patients pages' styling.
  */
-export const STD_TEMPLATES = {
-  'product-detail': 'product-detail',
-  'procedure-detail': 'procedure-detail-corp',
-  'news-detail': 'news-detail-std',
-  'long-page-detail': 'long-page-detail-corp',
-  'event-detail': 'event-detail',
-  contactdivision: 'contact-division',
-};
+const PATIENTS_TEMPLATES = new Set(['condition-detail', 'legal', 'long-page-detail', 'procedure-detail']);
 
 /**
- * The EDS template for a page of the standardised pages build.
- * @param {string} sourceTemplate The page's stryker.com template
+ * The EDS template for a page of the standardised pages build: stryker.com's own template name,
+ * as it is, with `-corp` added where the patients site already uses the name, and news articles
+ * on the standardised news template (news-detail-std; news-detail is the 741 existing news pages').
+ * @param {string} sourceTemplate The page's stryker.com template (cq:template, std-pages-xf.js, or
+ *   its body's data-template)
  * @param {string} page The page path (for the message)
  * @returns {string} The EDS template
- * @throws {Error} When the stryker.com template has no EDS template yet
+ * @throws {Error} When the page has no stryker.com template at all
  */
 export function stdTemplate(sourceTemplate, page) {
-  const template = STD_TEMPLATES[sourceTemplate];
-  if (template) return template;
-  throw new Error(`Standardised pages build: ${page} uses the stryker.com template "${sourceTemplate || 'unknown'}", which has no EDS template yet (std-pages.js STD_TEMPLATES). Agree on its template first; the page is not imported.`);
+  if (!sourceTemplate) {
+    throw new Error(`Standardised pages build: ${page} has no stryker.com template (not in the AEM export, no data-template); the page is not imported.`);
+  }
+  if (sourceTemplate === 'news-detail') return 'news-detail-std';
+  return PATIENTS_TEMPLATES.has(sourceTemplate) ? `${sourceTemplate}-corp` : sourceTemplate;
 }
 
 // the XFs news articles place (their body XFs and slide XFs), and the XFs other pages place
