@@ -536,9 +536,15 @@ body.corp.standardised main :is(h1, h2, h3, h4, h5, h6) span.text-marker:is(.ts-
   color: var(--color-primary-pressed);
 }
 
+/* a label longer than the column wraps onto more lines, centred, as stryker.com's buttons
+   (white-space normal: Pangea "LEARN MORE ABOUT OUR TRAYS AND INSTRUMENTS" two lines, 56px, at
+   320–400px), not cut at both ends (the global nowrap, hidden overflow) */
 :where(body.corp) a.button:any-link,
 :where(body.corp) button.button {
+  overflow: visible;
   font-weight: 400;
+  text-align: center;
+  white-space: normal;
 }
 
 /* a bold link inside a sentence (scripts.js decorateButtons: .link-inline) is a bold teal text

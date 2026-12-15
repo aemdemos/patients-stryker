@@ -127,6 +127,32 @@ function tightenListFootnotes(main) {
 }
 
 /**
+ * A heading may break after a slash between two words ("monitor/<wbr>defibrillator"): browsers
+ * keep "monitor/defibrillator" as one word, which in a narrow column ran past it (customer review
+ * check, LIFEPAK 35 at 600–750px: the 37px Heading 2 "A monitor/defibrillator built for your
+ * needs", 396px in a 300px column). Where the word fits nothing changes.
+ * @param {Element} main
+ */
+function slashBreaks(main) {
+  main.querySelectorAll('h1, h2, h3, h4, h5, h6').forEach((heading) => {
+    const walker = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+      if (/[A-Za-z]\/[A-Za-z]/.test(t.nodeValue)) nodes.push(t);
+    }
+    nodes.forEach((t) => {
+      const parts = t.nodeValue.split(/(?<=[A-Za-z]\/)(?=[A-Za-z])/);
+      const frag = document.createDocumentFragment();
+      parts.forEach((part, i) => {
+        if (i) frag.append(document.createElement('wbr'));
+        frag.append(part);
+      });
+      t.replaceWith(frag);
+    });
+  });
+}
+
+/**
  * Corp decoration of <main> (and of fragments, which run decorateMain too).
  */
 export function decorateMain(main) {
@@ -146,6 +172,7 @@ export function decorateMain(main) {
   });
   decorateIconLinks(main);
   tightenListFootnotes(main);
+  slashBreaks(main);
 }
 
 // section styles of a tab-panel section that lay out its own panel (they stay on the panel, as
