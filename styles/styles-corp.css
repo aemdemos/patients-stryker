@@ -1475,8 +1475,9 @@ body.corp.standardised main .section.text-center .button-group {
   margin-inline: auto;
 }
 
-/* …each button filling its row of the column */
-body.corp.standardised main .button-group > p.button-wrapper {
+/* …each button filling its row of the column (in the editor each paragraph sits in its own
+   .prosemirror-editor, the grid's item there, so the first and last are counted on those) */
+body.corp.standardised main .button-group p.button-wrapper {
   display: grid;
 }
 
@@ -1485,6 +1486,14 @@ body.corp.standardised main .button-group > p.button-wrapper:not(:first-child) {
 }
 
 body.corp.standardised main .button-group > p.button-wrapper:not(:last-child) {
+  margin-bottom: 0;
+}
+
+body.corp.standardised main .button-group > .prosemirror-editor:not(:first-child) p.button-wrapper {
+  margin-top: 0;
+}
+
+body.corp.standardised main .button-group > .prosemirror-editor:not(:last-child) p.button-wrapper {
   margin-bottom: 0;
 }
 
