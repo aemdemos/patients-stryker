@@ -5,9 +5,9 @@
  *   image-slide   a full-width slide (image, or a DM video playing muted and looping) with the
  *                 headline over it. Headline box box-white / -gold / -blue / -gray / -dark /
  *                 -gold-gradient / -purple-gradient / -blue-gradient; column text-left /
- *                 -right / -wide; height text-top / -upper / -middle / -lower; title-<colour> /
- *                 subline-<colour> (the colour of the bold / plain words); stripe-gold /
- *                 stripe-gradient; framed (in the page width with a soft shadow);
+ *                 -narrow / -right / -wide; height text-top / -upper / -middle / -lower;
+ *                 title-<colour> / subline-<colour> (the colour of the bold / plain words);
+ *                 stripe-gold / stripe-gradient; framed (in the page width with a soft shadow);
  *                 video-background; phones: mobile-below / mobile-above / mobile-text-black.
  *                 Without a mobile image, phones show the desktop image with the text below.
  *   page-hero     title, subhead and copy on the left, the image on the right, a grey rule
