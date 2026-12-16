@@ -282,6 +282,10 @@ function accordionOptions(panels) {
   return [open ? 'open' : '', gray ? 'gray-list' : ''].filter(Boolean).join(', ');
 }
 
+// what becomes a block in a panel: a block table, or a source component one of the template's
+// parsers turns into a block (import-corp-pages.js: Video, Cards Corp resources and teaser)
+const BLOCK_SOURCES = 'table, .c-resourcesanddownload, .c-standalone-video, .c-customizeable';
+
 function accordions(main, doc, h) {
   main.querySelectorAll('.panel-group').forEach((group) => {
     const panels = [...group.querySelectorAll(':scope > .panel')].filter((p) => p.querySelector('.panel-title'));
@@ -311,7 +315,12 @@ function accordions(main, doc, h) {
       block.setAttribute('data-keep', 'join');
       return [title, block];
     };
-    const nested = items.some(({ body }) => body.some((n) => n.nodeType === 1 && (n.matches('table') || n.querySelector('table'))));
+    // a block in a panel: a block table, or a component a parser makes a block of later (the
+    // parsers run after this transformer: a Resources and downloads list in a panel would
+    // otherwise end up as a block table inside the Accordion's cell, e.g. Invision)
+    const isBlock = (n) => n.nodeType === 1
+      && (n.matches(BLOCK_SOURCES) || !!n.querySelector(BLOCK_SOURCES));
+    const nested = items.some(({ body }) => body.some(isBlock));
     // in a tab, panels can't be sections: the blocks in a panel (Columns rows, e.g. the Mako
     // surgeon campaign clinical studies: image | text) give their cells' content, so the
     // panels stay an Accordion (closed, as on the source)

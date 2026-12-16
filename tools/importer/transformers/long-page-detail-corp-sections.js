@@ -1513,7 +1513,16 @@ function reviewCellNodes(col, doc) {
           out.push(titleHeading(lines, doc));
         } else out.push(...lines);
       } else if (c.matches('.c-curatedcta, .buttonset')) out.push(...buttonNodes(c, doc));
-      else out.push(c);
+      else if (c.matches('table') && /^fragment$/i.test(text(c.querySelector('th')))) {
+        // an XF in a column (Power-PRO 2 Smart Equipment Management): a block can't sit in a
+        // cell, so its link alone on its line, which loads the fragment there (scripts.js)
+        const link = c.querySelector('td a');
+        if (link) {
+          const p = doc.createElement('p');
+          p.append(link);
+          out.push(p);
+        }
+      } else out.push(c);
     });
   // only a line between texts stays (one at the start or end of a cell, or two in a row,
   // draws nothing on stryker.com that the cell's own spacing doesn't)
