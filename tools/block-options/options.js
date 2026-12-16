@@ -526,6 +526,7 @@ export const BLOCK_OPTIONS = {
         id: 'box-end',
         label: 'Box length',
         flags: [
+          ['box-start', 'Starts at the line in the cell', { needs: ['box', 'rule'], hint: 'The box starts at the horizontal line (---) you put in the cell; the text before the line sits above the box. The line itself doesn’t show. With “Ends at the line” the next line ends the box' }],
           ['box-end', 'Ends at the line in the cell', { needs: ['box', 'rule'], hint: 'The box holds the cell’s text down to the horizontal line (---) you put in the cell; the text after the line sits under the box. The line itself doesn’t show' }],
         ],
       },

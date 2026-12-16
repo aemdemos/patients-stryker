@@ -1559,6 +1559,13 @@ body.corp.standardised .columns > div > div > hr {
   }
 }
 
+/* in review: Box starts at the line (box-start): a box in the middle of the cell's text, the
+   text above and below it 30px away (stryker.com third-annual DE&I Summit: the dimensional
+   box 27px under the intro line and 30px over the article text at 1440px, 28 / 31px at 470px) */
+body.corp.standardised .columns.box-start .columns-box {
+  margin-block: var(--space-inset-m) var(--space-section);
+}
+
 /* boxed-items: one white shadow box per heading and its text (columns.js; stryker.com Mako
    SmartRobotics overview Q Guidance features: 7% of the column in from the left and above,
    5% below, 5% padding, the text's own 15px under it); a heading alone above an image is a

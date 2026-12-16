@@ -87,6 +87,7 @@ function decorateBoxes(block) {
   }
   if (!variant) return;
   const boxEnd = block.classList.contains('box-end');
+  const boxStart = block.classList.contains('box-start');
   [...block.children].forEach((row) => {
     const cells = [...row.children];
     let targets = cells;
@@ -100,9 +101,21 @@ function decorateBoxes(block) {
       const content = (standard ? [...cell.childNodes] : [...cell.children])
         .filter((n) => n.nodeType === Node.ELEMENT_NODE || n.textContent.trim());
       const isElement = (n) => n.nodeType === Node.ELEMENT_NODE;
-      const start = content
-        .findIndex((n) => !(isElement(n) && n.matches(MEDIA)) && n.textContent.trim());
+      const isText = (n) => !(isElement(n) && n.matches(MEDIA)) && n.textContent.trim();
+      let start = content.findIndex(isText);
       if (start < 0) return;
+      // `box-start`: the box starts at the line (a horizontal rule) the author puts in the cell;
+      // the text above it sits over the box (stryker.com third-annual DE&I Summit: an intro
+      // line, then the quote in a dimensional box, then the article text). The line itself
+      // isn't shown; with `box-end` the next line ends the box.
+      if (boxStart) {
+        const open = content.findIndex((el, i) => i >= start && isElement(el) && el.tagName === 'HR');
+        if (open >= 0) {
+          content[open].remove();
+          start = content.findIndex((n, i) => i > open && isText(n));
+          if (start < 0) return;
+        }
+      }
       // the box ends at the next image or video (jr45: the "Watch …" box above the episode video)
       const isMedia = (n) => isElement(n) && (n.matches(MEDIA) || !!n.querySelector(MEDIA));
       let end = content.findIndex((el, i) => i > start && isMedia(el));
