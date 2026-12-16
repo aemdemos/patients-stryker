@@ -263,6 +263,38 @@ function convertContainer(nodes, dropped, chains = false) {
   });
 }
 
+const SIZE_WORD = /^(s|l|xl|xxl|xxxl|xxxxl|hl15|hl2|hl3|hl45)$/;
+
+/**
+ * Product pages: a marker inside a marker of the same text size (a Futura bold run in a serif
+ * line, both 2.5x: Neuroform Atlas' `:start-xxxxl-serif::start-sans-xxxxl:`) drops its own
+ * size: Text style sizes are relative (em), so the repeat would multiply it (87.5px where
+ * stryker.com draws 36.75px, the one step the source's two sizes give). A marker left with no
+ * word goes, with its end marker.
+ * @param {Text[]} texts A container's text nodes, in order
+ */
+function dropRepeatedSizes(texts) {
+  const stack = [];
+  texts.forEach((t) => {
+    t.nodeValue = t.nodeValue.replace(/:(start-([a-z0-9-]+)|end):/g, (all, kind, words) => {
+      if (kind === 'end') {
+        const open = stack.pop();
+        return open && open.gone ? '' : all;
+      }
+      const list = words.split('-');
+      const size = list.find((w) => SIZE_WORD.test(w));
+      const outer = [...stack].reverse().find((o) => o.size);
+      if (size && outer && outer.size === size) {
+        const rest = list.filter((w) => w !== size);
+        stack.push({ size, gone: !rest.length });
+        return rest.length ? `:start-${rest.join('-')}:` : '';
+      }
+      stack.push({ size: size || null, gone: false });
+      return all;
+    });
+  });
+}
+
 /**
  * Turns every bracket tag under `main` into Text style markers.
  * @param {Element} main The page content
@@ -292,6 +324,7 @@ export function bracketsToMarkers(main) {
       t = tw.nextNode();
     }
     if (texts.some((x) => x.nodeValue.includes('[['))) convertContainer(texts, dropped, stdProductPage(doc));
+    if (stdProductPage(doc)) dropRepeatedSizes(texts);
     // a product page's `sans` around a run that already has its marker: one marker (the site
     // keeps only the inner one of two stacked markers); adjacent text joined first
     if (!texts.some((x) => x.nodeValue.includes(':start-sans:') || x.nodeValue.includes('-sans:'))) return;
