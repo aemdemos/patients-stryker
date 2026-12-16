@@ -2484,74 +2484,23 @@ body:where(.corp).standardised.baseline-grid main > .section.disclaimer {
   --space-section: 30px;
 }
 
-/* quotes (`grid-quote`, scripts/corp.js: a paragraph or list item in a large Text style with a
-   quotation mark) keep the size and line spacing they have without the grid, as agreed with the
-   customer: the grid's line-height rules skip them (:where adds no specificity), and they take
-   the site's text-size and line-height values again, read once from styles.css :root before the
-   theme changes them on body; spacing around them stays on the grid */
+/* quotes (`grid-quote`, scripts/corp.js) keep the size and line spacing they have without the
+   grid, as agreed with the customer: the grid's line-height rules skip them (above), and they take
+   the site's base size and line heights again, read on html (styles.css :root) before the theme
+   changes them on body. No specificity, so a block's own paragraph size still wins */
 html:has(> body.baseline-grid) {
   --no-grid-body-font-size-m: var(--body-font-size-m);
-  --no-grid-body-font-size-s: var(--body-font-size-s);
-  --no-grid-body-font-size-xs: var(--body-font-size-xs);
-  --no-grid-body-font-size-l: var(--body-font-size-l);
-  --no-grid-body-font-size-xl: var(--body-font-size-xl);
-  --no-grid-heading-font-size-hero-xl: var(--heading-font-size-hero-xl);
-  --no-grid-heading-font-size-xxxl: var(--heading-font-size-xxxl);
-  --no-grid-heading-font-size-xxxl-s: var(--heading-font-size-xxxl-s);
-  --no-grid-heading-font-size-xxl: var(--heading-font-size-xxl);
-  --no-grid-heading-font-size-xxl-scaled: var(--heading-font-size-xxl-scaled);
-  --no-grid-heading-font-size-xxl-l: var(--heading-font-size-xxl-l);
-  --no-grid-heading-font-size-xl: var(--heading-font-size-xl);
-  --no-grid-heading-font-size-l: var(--heading-font-size-l);
-  --no-grid-heading-font-size-l-scaled: var(--heading-font-size-l-scaled);
-  --no-grid-heading-font-size-dark-base: var(--heading-font-size-dark-base);
-  --no-grid-heading-font-size-ml: var(--heading-font-size-ml);
-  --no-grid-heading-font-size-m: var(--heading-font-size-m);
-  --no-grid-heading-font-size-hero-max: var(--heading-font-size-hero-max);
-  --no-grid-heading-font-size-s: var(--heading-font-size-s);
-  --no-grid-heading-font-size-xs: var(--heading-font-size-xs);
-  --no-grid-heading-font-size-compact: var(--heading-font-size-compact);
-  --no-grid-heading-font-size-compact-m: var(--heading-font-size-compact-m);
-  --no-grid-body-line-height: var(--body-line-height);
   --no-grid-paragraph-line-height: var(--paragraph-line-height);
   --no-grid-heading-line-height: var(--heading-line-height);
-  --no-grid-heading-line-height-h4: var(--heading-line-height-h4);
   --no-grid-heading-line-height-hero: var(--heading-line-height-hero);
 }
 
-body:where(.corp).standardised.baseline-grid main .grid-quote {
+:where(body.corp.standardised.baseline-grid main .grid-quote) {
   --body-font-size-m: var(--no-grid-body-font-size-m);
-  --body-font-size-s: var(--no-grid-body-font-size-s);
-  --body-font-size-xs: var(--no-grid-body-font-size-xs);
-  --body-font-size-l: var(--no-grid-body-font-size-l);
-  --body-font-size-xl: var(--no-grid-body-font-size-xl);
-  --heading-font-size-hero-xl: var(--no-grid-heading-font-size-hero-xl);
-  --heading-font-size-xxxl: var(--no-grid-heading-font-size-xxxl);
-  --heading-font-size-xxxl-s: var(--no-grid-heading-font-size-xxxl-s);
-  --heading-font-size-xxl: var(--no-grid-heading-font-size-xxl);
-  --heading-font-size-xxl-scaled: var(--no-grid-heading-font-size-xxl-scaled);
-  --heading-font-size-xxl-l: var(--no-grid-heading-font-size-xxl-l);
-  --heading-font-size-xl: var(--no-grid-heading-font-size-xl);
-  --heading-font-size-l: var(--no-grid-heading-font-size-l);
-  --heading-font-size-l-scaled: var(--no-grid-heading-font-size-l-scaled);
-  --heading-font-size-dark-base: var(--no-grid-heading-font-size-dark-base);
-  --heading-font-size-ml: var(--no-grid-heading-font-size-ml);
-  --heading-font-size-m: var(--no-grid-heading-font-size-m);
-  --heading-font-size-hero-max: var(--no-grid-heading-font-size-hero-max);
-  --heading-font-size-s: var(--no-grid-heading-font-size-s);
-  --heading-font-size-xs: var(--no-grid-heading-font-size-xs);
-  --heading-font-size-compact: var(--no-grid-heading-font-size-compact);
-  --heading-font-size-compact-m: var(--no-grid-heading-font-size-compact-m);
-  --body-line-height: var(--no-grid-body-line-height);
   --paragraph-line-height: var(--no-grid-paragraph-line-height);
   --heading-line-height: var(--no-grid-heading-line-height);
-  --heading-line-height-h4: var(--no-grid-heading-line-height-h4);
   --heading-line-height-hero: var(--no-grid-heading-line-height-hero);
-}
 
-/* …and a quote that only inherits its size (default content: the body's 16px) takes the site's
-   base size; with no specificity, a block's own paragraph size still wins */
-:where(body.corp.standardised.baseline-grid main .grid-quote) {
   font-size: var(--body-font-size-m);
 }
 
