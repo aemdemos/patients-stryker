@@ -811,12 +811,13 @@ function experienceFragments(main, doc, xfs, slots) {
  * Standardised pages build: the product summary row under a product page's hero (stryker.com
  * #product-detail-container, two halves): the short description (.c-page-short-description:
  * its heading and text) on the left, the Contact button and the Related categories
- * (.c-tagcrumb) on the right. The row is `Columns (columns-50-50)`, the description in the
- * first cell (empty when the page has none), the second cell empty: the product-detail
- * template fills it with the Contact button (page metadata `Contact`, its link) and the
- * Related categories, which it builds from the page's tags (none with `Related categories: off`,
- * a page stryker.com shows none on). The two metadata values go to the import script on the
- * document element (data-std-contact, data-std-categories). No row when the page shows none of the three.
+ * (.c-tagcrumb) on the right. The row is `Columns (columns-50-50)` right after the hero: the
+ * left half's content (the description, any rich text under it) in the first cell, the right
+ * half's own content (if any) in the second. The product-detail template adds to that cell the
+ * Contact button (page metadata `Contact`, its link) and the Related categories, which it
+ * builds from the page's tags (none with `Related categories: off`, a page stryker.com shows
+ * none on). The two metadata values go to the import script on the document element
+ * (data-std-contact, data-std-categories). No row when the page shows none of it.
  */
 function productSummary(main, doc) {
   const container = main.querySelector('#product-detail-container');
@@ -835,28 +836,44 @@ function productSummary(main, doc) {
     doc.documentElement.setAttribute('data-std-contact', href);
   }
   if (!categories) doc.documentElement.setAttribute('data-std-categories', 'off');
-  const nodes = [];
-  if (description && text(description)) {
-    // the description as the rich text it is on stryker.com (a heading, then paragraphs):
-    // imported as any rich text, its plain bold, sizes and footnotes included
+  const rich = (nodes) => {
     const rte = doc.createElement('div');
     rte.className = 'c-rich-text-editor';
     const inner = doc.createElement('div');
     inner.className = 'left-to-right';
-    [...description.querySelectorAll(':scope > h3, .c-page-short-description-content > *')]
-      .forEach((el) => inner.append(el.cloneNode(true)));
+    inner.append(...nodes);
     rte.append(inner);
-    const col = doc.createElement('div');
-    col.append(rte);
-    nodes.push(...cellNodes(col, doc));
+    return rte;
+  };
+  // the description as the rich text it is on stryker.com (a heading, then paragraphs):
+  // imported as any rich text, its plain bold, sizes and footnotes included; its heading's bold
+  // is the heading's own Egyptienne on stryker.com (500), not Futura
+  if (description) {
+    const nodes = [...description.querySelectorAll(':scope > h3, .c-page-short-description-content > *')]
+      .map((el) => el.cloneNode(true));
+    nodes.filter((el) => el.matches('h3')).forEach((h) => h.querySelectorAll('b').forEach((b) => b.replaceWith(...b.childNodes)));
+    description.replaceWith(rich(nodes));
   }
-  if (!nodes.length && !contact && !categories) {
+  // the right half's own content (a secondary link, "View product resources" on ENT pages)
+  // stays in its cell; the template adds the Contact button before it, the categories after
+  container.querySelectorAll('.c-contact-button, .c-tagcrumb').forEach((el) => el.remove());
+  container.querySelectorAll('.c-secondary-cta').forEach((cta) => {
+    const links = [...cta.querySelectorAll('a[href]')].map((a) => {
+      const p = doc.createElement('p');
+      p.append(a.cloneNode(true));
+      return p;
+    });
+    cta.replaceWith(rich(links));
+  });
+  const halves = [...container.querySelectorAll(':scope > .row > div')];
+  const cells = halves.map((half) => cellNodes(half, doc));
+  if (!cells.some((c) => c.length) && !contact && !categories) {
     container.remove();
     return;
   }
   const block = WebImporter.Blocks.createBlock(doc, {
     name: 'Columns (columns-50-50)',
-    cells: [[nodes.length ? nodes : '', '']],
+    cells: [[0, 1].map((i) => (cells[i] && cells[i].length ? cells[i] : ''))],
   });
   block.setAttribute('data-keep', 'section');
   container.replaceWith(block);

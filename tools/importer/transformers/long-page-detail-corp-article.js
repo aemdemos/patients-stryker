@@ -2756,7 +2756,9 @@ export default function buildArticle(element, {
       const lines = headlineNodes(component, doc);
       if (lines.length) {
         const heading = rename(lines[0], 'h1');
-        heading.querySelectorAll('strong, em').forEach(unwrap);
+        // (standardised pages build: the title keeps its Bold / Bold + Italic, the Futura bold
+        // and gold stryker.com draws it in: Cranial Guidance Software's gold title)
+        if (!STD_PAGES_IMPORT) heading.querySelectorAll('strong, em').forEach(unwrap);
         startSection('headline', 'headline-2vw').nodes.push(heading, ...lines.slice(1));
         current = null;
         return;

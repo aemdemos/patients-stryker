@@ -113,24 +113,29 @@ function relatedCategories() {
 }
 
 /**
- * The product summary row under the hero (stryker.com #product-detail-container): the first
- * Columns two equal whose second cell is empty, the short description in its first cell. The
- * template fills the second cell: the Contact button (page metadata `Contact`, its link) and the
- * Related categories (relatedCategories; none with `Related categories: off`).
+ * The product summary row (stryker.com #product-detail-container): Columns two equal right after
+ * the hero (the first block of the section after the hero's, a hero fragment's included; of the
+ * first section when the page has no hero), the short description in its first cell, the right
+ * half's own content (if any) in the second. The template adds the Contact button at the top of
+ * the second cell (page metadata `Contact`, its link) and the Related categories at its end
+ * (relatedCategories; none with `Related categories: off`).
  * @param {Element} main The main element
  */
 function productSummary(main) {
   const contact = getMetadata('contact');
   const categories = getMetadata('related-categories').toLowerCase() === 'off' ? [] : relatedCategories();
   if (!contact && !categories.length) return;
-  const block = [...main.querySelectorAll('.columns.columns-50-50')].find((b) => {
-    const rows = [...b.children];
-    const cells = rows.length === 1 ? [...rows[0].children] : [];
-    return cells.length === 2 && !cells[1].textContent.trim() && !cells[1].children.length;
-  });
-  if (!block) return;
+  const sections = [...main.querySelectorAll(':scope > .section')].filter((s) => s.children.length);
+  // (a hero from a fragment, not loaded yet: the page's first section is that fragment)
+  let hero = sections.findIndex((s) => s.querySelector('.hero-corp'));
+  if (hero < 0 && sections[0] && sections[0].querySelector('.block')?.matches('.fragment')) hero = 0;
+  const section = sections[hero + 1];
+  const block = section && section.querySelector('.block');
+  const cells = block && block.matches('.columns.columns-50-50') && block.children.length === 1
+    ? [...block.firstElementChild.children] : [];
+  if (cells.length !== 2) return;
   block.classList.add('product-summary');
-  const cell = block.firstElementChild.lastElementChild;
+  const cell = cells[1];
   if (contact) {
     const p = document.createElement('p');
     p.className = 'button-wrapper product-summary-contact';
@@ -139,7 +144,7 @@ function productSummary(main) {
     a.href = contact;
     a.textContent = 'Contact';
     p.append(a);
-    cell.append(p);
+    cell.prepend(p);
   }
   if (categories.length) {
     const title = document.createElement('h2');
