@@ -465,8 +465,11 @@ export function slideFragments(main, document, page) {
   const all = stdPageList(document, 'slides') || SLIDE_XFS[page];
   const slides = all && all.filter(([desktop]) => !done.includes(desktop));
   if (!slides) return '';
+  // (the slides' heroes only: a hero without media, the page hero of a .c-page-hero with no
+  // image — LIFEPAK 15's title above its slides — has no slide XF)
   const heroes = [...main.querySelectorAll('table')]
-    .filter((t) => /^hero corp\b/i.test((t.rows[0] && t.rows[0].textContent.trim()) || ''));
+    .filter((t) => /^hero corp\b/i.test((t.rows[0] && t.rows[0].textContent.trim()) || ''))
+    .filter((t) => [...t.rows].slice(1).some(isMediaRow));
   if (heroes.length !== slides.length) {
     return `${heroes.length} Hero (corp) blocks for ${slides.length} slide XFs: slides left inline`;
   }
