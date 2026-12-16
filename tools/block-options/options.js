@@ -578,6 +578,7 @@ export const BLOCK_OPTIONS = {
           ['quote-last', 'Pull quote in the last cell', { needs: ['cells-2+'], hint: 'The last cell is a pull quote in a white shadow box' }],
           ['quote-3vw', 'Large pull quote beside a photo', { needs: ['image-first'], hint: 'A large pull quote beside a photo' }],
           ['number-quote', 'Numbered quotes', { needs: ['cells-3'], hint: 'A number, a photo and a quote side by side' }],
+          ['number-photo', 'Number beside a photo', { needs: ['cells-3'], hint: 'A big number right-aligned beside the photo, the text after them (2/12 + 5/12 + 4/12 from 900px; below that the number and photo side by side, the text under them)' }],
         ],
       },
       {
