@@ -80,6 +80,8 @@ const correctionTransformers = [pageCorrectionsTransformer];
 // uploaded with the page; the local copy is content/<that path>)
 const SHARE_IMAGE_COPIES = {
   '/us/en/spine/products/cranial-guidance-software.html': 'https://content.da.live/aemdemos/patients-stryker/us/en/spine/products/media/cranial-guidance-software-share.jpg',
+  '/us/en/nse/products/qosmic-led-headlight.html': 'https://content.da.live/aemdemos/patients-stryker/us/en/nse/products/media/qosmic-led-headlight-share.jpg',
+  '/us/en/trauma-and-extremities/products/swanson.html': 'https://content.da.live/aemdemos/patients-stryker/us/en/trauma-and-extremities/products/media/swanson-share.jpg',
 };
 // standardised pages build: fragment documents at their real place (std-pages.js)
 if (STD_PAGES_IMPORT) setFragmentPathRule(stdFragmentPath);
