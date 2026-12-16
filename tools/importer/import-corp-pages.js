@@ -30,7 +30,7 @@ import {
   stdPageEntry, stdFragmentPath, setStdPage, stdTemplate,
 } from './std-pages.js';
 import { procareUnit } from './procare-tile.js';
-import { markStripes, markButtonTops } from './hero-corp-std-import.js';
+import { markStripes, markButtonTops, fullWidthHeroSlides } from './hero-corp-std-import.js';
 import dmImagesTransformer from './transformers/patients-stryker-dm-images.js';
 import semanticTransformer from './transformers/long-page-detail-corp-semantic.js';
 import pageCorrectionsTransformer from './transformers/corp-page-corrections.js';
@@ -215,6 +215,8 @@ export default {
       // kind of page; the template written is data-std-template's
       document.body.setAttribute('data-template', 'product-detail');
     }
+    // standardised pages build: a full-width image hero is a one-slide carousel's slide
+    if (STD_PAGES_IMPORT && stdProductPage(document)) fullWidthHeroSlides(document);
     // in review, product pages: the stripe band under a carousel, read by the hero parser
     if (stdProductPage(document)) markStripes(document);
     // …and where a slide's lone button sits

@@ -204,7 +204,7 @@ body.product-detail.standardised main .columns.product-summary .product-summary-
   margin-top: var(--space-block);
 }
 
-body.product-detail.standardised main .columns.product-summary .product-summary-categories-title {
+body.product-detail.standardised main .product-summary-categories-title {
   margin: var(--space-block-l) 0 var(--space-block-s);
   padding: 0;
   border: 0;
@@ -214,20 +214,20 @@ body.product-detail.standardised main .columns.product-summary .product-summary-
   line-height: var(--heading-line-height-ml);
 }
 
-body.product-detail.standardised main .columns.product-summary .product-summary-categories {
+body.product-detail.standardised main .product-summary-categories {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-body.product-detail.standardised main .columns.product-summary .product-summary-categories li {
+body.product-detail.standardised main .product-summary-categories li {
   margin-bottom: var(--space-block-xs);
   font-family: var(--body-font-family);
   font-size: var(--body-font-size-m);
   line-height: 1.5;
 }
 
-body.product-detail.standardised main .columns.product-summary .product-summary-categories a:any-link {
+body.product-detail.standardised main .product-summary-categories a:any-link {
   color: inherit;
   text-decoration: none;
 }

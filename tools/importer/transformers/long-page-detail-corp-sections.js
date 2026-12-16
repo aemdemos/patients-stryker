@@ -879,6 +879,21 @@ function productSummary(main, doc) {
   container.replaceWith(block);
 }
 
+/**
+ * Standardised pages build: a Related categories component authored in the page (stryker.com
+ * .tagcrumb in a column, 3D Systems; not the summary row's): its heading, "Related categories",
+ * where it is; the product-detail template adds the page's categories under it, built from its
+ * tags as the summary row's.
+ */
+function authoredCategories(main, doc) {
+  main.querySelectorAll('.c-tagcrumb').forEach((crumb) => {
+    if (crumb.closest('#product-detail-container')) return;
+    const h3 = doc.createElement('h3');
+    h3.textContent = text(crumb.querySelector('.c-tagcrumb-title')) || 'Related categories';
+    (crumb.closest('.tagcrumb') || crumb).replaceWith(richText(doc, [h3]));
+  });
+}
+
 function sectionTitles(main, doc) {
   main.querySelectorAll('.c-section-title, .c-title').forEach((title) => {
     const nodes = [];
@@ -3029,7 +3044,10 @@ export default function transform(hookName, element, payload) {
   if (!(stdProductPage(doc) && productFragments(main, doc, pageXfs))) {
     experienceFragments(main, doc, PAGE_XFS[path] || [], PAGE_XF_SLOTS[path]);
   }
-  if (STD_PAGES_IMPORT && stdProductPage(doc)) productSummary(main, doc);
+  if (STD_PAGES_IMPORT && stdProductPage(doc)) {
+    authoredCategories(main, doc);
+    productSummary(main, doc);
+  }
   sectionTitles(main, doc);
   downloadTitles(main, doc);
   videoCaptions(main, doc);

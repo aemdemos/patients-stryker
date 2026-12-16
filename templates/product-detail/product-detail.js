@@ -112,6 +112,21 @@ function relatedCategories() {
     .filter(({ link }) => !seen.has(link) && seen.add(link));
 }
 
+/** The categories as a list of links (one per line). */
+function categoryList(categories) {
+  const list = document.createElement('ul');
+  list.className = 'product-summary-categories';
+  categories.forEach(({ name, link }) => {
+    const li = document.createElement('li');
+    const a = document.createElement('a');
+    a.href = link;
+    a.textContent = name;
+    li.append(a);
+    list.append(li);
+  });
+  return list;
+}
+
 /**
  * The product summary row (stryker.com #product-detail-container): Columns two equal right after
  * the hero (the first block of the section after the hero's, a hero fragment's included; of the
@@ -150,23 +165,34 @@ function productSummary(main) {
     const title = document.createElement('h2');
     title.className = 'product-summary-categories-title';
     title.textContent = 'Related categories';
-    const list = document.createElement('ul');
-    list.className = 'product-summary-categories';
-    categories.forEach(({ name, link }) => {
-      const li = document.createElement('li');
-      const a = document.createElement('a');
-      a.href = link;
-      a.textContent = name;
-      li.append(a);
-      list.append(li);
-    });
-    cell.append(title, list);
+    cell.append(title, categoryList(categories));
   }
+}
+
+/**
+ * A Related categories component authored in the page (an h3 "Related categories", 3D Systems:
+ * stryker.com's .tagcrumb in a column): the page's categories under it, as in the summary row.
+ * @param {Element} main The main element
+ */
+function authoredCategories(main) {
+  const titles = [...main.querySelectorAll('h3')]
+    .filter((h) => h.textContent.trim() === 'Related categories' && !h.closest('.product-summary'));
+  if (!titles.length) return;
+  const categories = relatedCategories();
+  titles.forEach((h) => {
+    if (!categories.length) {
+      h.remove();
+      return;
+    }
+    h.classList.add('product-summary-categories-title');
+    h.after(categoryList(categories));
+  });
 }
 
 export default function decorate(doc) {
   if (!doc.body.classList.contains('standardised')) return;
   productSummary(doc.querySelector('main'));
+  authoredCategories(doc.querySelector('main'));
   // a stryker.com news article reviewed as the standard pages: its date line at the top
   // (`first-published`, as on the news pages; stryker.com .c-publish-date "26-Aug-2021")
   if (getMetadata('first-published')) decorateFirstPublished(doc);
