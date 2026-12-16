@@ -910,7 +910,22 @@ export function pageHeroes(main, doc, h) {
     if (STD_DRAFT_IMPORT) {
       const copy = [];
       const pics = [];
-      cols.forEach((col) => col.querySelectorAll('h1, h2, p, img').forEach((el) => {
+      cols.forEach((col) => col.querySelectorAll('h1, h2, p, img, ul, ol').forEach((el) => {
+        // a list in the intro text (stryker.com writes it inside the text paragraph, which the
+        // browser closes before it: Save Simply "• One vendor to order from"): its items as a
+        // list, without the typed bullet (the list has its own)
+        if (el.matches('ul, ol')) {
+          if (el.parentElement.closest('ul, ol, h1, h2')) return;
+          const list = doc.createElement(el.tagName.toLowerCase());
+          [...el.children].filter((li) => li.matches('li') && h.text(li)).forEach((li) => {
+            const item = doc.createElement('li');
+            item.textContent = h.text(li).replace(/^[•·▪‣◦]\s*/, '');
+            list.append(item);
+          });
+          if (list.children.length) copy.push(list);
+          return;
+        }
+        if (el.closest('ul, ol')) return;
         if (el.matches('img')) {
           const source = el.closest('picture') && el.closest('picture').querySelector('source[srcset]');
           const img = doc.createElement('img');

@@ -371,6 +371,19 @@ function slotSignature(slot) {
   return `${row}:${column}`;
 }
 
+/**
+ * Standardised pages build: an XF holding the page's H1 (the neurovascular product heroes, e.g.
+ * Broadway: the title is in the hero fragment) gives the page its title, so the page's first
+ * section title stays what it is on stryker.com (not promoted to a second H1); read as
+ * `data-xf-title` on the document (hasTitle).
+ * @param {Element} slot The XF slot about to be replaced by its Fragment block
+ */
+function markXfTitle(slot) {
+  if (!STD_PAGES_IMPORT) return;
+  const h1 = [...slot.querySelectorAll('h1')].find((h) => text(h));
+  if (h1) slot.ownerDocument.documentElement.setAttribute('data-xf-title', '');
+}
+
 function fragmentBlock(doc, path) {
   const a = doc.createElement('a');
   a.href = path;
@@ -678,6 +691,7 @@ function productFragments(main, doc, xfs) {
     }
     const block = fragmentBlock(doc, path);
     block.setAttribute('data-keep', 'section');
+    markXfTitle(slot);
     slot.replaceWith(block);
   });
   return true;
@@ -805,6 +819,7 @@ function experienceFragments(main, doc, xfs, slots) {
     if (!path) return;
     const block = fragmentBlock(doc, path);
     block.setAttribute('data-keep', 'section');
+    markXfTitle(slot);
     slot.replaceWith(block);
   });
   missingXfs(main, doc, xfs, matched);
@@ -3185,7 +3200,8 @@ export default function transform(hookName, element, payload) {
     // standardised pages build: a page hero's H1 (.c-page-hero .title, made the hero's title
     // below) is the page title too, so the first section title (Audion's "Features and
     // benefits") or Large Headline stays what it is on stryker.com, not a second H1
-    || (STD_PAGES_IMPORT && [...main.querySelectorAll('.c-page-hero h1')].some((x) => text(x)));
+    || (STD_PAGES_IMPORT && [...main.querySelectorAll('.c-page-hero h1')].some((x) => text(x)))
+    || (STD_PAGES_IMPORT && doc.documentElement.hasAttribute('data-xf-title'));
   main.removeAttribute('data-banner-title');
   // no title: the first non-empty Large Headline or rich-text heading (in source order) is
   // the page H1 (e.g. the Mako thank-you page's "Thank you for registering." H4); any other
