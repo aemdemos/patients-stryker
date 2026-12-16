@@ -483,6 +483,24 @@ export function slideFragments(main, document, page) {
   const heroes = [...main.querySelectorAll('table')]
     .filter((t) => /^hero corp\b/i.test((t.rows[0] && t.rows[0].textContent.trim()) || ''))
     .filter((t) => [...t.rows].slice(1).some(isMediaRow));
+  // the places of slides that are XFs whose content went to the matching (an emptied carousel,
+  // long-page-detail-corp-article.js): with the heroes, in page order, one per slide XF
+  const places = [...main.querySelectorAll('[data-std-slide-slot]')];
+  if (places.length && heroes.length + places.length === slides.length) {
+    const targets = [...main.querySelectorAll('table, [data-std-slide-slot]')]
+      .filter((el) => heroes.includes(el) || places.includes(el));
+    const left = [];
+    targets.forEach((el, i) => {
+      if (!places.includes(el)) {
+        left.push(slides[i]);
+        return;
+      }
+      // the desktop XF (a phone XF has no place of its own here: noted in the QA report)
+      el.replaceWith(fragmentBlock(document, reviewFragmentPath(slides[i][0])));
+    });
+    slides.splice(0, slides.length, ...left);
+  }
+  main.querySelectorAll('[data-std-slide-slot]').forEach((el) => el.remove());
   if (heroes.length !== slides.length) {
     return `${heroes.length} Hero (corp) blocks for ${slides.length} slide XFs: slides left inline`;
   }

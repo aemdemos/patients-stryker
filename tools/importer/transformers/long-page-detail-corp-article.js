@@ -2628,6 +2628,18 @@ export default function buildArticle(element, {
         // Platform")
         const ambient = stdReviewPage(doc) && [...component.querySelectorAll('[data-asset-path]')]
           .some((el) => !el.getAttribute('data-asset-path').startsWith('/content/dam/'));
+        // a slide that is an XF whose content an earlier step took for the slide matching
+        // (Copilot's "Introducing Copilot", NPseal's "Portable healing"): an empty carousel; its
+        // place is kept for the slide's Fragment block (slideFragments, import-corp-pages.js)
+        if (!component.querySelector('img') && !ambient && stdProductPage(doc)
+          && !component.closest('.slick-cloned')) {
+          const slot = doc.createElement('p');
+          slot.setAttribute('data-std-slide-slot', '');
+          slot.textContent = 'slide';
+          startSection('kept').nodes.push(slot);
+          current = null;
+          return;
+        }
         if (!component.querySelector('img') && !ambient) return;
         // a single slide whose button is grey, blue or purple (a.btn-gray "Contact us", a.btn-blue
         // "Join our talent network"): that Buttons colour; the slides of a carousel get it per
