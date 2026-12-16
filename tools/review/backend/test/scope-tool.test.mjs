@@ -51,7 +51,7 @@ try {
       scope: !document.querySelector('.st-scope').hidden && document.querySelector('.st-scope-sum').textContent,
       body: document.querySelector('.st-scope-body').textContent,
       tiles: [...document.querySelectorAll('.st-tile')].map((t) => t.textContent),
-      templates: document.querySelectorAll('.st-template option').length,
+      templates: document.querySelectorAll('.st-f-template .ui-ms-item').length,
       chip: [...document.querySelectorAll('.st-chip.st-unpublished')].length,
     }));
     check('AOE: the whole scope listed', /of 25\d\d pages/.test(r.count), r.count);

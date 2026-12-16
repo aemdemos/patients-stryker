@@ -12,7 +12,8 @@
  * image in the first cell, text beside it), 'links', 'link-lists', 'text', 'box' (a cell box
  * chosen), 'gradient-box' (a gradient box colour chosen), 'video' / 'dm-video' (a video link / a
  * Dynamic Media one), 'rows-2+' / 'rows-4+' / 'rows-6+' (that many rows) or 'bars' (a column or
- * bar chart, not a pie) or 'rule' (a horizontal line in a cell). The panel doesn't show
+ * bar chart, not a pie) or 'rule' (a horizontal line in a cell) or 'headings' (a heading in a
+ * cell). The panel doesn't show
  * a choice that doesn't fit (one the block already has always shows); `hint` says what the
  * choice does (its tooltip). A group's "" choice is its default: the panel marks it "— default"
  * unless it is a none ("None", "Not set", "As …"). Colour lists show as swatches in the groups
@@ -525,6 +526,7 @@ export const BLOCK_OPTIONS = {
         id: 'box-end',
         label: 'Box length',
         flags: [
+          ['box-start', 'Starts at the line in the cell', { needs: ['box', 'rule'], hint: 'The box starts at the horizontal line (---) you put in the cell; the text before the line sits above the box. The line itself doesn’t show. With “Ends at the line” the next line ends the box' }],
           ['box-end', 'Ends at the line in the cell', { needs: ['box', 'rule'], hint: 'The box holds the cell’s text down to the horizontal line (---) you put in the cell; the text after the line sits under the box. The line itself doesn’t show' }],
         ],
       },
@@ -576,6 +578,7 @@ export const BLOCK_OPTIONS = {
           ['quote-last', 'Pull quote in the last cell', { needs: ['cells-2+'], hint: 'The last cell is a pull quote in a white shadow box' }],
           ['quote-3vw', 'Large pull quote beside a photo', { needs: ['image-first'], hint: 'A large pull quote beside a photo' }],
           ['number-quote', 'Numbered quotes', { needs: ['cells-3'], hint: 'A number, a photo and a quote side by side' }],
+          ['number-photo', 'Number beside a photo', { needs: ['cells-3'], hint: 'A big number right-aligned beside the photo, the text after them (2/12 + 5/12 + 4/12 from 900px; below that the number and photo side by side, the text under them)' }],
         ],
       },
       {
@@ -590,6 +593,14 @@ export const BLOCK_OPTIONS = {
           ['phone-image-2-3', 'Photo two thirds wide on phones', { needs: ['images'], hint: 'On phones the photo is two thirds of the width' }],
           ['icon-text', 'Icon beside text', { needs: ['image-first'], hint: 'A small icon beside its text' }],
           ['caption-tight', 'Caption right under the photo', { needs: ['caption'], hint: 'No gap between a photo and its caption' }],
+        ],
+      },
+      {
+        // stryker.com c-accordion panels in a column grid (Pangea plate groups; customer review)
+        id: 'items',
+        label: 'Headings',
+        flags: [
+          ['accordions', 'Each heading opens and closes its text (accordion)', { needs: ['headings'], hint: 'Each heading in a cell and the text under it are an accordion item, open to start with: capitals, a -/+ marker, a grey line under it' }],
         ],
       },
       {
@@ -782,6 +793,7 @@ export const BLOCK_OPTIONS = {
           ['title-above', 'Title above the image', { needs: ['images', 'text'], hint: 'Each card’s title sits above its image' }],
           ['no-text', 'Image only', { needs: ['images'], hint: 'Images at their own size, centred, linked to the link of the card; no text shown' }],
           ['image-centre', 'Images centred at their size', { needs: ['images'], hint: 'Each image at its own size, centred in the card (e.g. icons), as Columns' }],
+          ['image-gap-s', 'Title close to the image', { needs: ['images', 'text'], hint: 'The title 20px under the image at every width (30px from 600px by default)' }],
           ['border', 'Card text in a box', { needs: ['images', 'text'], hint: 'A white soft-shadow box with the text, overlapping the image' }],
         ],
       },

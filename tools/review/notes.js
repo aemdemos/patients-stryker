@@ -43,6 +43,7 @@ const STYLE = `
 #rv-pins .rv-area.rv-sel { border-style: solid; border-width: 3px; background: rgb(255 181 0 / 14%); }
 #rv-pins .rv-area > .rv-pin { top: 0; left: 0; pointer-events: auto; }
 #rv-pins .rv-area.rv-part > .rv-pin { opacity: 0.8; }
+body.rv-notes-hidden #rv-pins > :not(.rv-draft, .rv-sel) { display: none; }
 body.rv-adding, body.rv-adding * { cursor: crosshair !important; }
 `;
 
@@ -60,6 +61,9 @@ export function createNotes({
   let draft = null;
   let selected = null;
   let attachedTo = null;
+  // (the outlines hidden, 16 Dec 2026: while a note is being added, or by the toggle; the new
+  // note's draft and the selected note stay)
+  let hidden = false;
 
   const onSource = (n) => n.side === 'src';
   // (a deleted note's pin: only while it is opened on this side)
@@ -140,6 +144,7 @@ export function createNotes({
       page.append(box);
     }
     box.replaceChildren();
+    box.classList.toggle('rv-notes-hidden', hidden);
     const pin = (note, n, extra = '') => box.append(markOf(document, note, n, extra, note.at, page.offsetWidth));
     onShot().forEach((note) => pin(note, numberOf(note.id)));
     partsOn('src').forEach((note) => pin(asPart(note), numberOf(note.id), ' rv-part'));
@@ -194,6 +199,7 @@ export function createNotes({
       d.body.append(box);
     }
     box.replaceChildren();
+    d.body.classList.toggle('rv-notes-hidden', hidden);
     const width = d.documentElement.scrollWidth;
     const pin = (note, n, extra = '') => box.append(markOf(d, note, n, extra, positionOf(d, note), width));
     visible().forEach((note) => pin(note, numberOf(note.id)));
@@ -303,6 +309,11 @@ export function createNotes({
     // (every note, deleted ones too: the list folds those away)
     list: () => byCreation().map((n) => ({ ...n, n: numberOf(n.id) })),
     get adding() { return adding; },
+    // (every note's outline and pin hidden, or shown again)
+    setHidden(on) {
+      hidden = !!on;
+      render();
+    },
     setAdding(on) {
       adding = on;
       doc()?.body?.classList.toggle('rv-adding', on);
@@ -312,7 +323,19 @@ export function createNotes({
       draft = null;
       render();
     },
+    // (the note selected, or null)
+    get selected() { return selected; },
+    /**
+     * a note selected (its outline highlighted, shown on its page), or, when it is selected
+     * already, no note any more (15 Dec 2026: a second click on the note, in the list or on its
+     * number, takes the selection off: the selected note shows even with the outlines hidden)
+     */
     async select(id) {
+      if (id && id === selected) {
+        selected = null;
+        render();
+        return;
+      }
       selected = id;
       const note = notes.find((n) => n.id === id);
       // a note on the source: its screenshot, at its width, then its pin

@@ -2209,7 +2209,9 @@ function reviewColumnRows(main, doc) {
       // (product pages: the row's image columns; an icon beside its text, Sage CHG cloths' 25+)
       stdProductPage(doc) && smallImages(filled.filter((col) => col.querySelector('.c-standalone-image img')))
         ? 'image-centre' : '',
-      stdProductPage(doc) && colctrl.getAttribute('data-std-valign') === 'middle' ? 'valign-middle' : '']
+      stdProductPage(doc) && colctrl.getAttribute('data-std-valign') === 'middle' ? 'valign-middle' : '',
+      // (product pages: a plate row of open accordions, plateColumns)
+      colctrl.getAttribute('data-columns') === 'accordions' ? 'accordions' : '']
       .filter(Boolean).join(', ');
     const cells = columns.map((col) => cellNodes(col, doc));
     const style = rowCopyStyle(cells, doc);

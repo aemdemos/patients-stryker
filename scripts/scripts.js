@@ -609,6 +609,8 @@ export function decorateMain(main) {
   corp?.decorateLayout(main);
   decorateLinkTargets(main);
   decorateButtons(main);
+  corp?.decorateButtonGroups(main);
+  corp?.decorateInlineBold(main);
   decorateUnderlinedHeadings(main);
   decorateFootnotes(main);
   decorateSymbolFootnotes(main);

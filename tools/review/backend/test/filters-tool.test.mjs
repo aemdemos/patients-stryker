@@ -58,7 +58,9 @@ try {
     return { search: parts.slice(2, 4).join(' '), mark: parts[3] || parts[2] };
   });
   await status.fill('.st-search', words.search);
-  await status.selectOption('.st-state', 'unreviewed');
+  // (the status: its tile; 15 Dec 2026 the State select is gone, the tiles are the one choice)
+  check('the status page: no State select (the tiles choose the states)', !(await status.$('.st-state')) && !!(await status.$('.st-tile.st-unreviewed')));
+  await status.click('.st-tile.st-unreviewed');
   const statusShows = Number((await status.textContent('.st-count')).split(' of ')[0]);
   const got = await tool.waitForFunction((n) => document.querySelector('.rv-count').textContent.endsWith(`/ ${n}`), statusShows, { timeout: 10000 }).then(() => true).catch(() => false);
   const btn = await tool.evaluate(() => ({ on: document.querySelector('.rv-filter summary').classList.contains('rv-filter-on'), n: document.querySelector('.rv-filter-n')?.textContent }));
@@ -117,9 +119,40 @@ try {
   await tool.selectOption('.rv-filter-body select[aria-label="Order"]', 'path');
   const order = await status.waitForFunction(() => document.querySelector('.st-order').value === 'path', null, { timeout: 10000 }).then(() => true).catch(() => false);
   check('the tool\'s order reaches the status page', order);
-  // 4. Clear all in the tool clears them on the status page
+  // 4. several areas (15 Dec 2026: every filter of choices takes several, with a search box):
+  // on the status page, two areas by their search; the tool shows the pages of either
   await tool.click('.rv-filter-clear');
-  const cleared = await status.waitForFunction(() => document.querySelector('.st-search').value === '' && document.querySelector('.st-state').value === '', null, { timeout: 10000 }).then(() => true).catch(() => false);
+  await status.waitForFunction(() => document.querySelector('.st-search').value === '', null, { timeout: 10000 });
+  const areas = await status.evaluate(() => [...document.querySelectorAll('.st-f-area .ui-ms-item')]
+    .map((l) => ({ value: l.querySelector('input').value, text: l.textContent, n: Number((l.textContent.match(/\((\d+)\)$/) || [])[1] || 0) }))
+    .filter((a) => a.n > 0).slice(0, 2));
+  await status.click('.st-f-area summary');
+  const open = await status.evaluate(() => ({ focused: document.activeElement?.classList.contains('ui-ms-search'), items: document.querySelectorAll('.st-f-area .ui-ms-item').length }));
+  check('a filter of choices opens with its search box focused', open.focused && open.items >= 2, JSON.stringify(open));
+  // (the first area's name typed: only it left, Enter ticks it)
+  const word = areas[0].text.replace(/ \(\d+\)$/, '');
+  await status.keyboard.type(word);
+  const left = await status.evaluate(() => [...document.querySelectorAll('.st-f-area .ui-ms-item')].filter((l) => !l.hidden).length);
+  await status.keyboard.press('Enter');
+  await status.fill('.st-f-area .ui-ms-search', '');
+  await status.check(`.st-f-area input[value="${areas[1].value}"]`);
+  const both = areas[0].n + areas[1].n;
+  const shownNow = Number((await status.textContent('.st-count')).split(' of ')[0]);
+  const sum = await status.textContent('.st-f-area summary');
+  check(`… its search narrows the list (${left} left for "${word}"), Enter ticks it; two areas: the pages of either (${shownNow} = ${both})`, left >= 1 && shownNow === both && /^Area: .+, .+/.test(sum), JSON.stringify({ left, shownNow, both, sum }));
+  const inTool = await tool.waitForFunction((n) => document.querySelector('.rv-count').textContent.endsWith(`/ ${n}`), both, { timeout: 10000 }).then(() => true).catch(() => false);
+  // (the filter panel: still open from the order)
+  if (!(await tool.$eval('.rv-filter', (d) => d.open))) await tool.click('.rv-filter summary');
+  const toolTicks = await tool.evaluate(() => [...document.querySelectorAll('.rv-f-areas input:checked')].map((i) => i.value));
+  check('… the tool shows the same pages, its Area filter with both ticked', inTool && toolTicks.length === 2 && toolTicks.includes(areas[0].value) && toolTicks.includes(areas[1].value), JSON.stringify(toolTicks));
+  // (Esc closes the status page's dropdown; a click elsewhere too)
+  await status.click('.st-f-area summary');
+  await status.keyboard.press('Escape');
+  const closed = await status.evaluate(() => !document.querySelector('.st-f-area').open);
+  check('… Esc closes the dropdown', closed);
+  // 5. Clear all in the tool clears them on the status page
+  await tool.click('.rv-filter-clear');
+  const cleared = await status.waitForFunction(() => document.querySelector('.st-search').value === '' && !document.querySelector('.st-tile.st-picked') && document.querySelector('.st-f-area summary').textContent === 'Area: All', null, { timeout: 10000 }).then(() => true).catch(() => false);
   const after = await tool.evaluate(() => ({ count: document.querySelector('.rv-count').textContent, on: document.querySelector('.rv-filter summary').classList.contains('rv-filter-on') }));
   check('Clear all in the tool: no filter on the status page either, every page in the tool', cleared && after.count.endsWith(`/ ${total}`) && !after.on, JSON.stringify(after));
   // (the order stays: it is no filter; back to the default)

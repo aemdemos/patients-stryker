@@ -13,12 +13,15 @@
 
 /**
  * Measures the current page against the baseline-grid formula.
- * @param {{ unit: number, skip: string, largeText: string }} options The grid step in px, a
- *   selector for what not to measure, and a regular expression source for the class names of
- *   large text (Text style sizes that take the heading multiplier)
+ * @param {{ unit: number, skip: string, largeText: string, largeBlocks: string }} options The grid
+ *   step in px, a selector for what not to measure, a regular expression source for the class
+ *   names of large text (Text style sizes that take the heading multiplier), and a selector for
+ *   display text in blocks that takes it too (statistics numbers)
  * @returns {object} The measurements (texts, spaces, baselines, page size)
  */
-export default function measure({ unit, skip, largeText }) {
+export default function measure({
+  unit, skip, largeText, largeBlocks,
+}) {
   const U = unit;
   const LARGE = new RegExp(largeText);
   const on = (v) => Math.abs(v / U - Math.round(v / U)) < 0.02;
@@ -47,7 +50,7 @@ export default function measure({ unit, skip, largeText }) {
     const lh = lineHeightOf(cs);
     const sized = el.closest('span.text-marker[class*="ts-"]') || el;
     const heading = /^H[1-6]$/.test(el.tagName) || !!el.closest('h1, h2, h3, h4, h5, h6')
-      || LARGE.test(sized.className);
+      || LARGE.test(sized.className) || !!(largeBlocks && el.closest(largeBlocks));
     const expected = Math.ceil((size * (heading ? 1.125 : 1.5)) / U - 1e-6) * U;
     texts.push({
       tag: el.tagName.toLowerCase(),
