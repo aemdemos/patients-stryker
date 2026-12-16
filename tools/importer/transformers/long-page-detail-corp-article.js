@@ -1438,6 +1438,36 @@ function imageNodes(component, doc) {
 }
 
 function buttonNodes(component, doc) {
+  // standardised pages build: a curated CTA's own texts (a video's caption under it, SonicAnchor
+  // "SonicAnchor animation" + its description: p.cta-subtitle Futura bold 21px, p.cta-description
+  // body text): a 1.5x Bold line and a paragraph, before its links
+  const texts = [];
+  if (STD_PAGES_IMPORT) {
+    // (its image above them, .cta-img: Prime Series "Improved local monitoring")
+    component.querySelectorAll('.cta-img img[src]').forEach((src) => {
+      const p = doc.createElement('p');
+      const img = doc.createElement('img');
+      img.setAttribute('src', src.getAttribute('src'));
+      img.setAttribute('alt', src.getAttribute('alt') || '');
+      p.append(img);
+      texts.push(p);
+    });
+    component.querySelectorAll('.cta-title, .cta-subtitle, .cta-description').forEach((el) => {
+      if (!text(el) || el.closest('a')) return;
+      const p = doc.createElement('p');
+      if (el.matches('.cta-description')) p.textContent = text(el);
+      else {
+        const strong = doc.createElement('strong');
+        strong.textContent = text(el);
+        p.append(doc.createTextNode('[[text-1-5]'), strong, doc.createTextNode(']'));
+      }
+      texts.push(p);
+    });
+  }
+  return [...texts, ...buttonLinks(component, doc)];
+}
+
+function buttonLinks(component, doc) {
   return [...component.querySelectorAll('a[href]')].filter((a) => text(a)).map((source) => {
     const a = doc.createElement('a');
     a.setAttribute('href', newTabHref(source, absoluteAsset(source.getAttribute('href'))));

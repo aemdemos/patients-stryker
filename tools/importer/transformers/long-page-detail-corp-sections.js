@@ -944,6 +944,64 @@ function relatedProducts(main, doc) {
   });
 }
 
+/**
+ * Standardised pages build: a related-content grid without images (stryker.com .c-customizeable
+ * whose items have no picture — HeartSine's "Additional resources": "Disclosure and safety
+ * information" + "Learn more"): its title as an underlined Heading 2, then each item's title
+ * (a linked Heading 3), its text and its links (action links as bold underlined links, the
+ * authoring conventions). Grids with images stay the Cards Corp (teaser) parser's.
+ */
+function textOnlyRelated(main, doc) {
+  main.querySelectorAll('.c-customizeable').forEach((grid) => {
+    if (grid.querySelector('.item img') || !grid.querySelector('.item')) return;
+    const nodes = [];
+    const clean = (href) => href.replace(/^https?:\/\/www\.stryker\.com/, '')
+      .replace(/\/index\.html$/, '/').replace(/\.html(?=$|[?#])/, '');
+    const title = grid.querySelector('h2');
+    if (title && text(title)) {
+      const h2 = doc.createElement('h2');
+      const u = doc.createElement('u');
+      u.textContent = text(title);
+      h2.append(u);
+      nodes.push(h2);
+    }
+    grid.querySelectorAll('.item').forEach((item) => {
+      const head = item.querySelector('h3, h4');
+      if (head && text(head)) {
+        const h3 = doc.createElement('h3');
+        const a = head.querySelector('a[href]');
+        if (a) {
+          const link = doc.createElement('a');
+          link.setAttribute('href', clean(a.getAttribute('href')));
+          link.textContent = text(head);
+          h3.append(link);
+        } else h3.textContent = text(head);
+        nodes.push(h3);
+      }
+      item.querySelectorAll('p').forEach((para) => {
+        if (!text(para) || para.querySelector('a.action-link')) return;
+        const p = doc.createElement('p');
+        p.textContent = text(para);
+        nodes.push(p);
+      });
+      item.querySelectorAll('a.action-link[href]').forEach((a) => {
+        const link = doc.createElement('a');
+        link.setAttribute('href', clean(a.getAttribute('href')));
+        const u = doc.createElement('u');
+        u.textContent = text(a);
+        link.append(u);
+        const strong = doc.createElement('strong');
+        strong.append(link);
+        const p = doc.createElement('p');
+        p.append(strong);
+        nodes.push(p);
+      });
+    });
+    if (!nodes.length) return;
+    (grid.closest('.customizable') || grid).replaceWith(richText(doc, nodes));
+  });
+}
+
 function sectionTitles(main, doc) {
   main.querySelectorAll('.c-section-title, .c-title').forEach((title) => {
     const nodes = [];
@@ -3097,6 +3155,7 @@ export default function transform(hookName, element, payload) {
   if (STD_PAGES_IMPORT && stdProductPage(doc)) {
     authoredCategories(main, doc);
     relatedProducts(main, doc);
+    textOnlyRelated(main, doc);
     productSummary(main, doc);
   }
   sectionTitles(main, doc);
