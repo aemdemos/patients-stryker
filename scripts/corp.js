@@ -153,6 +153,25 @@ function slashBreaks(main) {
 }
 
 /**
+ * Baseline grid pages (theme `baseline-grid`): quotes keep the size and line spacing they have
+ * without the grid, as agreed with the customer. A quote is a paragraph or list item set in a
+ * large Text style (Large and up, or a Headline size) that opens with a quotation mark or holds
+ * an opening curly one (a straight " inside the text is an inch mark, e.g. 10.4"); it gets
+ * `grid-quote`, which the theme's grid rules skip (styles/themes.css). Runs on <main> and on
+ * fragments after decorateBlocks, which wraps a block cell's bare text in its paragraph.
+ * @param {Element} main The container element
+ */
+export function markGridQuotes(main) {
+  const { classList } = document.body;
+  if (!classList.contains('standardised') || !classList.contains('baseline-grid')) return;
+  const large = 'span.text-marker:is(.ts-l, .ts-xl, .ts-xxl, .ts-xxxl, .ts-xxxxl, .ts-hl15, .ts-hl2, .ts-hl3, .ts-hl45)';
+  main.querySelectorAll('p, li').forEach((el) => {
+    const text = el.textContent.trim();
+    if (el.querySelector(large) && (/^[“"]/.test(text) || text.includes('“'))) el.classList.add('grid-quote');
+  });
+}
+
+/**
  * Corp decoration of <main> (and of fragments, which run decorateMain too).
  */
 export function decorateMain(main) {

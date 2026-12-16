@@ -21,10 +21,11 @@ export const slugOf = (page) => page.slug || new URL(page.url).pathname.replace(
 export const resultName = (page, version, width) => `${slugOf(page)}${version === 'before' ? '.before' : ''}-${width}.json`;
 
 /**
- * What the validator does not measure: the site frame, embedded media, forms and widgets, and the
- * disclaimer section (small print and reference lists), which keeps its own spacing by decision.
+ * What the validator does not measure: the site frame, embedded media, forms and widgets, the
+ * disclaimer section (small print and reference lists), which keeps its own spacing by decision,
+ * and quotes (`grid-quote`), which keep their size and line spacing by decision.
  */
-export const DEFAULT_SKIP = 'header, footer, nav, .sticky-nav, .carousel-corp-dots, .widget, .marketo-form, form, .dm-video-wrapper, video, .section.disclaimer';
+export const DEFAULT_SKIP = 'header, footer, nav, .sticky-nav, .carousel-corp-dots, .widget, .marketo-form, form, .dm-video-wrapper, video, .section.disclaimer, .grid-quote';
 
 /**
  * Class names of large text: the Text style sizes that take the heading multiplier (X-large and

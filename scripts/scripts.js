@@ -611,6 +611,7 @@ export function decorateMain(main) {
   decorateButtons(main);
   corp?.decorateButtonGroups(main);
   corp?.decorateInlineBold(main);
+  corp?.markGridQuotes(main);
   decorateUnderlinedHeadings(main);
   decorateFootnotes(main);
   decorateSymbolFootnotes(main);
