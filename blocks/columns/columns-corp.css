@@ -2196,46 +2196,46 @@ body.corp main .columns.number-quote.block > div:nth-child(n) > div:nth-child(2)
    photo in two thirds side by side, the text under them at full width: 557px photo from x 265
    and 440px text from x 852 at 1440px, 283px photo from x 172 at 470px). The number is
    authored with Text style sizes (Bold + Italic for the gold) */
-body.corp main .columns.number-photo.block > div:nth-child(n) {
-  display: grid;
-  grid-template-columns: calc(100% / 3) calc(100% * 2 / 3);
-  align-items: start;
-}
-
-body.corp main .columns.number-photo.block > div:nth-child(n) > div:first-child:nth-child(n) {
+body.corp main .columns.number-photo.block > div:nth-child(n) > div:first-child:nth-child(n):nth-child(n):nth-child(n):nth-child(n) {
   padding-right: calc(var(--space-block) + var(--space-block-l));
   text-align: end;
 }
 
 /* the number's line 1.35 high, as stryker.com's large headline, so it starts level with the
    photo's top (6px below it at 1440px) */
-body.corp main .columns.number-photo.block > div:nth-child(n) > div:first-child:nth-child(n) :is(p, span, strong, em) {
+body.corp main .columns.number-photo.block > div:nth-child(n) > div:first-child:nth-child(n):nth-child(n):nth-child(n):nth-child(n) :is(p, span, strong, em) {
   margin-top: 0;
   line-height: var(--heading-line-height-hero);
 }
 
-body.corp main .columns.number-photo.block > div:nth-child(n) > div:nth-child(3):nth-child(n) {
+body.corp main .columns.number-photo.block > div:nth-child(n) > div:nth-child(3):nth-child(n):nth-child(n):nth-child(n):nth-child(n) {
   grid-column: 1 / -1;
   text-align: start;
 }
 
+body.corp main .columns.number-photo.block > div:nth-child(n):nth-child(n):nth-child(n):nth-child(n):nth-child(n):nth-child(n):nth-child(n) {
+  display: grid;
+  grid-template-columns: calc(100% / 3) calc(100% * 2 / 3);
+  align-items: start;
+}
+
 @media (width >= 600px) {
-  body.corp main .columns.number-photo.block > div:nth-child(n) {
+  body.corp main .columns.number-photo.block > div:nth-child(n):nth-child(n):nth-child(n):nth-child(n):nth-child(n):nth-child(n):nth-child(n) {
     grid-template-columns: calc(100% * 3 / 12) calc(100% * 7 / 12);
   }
 }
 
 @media (width >= 900px) {
-  body.corp main .columns.number-photo.block > div:nth-child(n) {
-    grid-template-columns: calc(100% * 2 / 12) calc(100% * 5 / 12) calc(100% * 4 / 12);
-  }
-
-  body.corp main .columns.number-photo.block > div:nth-child(n) > div:first-child:nth-child(n) {
+  body.corp main .columns.number-photo.block > div:nth-child(n) > div:first-child:nth-child(n):nth-child(n):nth-child(n):nth-child(n) {
     padding-top: var(--space-block-l);
   }
 
-  body.corp main .columns.number-photo.block > div:nth-child(n) > div:nth-child(3):nth-child(n) {
+  body.corp main .columns.number-photo.block > div:nth-child(n) > div:nth-child(3):nth-child(n):nth-child(n):nth-child(n):nth-child(n) {
     grid-column: auto;
+  }
+
+  body.corp main .columns.number-photo.block > div:nth-child(n):nth-child(n):nth-child(n):nth-child(n):nth-child(n):nth-child(n):nth-child(n) {
+    grid-template-columns: calc(100% * 2 / 12) calc(100% * 5 / 12) calc(100% * 4 / 12);
   }
 }
 
