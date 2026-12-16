@@ -2716,6 +2716,18 @@ export default function buildArticle(element, {
         section.nodes.push(h2);
         heading.remove();
       }
+      // standardised pages build: the grid's description under its title (h3
+      // .c-customizable-description, Vocera "Explore Vocera products and solutions."): a paragraph
+      if (STD_PAGES_IMPORT) {
+        component.querySelectorAll('.c-customizable-description').forEach((desc) => {
+          if (text(desc)) {
+            const p = doc.createElement('p');
+            p.textContent = text(desc);
+            section.nodes.push(p);
+          }
+          desc.remove();
+        });
+      }
       section.nodes.push(component);
       current = null;
       return;

@@ -462,3 +462,65 @@ export function fullWidthHeroSlides(document) {
     hero.replaceWith(carousel);
   });
 }
+
+/**
+ * Standardised pages build: a long-text hero (stryker.com .c-longtexthero, the iSuite pages: a
+ * title, a lead line, paragraphs and an image beside them) is a two-column row of a rich text
+ * (its title as the page's Heading 1, the lead line, the paragraphs) and a standalone image, so
+ * it imports as the page's other column rows do.
+ * @param {Document} document The source document
+ */
+export function longTextHeroes(document) {
+  document.querySelectorAll('.c-longtexthero').forEach((hero) => {
+    const el = (tag, cls) => {
+      const e = document.createElement(tag);
+      if (cls) e.className = cls;
+      return e;
+    };
+    const textBox = el('div', 'left-to-right');
+    const title = hero.querySelector('h1');
+    if (title && title.textContent.trim()) {
+      const h1 = el('h1');
+      h1.textContent = title.textContent.trim();
+      textBox.append(h1);
+    }
+    hero.querySelectorAll('.description').forEach((d) => {
+      const paras = d.querySelectorAll('p');
+      (paras.length ? [...paras] : [d]).forEach((p) => {
+        if (!p.textContent.trim()) return;
+        const h3 = el('h3');
+        h3.innerHTML = p.innerHTML;
+        textBox.append(h3);
+      });
+    });
+    hero.querySelectorAll('.longtext > *').forEach((p) => textBox.append(p.cloneNode(true)));
+    const rte = el('div', 'c-rich-text-editor container');
+    rte.append(textBox);
+    const text = el('div', 'text parbase');
+    text.append(rte);
+    const col = (child) => {
+      const c = el('div', 'col-xs-12 col-sm-6');
+      const r = el('div', 'row');
+      r.append(child);
+      c.append(r);
+      return c;
+    };
+    const row = el('div', 'row');
+    row.append(col(text));
+    const img = hero.querySelector('img');
+    if (img) {
+      const content = el('div', 'c-standalone-image-content');
+      content.append(img.cloneNode(true));
+      const component = el('div', 'c-standalone-image page-section container');
+      component.append(content);
+      const holder = el('div', 'standaloneimage');
+      holder.append(component);
+      row.append(col(holder));
+    }
+    const colctrl = el('div', 'colctrl container page-section');
+    colctrl.append(row);
+    const cols = el('div', 'cols2');
+    cols.append(colctrl);
+    (hero.closest('.longtexthero') || hero).replaceWith(cols);
+  });
+}

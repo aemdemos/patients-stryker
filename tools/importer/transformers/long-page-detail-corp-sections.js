@@ -2231,7 +2231,14 @@ function reviewColumnRows(main, doc) {
         };
         const parts = columns.map((col, i) => {
           if (i === at) return stdProductPage(doc) ? formColumn(col) : [form];
-          if (col.querySelector('table[data-keep]')) return asides.filter((t) => col.contains(t));
+          // (a column holding a block, a fragment for one, keeps its text too: the
+          // Interventional Spine "Be in the know" text above its social icons fragment)
+          if (col.querySelector('table[data-keep]')) {
+            if (!STD_PAGES_IMPORT) return asides.filter((t) => col.contains(t));
+            const nodes = cellNodes(col, doc);
+            nodes.filter((n) => n.matches && !n.matches('table')).forEach((n) => side.push([n]));
+            return nodes.map((n) => (n.matches && n.matches('table') ? n : box([n])));
+          }
           const nodes = cellNodes(col, doc);
           if (nodes.length) side.push(nodes);
           return nodes.length ? [box(nodes)] : [];
