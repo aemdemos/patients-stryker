@@ -12,6 +12,7 @@
      (brand rule: never the nearest; Stryker's content export, 2026-12) */
   --corp-text-charcoal: #323232; /* 93 uses, 59 pages */
   --corp-text-jet: #212121;
+  --corp-text-boulder: #757575;
   --corp-text-black54: rgb(0 0 0 / 54%);
   --corp-text-dimgrey: #545454;
   --corp-text-steelgrey: #8b8b8b;
@@ -273,6 +274,46 @@
   --corp-color-load-more-hover-border: #355755; /* measured: Load More border on hover */
   --corp-font-weight-light: 300; /* source Load More weight (renders the Futura book face, as on stryker.com) */
   --corp-news-tile-image-ratio: 666 / 392; /* source tile image: the DM $preset_666_392$ rendition */
+  --corp-card-carousel-gap: var(--space-block);
+  --corp-card-carousel-control-size: 40px;
+  --corp-card-carousel-controls-offset: calc(-1 * var(--space-section-l));
+  --corp-card-carousel-dot-size: 8px;
+  --corp-home-card-image-rule: 4px;
+  --corp-home-card-hover-scale: 1.03;
+  --corp-home-card-hover-transition: 200ms ease;
+}
+
+:where(body.corp.corp-home-redesign) {
+  --corp-home-page-inset: var(--container-gutter);
+  --corp-home-section-space: calc(2 * var(--space-section));
+  --corp-home-section-gap: calc(2 * var(--space-inset-l));
+  --corp-home-hero-height: 500px;
+  --corp-home-hero-inset-block: 54px;
+  --corp-home-hero-copy-width: 52%;
+  --corp-home-hero-copy-max: 500px;
+  --corp-home-hero-title-size: var(--heading-font-size-hero-xl);
+  --corp-home-hero-title-line-height: 1.15;
+  --corp-home-nav-height: 70px;
+  --corp-home-nav-gap: calc(2 * var(--space-inset-l));
+}
+
+@media (width >= 600px) {
+  :where(body.corp.corp-home-redesign) {
+    --corp-home-page-inset: var(--space-inset-l);
+  }
+}
+
+@media (width >= 900px) {
+  :where(body.corp.corp-home-redesign) {
+    --corp-home-page-inset: calc(2 * var(--space-inset-l));
+  }
+}
+
+@media (width >= 1200px) {
+  :where(body.corp.corp-home-redesign) {
+    --corp-home-page-inset: calc(2 * var(--space-inset-l) + var(--space-block-l));
+    --corp-home-section-space: calc(4 * var(--space-inset-l));
+  }
 }
 
 /* the HCP notice band text fits on one line from 600px (stryker.com 95px band from 599px,

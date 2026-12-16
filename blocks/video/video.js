@@ -115,6 +115,47 @@ export function videoPlayerFor(link) {
 }
 
 /**
+ * Plays a rendered video while an interaction host is hovered or focused, then pauses it.
+ * `root` can be narrower than the host for card-level media while the whole card remains the
+ * pointer/focus target.
+ * @param {Element} host the hover/focus interaction target
+ * @param {Element} [root] the subtree containing one or more rendered videos
+ */
+export function setupHoverVideoPlayback(host, root = host) {
+  if (!host || host.dataset.videoHoverPlayback
+    || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const players = [...root.querySelectorAll('.dm-video-wrapper')].map((wrapper) => ({
+    video: wrapper.querySelector('video'),
+    play: wrapper.querySelector('.dm-video-play'),
+  })).filter(({ video, play }) => video && play);
+  if (!players.length) return;
+
+  host.dataset.videoHoverPlayback = 'true';
+  players.forEach(({ video }) => {
+    video.muted = true;
+    video.setAttribute('muted', '');
+    video.loop = true;
+  });
+  const start = (event) => {
+    if (event.pointerType === 'touch') return;
+    players.forEach(({ video, play }) => {
+      if (video.paused) play.click();
+    });
+  };
+  const stop = () => {
+    players.forEach(({ video }) => {
+      if (!video.paused) video.pause();
+    });
+  };
+  host.addEventListener('pointerenter', start);
+  host.addEventListener('pointerleave', stop);
+  host.addEventListener('focusin', start);
+  host.addEventListener('focusout', (event) => {
+    if (!host.contains(event.relatedTarget)) stop();
+  });
+}
+
+/**
  * The playback options of a Dynamic Media video: `loop` repeats it; `autoplay` starts it
  * muted once it comes into view (as stryker.com's VideoPlayer.autoplay + mutevolume). The
  * control bar stays, so a visitor can pause or turn the sound on.

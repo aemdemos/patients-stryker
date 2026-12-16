@@ -1,5 +1,7 @@
+import { loadCSS } from '../../scripts/aem.js';
 import decorateDMAssets from '../../scripts/dm-support.js';
 import decorateMapLinks from '../../scripts/map-embed.js';
+import { setupHoverVideoPlayback } from '../video/video.js';
 
 // YouTube link signatures (watch, short youtu.be and nocookie embeds)
 const YOUTUBE = /(?:youtube(?:-nocookie)?\.com|youtu\.be)/i;
@@ -221,10 +223,14 @@ function decorateAccordions(block) {
   });
 }
 
-export default function decorate(block) {
+export default async function decorate(block) {
+  if (block.classList.contains('home-digital')) {
+    await loadCSS(`${window.hlx.codeBasePath}/blocks/columns/columns-home.css`);
+  }
   // convert DM links to <picture>/<video> before restructuring — the canvas
   // re-renders fields from source, so run here (idempotent), not just decorateMain
   decorateDMAssets(block);
+  if (block.classList.contains('home-digital')) setupHoverVideoPlayback(block);
   decorateYouTube(block);
   // a lone Google Maps link (e.g. contact info | map) becomes an embedded map
   decorateMapLinks(block);
