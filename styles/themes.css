@@ -2603,6 +2603,24 @@ body:where(.corp.corp-home-redesign) main > .section.home-content-section > div 
   padding-inline: var(--corp-home-page-inset);
 }
 
+body:where(.corp.corp-home-redesign) main > .section.home-digital-section {
+  position: relative;
+  isolation: isolate;
+}
+
+body:where(.corp.corp-home-redesign) main > .section.home-digital-section > .section-background-image {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  padding: 0;
+  object-fit: cover;
+  opacity: 0.4;
+  pointer-events: none;
+}
+
 body:where(.corp.corp-home-redesign) main > .section.home-content-section > .default-content-wrapper {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
