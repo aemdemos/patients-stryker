@@ -793,6 +793,7 @@ export const BLOCK_OPTIONS = {
           ['title-above', 'Title above the image', { needs: ['images', 'text'], hint: 'Each card’s title sits above its image' }],
           ['no-text', 'Image only', { needs: ['images'], hint: 'Images at their own size, centred, linked to the link of the card; no text shown' }],
           ['image-centre', 'Images centred at their size', { needs: ['images'], hint: 'Each image at its own size, centred in the card (e.g. icons), as Columns' }],
+          ['image-gap-s', 'Title close to the image', { needs: ['images', 'text'], hint: 'The title 20px under the image at every width (30px from 600px by default)' }],
           ['border', 'Card text in a box', { needs: ['images', 'text'], hint: 'A white soft-shadow box with the text, overlapping the image' }],
         ],
       },

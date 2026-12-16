@@ -789,6 +789,16 @@ body.corp.standardised .cards-corp.image-centre .cards-corp-card-image img {
   margin-inline: auto;
 }
 
+/* in review: Title close to the image (option image-gap-s): the phones' 20px under the image
+   at every width, not 30px from 600px (stryker.com standalone image + title, e.g. the home care
+   product row of "What it's like being a caregiver to a loved one with Alzheimer's": the
+   title's text 16px under the 195px image at 1440px and 470px) */
+@media (width >= 600px) {
+  body.corp.standardised .cards-corp.image-gap-s .cards-corp-card-image img {
+    margin-bottom: var(--space-block-l);
+  }
+}
+
 /* (the large Text style sizes in a card, capped to the card: see the top of the file) */
 body.corp.standardised .cards-corp.block .cards-corp-card-body p span.text-marker.ts-xl { font-size: min(var(--corp-font-scale-1-5), 14cqi); }
 body.corp.standardised .cards-corp.block .cards-corp-card-body p span.text-marker.ts-xxl { font-size: min(var(--corp-font-scale-1-75), 14cqi); }
