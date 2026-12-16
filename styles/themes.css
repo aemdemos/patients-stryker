@@ -2610,7 +2610,7 @@ body:where(.corp.corp-home-redesign) main > .section.home-content-section > .def
   margin-bottom: var(--corp-home-section-gap);
 }
 
-body:where(.corp.corp-home-redesign) main > .section.home-content-section > .default-content-wrapper > .eyebrow {
+body:where(.corp.corp-home-redesign) main > .section.home-content-section > .default-content-wrapper > p:first-child:has(> strong:only-child) {
   width: fit-content;
   margin: 0 0 var(--space-block-s);
   padding: var(--space-block-xs);
@@ -2632,7 +2632,7 @@ body:where(.corp.corp-home-redesign) main > .section.home-content-section > .def
   line-height: var(--heading-line-height);
 }
 
-body:where(.corp.corp-home-redesign) main > .section.home-content-section > .default-content-wrapper > p:not(.eyebrow) {
+body:where(.corp.corp-home-redesign) main > .section.home-content-section > .default-content-wrapper > p:not(:first-child) {
   margin: 0;
   color: var(--corp-text-charcoal);
 }
@@ -2642,12 +2642,12 @@ body:where(.corp.corp-home-redesign) main > .section.home-content-section > .def
     grid-template-columns: minmax(0, 1fr) minmax(0, 0.6fr);
   }
 
-  body:where(.corp.corp-home-redesign) main > .section.home-content-section > .default-content-wrapper > .eyebrow,
+  body:where(.corp.corp-home-redesign) main > .section.home-content-section > .default-content-wrapper > p:first-child:has(> strong:only-child),
   body:where(.corp.corp-home-redesign) main > .section.home-content-section > .default-content-wrapper > h2 {
     grid-column: 1;
   }
 
-  body:where(.corp.corp-home-redesign) main > .section.home-content-section > .default-content-wrapper > .eyebrow {
+  body:where(.corp.corp-home-redesign) main > .section.home-content-section > .default-content-wrapper > p:first-child:has(> strong:only-child) {
     grid-row: 1;
   }
 
@@ -2655,7 +2655,7 @@ body:where(.corp.corp-home-redesign) main > .section.home-content-section > .def
     grid-row: 2;
   }
 
-  body:where(.corp.corp-home-redesign) main > .section.home-content-section > .default-content-wrapper > p:not(.eyebrow) {
+  body:where(.corp.corp-home-redesign) main > .section.home-content-section > .default-content-wrapper > p:not(:first-child) {
     grid-column: 2;
   }
 

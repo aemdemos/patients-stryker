@@ -10,19 +10,6 @@ body.corp main .columns.home-digital.block[data-block-name="columns"] > div > di
   gap: 0 var(--space-block-l);
 }
 
-body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child > .eyebrow {
-  grid-column: 1 / -1;
-  width: fit-content;
-  margin: 0 0 var(--space-block);
-  padding: var(--space-block-xs);
-  background: var(--color-accent);
-  color: var(--color-black);
-  font-family: var(--display-font-family);
-  font-size: var(--body-font-size-xs);
-  font-weight: var(--font-weight-bold);
-  line-height: 1;
-}
-
 body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child > h2 {
   grid-column: 1 / -1;
   max-width: var(--container-narrow);
@@ -39,7 +26,7 @@ body.corp main .columns.home-digital.block[data-block-name="columns"] > div > di
   color: var(--corp-text-charcoal);
 }
 
-body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child > p:has(> strong):not(.button-wrapper) {
+body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child > p:has(> strong):not(.button-wrapper, :first-child) {
   display: flex;
   width: auto;
   flex-direction: column;
@@ -53,7 +40,7 @@ body.corp main .columns.home-digital.block[data-block-name="columns"] > div > di
   line-height: var(--body-line-height);
 }
 
-body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child > p:has(> strong):not(.button-wrapper) strong {
+body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child > p:has(> strong):not(.button-wrapper, :first-child) strong {
   font-family: var(--display-font-family);
   font-size: var(--heading-font-size-xxl);
   font-weight: var(--font-weight-bold);
@@ -66,6 +53,19 @@ body.corp main .columns.home-digital.block[data-block-name="columns"] > div > di
 
 body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child > p:has(> strong):not(.button-wrapper):nth-of-type(5) {
   color: var(--color-secondary);
+}
+
+body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child > p:first-child:has(> strong:only-child) {
+  grid-column: 1 / -1;
+  width: fit-content;
+  margin: 0 0 var(--space-block);
+  padding: var(--space-block-xs);
+  background: var(--color-accent);
+  color: var(--color-black);
+  font-family: var(--display-font-family);
+  font-size: var(--body-font-size-xs);
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
 }
 
 body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:last-child :is(.dm-video-wrapper, picture, video) {
