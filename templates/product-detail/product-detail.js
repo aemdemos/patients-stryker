@@ -129,7 +129,8 @@ function categoryList(categories) {
 
 /**
  * The product summary row (stryker.com #product-detail-container): Columns two equal right after
- * the hero (the first block of the section after the hero's, a hero fragment's included; of the
+ * the hero (the first block of the section after the hero's and its desktop-only / mobile-only
+ * image sections, a hero fragment's included; of the
  * first section when the page has no hero), the short description in its first cell, the right
  * half's own content (if any) in the second. The template adds the Contact button at the top of
  * the second cell (page metadata `Contact`, its link) and the Related categories at its end
@@ -144,7 +145,9 @@ function productSummary(main) {
   // (a hero from a fragment, not loaded yet: the page's first section is that fragment)
   let hero = sections.findIndex((s) => s.querySelector('.hero-corp'));
   if (hero < 0 && sections[0] && sections[0].querySelector('.block')?.matches('.fragment')) hero = 0;
-  const section = sections[hero + 1];
+  // (the hero's image as its own desktop-only / mobile-only sections, under a hero without
+  // one: Trevo NXT, Reprocessed HARMONIC; the summary row is the next section after them)
+  const section = sections.slice(hero + 1).find((s) => !s.matches('.desktop-only, .mobile-only'));
   const block = section && section.querySelector('.block');
   const cells = block && block.matches('.columns.columns-50-50') && block.children.length === 1
     ? [...block.firstElementChild.children] : [];

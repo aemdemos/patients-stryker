@@ -1,4 +1,6 @@
 /* eslint-disable */
+
+import CORP_LINK_REDIRECTS from '../corp-link-redirects.js';
 /* global WebImporter */
 
 /**
@@ -80,6 +82,10 @@ function rewriteSourceLink(href, hostRe = PATIENTS_HOST_RE) {
       .replace(/^-|-$/g, '')).join('/');
   }
   if (/(^|\/)index$/i.test(edsPath)) edsPath = edsPath.replace(/index$/i, '');
+  // a www.stryker.com page that redirects: its final target (corp-link-redirects.js)
+  if (hostRe === CORP_HOST_RE && CORP_LINK_REDIRECTS[edsPath.replace(/\/$/, '')]) {
+    return `${CORP_LINK_REDIRECTS[edsPath.replace(/\/$/, '')]}${suffix}`;
+  }
   return `${edsPath || '/'}${suffix}`;
 }
 
