@@ -897,6 +897,53 @@ function authoredCategories(main, doc) {
   });
 }
 
+/**
+ * Standardised pages build: a Related products grid (stryker.com .c-featured-content-grid:
+ * author-picked pages, each shown with its title and description — Artelon, Ankle Truss System,
+ * EP Sustainability) → its title as an underlined Heading 2 and its intro text, then
+ * `Cards Corp (teaser, three-up)` (stryker.com's related-product teasers) with one row per picked page, the page's link alone: the block fills each card
+ * from that page's query-index entry (title, description, image) at load time, so it follows the
+ * linked pages as stryker.com's grid does.
+ */
+function relatedProducts(main, doc) {
+  main.querySelectorAll('.c-featured-content-grid').forEach((grid) => {
+    if (grid.parentElement.closest('.c-featured-content-grid')) return;
+    const links = [...grid.querySelectorAll('.grid-item')].map((item) => item.querySelector('a[href]'))
+      .filter(Boolean);
+    const nodes = [];
+    const title = grid.querySelector('h2');
+    if (title && text(title)) {
+      const h2 = doc.createElement('h2');
+      const u = doc.createElement('u');
+      u.textContent = text(title);
+      h2.append(u);
+      nodes.push(h2);
+    }
+    const intro = grid.querySelector('.intro');
+    if (intro && text(intro)) {
+      const p = doc.createElement('p');
+      p.textContent = text(intro);
+      nodes.push(p);
+    }
+    const rows = links.map((a) => {
+      const href = a.getAttribute('href').replace(/^https?:\/\/www\.stryker\.com/, '')
+        .replace(/\/index\.html$/, '/').replace(/\.html(?=$|[?#])/, '');
+      const link = doc.createElement('a');
+      link.setAttribute('href', href);
+      link.textContent = href;
+      return [link];
+    });
+    const out = [];
+    if (nodes.length) out.push(richText(doc, nodes));
+    if (rows.length) {
+      const block = WebImporter.Blocks.createBlock(doc, { name: 'Cards Corp (teaser, three-up)', cells: rows });
+      block.setAttribute('data-keep', 'section');
+      out.push(block);
+    }
+    (grid.closest('.featuredcontentgrid') || grid).replaceWith(...out);
+  });
+}
+
 function sectionTitles(main, doc) {
   main.querySelectorAll('.c-section-title, .c-title').forEach((title) => {
     const nodes = [];
@@ -3049,6 +3096,7 @@ export default function transform(hookName, element, payload) {
   }
   if (STD_PAGES_IMPORT && stdProductPage(doc)) {
     authoredCategories(main, doc);
+    relatedProducts(main, doc);
     productSummary(main, doc);
   }
   sectionTitles(main, doc);
