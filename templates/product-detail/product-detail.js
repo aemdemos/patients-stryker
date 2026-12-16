@@ -10,10 +10,15 @@
  * (stryker/<unit>/en/procare-tile, tools/importer/import-procare-tile.js) after the page
  * content, before the small print, as on stryker.com: the fragment's first section is the
  * tile image (with a gold round arrow on it), the rest opens in a pop-up from it.
+ *
+ * Standardised product pages: the product summary row under the hero (productSummary): the
+ * Contact button and the Related categories beside the short description, built from the page
+ * metadata (`Contact`, `tags`, `Related categories: off`), as stryker.com's page template does.
  */
 import { getMetadata, toClassName } from '../../scripts/aem.js';
 import { loadFragment } from '../../blocks/fragment/fragment.js';
 import { decorateFirstPublished } from '../news-detail/news-detail.js';
+import CATEGORIES from './categories.js';
 
 /**
  * The folder of the shared fragments: for a draft page the review pages' one —
@@ -90,8 +95,73 @@ async function procareTile(main) {
   main.insertBefore(section, disclaimer);
 }
 
+/**
+ * The page's Related categories: the portfolio pages of its category tags (page metadata
+ * `tags`, categories.js), the broader ones first (portfolio, capability, specialty), then in the
+ * page's tag order, each once (as stryker.com lists them).
+ * @returns {{name: string, link: string}[]} The categories
+ */
+function relatedCategories() {
+  // (EDS writes the `tags` row as one article:tag meta per tag)
+  const tags = getMetadata('article:tag').split(',').map((t) => t.trim()).filter(Boolean);
+  const seen = new Set();
+  return tags.map((tag, i) => [CATEGORIES[tag], i])
+    .filter(([category]) => category)
+    .sort((a, b) => a[0].depth - b[0].depth || a[1] - b[1])
+    .map(([category]) => category)
+    .filter(({ link }) => !seen.has(link) && seen.add(link));
+}
+
+/**
+ * The product summary row under the hero (stryker.com #product-detail-container): the first
+ * Columns two equal whose second cell is empty, the short description in its first cell. The
+ * template fills the second cell: the Contact button (page metadata `Contact`, its link) and the
+ * Related categories (relatedCategories; none with `Related categories: off`).
+ * @param {Element} main The main element
+ */
+function productSummary(main) {
+  const contact = getMetadata('contact');
+  const categories = getMetadata('related-categories').toLowerCase() === 'off' ? [] : relatedCategories();
+  if (!contact && !categories.length) return;
+  const block = [...main.querySelectorAll('.columns.columns-50-50')].find((b) => {
+    const rows = [...b.children];
+    const cells = rows.length === 1 ? [...rows[0].children] : [];
+    return cells.length === 2 && !cells[1].textContent.trim() && !cells[1].children.length;
+  });
+  if (!block) return;
+  block.classList.add('product-summary');
+  const cell = block.firstElementChild.lastElementChild;
+  if (contact) {
+    const p = document.createElement('p');
+    p.className = 'button-wrapper product-summary-contact';
+    const a = document.createElement('a');
+    a.className = 'button primary';
+    a.href = contact;
+    a.textContent = 'Contact';
+    p.append(a);
+    cell.append(p);
+  }
+  if (categories.length) {
+    const title = document.createElement('h2');
+    title.className = 'product-summary-categories-title';
+    title.textContent = 'Related categories';
+    const list = document.createElement('ul');
+    list.className = 'product-summary-categories';
+    categories.forEach(({ name, link }) => {
+      const li = document.createElement('li');
+      const a = document.createElement('a');
+      a.href = link;
+      a.textContent = name;
+      li.append(a);
+      list.append(li);
+    });
+    cell.append(title, list);
+  }
+}
+
 export default function decorate(doc) {
   if (!doc.body.classList.contains('standardised')) return;
+  productSummary(doc.querySelector('main'));
   // a stryker.com news article reviewed as the standard pages: its date line at the top
   // (`first-published`, as on the news pages; stryker.com .c-publish-date "26-Aug-2021")
   if (getMetadata('first-published')) decorateFirstPublished(doc);

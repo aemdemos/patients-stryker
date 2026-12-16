@@ -348,6 +348,12 @@ export default {
     if (STD_PAGES_IMPORT) {
       const entry = stdPageEntry(new URL(params.originalURL).pathname);
       if (entry && entry.tags && entry.tags.length) meta.tags = entry.tags.join(', ');
+      // the product summary row's right half (long-page-detail-corp-sections.js productSummary,
+      // templates/product-detail): the Contact button's link, and `off` when stryker.com shows
+      // no Related categories on the page
+      const contact = document.documentElement.getAttribute('data-std-contact');
+      if (contact) meta.Contact = contact;
+      if (document.documentElement.getAttribute('data-std-categories') === 'off') meta['Related categories'] = 'off';
     }
     // the Last Updated line is not shown for now (`show` turns it on, scripts/corp.js)
     if (published) {
