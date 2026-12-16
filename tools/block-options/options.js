@@ -526,6 +526,7 @@ export const BLOCK_OPTIONS = {
         id: 'box-end',
         label: 'Box length',
         flags: [
+          ['box-start', 'Starts at the line in the cell', { needs: ['box', 'rule'], hint: 'The box starts at the horizontal line (---) you put in the cell; the text before the line sits above the box. The line itself doesn’t show. With “Ends at the line” the next line ends the box' }],
           ['box-end', 'Ends at the line in the cell', { needs: ['box', 'rule'], hint: 'The box holds the cell’s text down to the horizontal line (---) you put in the cell; the text after the line sits under the box. The line itself doesn’t show' }],
         ],
       },
@@ -577,6 +578,7 @@ export const BLOCK_OPTIONS = {
           ['quote-last', 'Pull quote in the last cell', { needs: ['cells-2+'], hint: 'The last cell is a pull quote in a white shadow box' }],
           ['quote-3vw', 'Large pull quote beside a photo', { needs: ['image-first'], hint: 'A large pull quote beside a photo' }],
           ['number-quote', 'Numbered quotes', { needs: ['cells-3'], hint: 'A number, a photo and a quote side by side' }],
+          ['number-photo', 'Number beside a photo', { needs: ['cells-3'], hint: 'A big number right-aligned beside the photo, the text after them (2/12 + 5/12 + 4/12 from 900px; below that the number and photo side by side, the text under them)' }],
         ],
       },
       {
@@ -791,6 +793,7 @@ export const BLOCK_OPTIONS = {
           ['title-above', 'Title above the image', { needs: ['images', 'text'], hint: 'Each card’s title sits above its image' }],
           ['no-text', 'Image only', { needs: ['images'], hint: 'Images at their own size, centred, linked to the link of the card; no text shown' }],
           ['image-centre', 'Images centred at their size', { needs: ['images'], hint: 'Each image at its own size, centred in the card (e.g. icons), as Columns' }],
+          ['image-gap-s', 'Title close to the image', { needs: ['images', 'text'], hint: 'The title 20px under the image at every width (30px from 600px by default)' }],
           ['border', 'Card text in a box', { needs: ['images', 'text'], hint: 'A white soft-shadow box with the text, overlapping the image' }],
         ],
       },
