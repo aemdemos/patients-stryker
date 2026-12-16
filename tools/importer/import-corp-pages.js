@@ -75,6 +75,12 @@ const parsers = {
 // run after everything else. The review build instead ends with the Text style markers (the
 // bracket tags → `:start-x:` … `:end:`), on its draft pages (no page corrections).
 const correctionTransformers = [pageCorrectionsTransformer];
+// standardised pages build: share images that aren't on Dynamic Media, as a web copy in the
+// document (stryker.com page path → the copy, in the page's media folder in DA, where it is
+// uploaded with the page; the local copy is content/<that path>)
+const SHARE_IMAGE_COPIES = {
+  '/us/en/spine/products/cranial-guidance-software.html': 'https://content.da.live/aemdemos/patients-stryker/us/en/spine/products/media/cranial-guidance-software-share.jpg',
+};
 // standardised pages build: fragment documents at their real place (std-pages.js)
 if (STD_PAGES_IMPORT) setFragmentPathRule(stdFragmentPath);
 
@@ -292,6 +298,16 @@ export default {
       // (a Photoshop or TIFF original too: Dynamic Media serves it as an image, XeroGel)
       const dam = og.match(/^https?:\/\/www\.stryker\.com\/content\/dam\/.*\/([^/?#]+)\.(?:jpe?g|png|gif|webp|psd|tiff?)$/i);
       if (dam) meta.Image = `https://media-assets.stryker.com/is/image/stryker/${dam[1]}`;
+      // a share image that isn't on Dynamic Media (the user chose, 2026-12-16): a web copy of
+      // stryker.com's file in the document (Cranial Guidance Software's is a 6.4 MB CMYK .psd;
+      // the copy is a 1200px JPEG converted from it, in the page's media folder)
+      const copy = SHARE_IMAGE_COPIES[new URL(params.originalURL).pathname];
+      if (copy) {
+        const img = document.createElement('img');
+        img.setAttribute('src', copy);
+        img.setAttribute('alt', meta.Title || '');
+        meta.Image = img;
+      }
     }
     const keywords = document.querySelector('meta[name="keywords" i]')?.getAttribute('content')?.trim();
     if (keywords) meta.Keywords = keywords;
