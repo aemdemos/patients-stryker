@@ -18619,7 +18619,7 @@ var CustomImportScript = (() => {
         const target = group.closest(".accordion") || group.closest(".c-accordion") || group;
         target.replaceWith(h.richText(doc, [title]), ...body);
       });
-      colctrl.setAttribute("data-columns", "");
+      colctrl.setAttribute("data-columns", "accordions");
     });
   }
   function accordionsInColumns(main, doc, h) {
@@ -23571,7 +23571,9 @@ var CustomImportScript = (() => {
         firstRule ? "left-border-bottom" : "",
         // (product pages: the row's image columns; an icon beside its text, Sage CHG cloths' 25+)
         stdProductPage(doc) && smallImages(filled.filter((col) => col.querySelector(".c-standalone-image img"))) ? "image-centre" : "",
-        stdProductPage(doc) && colctrl.getAttribute("data-std-valign") === "middle" ? "valign-middle" : ""
+        stdProductPage(doc) && colctrl.getAttribute("data-std-valign") === "middle" ? "valign-middle" : "",
+        // (product pages: a plate row of open accordions, plateColumns)
+        colctrl.getAttribute("data-columns") === "accordions" ? "accordions" : ""
       ].filter(Boolean).join(", ");
       const cells = columns.map((col) => cellNodes(col, doc));
       const style = rowCopyStyle(cells, doc);
@@ -26217,7 +26219,12 @@ var CustomImportScript = (() => {
   };
 
   // tools/importer/slide-position.js
-  var SLIDE_SIDES = { "text-left": [6, 50], "text-right": [55, 5], "text-wide": [5, 5] };
+  var SLIDE_SIDES = {
+    "text-left": [5, 50],
+    "text-narrow": [5, 60],
+    "text-right": [55, 5],
+    "text-wide": [5, 5]
+  };
   var SLIDE_HEIGHTS = {
     "text-top": 5,
     "text-upper": 18,
@@ -26828,6 +26835,7 @@ var CustomImportScript = (() => {
         cells.push([lead]);
         const placed = [
           "text-left",
+          "text-narrow",
           "text-right",
           "text-wide",
           "text-top",
