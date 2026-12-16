@@ -219,6 +219,7 @@
 .st-checks-filter { display: flex; flex-direction: column; gap: 6px; }
 .st-checks-cats { display: flex; flex-direction: column; gap: 2px; }
 .st-filters .st-checks-cat { font-weight: 500; }
+.st-filters .ui-ms-item { color: var(--c-ink); font-weight: 500; }
 .st-checks { display: inline-flex; gap: 6px; align-items: center; }
 .st-checks-n { min-inline-size: 26px; font-variant-numeric: tabular-nums; font-weight: 700; }
 .st-checks-squares { display: inline-flex; gap: 2px; }

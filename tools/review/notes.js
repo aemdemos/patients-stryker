@@ -323,7 +323,19 @@ export function createNotes({
       draft = null;
       render();
     },
+    // (the note selected, or null)
+    get selected() { return selected; },
+    /**
+     * a note selected (its outline highlighted, shown on its page), or, when it is selected
+     * already, no note any more (15 Dec 2026: a second click on the note, in the list or on its
+     * number, takes the selection off: the selected note shows even with the outlines hidden)
+     */
     async select(id) {
+      if (id && id === selected) {
+        selected = null;
+        render();
+        return;
+      }
       selected = id;
       const note = notes.find((n) => n.id === id);
       // a note on the source: its screenshot, at its width, then its pin

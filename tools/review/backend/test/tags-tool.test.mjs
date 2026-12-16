@@ -104,16 +104,28 @@ try {
   await p.waitForFunction(() => /Saved/.test(document.querySelector('.st-tag-row:nth-child(2) .st-tag-said')?.textContent || ''), null, { timeout: 15000 }).catch(() => null);
   await p.waitForTimeout(800);
   check('the colour\'s name in the row', /tool test: hero to check/.test(await tagsOf(A)), await tagsOf(A));
-  const opts = await p.$$eval('.st-tag option', (o) => o.map((x) => x.textContent));
+  const opts = await p.$$eval('.st-f-tag .ui-ms-item', (o) => o.map((x) => x.textContent));
   // (other pages may carry the colour already: people try tags on Stage too)
   check('… and in the Tag filter', opts.some((t) => /tool test: hero to check \(\d+\)/.test(t)), JSON.stringify(opts));
   // the filter
   await p.fill('.st-search', '');
-  await p.selectOption('.st-tag', 'red');
+  // (15 Dec 2026: several tags may be ticked; here the one)
+  await p.click('.st-f-tag summary');
+  await p.check('.st-f-tag input[value="red"]');
+  await p.keyboard.press('Escape');
   await p.waitForTimeout(800);
   const only = await p.$$eval('.st-table tbody tr small.rs-muted', (s) => s.map((x) => x.textContent));
   check('the Tag filter: the tagged page, not the other one', only.includes(A) && !only.includes(B), JSON.stringify(only));
-  await p.selectOption('.st-tag', '');
+  // (two tags: red or "no tag" shows both pages, the other one has no tag)
+  await p.fill('.st-search', SEARCH);
+  await p.click('.st-f-tag summary');
+  await p.check('.st-f-tag input[value="none"]');
+  await p.waitForTimeout(800);
+  const either = await p.$$eval('.st-table tbody tr small.rs-muted', (s) => s.map((x) => x.textContent));
+  const sum = await p.textContent('.st-f-tag summary');
+  check('several tags: the pages with either (the tagged page and the untagged one)', either.includes(A) && either.includes(B) && /^Tag: .+, no tag$/.test(sum), JSON.stringify({ either: either.length, sum }));
+  await p.click('.st-f-tag .ui-ms-clear');
+  await p.keyboard.press('Escape');
   // the selection bar: both pages, then the tag off again
   await p.fill('.st-search', SEARCH);
   await p.waitForTimeout(800);

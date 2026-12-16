@@ -63,8 +63,13 @@ try {
   await p.click('.st-tile.st-unreviewed');
   await p.fill('.st-search', 'news');
   await p.selectOption('.st-order', 'path');
-  const tpl = await p.$$eval('.st-template option', (os) => os.map((o) => o.value).filter(Boolean)[0] || '');
-  if (tpl) await p.selectOption('.st-template', tpl);
+  // (a template: ticked in its filter, several possible since 15 Dec 2026)
+  const tpl = await p.$$eval('.st-f-template .ui-ms-item input', (os) => os.map((o) => o.value)[0] || '');
+  if (tpl) {
+    await p.click('.st-f-template summary');
+    await p.check(`.st-f-template input[value="${tpl}"]`);
+    await p.keyboard.press('Escape');
+  }
   await p.check('.st-new');
   await p.uncheck('.st-new');
   await p.waitForTimeout(300);
@@ -80,7 +85,7 @@ try {
     picked: [...document.querySelectorAll('.st-tile.st-picked')].map((t) => t.className),
     search: document.querySelector('.st-search').value,
     order: document.querySelector('.st-order').value,
-    template: document.querySelector('.st-template').value,
+    template: [...document.querySelectorAll('.st-f-template input:checked')].map((i) => i.value).join(),
   }));
   check('refresh: the picked status kept', after.picked.length === 1 && JSON.stringify(after.picked) === JSON.stringify(before.picked), JSON.stringify({ before, after }));
   check('refresh: search, order, template kept', after.search === 'news' && after.order === 'path' && after.template === tpl, JSON.stringify(after));
@@ -88,7 +93,11 @@ try {
   // the scroll position: on the full list (a filtered list may be too short to scroll)
   await p.click('.st-tile.st-picked');
   await p.fill('.st-search', '');
-  await p.selectOption('.st-template', '');
+  if (tpl) {
+    await p.click('.st-f-template summary');
+    await p.click('.st-f-template .ui-ms-clear');
+    await p.keyboard.press('Escape');
+  }
   await p.waitForTimeout(300);
   await p.evaluate(() => window.scrollTo(0, 1500));
   await p.waitForTimeout(600);
