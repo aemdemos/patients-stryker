@@ -3286,6 +3286,12 @@ export default function transform(hookName, element, payload) {
       // stays the page hero it is)
       const title = el.querySelector('.textBoxId .c-largeheadline h1');
       if (el.querySelector('.textBoxId .c-page-hero')) return;
+      // (only a simple text box: one Large Headline without a coloured box, its curated CTAs; a
+      // richer one, Target Tetra's two boxed headlines or Q Guidance's button sets, stays the
+      // page's text with the image under it, as the hero would crop the image behind the text)
+      const box = el.querySelector('.textBoxId');
+      if (box.querySelectorAll('.c-largeheadline').length !== 1 || box.querySelector('.buttonset')
+        || box.querySelector('.c-largeheadline .has-background')) return;
       if (!title || !text(title)) return;
       el.setAttribute('data-keep', 'section');
       el.setAttribute('data-std-fw-hero', '');

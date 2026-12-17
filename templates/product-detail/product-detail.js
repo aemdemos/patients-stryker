@@ -153,6 +153,10 @@ function productSummary(main) {
   // (a hero from a fragment, not loaded yet: the page's first section is that fragment)
   let hero = sections.findIndex((s) => s.querySelector('.hero-corp'));
   if (hero < 0 && sections[0] && sections[0].querySelector('.block')?.matches('.fragment')) hero = 0;
+  // (no hero block: the page title and its image as text, Target Tetra; the summary row is the
+  // first section holding a block)
+  const firstBlock = sections.findIndex((s) => s.querySelector('.block'));
+  if (hero < 0 && firstBlock > 0) hero = firstBlock - 1;
   // (the hero's image as its own desktop-only / mobile-only sections, under a hero without
   // one: Trevo NXT, Reprocessed HARMONIC; the summary row is the next section after them)
   const section = sections.slice(hero + 1).find((s) => !s.matches('.desktop-only, .mobile-only'));

@@ -147,6 +147,7 @@ export const BLOCK_OPTIONS = {
         when: 'image-slide',
         flags: [
           ['framed', 'Framed, with shadow', { hint: 'In the page width with a soft shadow, instead of full width' }],
+          ['no-shadow', 'No shadow', { needs: ['framed'], hint: 'A framed banner without the soft shadow' }],
           ['video-background', 'Video background', { needs: ['video'], hint: 'The video in the first row plays muted and looping behind the headline' }],
         ],
       },
