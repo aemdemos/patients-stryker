@@ -56,7 +56,9 @@
  */
 
 import { videoLink } from '../parsers/video.js';
-import { STD_DRAFT_IMPORT, stdProductPage, stdReviewPage } from './corp-text-markers.js';
+import {
+  STD_DRAFT_IMPORT, STD_PAGES_IMPORT, stdProductPage, stdReviewPage,
+} from './corp-text-markers.js';
 import { SECTION_OPTIONS } from '../../block-options/options.js';
 
 const SOURCE_ORIGIN = 'https://www.stryker.com';
@@ -268,11 +270,20 @@ function sameLineText(node, direction) {
  * label alone on its line gets the `body-font-bold` section style.
  */
 function reviewPlainBoldLabels(root, wholeParagraphs) {
+  const doc = root.ownerDocument;
   [...root.querySelectorAll('b')].forEach((b) => {
     if (b.closest('.futura-bold') || b.querySelector('.futura-bold') || b.parentElement.closest('b')) return;
     if (!text(b) || sameLineText(b, 'previousSibling') || sameLineText(b, 'nextSibling')) return;
     const block = b.closest('p, li, h1, h2, h3, h4, h5, h6');
     if (!block || block.matches('h1, h2, h3, h4, h5, h6')) return;
+    // standardised pages build: a paragraph that is plain bold as a whole (AXS Catalyst 5's
+    // "Stable delivery", CLOUT's "Indications for use") is Humanist bold on stryker.com, where
+    // Bold alone on its line is Futura on the site: the `[[body-font]…]` tag (Text style `body`)
+    if (STD_PAGES_IMPORT && text(block) === text(b) && !b.closest('a') && !b.querySelector('a, .urw-egyptienne')) {
+      b.before(doc.createTextNode('[[body-font]'));
+      b.after(doc.createTextNode(']'));
+      return;
+    }
     if (!wholeParagraphs && text(block) === text(b)) return;
     block.setAttribute('data-section-style', 'body-font-bold');
   });
@@ -729,8 +740,10 @@ function reviewCleanRichText(root, { wholeParagraphs = false } = {}) {
 
   // a Futura bold link alone on its line (Mako refreshers "REGISTER": teal Futura bold
   // text, not a button, no arrow) → bold + underline link, as the standalone links above (a
-  // bold link alone would become a button), in a section with the `no-arrow` style
-  const squashed = (el) => el.textContent.replace(/[\s\u00a0]+/g, '');
+  // bold link alone would become a button), in a section with the `no-arrow` style; Text style tags
+  // around it don't count (the link bars' "[[color-light-gray]ABOUT]": Invision, teal Futura bold
+  // jump links on stryker.com)
+  const squashed = (el) => el.textContent.replace(/\[\[[^\]]*\]|\]/g, '').replace(/[\s\u00a0]+/g, '');
   root.querySelectorAll('.futura-bold a[href], a[href] .futura-bold').forEach((el) => {
     const a = el.closest('a[href]');
     const block = a.closest('p, li');
@@ -741,6 +754,29 @@ function reviewCleanRichText(root, { wholeParagraphs = false } = {}) {
     const u = doc.createElement('u');
     while (a.firstChild) u.append(a.firstChild);
     a.append(u);
+    // standardised pages build: a colour around the link (the link bars' light grey span) is not
+    // the link's on stryker.com, which draws it in its own teal: its tag goes, with its closing ]
+    if (STD_PAGES_IMPORT) {
+      const walker = doc.createTreeWalker(block, 4);
+      const texts = [];
+      for (let t = walker.nextNode(); t; t = walker.nextNode()) texts.push(t);
+      const at = texts.findIndex((t) => a.contains(t));
+      let open = 0;
+      texts.forEach((t, n) => {
+        if (a.contains(t)) return;
+        if (n < at) {
+          t.textContent = t.textContent.replace(/\[\[color-[a-z0-9-]+\]/g, () => {
+            open += 1;
+            return '';
+          });
+          return;
+        }
+        while (open > 0 && t.textContent.includes(']')) {
+          t.textContent = t.textContent.replace(']', '');
+          open -= 1;
+        }
+      });
+    }
   });
 
   // staging build (draft pages): a Heading 2 that is Futura bold throughout, in no size of its own,
@@ -1276,6 +1312,33 @@ function reviewRichTextNodes(component, doc) {
   nodes.forEach((node) => {
     if (node.copyStyle === null) node.copyStyle = first ? first.copyStyle : (size || '');
   });
+  // standardised pages build, product pages: each paragraph carries its own copy size and
+  // serif as Text style markers (as the column rows' do, reviewRowCopyStyle), not as a section
+  // style: a section style is lost wherever the text doesn't make a section of its own (a rich
+  // text beside a table, AXS Vecta's 21px "Specifications"); headings keep their own handling
+  if (STD_PAGES_IMPORT && stdProductPage(doc)) {
+    const wrap = (el, tag) => {
+      if (!el.firstChild || el.textContent.trimStart().startsWith(`[[${tag}]`)) return;
+      el.prepend(doc.createTextNode(`[[${tag}]`));
+      el.append(doc.createTextNode(']'));
+    };
+    nodes.filter((node) => node.nodeType === 1 && !/^H\d$/.test(node.tagName)
+      && typeof node.copyStyle === 'string' && node.copyStyle).forEach((node) => {
+      const own = node.copyStyle.split(',').map((v) => v.trim()).filter(Boolean);
+      const copySize = own.find((v) => /^p-\d/.test(v));
+      const tag = [copySize ? `text-${copySize.slice(2)}` : '', own.includes('serif') ? 'serif' : ''].filter(Boolean).join(',');
+      if (!tag || !text(node)) return;
+      if (node.matches('ul, ol')) {
+        node.querySelectorAll('li').forEach((li) => {
+          const ps = li.querySelectorAll(':scope > p');
+          if (ps.length) ps.forEach((p) => wrap(p, tag));
+          else if (!li.querySelector('ul, ol')) wrap(li, tag);
+        });
+      } else if (node.matches('p, li, div')) wrap(node, tag);
+      else return;
+      node.copyStyle = own.filter((v) => v !== copySize && v !== 'serif').join(', ');
+    });
+  }
   return { nodes, centred, size };
 }
 
@@ -1427,6 +1490,36 @@ function imageNodes(component, doc) {
 }
 
 function buttonNodes(component, doc) {
+  // standardised pages build: a curated CTA's own texts (a video's caption under it, SonicAnchor
+  // "SonicAnchor animation" + its description: p.cta-subtitle Futura bold 21px, p.cta-description
+  // body text): a 1.5x Bold line and a paragraph, before its links
+  const texts = [];
+  if (STD_PAGES_IMPORT) {
+    // (its image above them, .cta-img: Prime Series "Improved local monitoring")
+    component.querySelectorAll('.cta-img img[src]').forEach((src) => {
+      const p = doc.createElement('p');
+      const img = doc.createElement('img');
+      img.setAttribute('src', src.getAttribute('src'));
+      img.setAttribute('alt', src.getAttribute('alt') || '');
+      p.append(img);
+      texts.push(p);
+    });
+    component.querySelectorAll('.cta-title, .cta-subtitle, .cta-description').forEach((el) => {
+      if (!text(el) || el.closest('a')) return;
+      const p = doc.createElement('p');
+      if (el.matches('.cta-description')) p.textContent = text(el);
+      else {
+        const strong = doc.createElement('strong');
+        strong.textContent = text(el);
+        p.append(doc.createTextNode('[[text-1-5]'), strong, doc.createTextNode(']'));
+      }
+      texts.push(p);
+    });
+  }
+  return [...texts, ...buttonLinks(component, doc)];
+}
+
+function buttonLinks(component, doc) {
   return [...component.querySelectorAll('a[href]')].filter((a) => text(a)).map((source) => {
     const a = doc.createElement('a');
     a.setAttribute('href', newTabHref(source, absoluteAsset(source.getAttribute('href'))));
@@ -2364,7 +2457,7 @@ function stdDropSpacers(sections) {
     const sec = sections[i];
     if (sec.kind === 'spacer' && !sec.nodes.length && !sec.keepSpacer) {
       const next = sections.slice(i + 1).find((s) => s.nodes.length);
-      if (sec.anchor && next) next.anchor = [sec.anchor, next.anchor].filter(Boolean).join(', ');
+      if (sec.anchor && next) next.anchor = [...new Set([sec.anchor, next.anchor].filter(Boolean).join(', ').split(', '))].join(', ');
       // a rule the spacer carried goes to the next section too
       if (/\b(separator|divider)\b/.test(sec.style || '') && next) {
         // (a rule across the window stays across the window)
@@ -2589,6 +2682,18 @@ export default function buildArticle(element, {
         // Platform")
         const ambient = stdReviewPage(doc) && [...component.querySelectorAll('[data-asset-path]')]
           .some((el) => !el.getAttribute('data-asset-path').startsWith('/content/dam/'));
+        // a slide that is an XF whose content an earlier step took for the slide matching
+        // (Copilot's "Introducing Copilot", NPseal's "Portable healing"): an empty carousel; its
+        // place is kept for the slide's Fragment block (slideFragments, import-corp-pages.js)
+        if (!component.querySelector('img') && !ambient && stdProductPage(doc)
+          && !component.closest('.slick-cloned')) {
+          const slot = doc.createElement('p');
+          slot.setAttribute('data-std-slide-slot', '');
+          slot.textContent = 'slide';
+          startSection('kept').nodes.push(slot);
+          current = null;
+          return;
+        }
         if (!component.querySelector('img') && !ambient) return;
         // a single slide whose button is grey, blue or purple (a.btn-gray "Contact us", a.btn-blue
         // "Join our talent network"): that Buttons colour; the slides of a carousel get it per
@@ -2677,6 +2782,18 @@ export default function buildArticle(element, {
         section.nodes.push(h2);
         heading.remove();
       }
+      // standardised pages build: the grid's description under its title (h3
+      // .c-customizable-description, Vocera "Explore Vocera products and solutions."): a paragraph
+      if (STD_PAGES_IMPORT) {
+        component.querySelectorAll('.c-customizable-description').forEach((desc) => {
+          if (text(desc)) {
+            const p = doc.createElement('p');
+            p.textContent = text(desc);
+            section.nodes.push(p);
+          }
+          desc.remove();
+        });
+      }
       section.nodes.push(component);
       current = null;
       return;
@@ -2747,7 +2864,9 @@ export default function buildArticle(element, {
       const lines = headlineNodes(component, doc);
       if (lines.length) {
         const heading = rename(lines[0], 'h1');
-        heading.querySelectorAll('strong, em').forEach(unwrap);
+        // (standardised pages build: the title keeps its Bold / Bold + Italic, the Futura bold
+        // and gold stryker.com draws it in: Cranial Guidance Software's gold title)
+        if (!STD_PAGES_IMPORT) heading.querySelectorAll('strong, em').forEach(unwrap);
         startSection('headline', 'headline-2vw').nodes.push(heading, ...lines.slice(1));
         current = null;
         return;
@@ -2896,7 +3015,7 @@ export default function buildArticle(element, {
     if (n > 1) {
       // the anchors of merged spacers (review build) stay on the one section
       const anchors = sections.slice(i, i + n).map((sec) => sec.anchor).filter(Boolean);
-      if (anchors.length) sections[i].anchor = anchors.join(', ');
+      if (anchors.length) sections[i].anchor = [...new Set(anchors.join(', ').split(', '))].join(', ');
       sections.splice(i + 1, n - 1);
       sections[i].style = `spacer, ${SIZES[n - 1]}`;
     }

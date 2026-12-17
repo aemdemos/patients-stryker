@@ -48,8 +48,9 @@ import PRODUCT_XFS from '../product-detail-xf.js';
 import REVIEW_XFS from '../review-pages-xf.js';
 import SLIDE_XFS from '../product-detail-slide-xf.js';
 import {
-  STD_DRAFT_IMPORT, STD_REVIEW_IMPORT, stdProductPage, stdReviewPage,
+  STD_DRAFT_IMPORT, STD_REVIEW_IMPORT, STD_PAGES_IMPORT, stdProductPage, stdReviewPage,
 } from './corp-text-markers.js';
+import XF_TEXT from '../std-xf-text.js';
 
 const TEMPLATES = ['long-page-detail-corp', 'long-page-detail-corp-fragments'];
 
@@ -299,6 +300,18 @@ export function blankLineSpacers(document, url) {
  * @param {Element} main
  */
 export function edsLinkPaths(main) {
+  // every link to a www.stryker.com page is root-relative, migrated or not (one not migrated
+  // yet 404s until it is): with or without .html (/productexperience/Legal/Agreement, the
+  // country index /index.html, a folder). Only other sites stay absolute, and so do assets
+  // (/content/dam/…, files), which are not pages of this site
+  main.querySelectorAll('a[href]').forEach((a) => {
+    const m = a.getAttribute('href').trim().match(/^https?:\/\/(?:www\.)?stryker\.com(?=[/?#]|$)\/*(.*)$/i);
+    if (!m) return;
+    const [, path, suffix = ''] = `/${m[1]}`.match(/^([^?#]*)([?#].*)?$/);
+    if (path.startsWith('/content/dam/') || /\.(?!html?$)[a-z0-9]{2,5}$/i.test(path)) return;
+    const page = path.replace(/^\/content\/stryker(?=\/)/, '').replace(/(^|\/)index\.html?$/i, '$1').replace(/\.html?$/i, '');
+    a.setAttribute('href', `${page || '/'}${suffix}`);
+  });
   main.querySelectorAll('a[href^="/"]').forEach((a) => {
     const href = a.getAttribute('href');
     if (href.startsWith('//') || href.startsWith('/content/')) return;
@@ -368,6 +381,19 @@ function slotSignature(slot) {
   const row = (colctrl.parentElement.className.match(/\bcols[\w-]*/) || [''])[0].replace(/-/g, '_');
   const column = rowColumns(colctrl).findIndex((col) => col.contains(slot)) + 1;
   return `${row}:${column}`;
+}
+
+/**
+ * Standardised pages build: an XF holding the page's H1 (the neurovascular product heroes, e.g.
+ * Broadway: the title is in the hero fragment) gives the page its title, so the page's first
+ * section title stays what it is on stryker.com (not promoted to a second H1); read as
+ * `data-xf-title` on the document (hasTitle).
+ * @param {Element} slot The XF slot about to be replaced by its Fragment block
+ */
+function markXfTitle(slot) {
+  if (!STD_PAGES_IMPORT) return;
+  const h1 = [...slot.querySelectorAll('h1')].find((h) => text(h));
+  if (h1) slot.ownerDocument.documentElement.setAttribute('data-xf-title', '');
 }
 
 function fragmentBlock(doc, path) {
@@ -464,8 +490,29 @@ export function slideFragments(main, document, page) {
   const all = stdPageList(document, 'slides') || SLIDE_XFS[page];
   const slides = all && all.filter(([desktop]) => !done.includes(desktop));
   if (!slides) return '';
+  // (the slides' heroes only: a hero without media, the page hero of a .c-page-hero with no
+  // image — LIFEPAK 15's title above its slides — has no slide XF)
   const heroes = [...main.querySelectorAll('table')]
-    .filter((t) => /^hero corp\b/i.test((t.rows[0] && t.rows[0].textContent.trim()) || ''));
+    .filter((t) => /^hero corp\b/i.test((t.rows[0] && t.rows[0].textContent.trim()) || ''))
+    .filter((t) => [...t.rows].slice(1).some(isMediaRow));
+  // the places of slides that are XFs whose content went to the matching (an emptied carousel,
+  // long-page-detail-corp-article.js): with the heroes, in page order, one per slide XF
+  const places = [...main.querySelectorAll('[data-std-slide-slot]')];
+  if (places.length && heroes.length + places.length === slides.length) {
+    const targets = [...main.querySelectorAll('table, [data-std-slide-slot]')]
+      .filter((el) => heroes.includes(el) || places.includes(el));
+    const left = [];
+    targets.forEach((el, i) => {
+      if (!places.includes(el)) {
+        left.push(slides[i]);
+        return;
+      }
+      // the desktop XF (a phone XF has no place of its own here: noted in the QA report)
+      el.replaceWith(fragmentBlock(document, reviewFragmentPath(slides[i][0])));
+    });
+    slides.splice(0, slides.length, ...left);
+  }
+  main.querySelectorAll('[data-std-slide-slot]').forEach((el) => el.remove());
   if (heroes.length !== slides.length) {
     return `${heroes.length} Hero (corp) blocks for ${slides.length} slide XFs: slides left inline`;
   }
@@ -619,18 +666,54 @@ export function dropEmptySections(main) {
 }
 
 /**
+ * The standardised pages build: a page that shows fewer XF slots than the export lists (an XF
+ * it doesn't render, e.g. Sports Medicine's "sm-test" beside its contact header and contact
+ * XFs) matches each slot to its XF by the XF's opening words (std-xf-text.js); a slot without
+ * text takes the next XF without text, in order. Null when a slot finds no XF.
+ * @param {Element[]} slots The page's XF slots, in order
+ * @param {Array<string|null>} xfs The export's XFs of the page, in order
+ * @returns {Array<string|null>|null} The XF of each slot
+ */
+function matchXfsByText(slots, xfs) {
+  const norm = (t) => t.replace(/\s+/g, ' ').trim().toLowerCase();
+  const left = xfs.map((xf, i) => ({ xf, i }));
+  const take = (k) => left.splice(k, 1)[0].xf;
+  const matched = slots.map((slot) => {
+    const t = norm(slot.textContent || '');
+    if (t) {
+      const k = left.findIndex(({ xf }) => {
+        const sig = xf && XF_TEXT[xf];
+        if (!sig) return false;
+        const head = sig.slice(0, 40);
+        return t.startsWith(head) || t.includes(head) || sig.startsWith(t.slice(0, 40));
+      });
+      if (k >= 0) return take(k);
+    }
+    const k = left.findIndex(({ xf }) => xf && !XF_TEXT[xf]);
+    return k >= 0 ? take(k) : undefined;
+  });
+  return matched.includes(undefined) ? null : matched;
+}
+
+/**
  * In review (product pages, staging build): every XF the page places becomes a Fragment block
  * in its place (docs/standardisation/fragment.md), matched to the export's list by order (the
  * page shows its XF components in the export's order). A slot count that doesn't match the
- * export leaves the slots to the long-page-detail handling.
+ * export leaves the slots to the long-page-detail handling (the standardised pages build first
+ * matches fewer slots to the export's XFs by their text, matchXfsByText).
  * @returns {boolean} true when the slots were handled
  */
 function productFragments(main, doc, xfs) {
   const slots = [...main.querySelectorAll('.experiencefragment')]
     .filter((slot) => !slot.parentElement.closest('.experiencefragment'));
-  if (!xfs || slots.length !== xfs.length) return false;
+  if (!xfs) return false;
+  let order = xfs;
+  if (slots.length !== xfs.length) {
+    order = STD_PAGES_IMPORT && slots.length < xfs.length ? matchXfsByText(slots, xfs) : null;
+    if (!order) return false;
+  }
   slots.forEach((slot, i) => {
-    const path = xfs[i] && reviewFragmentPath(xfs[i]);
+    const path = order[i] && reviewFragmentPath(order[i]);
     const empty = !text(slot) && !slot.querySelector('img, [data-asset-path], iframe');
     if (!path || empty) {
       slot.remove();
@@ -638,6 +721,7 @@ function productFragments(main, doc, xfs) {
     }
     const block = fragmentBlock(doc, path);
     block.setAttribute('data-keep', 'section');
+    markXfTitle(slot);
     slot.replaceWith(block);
   });
   return true;
@@ -765,12 +849,267 @@ function experienceFragments(main, doc, xfs, slots) {
     if (!path) return;
     const block = fragmentBlock(doc, path);
     block.setAttribute('data-keep', 'section');
+    markXfTitle(slot);
     slot.replaceWith(block);
   });
   missingXfs(main, doc, xfs, matched);
 }
 
+/**
+ * Standardised pages build: the product summary row under a product page's hero (stryker.com
+ * #product-detail-container, two halves): the short description (.c-page-short-description:
+ * its heading and text) on the left, the Contact button and the Related categories
+ * (.c-tagcrumb) on the right. The row is `Columns (columns-50-50)` right after the hero: the
+ * left half's content (the description, any rich text under it) in the first cell, the right
+ * half's own content (if any) in the second. The product-detail template adds to that cell the
+ * Contact button (page metadata `Contact`, its link) and the Related categories, which it
+ * builds from the page's tags (none with `Related categories: off`, a page stryker.com shows
+ * none on). The two metadata values go to the import script on the document element
+ * (data-std-contact, data-std-categories). No row when the page shows none of it.
+ */
+function productSummary(main, doc) {
+  const container = main.querySelector('#product-detail-container');
+  // (a page without the row shows no Related categories on stryker.com either)
+  if (!container) {
+    doc.documentElement.setAttribute('data-std-categories', 'off');
+    return;
+  }
+  const description = container.querySelector('.c-page-short-description');
+  const contact = container.querySelector('.c-contact-button a[href]');
+  const categories = container.querySelector('.c-tagcrumb .c-tagcrumb-item a[href]');
+  if (contact) {
+    // the business unit's contact page, without .html (an index page: its folder)
+    const href = contact.getAttribute('href').replace(/^https?:\/\/www\.stryker\.com/, '')
+      .replace(/\/index\.html$/, '/').replace(/\.html(?=$|[?#])/, '');
+    doc.documentElement.setAttribute('data-std-contact', href);
+  }
+  if (!categories) doc.documentElement.setAttribute('data-std-categories', 'off');
+  // the order stryker.com lists them in (its tag tree's, which the export doesn't give): the
+  // import writes the page's category tags in it (import-corp-pages.js), the template keeps it
+  const order = [...container.querySelectorAll('.c-tagcrumb .c-tagcrumb-item a[href]')]
+    .map((a) => a.getAttribute('href').replace(/^https?:\/\/www\.stryker\.com/, '').replace(/\.html(?=$|[?#])/, ''));
+  if (order.length) doc.documentElement.setAttribute('data-std-category-order', order.join('|'));
+  const rich = (nodes) => {
+    const rte = doc.createElement('div');
+    rte.className = 'c-rich-text-editor';
+    const inner = doc.createElement('div');
+    inner.className = 'left-to-right';
+    inner.append(...nodes);
+    rte.append(inner);
+    return rte;
+  };
+  // the description as the rich text it is on stryker.com (a heading, then paragraphs):
+  // imported as any rich text, its plain bold, sizes and footnotes included; its heading's bold
+  // is the heading's own Egyptienne on stryker.com (500), not Futura
+  if (description) {
+    const nodes = [...description.querySelectorAll(':scope > h3, .c-page-short-description-content > *')]
+      .map((el) => el.cloneNode(true));
+    nodes.filter((el) => el.matches('h3')).forEach((h) => h.querySelectorAll('b').forEach((b) => b.replaceWith(...b.childNodes)));
+    description.replaceWith(rich(nodes));
+  }
+  // the right half's own content (a secondary link, "View product resources" on ENT pages)
+  // stays in its cell; the template adds the Contact button before it, the categories after
+  container.querySelectorAll('.c-contact-button, .c-tagcrumb').forEach((el) => el.remove());
+  container.querySelectorAll('.c-secondary-cta').forEach((cta) => {
+    const links = [...cta.querySelectorAll('a[href]')].map((a) => {
+      const p = doc.createElement('p');
+      const link = a.cloneNode(true);
+      // an action link (a.action-link: Futura bold teal text, "Additional resources") is a bold
+      // underlined link (authoring conventions), as the curated CTAs' link lists
+      if (link.matches('.action-link')) {
+        const u = doc.createElement('u');
+        u.append(...link.childNodes);
+        link.append(u);
+        const strong = doc.createElement('strong');
+        strong.append(link);
+        p.append(strong);
+      } else p.append(link);
+      return p;
+    });
+    cta.replaceWith(rich(links));
+  });
+  const halves = [...container.querySelectorAll(':scope > .row > div')];
+  const cells = halves.map((half) => cellNodes(half, doc));
+  if (!cells.some((c) => c.length) && !contact && !categories) {
+    container.remove();
+    return;
+  }
+  const block = WebImporter.Blocks.createBlock(doc, {
+    name: 'Columns (columns-50-50)',
+    cells: [[0, 1].map((i) => (cells[i] && cells[i].length ? cells[i] : ''))],
+  });
+  block.setAttribute('data-keep', 'section');
+  container.replaceWith(block);
+}
+
+/**
+ * Standardised pages build: a Related categories component authored in the page (stryker.com
+ * .tagcrumb in a column, 3D Systems; not the summary row's): its heading, "Related categories",
+ * where it is; the product-detail template adds the page's categories under it, built from its
+ * tags as the summary row's.
+ */
+function authoredCategories(main, doc) {
+  main.querySelectorAll('.c-tagcrumb').forEach((crumb) => {
+    if (crumb.closest('#product-detail-container')) return;
+    // the order stryker.com lists them in (as the summary row's, productSummary, which wins)
+    const order = [...crumb.querySelectorAll('.c-tagcrumb-item a[href]')]
+      .map((a) => a.getAttribute('href').replace(/^https?:\/\/www\.stryker\.com/, '').replace(/\.html(?=$|[?#])/, ''));
+    if (order.length && !doc.documentElement.hasAttribute('data-std-category-order')) {
+      doc.documentElement.setAttribute('data-std-category-order', order.join('|'));
+    }
+    const h3 = doc.createElement('h3');
+    h3.textContent = text(crumb.querySelector('.c-tagcrumb-title')) || 'Related categories';
+    (crumb.closest('.tagcrumb') || crumb).replaceWith(richText(doc, [h3]));
+  });
+}
+
+/**
+ * Standardised pages build: a Related products grid (stryker.com .c-featured-content-grid:
+ * author-picked pages, each shown with its title and description — Artelon, Ankle Truss System,
+ * EP Sustainability) → its title as an underlined Heading 2 and its intro text, then
+ * `Cards Corp (teaser, three-up)` (stryker.com's related-product teasers) with one row per picked page, the page's link alone: the block fills each card
+ * from that page's query-index entry (title, description, image) at load time, so it follows the
+ * linked pages as stryker.com's grid does.
+ */
+function relatedProducts(main, doc) {
+  main.querySelectorAll('.c-featured-content-grid').forEach((grid) => {
+    if (grid.parentElement.closest('.c-featured-content-grid')) return;
+    const links = [...grid.querySelectorAll('.grid-item')].map((item) => item.querySelector('a[href]'))
+      .filter(Boolean);
+    const nodes = [];
+    const title = grid.querySelector('h2');
+    if (title && text(title)) {
+      const h2 = doc.createElement('h2');
+      const u = doc.createElement('u');
+      u.textContent = text(title);
+      h2.append(u);
+      nodes.push(h2);
+    }
+    const intro = grid.querySelector('.intro');
+    if (intro && text(intro)) {
+      const p = doc.createElement('p');
+      p.textContent = text(intro);
+      nodes.push(p);
+    }
+    const rows = links.map((a) => {
+      const href = a.getAttribute('href').replace(/^https?:\/\/www\.stryker\.com/, '')
+        .replace(/\/index\.html$/, '/').replace(/\.html(?=$|[?#])/, '');
+      const link = doc.createElement('a');
+      link.setAttribute('href', href);
+      link.textContent = href;
+      return [link];
+    });
+    const out = [];
+    if (nodes.length) out.push(richText(doc, nodes));
+    if (rows.length) {
+      const block = WebImporter.Blocks.createBlock(doc, { name: 'Cards Corp (teaser, three-up)', cells: rows });
+      block.setAttribute('data-keep', 'section');
+      out.push(block);
+    }
+    (grid.closest('.featuredcontentgrid') || grid).replaceWith(...out);
+  });
+}
+
+/**
+ * Standardised pages build: a related-content grid without images (stryker.com .c-customizeable
+ * whose items have no picture — HeartSine's "Additional resources": "Disclosure and safety
+ * information" + "Learn more"): its title as an underlined Heading 2, then each item's title
+ * (a linked Heading 3), its text and its links (action links as bold underlined links, the
+ * authoring conventions). Grids with images stay the Cards Corp (teaser) parser's.
+ */
+function textOnlyRelated(main, doc) {
+  main.querySelectorAll('.c-customizeable').forEach((grid) => {
+    if (grid.querySelector('.item img')) return;
+    // a grid holding only its title (Power-LOAD's "Resources and downloads" above the downloads
+    // list): that title, an underlined Heading 2 as the section titles
+    if (!grid.querySelector('.item')) {
+      const only = grid.querySelector('h2');
+      if (!only || !text(only)) return;
+      const h2 = doc.createElement('h2');
+      const u = doc.createElement('u');
+      u.textContent = text(only);
+      h2.append(u);
+      (grid.closest('.customizable') || grid).replaceWith(richText(doc, [h2]));
+      return;
+    }
+    const nodes = [];
+    const clean = (href) => href.replace(/^https?:\/\/www\.stryker\.com/, '')
+      .replace(/\/index\.html$/, '/').replace(/\.html(?=$|[?#])/, '');
+    const title = grid.querySelector('h2');
+    if (title && text(title)) {
+      const h2 = doc.createElement('h2');
+      const u = doc.createElement('u');
+      u.textContent = text(title);
+      h2.append(u);
+      nodes.push(h2);
+    }
+    grid.querySelectorAll('.item').forEach((item) => {
+      const head = item.querySelector('h3, h4');
+      if (head && text(head)) {
+        const h3 = doc.createElement('h3');
+        const a = head.querySelector('a[href]');
+        if (a) {
+          const link = doc.createElement('a');
+          link.setAttribute('href', clean(a.getAttribute('href')));
+          link.textContent = text(head);
+          h3.append(link);
+        } else h3.textContent = text(head);
+        nodes.push(h3);
+      }
+      item.querySelectorAll('p').forEach((para) => {
+        if (!text(para) || para.querySelector('a.action-link')) return;
+        const p = doc.createElement('p');
+        p.textContent = text(para);
+        nodes.push(p);
+      });
+      item.querySelectorAll('a.action-link[href]').forEach((a) => {
+        const link = doc.createElement('a');
+        link.setAttribute('href', clean(a.getAttribute('href')));
+        const u = doc.createElement('u');
+        u.textContent = text(a);
+        link.append(u);
+        const strong = doc.createElement('strong');
+        strong.append(link);
+        const p = doc.createElement('p');
+        p.append(strong);
+        nodes.push(p);
+      });
+    });
+    if (!nodes.length) return;
+    (grid.closest('.customizable') || grid).replaceWith(richText(doc, nodes));
+  });
+}
+
+const anchorSlug = (s) => s.toLowerCase().replace(/[^0-9a-z]/gi, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
+
+/**
+ * Standardised pages build: an empty Large Headline holding a section `anchor` before `el` (the
+ * article builder's spacer; its anchor goes to the section that follows). Inside a column row it
+ * goes before the row, which a spacer in a cell would not survive (Invision's "about").
+ */
+function anchorBefore(el, anchors, doc) {
+  const spacer = doc.createElement('div');
+  spacer.className = 'c-largeheadline';
+  spacer.setAttribute('data-anchor', anchors.join(', '));
+  let top = el.closest('.colctrl') || el;
+  while (top.parentElement && top.parentElement.closest('.colctrl')) top = top.parentElement.closest('.colctrl');
+  if (top !== el && top.parentElement.matches('.cols, .cols2, .cols3, .cols4') && top.parentElement.children.length === 1) top = top.parentElement;
+  top.before(spacer);
+}
+
 function sectionTitles(main, doc) {
+  // the page's in-page link targets (#about, …/claw-ii.html#resources)
+  // (and #contact, which fragments link to too: InZone's hero "Contact us" button)
+  const linked = new Set([...doc.querySelectorAll('a[href*="#"]')]
+    .map((a) => anchorSlug(a.getAttribute('href').split('#')[1] || '')).filter(Boolean).concat('contact'));
+  // standardised pages build: an accordion that is a #link target (stryker.com .c-accordion
+  // id="resources", the foot-and-ankle "RESOURCES" jump links) is its section's anchor
+  if (STD_PAGES_IMPORT) {
+    main.querySelectorAll('.c-accordion[id]').forEach((acc) => {
+      const id = anchorSlug(acc.id);
+      if (linked.has(id)) anchorBefore(acc.closest('.accordion') || acc, [id], doc);
+    });
+  }
   main.querySelectorAll('.c-section-title, .c-title').forEach((title) => {
     const nodes = [];
     const heading = title.querySelector('h2');
@@ -795,11 +1134,31 @@ function sectionTitles(main, doc) {
       spacer.className = 'c-largeheadline';
       // review build: its title (data-title) is the jump bar target, the section's `anchor`
       // (blocks/sticky-nav reads .section[data-anchor]); the id the jump bar links to
-      const label = STD_DRAFT_IMPORT && (title.getAttribute('data-title') || '').trim();
-      if (label) spacer.setAttribute('data-anchor', label.toLowerCase().replace(/[^0-9a-z]/gi, '-').replace(/-+/g, '-').replace(/^-|-$/g, ''));
+      // (standardised pages build: or its id alone, Vocera's "connect", "marketo-form")
+      const label = STD_DRAFT_IMPORT && ((title.getAttribute('data-title') || '').trim()
+        || (STD_PAGES_IMPORT ? (title.id || '').trim() : ''));
+      // standardised pages build: the title's id too, where stryker.com's #links point when it
+      // differs from the title (Oculan's "Contact us" is id="contact": "Contact us" buttons
+      // link to #contact)
+      const id = STD_PAGES_IMPORT && label ? anchorSlug(title.id || '') : '';
+      const anchors = label ? [...new Set([anchorSlug(label), id].filter(Boolean))] : [];
+      if (anchors.length) spacer.setAttribute('data-anchor', anchors.join(', '));
+      // standardised pages build: a jump bar target inside a column row (Invision's "about",
+      // "specification") would be lost in the row's cell: it goes before the row, a section
+      // anchor of its own
+      if (STD_PAGES_IMPORT && anchors.length && title.closest('.colctrl')) {
+        anchorBefore(title, anchors, doc);
+        title.remove();
+        return;
+      }
       title.replaceWith(spacer);
       return;
     }
+    // standardised pages build: a titled section title that is a #link target (Triathlon TS
+    // "Request more info" is id="contact") is its section's anchor too
+    const named = STD_PAGES_IMPORT
+      && [(title.getAttribute('data-title') || '').trim(), (title.id || '').trim()].map(anchorSlug).filter(Boolean);
+    if (named && named.some((n) => linked.has(n))) anchorBefore(title, [...new Set(named)], doc);
     title.replaceWith(richText(doc, nodes));
   });
 }
@@ -1281,7 +1640,16 @@ function reviewCellNodes(col, doc) {
           out.push(titleHeading(lines, doc));
         } else out.push(...lines);
       } else if (c.matches('.c-curatedcta, .buttonset')) out.push(...buttonNodes(c, doc));
-      else out.push(c);
+      else if (c.matches('table') && /^fragment$/i.test(text(c.querySelector('th')))) {
+        // an XF in a column (Power-PRO 2 Smart Equipment Management): a block can't sit in a
+        // cell, so its link alone on its line, which loads the fragment there (scripts.js)
+        const link = c.querySelector('td a');
+        if (link) {
+          const p = doc.createElement('p');
+          p.append(link);
+          out.push(p);
+        }
+      } else out.push(c);
     });
   // only a line between texts stays (one at the start or end of a cell, or two in a row,
   // draws nothing on stryker.com that the cell's own spacing doesn't)
@@ -1999,7 +2367,14 @@ function reviewColumnRows(main, doc) {
         };
         const parts = columns.map((col, i) => {
           if (i === at) return stdProductPage(doc) ? formColumn(col) : [form];
-          if (col.querySelector('table[data-keep]')) return asides.filter((t) => col.contains(t));
+          // (a column holding a block, a fragment for one, keeps its text too: the
+          // Interventional Spine "Be in the know" text above its social icons fragment)
+          if (col.querySelector('table[data-keep]')) {
+            if (!STD_PAGES_IMPORT) return asides.filter((t) => col.contains(t));
+            const nodes = cellNodes(col, doc);
+            nodes.filter((n) => n.matches && !n.matches('table')).forEach((n) => side.push([n]));
+            return nodes.map((n) => (n.matches && n.matches('table') ? n : box([n])));
+          }
           const nodes = cellNodes(col, doc);
           if (nodes.length) side.push(nodes);
           return nodes.length ? [box(nodes)] : [];
@@ -2546,7 +2921,8 @@ function banners(main, doc) {
 function fullWidthImages(main, doc) {
   main.querySelectorAll('.imgBoxId.full-width-img').forEach((box) => {
     const img = box.querySelector('img');
-    if (!img) return;
+    // (a page hero's image stays in it: hero-full-width-image.js)
+    if (!img || box.closest('[data-std-fw-hero]')) return;
     const desktop = (box.querySelector('source[srcset]') || {}).getAttribute?.('srcset') || img.getAttribute('src');
     const phone = img.getAttribute('src');
     const alt = img.getAttribute('alt') || '';
@@ -2900,6 +3276,27 @@ export default function transform(hookName, element, payload) {
   // the banners as Hero Corp (the review build: the hero parsers, import-corp-pages.js)
   if (!STD_DRAFT_IMPORT) banners(main, doc);
   main.querySelectorAll('.fullWidthImageHero').forEach((el) => el.setAttribute('data-keep', 'section'));
+  // standardised pages build, product pages: a Full Width Image whose text box holds the page
+  // title (High Speed Drills: title, copy and "Contact us" over the shadowed image) is the page
+  // hero, as a Full Width Image Hero is (hero-full-width-image.js), not an image under loose text
+  if (STD_PAGES_IMPORT && stdProductPage(doc)) {
+    main.querySelectorAll('.fullWidthImage').forEach((el) => {
+      if (el.closest('.fullWidthImageHero') || !el.querySelector('.imgBoxId img')) return;
+      // (its text a Large Headline, which the parser reads; a Page Hero in the text box, Trevo NXT,
+      // stays the page hero it is)
+      const title = el.querySelector('.textBoxId .c-largeheadline h1');
+      if (el.querySelector('.textBoxId .c-page-hero')) return;
+      // (only a simple text box: one Large Headline without a coloured box, its curated CTAs; a
+      // richer one, Target Tetra's two boxed headlines or Q Guidance's button sets, stays the
+      // page's text with the image under it, as the hero would crop the image behind the text)
+      const box = el.querySelector('.textBoxId');
+      if (box.querySelectorAll('.c-largeheadline').length !== 1 || box.querySelector('.buttonset')
+        || box.querySelector('.c-largeheadline .has-background')) return;
+      if (!title || !text(title)) return;
+      el.setAttribute('data-keep', 'section');
+      el.setAttribute('data-std-fw-hero', '');
+    });
+  }
   fullWidthImages(main, doc);
   spaceUrlColons(main, doc);
   const nav = localNav(main, doc);
@@ -2920,14 +3317,38 @@ export default function transform(hookName, element, payload) {
   if (!(stdProductPage(doc) && productFragments(main, doc, pageXfs))) {
     experienceFragments(main, doc, PAGE_XFS[path] || [], PAGE_XF_SLOTS[path]);
   }
+  if (STD_PAGES_IMPORT && stdProductPage(doc)) {
+    authoredCategories(main, doc);
+    relatedProducts(main, doc);
+    textOnlyRelated(main, doc);
+    productSummary(main, doc);
+  }
+  // standardised pages build: a carousel whose slide is text only (no image or video: Copilot's
+  // "Introducing Copilot", once a slide XF stryker.com no longer serves) is that text, its
+  // Large Headlines where the carousel was
+  if (STD_PAGES_IMPORT && stdProductPage(doc)) {
+    main.querySelectorAll('.c-autocarousel').forEach((carousel) => {
+      if (carousel.closest('.slick-cloned') || carousel.querySelector('img, video, iframe, [data-asset-path]')) return;
+      const parts = [...carousel.querySelectorAll('.carouselslide:not(.slick-cloned) .overlayparsys > *')]
+        .filter((el) => text(el));
+      if (parts.length) (carousel.closest('.carouselslidegroup') || carousel).replaceWith(...parts);
+    });
+  }
   sectionTitles(main, doc);
   downloadTitles(main, doc);
   videoCaptions(main, doc);
   if (STD_DRAFT_IMPORT) dataTables(main, doc);
   const hasTitle = productXf
     || !!(main.querySelector('.h1-title h1') && text(main.querySelector('.h1-title h1')))
-    || !!main.querySelector('.fullWidthImageHero h1, .c-autocarousel h1')
-    || main.hasAttribute('data-banner-title');
+    || !!main.querySelector('.fullWidthImageHero h1, .c-autocarousel h1, [data-std-fw-hero] h1')
+    || main.hasAttribute('data-banner-title')
+    // standardised pages build: a page hero's H1 (.c-page-hero .title, made the hero's title
+    // below) is the page title too, so the first section title (Audion's "Features and
+    // benefits") or Large Headline stays what it is on stryker.com, not a second H1
+    || (STD_PAGES_IMPORT && [...main.querySelectorAll('.c-page-hero h1')].some((x) => text(x)))
+    || (STD_PAGES_IMPORT && doc.documentElement.hasAttribute('data-xf-title'))
+    // (or in its slides' fragments: the neurovascular heroes, InZone, Target)
+    || (STD_PAGES_IMPORT && stdProductPage(doc) && (stdPageList(doc, 'slides') || []).some((pair) => pair && pair[0]));
   main.removeAttribute('data-banner-title');
   // no title: the first non-empty Large Headline or rich-text heading (in source order) is
   // the page H1 (e.g. the Mako thank-you page's "Thank you for registering." H4); any other

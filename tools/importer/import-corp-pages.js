@@ -8,6 +8,7 @@
 // videos, video detail pages, text articles, medical-education pages, landing pages.
 
 // PARSER IMPORTS
+import CATEGORIES from '../../templates/product-detail/categories.js';
 import videoParser from './parsers/video.js';
 import cardsCorpResourcesParser from './parsers/cards-corp-resources.js';
 import cardsCorpTeaserParser from './parsers/cards-corp-teaser.js';
@@ -30,7 +31,9 @@ import {
   stdPageEntry, stdFragmentPath, setStdPage, stdTemplate,
 } from './std-pages.js';
 import { procareUnit } from './procare-tile.js';
-import { markStripes, markButtonTops } from './hero-corp-std-import.js';
+import {
+  markStripes, markButtonTops, fullWidthHeroSlides, longTextHeroes,
+} from './hero-corp-std-import.js';
 import dmImagesTransformer from './transformers/patients-stryker-dm-images.js';
 import semanticTransformer from './transformers/long-page-detail-corp-semantic.js';
 import pageCorrectionsTransformer from './transformers/corp-page-corrections.js';
@@ -51,7 +54,7 @@ const PAGE_TEMPLATE = {
     { name: 'cards-corp-teaser', instances: ['.c-customizeable'] },
     // review build: the heroes by their parsers
     ...(STD_DRAFT_IMPORT ? [
-      { name: 'hero-full-width-image', instances: ['.fullWidthImageHero'] },
+      { name: 'hero-full-width-image', instances: ['.fullWidthImageHero', '.fullWidthImage[data-std-fw-hero]'] },
       { name: 'hero-image-slide', instances: ['.c-autocarousel'] },
     ] : []),
   ],
@@ -75,6 +78,24 @@ const parsers = {
 // run after everything else. The review build instead ends with the Text style markers (the
 // bracket tags → `:start-x:` … `:end:`), on its draft pages (no page corrections).
 const correctionTransformers = [pageCorrectionsTransformer];
+
+// slide XFs whose own URL stryker.com no longer serves (404, checked December 17, 2026): Copilot's
+// "Introducing Copilot" carousel, NPseal's "Portable healing" carousel
+const GONE_SLIDE_XFS = [
+  '/content/experience-fragments/stryker/neurosurgical/en/products/copilot/copilot-carousel/master',
+  '/content/experience-fragments/stryker/orthopaedic-instruments/en/products/npseal/portable-healing-carousel/master',
+];
+// standardised pages build: share images that aren't on Dynamic Media, as a web copy in the
+// document (stryker.com page path → the copy, in the page's media folder in DA, where it is
+// uploaded with the page; the local copy is content/<that path>)
+const SHARE_IMAGE_COPIES = {
+  '/us/en/spine/products/cranial-guidance-software.html': 'https://content.da.live/strykerenterprise/stryker-com/us/en/spine/products/media/cranial-guidance-software-share.jpg',
+  '/us/en/nse/products/qosmic-led-headlight.html': 'https://content.da.live/strykerenterprise/stryker-com/us/en/nse/products/media/qosmic-led-headlight-share.jpg',
+  '/us/en/communications/products/connected-or-ip.html': 'https://content.da.live/strykerenterprise/stryker-com/us/en/communications/products/media/connected-or-ip-share.jpg',
+  '/us/en/ent/products/reinforced-anesthesia-needle.html': 'https://content.da.live/strykerenterprise/stryker-com/us/en/ent/products/media/reinforced-anesthesia-needle-share.jpg',
+  '/us/en/neurovascular/products/axs-lift.html': 'https://content.da.live/strykerenterprise/stryker-com/us/en/neurovascular/products/media/axs-lift-share.jpg',
+  '/us/en/trauma-and-extremities/products/swanson.html': 'https://content.da.live/strykerenterprise/stryker-com/us/en/trauma-and-extremities/products/media/swanson-share.jpg',
+};
 // standardised pages build: fragment documents at their real place (std-pages.js)
 if (STD_PAGES_IMPORT) setFragmentPathRule(stdFragmentPath);
 
@@ -149,7 +170,10 @@ export default {
       setStdPage(sourceTemplate);
       if (entry) {
         document.documentElement.setAttribute('data-std-page-xfs', JSON.stringify(entry.xfs));
-        document.documentElement.setAttribute('data-std-page-slides', JSON.stringify(entry.slides));
+        // (not the slide XFs stryker.com no longer serves: their URL answers 404, the content
+        // lives only in the page, whose carousel then imports as it is)
+        const slides = (entry.slides || []).filter((pair) => !pair || !GONE_SLIDE_XFS.includes(pair[0]));
+        document.documentElement.setAttribute('data-std-page-slides', JSON.stringify(slides));
       }
     }
     if (STD_PAGES_IMPORT || (STD_REVIEW_IMPORT && REVIEW_XFS[sourcePath])) {
@@ -213,6 +237,10 @@ export default {
       // kind of page; the template written is data-std-template's
       document.body.setAttribute('data-template', 'product-detail');
     }
+    // standardised pages build: a full-width image hero is a one-slide carousel's slide
+    if (STD_PAGES_IMPORT && stdProductPage(document)) fullWidthHeroSlides(document);
+    // …and a long-text hero a two-column row
+    if (STD_PAGES_IMPORT && stdProductPage(document)) longTextHeroes(document);
     // in review, product pages: the stripe band under a carousel, read by the hero parser
     if (stdProductPage(document)) markStripes(document);
     // …and where a slide's lone button sits
@@ -286,6 +314,27 @@ export default {
     main.appendChild(document.createElement('hr'));
     const meta = WebImporter.Blocks.getMetadata(document);
     if (meta.Title) meta.Title = meta.Title.replace(/\s*\|\s*Stryker\s*$/i, '');
+    // standardised pages build: the share image (og:image, a stryker.com DAM thumbnail) as its
+    // Dynamic Media address, the same file name in the stryker Scene7 catalogue
+    // (…/images/Thumbnail_IsolibriumSurface.jpg → media-assets.stryker.com/is/image/stryker/
+    // Thumbnail_IsolibriumSurface), so every image of the page is a Dynamic Media link and the
+    // document holds no copied image
+    if (STD_PAGES_IMPORT) {
+      const og = document.querySelector('meta[property="og:image"]')?.getAttribute('content') || '';
+      // (a Photoshop or TIFF original too: Dynamic Media serves it as an image, XeroGel)
+      const dam = og.match(/^https?:\/\/www\.stryker\.com\/content\/dam\/.*\/([^/?#]+)\.(?:jpe?g|png|gif|webp|psd|tiff?)$/i);
+      if (dam) meta.Image = `https://media-assets.stryker.com/is/image/stryker/${dam[1]}`;
+      // a share image that isn't on Dynamic Media (the user chose, 2026-12-16): a web copy of
+      // stryker.com's file in the document (Cranial Guidance Software's is a 6.4 MB CMYK .psd;
+      // the copy is a 1200px JPEG converted from it, in the page's media folder)
+      const copy = SHARE_IMAGE_COPIES[new URL(params.originalURL).pathname];
+      if (copy) {
+        const img = document.createElement('img');
+        img.setAttribute('src', copy);
+        img.setAttribute('alt', meta.Title || '');
+        meta.Image = img;
+      }
+    }
     const keywords = document.querySelector('meta[name="keywords" i]')?.getAttribute('content')?.trim();
     if (keywords) meta.Keywords = keywords;
     meta.site = 'corp';
@@ -302,7 +351,8 @@ export default {
     // (other builds, main #575) an empty (or missing) stryker.com description stays empty: an
     // empty Description row publishes <meta name="description" content="">, as stryker.com's
     // <meta name="description"/>, instead of the one EDS writes from the first paragraph
-    if (!meta.Description && !STD_DRAFT_IMPORT) {
+    // (the standardised pages build too: the page's real description, empty when stryker.com's is)
+    if (!meta.Description && (!STD_DRAFT_IMPORT || STD_PAGES_IMPORT)) {
       const { Title, ...rest } = meta;
       Object.keys(meta).forEach((key) => delete meta[key]);
       Object.assign(meta, Title === undefined ? {} : { Title }, { Description: '' }, rest);
@@ -320,6 +370,32 @@ export default {
     if (publishDate) meta['publish-date'] = publishDate;
     // standardised pages build: the page switches on the standardised look (scripts/corp.js)
     if (STD_PAGES_IMPORT) meta.standardised = 'true';
+    // standardised pages build: the page's tags as the customer's AEM export has them (cq:tags,
+    // std-pages-xf.js), comma-separated as the news pages' `tags` row; the stryker.com grids find
+    // pages by them (query index)
+    if (STD_PAGES_IMPORT) {
+      const entry = stdPageEntry(new URL(params.originalURL).pathname);
+      if (entry && entry.tags && entry.tags.length) {
+        // the category tags in the order stryker.com lists the page's Related categories
+        // (productSummary: data-std-category-order); the other tags keep their places
+        const order = (document.documentElement.getAttribute('data-std-category-order') || '').split('|').filter(Boolean);
+        const rank = (tag) => (CATEGORIES[tag] ? order.indexOf(CATEGORIES[tag].link) : -1);
+        const ranked = entry.tags.filter((tag) => rank(tag) >= 0).sort((x, y) => rank(x) - rank(y));
+        const queue = [...ranked];
+        const tags = entry.tags.map((tag) => (rank(tag) >= 0 ? queue.shift() : tag));
+        meta.tags = tags.join(', ');
+        // (the template then lists them in that order, not the broader ones first)
+        if (ranked.length) meta['Related categories'] = 'tag order';
+      }
+      // the product summary row's right half (long-page-detail-corp-sections.js productSummary,
+      // templates/product-detail): the Contact button's link, and `off` when stryker.com shows
+      // no Related categories on the page
+      const contact = document.documentElement.getAttribute('data-std-contact');
+      if (contact) meta.Contact = contact;
+      if (document.documentElement.getAttribute('data-std-categories') === 'off') {
+        meta['Related categories'] = meta['Related categories'] ? 'off, tag order' : 'off';
+      }
+    }
     // the Last Updated line is not shown for now (`show` turns it on, scripts/corp.js)
     if (published) {
       meta.published = published;

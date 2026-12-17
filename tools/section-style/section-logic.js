@@ -79,6 +79,8 @@ export function sectionFactsOf(html, near = [], draft = []) {
       const a = p.querySelector('a');
       return a && p.textContent.trim() === a.textContent.trim();
     }),
+    // a Bold + Underline link (authoring conventions: a.link-strong once decorated)
+    boldLinks: !!section.querySelector('a.link-strong, strong a u, strong u a'),
   };
 }
 
@@ -100,6 +102,7 @@ export function sectionUnfit(needs, facts, draft = []) {
     'background-or-divider': draft.some((o) => /^box-/.test(o) || o === 'divider') ? '' : 'pick a background or Line above first',
     gradient: draft.some((o) => /^box-.+-gradient$/.test(o)) ? '' : 'pick a gradient background first',
     buttons: facts.buttons ? '' : 'needs a button in the section (a link alone on its line)',
+    'bold-links': facts.boldLinks ? '' : 'needs a Bold + Underline link in the section',
   };
   return needs.map((n) => reasons[n]).find(Boolean) || '';
 }

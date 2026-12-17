@@ -696,12 +696,39 @@ export function decorateInlineBold(main) {
 }
 
 /**
+ * In review (standardised pages): a section's `anchor` (Section Metadata, `data-anchor`) is also
+ * its id, so an in-page link to it (#contact: "Contact an expert", the Contact button) scrolls
+ * there as on stryker.com, not only the jump bar (sticky-nav.js); an id already on the page wins.
+ * @param {Element} main The container element
+ */
+function anchorIds(main) {
+  const taken = (id) => document.getElementById(id) || main.querySelector(`[id="${CSS.escape(id)}"]`);
+  main.querySelectorAll('.section[data-anchor]').forEach((section) => {
+    // (merged spacers give one section several anchors, comma-separated: sticky-nav.js)
+    const anchors = [...new Set(section.dataset.anchor.split(',').map((a) => a.trim()).filter(Boolean))];
+    anchors.filter((anchor) => !taken(anchor)).forEach((anchor) => {
+      if (!section.id) {
+        section.id = anchor;
+        return;
+      }
+      const target = document.createElement('span');
+      target.id = anchor;
+      target.className = 'section-anchor';
+      section.prepend(target);
+    });
+  });
+}
+
+/**
  * Corp blocks built from section styles. Runs on <main> and on fragments, after the
  * section metadata is applied and before the blocks are decorated.
  * @param {Element} main The container element
  */
 export function decorateSections(main) {
-  if (document.body.classList.contains('standardised')) buildTabPanelSections(main);
+  if (document.body.classList.contains('standardised')) {
+    buildTabPanelSections(main);
+    anchorIds(main);
+  }
   // a fragment's sections (decorated before the Fragment block shows them, outside the page):
   // `fragment-section`, so a page theme can leave a shared fragment's text in its own sizes
   if (!main.isConnected) {

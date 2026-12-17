@@ -147,6 +147,17 @@ export default async function decorate(block) {
       if (styles.length) sections.forEach((s) => s.classList.add(...styles));
       const { anchor } = section.dataset;
       if (anchor && !sections[0].dataset.anchor) sections[0].dataset.anchor = anchor;
+      // and the in-page link targets made from it (scripts/corp.js anchorIds: the section's id,
+      // its .section-anchor spans), so #contact still scrolls to the contact form fragment
+      // (a fragment section with an id of its own keeps it: the host's becomes an anchor span)
+      sections[0].prepend(...section.querySelectorAll(':scope > .section-anchor'));
+      if (section.id && !sections[0].id) sections[0].id = section.id;
+      else if (section.id && sections[0].id !== section.id) {
+        const target = document.createElement('span');
+        target.id = section.id;
+        target.className = 'section-anchor';
+        sections[0].prepend(target);
+      }
     }
     section.replaceWith(...sections);
     return;

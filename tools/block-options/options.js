@@ -147,6 +147,7 @@ export const BLOCK_OPTIONS = {
         when: 'image-slide',
         flags: [
           ['framed', 'Framed, with shadow', { hint: 'In the page width with a soft shadow, instead of full width' }],
+          ['no-shadow', 'No shadow', { needs: ['framed'], hint: 'A framed banner without the soft shadow' }],
           ['video-background', 'Video background', { needs: ['video'], hint: 'The video in the first row plays muted and looping behind the headline' }],
         ],
       },
@@ -945,6 +946,13 @@ export const SECTION_OPTIONS = {
         ['btn-purple', 'Purple', { needs: ['buttons'], hint: 'The section’s buttons in purple' }],
         ['btn-blue', 'Blue', { needs: ['buttons'], hint: 'The section’s buttons in blue' }],
         ['btn-gray', 'Grey', { needs: ['buttons'], hint: 'The section’s buttons in dark grey' }],
+      ],
+    },
+    {
+      id: 'links',
+      label: 'Links',
+      flags: [
+        ['no-arrow', 'Bold underlined links without arrow', { needs: ['bold-links'], hint: 'The section’s Bold + Underline links as teal Futura bold text, no › arrow (stryker.com jump-link bars, e.g. Invision)' }],
       ],
     },
     {

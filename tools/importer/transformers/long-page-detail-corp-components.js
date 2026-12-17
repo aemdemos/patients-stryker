@@ -282,6 +282,10 @@ function accordionOptions(panels) {
   return [open ? 'open' : '', gray ? 'gray-list' : ''].filter(Boolean).join(', ');
 }
 
+// what becomes a block in a panel: a block table, or a source component one of the template's
+// parsers turns into a block (import-corp-pages.js: Video, Cards Corp resources and teaser)
+const BLOCK_SOURCES = 'table, .c-resourcesanddownload, .c-standalone-video, .c-customizeable';
+
 function accordions(main, doc, h) {
   main.querySelectorAll('.panel-group').forEach((group) => {
     const panels = [...group.querySelectorAll(':scope > .panel')].filter((p) => p.querySelector('.panel-title'));
@@ -311,7 +315,12 @@ function accordions(main, doc, h) {
       block.setAttribute('data-keep', 'join');
       return [title, block];
     };
-    const nested = items.some(({ body }) => body.some((n) => n.nodeType === 1 && (n.matches('table') || n.querySelector('table'))));
+    // a block in a panel: a block table, or a component a parser makes a block of later (the
+    // parsers run after this transformer: a Resources and downloads list in a panel would
+    // otherwise end up as a block table inside the Accordion's cell, e.g. Invision)
+    const isBlock = (n) => n.nodeType === 1
+      && (n.matches(BLOCK_SOURCES) || !!n.querySelector(BLOCK_SOURCES));
+    const nested = items.some(({ body }) => body.some(isBlock));
     // in a tab, panels can't be sections: the blocks in a panel (Columns rows, e.g. the Mako
     // surgeon campaign clinical studies: image | text) give their cells' content, so the
     // panels stay an Accordion (closed, as on the source)
@@ -901,7 +910,22 @@ export function pageHeroes(main, doc, h) {
     if (STD_DRAFT_IMPORT) {
       const copy = [];
       const pics = [];
-      cols.forEach((col) => col.querySelectorAll('h1, h2, p, img').forEach((el) => {
+      cols.forEach((col) => col.querySelectorAll('h1, h2, p, img, ul, ol').forEach((el) => {
+        // a list in the intro text (stryker.com writes it inside the text paragraph, which the
+        // browser closes before it: Save Simply "• One vendor to order from"): its items as a
+        // list, without the typed bullet (the list has its own)
+        if (el.matches('ul, ol')) {
+          if (el.parentElement.closest('ul, ol, h1, h2')) return;
+          const list = doc.createElement(el.tagName.toLowerCase());
+          [...el.children].filter((li) => li.matches('li') && h.text(li)).forEach((li) => {
+            const item = doc.createElement('li');
+            item.textContent = h.text(li).replace(/^[•·▪‣◦]\s*/, '');
+            list.append(item);
+          });
+          if (list.children.length) copy.push(list);
+          return;
+        }
+        if (el.closest('ul, ol')) return;
         if (el.matches('img')) {
           const source = el.closest('picture') && el.closest('picture').querySelector('source[srcset]');
           const img = doc.createElement('img');

@@ -407,3 +407,120 @@ export function markButtonTops(document) {
     if (at >= 0 && at <= 100) overlay.setAttribute('data-std-text-top', String(Math.round(at * 10) / 10));
   });
 }
+
+/**
+ * Standardised pages build: a full-width image hero (stryker.com .fullWidthImageHero: the image,
+ * its text box over it — a Large Headline and buttons, mild procedure "Pain doesn't hold the
+ * power. You do." and "CONTACT A REP") is a one-slide carousel's slide, so it imports as the
+ * slides do (Hero Corp image-slide: its colours, fonts, buttons and text position). Before the
+ * page is rebuilt (the layout is read): the slide's desktop image (picture source from 840px),
+ * phone image (img) and an overlay at where stryker.com draws the text (top, left and right of
+ * its lines and buttons, in % of the image), holding the text box's components.
+ * @param {Document} document The source document
+ */
+export function fullWidthHeroSlides(document) {
+  document.querySelectorAll('.fullWidthImageHero').forEach((hero) => {
+    const img = hero.querySelector('.imgBoxId img');
+    const box = hero.querySelector('.textBoxId');
+    if (!img || !box) return;
+    const frame = img.getBoundingClientRect();
+    const parts = [...box.querySelectorAll('h1, h2, h3, h4, h5, h6, p, a.btn')]
+      .filter((el) => el.textContent.trim() && !el.parentElement.closest('h1, h2, h3, h4, h5, h6, p, a.btn'))
+      .map((el) => el.getBoundingClientRect()).filter((r) => r.width && r.height);
+    if (!frame.width || !parts.length) return;
+    const pct = (v, total) => Math.max(0, Math.round((v / total) * 1000) / 10);
+    const top = pct(Math.min(...parts.map((r) => r.top)) - frame.top, frame.height);
+    const left = pct(Math.min(...parts.map((r) => r.left)) - frame.left, frame.width);
+    const right = pct(frame.right - Math.max(...parts.map((r) => r.right)), frame.width);
+    const carousel = document.createElement('div');
+    carousel.className = 'c-autocarousel';
+    const slide = document.createElement('div');
+    slide.className = 'carouselslide';
+    const desktop = hero.querySelector('.imgBoxId source[srcset]');
+    const addImage = (cls, src) => {
+      const holder = document.createElement('div');
+      holder.className = cls;
+      const copy = document.createElement('img');
+      copy.setAttribute('src', src);
+      copy.setAttribute('alt', img.getAttribute('alt') || '');
+      holder.append(copy);
+      slide.append(holder);
+    };
+    addImage('experienceFragment-ef', desktop ? desktop.getAttribute('srcset').split(/\s+/)[0] : img.getAttribute('src'));
+    if (desktop) addImage('experienceFragment-ef-mobile', img.getAttribute('src'));
+    const overlay = document.createElement('div');
+    overlay.className = 'overlayparsys';
+    overlay.setAttribute('style', `top:${top}%; margin-left:${left}%; width:calc(100% - ${left}% - ${right}%)`);
+    // (the text's place is measured: the headline's own paddings are in it already)
+    box.querySelectorAll('.largeheadline[style]').forEach((el) => {
+      el.setAttribute('style', (el.getAttribute('style') || '').replace(/padding-(top|left):\s*[\d.]+%;?/gi, ''));
+    });
+    overlay.append(...[...box.querySelectorAll('.largeheadline, .curatedcta, .buttonset, .text')]
+      .filter((el) => !el.parentElement.closest('.largeheadline, .curatedcta, .buttonset, .text')));
+    slide.append(overlay);
+    carousel.append(slide);
+    hero.replaceWith(carousel);
+  });
+}
+
+/**
+ * Standardised pages build: a long-text hero (stryker.com .c-longtexthero, the iSuite pages: a
+ * title, a lead line, paragraphs and an image beside them) is a two-column row of a rich text
+ * (its title as the page's Heading 1, the lead line, the paragraphs) and a standalone image, so
+ * it imports as the page's other column rows do.
+ * @param {Document} document The source document
+ */
+export function longTextHeroes(document) {
+  document.querySelectorAll('.c-longtexthero').forEach((hero) => {
+    const el = (tag, cls) => {
+      const e = document.createElement(tag);
+      if (cls) e.className = cls;
+      return e;
+    };
+    const textBox = el('div', 'left-to-right');
+    const title = hero.querySelector('h1');
+    if (title && title.textContent.trim()) {
+      const h1 = el('h1');
+      h1.textContent = title.textContent.trim();
+      textBox.append(h1);
+    }
+    hero.querySelectorAll('.description').forEach((d) => {
+      const paras = d.querySelectorAll('p');
+      (paras.length ? [...paras] : [d]).forEach((p) => {
+        if (!p.textContent.trim()) return;
+        const h3 = el('h3');
+        h3.innerHTML = p.innerHTML;
+        textBox.append(h3);
+      });
+    });
+    hero.querySelectorAll('.longtext > *').forEach((p) => textBox.append(p.cloneNode(true)));
+    const rte = el('div', 'c-rich-text-editor container');
+    rte.append(textBox);
+    const text = el('div', 'text parbase');
+    text.append(rte);
+    const col = (child) => {
+      const c = el('div', 'col-xs-12 col-sm-6');
+      const r = el('div', 'row');
+      r.append(child);
+      c.append(r);
+      return c;
+    };
+    const row = el('div', 'row');
+    row.append(col(text));
+    const img = hero.querySelector('img');
+    if (img) {
+      const content = el('div', 'c-standalone-image-content');
+      content.append(img.cloneNode(true));
+      const component = el('div', 'c-standalone-image page-section container');
+      component.append(content);
+      const holder = el('div', 'standaloneimage');
+      holder.append(component);
+      row.append(col(holder));
+    }
+    const colctrl = el('div', 'colctrl container page-section');
+    colctrl.append(row);
+    const cols = el('div', 'cols2');
+    cols.append(colctrl);
+    (hero.closest('.longtexthero') || hero).replaceWith(cols);
+  });
+}

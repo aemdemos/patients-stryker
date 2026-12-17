@@ -1,4 +1,6 @@
 /* eslint-disable */
+
+import CORP_LINK_REDIRECTS from '../corp-link-redirects.js';
 /* global WebImporter */
 
 /**
@@ -80,6 +82,10 @@ function rewriteSourceLink(href, hostRe = PATIENTS_HOST_RE) {
       .replace(/^-|-$/g, '')).join('/');
   }
   if (/(^|\/)index$/i.test(edsPath)) edsPath = edsPath.replace(/index$/i, '');
+  // a www.stryker.com page that redirects: its final target (corp-link-redirects.js)
+  if (hostRe === CORP_HOST_RE && CORP_LINK_REDIRECTS[edsPath.replace(/\/$/, '')]) {
+    return `${CORP_LINK_REDIRECTS[edsPath.replace(/\/$/, '')]}${suffix}`;
+  }
   return `${edsPath || '/'}${suffix}`;
 }
 
@@ -399,6 +405,8 @@ export default function transform(hookName, element, payload) {
     const isOffDomain = (ref) => /^https?:\/\//i.test(ref) && !/(^|\.)(stryker\.com|aem\.page|aem\.live|hlx\.(page|live))/i.test(ref);
     element.querySelectorAll('img[src], a[href], iframe[src], iframe[data-src]').forEach((node) => {
       const ref = node.getAttribute('src') || node.getAttribute('href') || node.getAttribute('data-src') || '';
+      // an in-page link is never a beacon (Vocera's "Connect with an expert" → #marketo-form)
+      if (ref.startsWith('#')) return;
       const isPixel = node.tagName === 'IMG' && !node.getAttribute('alt') && isOffDomain(ref);
       if (TRACKING_HOST_RE.test(ref) || PLACEHOLDER_RE.test(ref) || isPixel) {
         const wrapper = node.closest('p, picture, div') || node;

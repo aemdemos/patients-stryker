@@ -10,10 +10,15 @@
  * (stryker/<unit>/en/procare-tile, tools/importer/import-procare-tile.js) after the page
  * content, before the small print, as on stryker.com: the fragment's first section is the
  * tile image (with a gold round arrow on it), the rest opens in a pop-up from it.
+ *
+ * Standardised product pages: the product summary row under the hero (productSummary): the
+ * Contact button and the Related categories beside the short description, built from the page
+ * metadata (`Contact`, `tags`, `Related categories: off`), as stryker.com's page template does.
  */
 import { getMetadata, toClassName } from '../../scripts/aem.js';
 import { loadFragment } from '../../blocks/fragment/fragment.js';
 import { decorateFirstPublished } from '../news-detail/news-detail.js';
+import CATEGORIES from './categories.js';
 
 /**
  * The folder of the shared fragments: for a draft page the review pages' one —
@@ -90,8 +95,119 @@ async function procareTile(main) {
   main.insertBefore(section, disclaimer);
 }
 
+/** The page's `Related categories` values (comma-separated: `off`, `tag order`). */
+const categoryFlags = () => getMetadata('related-categories').toLowerCase().split(',')
+  .map((v) => v.trim());
+
+/**
+ * The page's Related categories: the portfolio pages of its category tags (page metadata
+ * `tags`, categories.js), the broader ones first (portfolio, capability, specialty), then in the
+ * page's tag order, each once (as stryker.com lists them). A page whose `Related categories` has
+ * `tag order` (its tags written in the order stryker.com lists them: Vitoss's Biologics before
+ * Trauma) lists them in its tag order only.
+ * @returns {{name: string, link: string}[]} The categories
+ */
+function relatedCategories() {
+  // (EDS writes the `tags` row as one article:tag meta per tag)
+  const tags = getMetadata('article:tag').split(',').map((t) => t.trim()).filter(Boolean);
+  const tagOrder = categoryFlags().includes('tag order');
+  const seen = new Set();
+  return tags.map((tag, i) => [CATEGORIES[tag], i])
+    .filter(([category]) => category)
+    .sort((a, b) => (tagOrder ? 0 : a[0].depth - b[0].depth) || a[1] - b[1])
+    .map(([category]) => category)
+    .filter(({ link }) => !seen.has(link) && seen.add(link));
+}
+
+/** The categories as a list of links (one per line). */
+function categoryList(categories) {
+  const list = document.createElement('ul');
+  list.className = 'product-summary-categories';
+  categories.forEach(({ name, link }) => {
+    const li = document.createElement('li');
+    const a = document.createElement('a');
+    a.href = link;
+    a.textContent = name;
+    li.append(a);
+    list.append(li);
+  });
+  return list;
+}
+
+/**
+ * The product summary row (stryker.com #product-detail-container): Columns two equal right after
+ * the hero (the first block of the section after the hero's and its desktop-only / mobile-only
+ * image sections, a hero fragment's included; of the
+ * first section when the page has no hero), the short description in its first cell, the right
+ * half's own content (if any) in the second. The template adds the Contact button at the top of
+ * the second cell (page metadata `Contact`, its link) and the Related categories at its end
+ * (relatedCategories; none with `Related categories: off`).
+ * @param {Element} main The main element
+ */
+function productSummary(main) {
+  const contact = getMetadata('contact');
+  const off = categoryFlags().includes('off');
+  const categories = off ? [] : relatedCategories();
+  if (!contact && !categories.length) return;
+  const sections = [...main.querySelectorAll(':scope > .section')].filter((s) => s.children.length);
+  // (a hero from a fragment, not loaded yet: the page's first section is that fragment)
+  let hero = sections.findIndex((s) => s.querySelector('.hero-corp'));
+  if (hero < 0 && sections[0] && sections[0].querySelector('.block')?.matches('.fragment')) hero = 0;
+  // (no hero block: the page title and its image as text, Target Tetra; the summary row is the
+  // first section holding a block)
+  const firstBlock = sections.findIndex((s) => s.querySelector('.block'));
+  if (hero < 0 && firstBlock > 0) hero = firstBlock - 1;
+  // (the hero's image as its own desktop-only / mobile-only sections, under a hero without
+  // one: Trevo NXT, Reprocessed HARMONIC; the summary row is the next section after them)
+  const section = sections.slice(hero + 1).find((s) => !s.matches('.desktop-only, .mobile-only'));
+  const block = section && section.querySelector('.block');
+  const cells = block && block.matches('.columns.columns-50-50') && block.children.length === 1
+    ? [...block.firstElementChild.children] : [];
+  if (cells.length !== 2) return;
+  block.classList.add('product-summary');
+  const cell = cells[1];
+  if (contact) {
+    const p = document.createElement('p');
+    p.className = 'button-wrapper product-summary-contact';
+    const a = document.createElement('a');
+    a.className = 'button primary';
+    a.href = contact;
+    a.textContent = 'Contact';
+    p.append(a);
+    cell.prepend(p);
+  }
+  if (categories.length) {
+    const title = document.createElement('h2');
+    title.className = 'product-summary-categories-title';
+    title.textContent = 'Related categories';
+    cell.append(title, categoryList(categories));
+  }
+}
+
+/**
+ * A Related categories component authored in the page (an h3 "Related categories", 3D Systems:
+ * stryker.com's .tagcrumb in a column): the page's categories under it, as in the summary row.
+ * @param {Element} main The main element
+ */
+function authoredCategories(main) {
+  const titles = [...main.querySelectorAll('h3')]
+    .filter((h) => h.textContent.trim() === 'Related categories' && !h.closest('.product-summary'));
+  if (!titles.length) return;
+  const categories = relatedCategories();
+  titles.forEach((h) => {
+    if (!categories.length) {
+      h.remove();
+      return;
+    }
+    h.classList.add('product-summary-categories-title');
+    h.after(categoryList(categories));
+  });
+}
+
 export default function decorate(doc) {
   if (!doc.body.classList.contains('standardised')) return;
+  productSummary(doc.querySelector('main'));
+  authoredCategories(doc.querySelector('main'));
   // a stryker.com news article reviewed as the standard pages: its date line at the top
   // (`first-published`, as on the news pages; stryker.com .c-publish-date "26-Aug-2021")
   if (getMetadata('first-published')) decorateFirstPublished(doc);

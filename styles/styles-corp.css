@@ -390,8 +390,10 @@ body:where(.corp):has(main .hero-carousel) header {
   font-family: var(--body-font-family);
 }
 
-/* the marker's font also covers bold / italic inside the run, which otherwise take Futura */
-:where(body.corp) span.text-marker:is(.ts-serif, .ts-sans, .ts-body) :is(strong, b, em, i) {
+/* the marker's font also covers bold / italic inside the run, which otherwise take Futura (also
+   in a block's copy, whose bold is Futura: `body.corp .columns p strong`, AXS Catalyst 5's
+   Humanist bold "Stable delivery" in a body marker) */
+body.corp span.text-marker:is(.ts-serif, .ts-sans, .ts-body) :is(strong, b, em, i) {
   font-family: inherit;
 }
 

@@ -223,6 +223,7 @@ function unfit(needs, facts) {
     'gradient-box': def().groups.some((g) => g.id === 'box' && /-gradient$/.test(selectedIn(g, draft)))
       ? '' : 'needs a gradient box colour',
     bars: draft.includes('pie') ? 'needs a column or bar chart (a pie always shows its values)' : '',
+    framed: draft.includes('framed') ? '' : 'turn on Framed, with shadow first',
   };
   return needs.map((n) => reasons[n]).find(Boolean) || '';
 }

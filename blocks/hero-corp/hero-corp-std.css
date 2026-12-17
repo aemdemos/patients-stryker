@@ -348,6 +348,12 @@ body.corp.standardised .hero-corp.image-slide.framed {
   box-shadow: var(--shadow-soft);
 }
 
+/* no-shadow: a framed banner without the soft shadow (stryker.com fullWidthImage without
+   bg-shadow: Target Tetra, Omega) */
+body.corp.standardised .hero-corp.image-slide.framed.no-shadow {
+  box-shadow: none;
+}
+
 /* the headline box keeps its lines' margins inside, as the source lines do */
 body.corp.standardised .hero-corp.image-slide .hero-corp-headline {
   display: flow-root;

@@ -227,19 +227,28 @@ function convertContainer(nodes, dropped, chains = false) {
   // a product page's Futura bold run: the `sans` word inside a serif or body run (the run's font
   // would cover it), nothing elsewhere; a whole serif run that is Futura bold is Futura bold
   pairs.forEach((p) => { p.hadFont = p.words.some((w) => w === 'serif' || w === 'body'); });
+  // standardised pages build: a Futura bold run that shares its paragraph with other text
+  // ("1 system includes:" of Audion's specifications, Artix's "Broad treatment range" in its own
+  // size) keeps the `sans` word too: Bold in a sentence is bold in the paragraph's font on corp
+  // pages (scripts/corp.js decorateInlineBold), Humanist, where stryker.com draws it Futura
+  const bare = (s) => s.replace(TOKEN, '').replace(/[\s\u00a0]+/g, '');
+  // (paragraphs and list items only: the inline bold rule's; a heading's Bold is Futura)
+  const inLine = nodes.length && /^(P|LI)$/.test((containerOf(nodes[0]) || {}).tagName || '');
+  const shares = (p) => STD_PAGES_IMPORT && inLine
+    && bare(all.slice(p.to, p.close.at)) !== bare(all);
   pairs.forEach((p) => {
     if (!p.words.includes('std-sans')) return;
     const target = p.merged ? p.into : p;
     if (p.merged) {
       const font = target.words.some((w) => w === 'serif' || w === 'body') || target.hadFont;
       target.words = target.words.filter((w) => w !== 'serif' && w !== 'body' && w !== 'std-sans');
-      if (font) target.words.push('sans');
+      if (font || shares(target)) target.words.push('sans');
       return;
     }
     const around = pairs.some((o) => o !== p && o.at < p.at && o.close.at > p.close.at
       && (o.merged ? o.into : o).words.some((w) => w === 'serif' || w === 'body'));
     p.words = p.words.filter((w) => w !== 'std-sans');
-    if (around) p.words.push('sans');
+    if (around || shares(p)) p.words.push('sans');
   });
   // replace, last first so the offsets in each node stay valid
   tokens.filter((t) => !t.literal).sort((a, b) => b.at - a.at).forEach((t) => {
@@ -251,6 +260,38 @@ function convertContainer(nodes, dropped, chains = false) {
     let out = '';
     if (!open.merged && words.length) out = t.raw !== undefined ? `:start-${words.join('-')}:` : ':end:';
     t.node.nodeValue = t.node.nodeValue.slice(0, t.start) + out + t.node.nodeValue.slice(t.end);
+  });
+}
+
+const SIZE_WORD = /^(s|l|xl|xxl|xxxl|xxxxl|hl15|hl2|hl3|hl45)$/;
+
+/**
+ * Product pages: a marker inside a marker of the same text size (a Futura bold run in a serif
+ * line, both 2.5x: Neuroform Atlas' `:start-xxxxl-serif::start-sans-xxxxl:`) drops its own
+ * size: Text style sizes are relative (em), so the repeat would multiply it (87.5px where
+ * stryker.com draws 36.75px, the one step the source's two sizes give). A marker left with no
+ * word goes, with its end marker.
+ * @param {Text[]} texts A container's text nodes, in order
+ */
+function dropRepeatedSizes(texts) {
+  const stack = [];
+  texts.forEach((t) => {
+    t.nodeValue = t.nodeValue.replace(/:(start-([a-z0-9-]+)|end):/g, (all, kind, words) => {
+      if (kind === 'end') {
+        const open = stack.pop();
+        return open && open.gone ? '' : all;
+      }
+      const list = words.split('-');
+      const size = list.find((w) => SIZE_WORD.test(w));
+      const outer = [...stack].reverse().find((o) => o.size);
+      if (size && outer && outer.size === size) {
+        const rest = list.filter((w) => w !== size);
+        stack.push({ size, gone: !rest.length });
+        return rest.length ? `:start-${rest.join('-')}:` : '';
+      }
+      stack.push({ size: size || null, gone: false });
+      return all;
+    });
   });
 }
 
@@ -283,6 +324,7 @@ export function bracketsToMarkers(main) {
       t = tw.nextNode();
     }
     if (texts.some((x) => x.nodeValue.includes('[['))) convertContainer(texts, dropped, stdProductPage(doc));
+    if (stdProductPage(doc)) dropRepeatedSizes(texts);
     // a product page's `sans` around a run that already has its marker: one marker (the site
     // keeps only the inner one of two stacked markers); adjacent text joined first
     if (!texts.some((x) => x.nodeValue.includes(':start-sans:') || x.nodeValue.includes('-sans:'))) return;
@@ -385,9 +427,44 @@ function contentImageLinks(element) {
   });
 }
 
+/**
+ * Text style markers wrapping a link's whole text go just outside it (and outside bold /
+ * italic / underline holding only it): inside, DA splits them into empty links (LATERA news).
+ * @param {Element} main The page content
+ */
+export function markersOutsideLinks(main) {
+  const MARK = /:start-[a-z0-9-]+:|:end:/g;
+  const moveOut = (a) => {
+    const w = a.ownerDocument.createTreeWalker(a, 4 /* NodeFilter.SHOW_TEXT */);
+    const texts = [];
+    for (let t = w.nextNode(); t; t = w.nextNode()) texts.push(t);
+    const [first, last] = [texts[0], texts[texts.length - 1]];
+    const open = first && first.nodeValue.match(/^:start-[a-z0-9-]+:/)?.[0];
+    if (!open || !last.nodeValue.endsWith(':end:') || a.textContent.length < open.length + 5) return false;
+    // (only a pair around all of it: the markers between them pair up)
+    let depth = 0;
+    const inner = a.textContent.slice(open.length, -5).match(MARK) || [];
+    const paired = inner.every((m) => { depth += m === ':end:' ? -1 : 1; return depth >= 0; });
+    if (!paired || depth) return false;
+    first.nodeValue = first.nodeValue.slice(open.length);
+    last.nodeValue = last.nodeValue.slice(0, -5);
+    let outer = a;
+    const only = (el) => el.parentElement.textContent.trim() === el.textContent.trim();
+    while (outer.parentElement.matches('strong, em, b, i, u') && only(outer)) outer = outer.parentElement;
+    outer.before(open);
+    outer.after(':end:');
+    return true;
+  };
+  main.querySelectorAll('a[href]').forEach((a) => {
+    let moved = true;
+    while (moved) moved = moveOut(a);
+  });
+}
+
 export default function transform(hookName, element, payload) {
   if (hookName !== 'afterTransform' || !STD_DRAFT_IMPORT) return;
   const dropped = bracketsToMarkers(element);
+  markersOutsideLinks(element);
   keepMarkersReadable(element);
   if (stdProductPage(element.ownerDocument)) spacesOutsideFormatting(element);
   if (stdProductPage(element.ownerDocument)) contentImageLinks(element);
