@@ -29,7 +29,7 @@
   --corp-back-link-bottom: 44px; /* measured: stryker.com footnote Back link → page title, 66-69px */
   --corp-hcp-band-height: 114px; /* HCP notice band, including its top margin */
   --corp-hidden-date-gap: 77px; /* measured: stryker.com header → title with its date hidden, 81px @390 (identifying-and-educating-mild-patients) */
-  --corp-hidden-date-gap-m: 97px; /* 100px @1440 */
+  --corp-hidden-date-gap-m: 40px; /* from 600px: set by the user (stryker.com 100px @1440 header → title) */
 
   /* embedded Google map (lone maps link, scripts/map-embed.js) — measured: www.stryker.com
      /us/en/acute-care/contact and /us/en/about/contact map 300px high, 400px from 841px */
