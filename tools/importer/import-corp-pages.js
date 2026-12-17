@@ -8,6 +8,7 @@
 // videos, video detail pages, text articles, medical-education pages, landing pages.
 
 // PARSER IMPORTS
+import CATEGORIES from '../../templates/product-detail/categories.js';
 import videoParser from './parsers/video.js';
 import cardsCorpResourcesParser from './parsers/cards-corp-resources.js';
 import cardsCorpTeaserParser from './parsers/cards-corp-teaser.js';
@@ -358,7 +359,16 @@ export default {
     // pages by them (query index)
     if (STD_PAGES_IMPORT) {
       const entry = stdPageEntry(new URL(params.originalURL).pathname);
-      if (entry && entry.tags && entry.tags.length) meta.tags = entry.tags.join(', ');
+      if (entry && entry.tags && entry.tags.length) {
+        // the category tags in the order stryker.com lists the page's Related categories
+        // (productSummary: data-std-category-order); the other tags keep their places
+        const order = (document.documentElement.getAttribute('data-std-category-order') || '').split('|').filter(Boolean);
+        const rank = (tag) => (CATEGORIES[tag] ? order.indexOf(CATEGORIES[tag].link) : -1);
+        const ranked = entry.tags.filter((tag) => rank(tag) >= 0).sort((x, y) => rank(x) - rank(y));
+        const queue = [...ranked];
+        const tags = entry.tags.map((tag) => (rank(tag) >= 0 ? queue.shift() : tag));
+        meta.tags = tags.join(', ');
+      }
       // the product summary row's right half (long-page-detail-corp-sections.js productSummary,
       // templates/product-detail): the Contact button's link, and `off` when stryker.com shows
       // no Related categories on the page

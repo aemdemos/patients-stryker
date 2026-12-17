@@ -872,6 +872,11 @@ function productSummary(main, doc) {
     doc.documentElement.setAttribute('data-std-contact', href);
   }
   if (!categories) doc.documentElement.setAttribute('data-std-categories', 'off');
+  // the order stryker.com lists them in (its tag tree's, which the export doesn't give): the
+  // import writes the page's category tags in it (import-corp-pages.js), the template keeps it
+  const order = [...container.querySelectorAll('.c-tagcrumb .c-tagcrumb-item a[href]')]
+    .map((a) => a.getAttribute('href').replace(/^https?:\/\/www\.stryker\.com/, '').replace(/\.html(?=$|[?#])/, ''));
+  if (order.length) doc.documentElement.setAttribute('data-std-category-order', order.join('|'));
   const rich = (nodes) => {
     const rte = doc.createElement('div');
     rte.className = 'c-rich-text-editor';
