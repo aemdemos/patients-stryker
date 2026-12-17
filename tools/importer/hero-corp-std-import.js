@@ -15,7 +15,7 @@
 import { slidePosition } from './slide-position.js';
 import { STD_DRAFT_IMPORT, stdProductPage } from './transformers/corp-text-markers.js';
 
-const BOXES = {
+export const BOXES = {
   'bg-white': 'box-white',
   'bg-gold': 'box-gold',
   'bg-blue': 'box-blue',

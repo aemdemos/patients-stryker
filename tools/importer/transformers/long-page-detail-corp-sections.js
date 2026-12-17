@@ -1822,6 +1822,16 @@ function borderedImages(columns, colctrl) {
   return firsts.length > 0 && firsts.every((c) => c.hasAttribute('data-image-border'));
 }
 
+/**
+ * Standardised pages build: the row's standalone videos are framed on stryker.com (1px black,
+ * every .c-standalone-video unless hide-border): `video-border` (endoscopy resources videos).
+ */
+function framedVideos(columns, colctrl) {
+  const videos = columns.flatMap((col) => [...col.querySelectorAll('.c-standalone-video')])
+    .filter((v) => v.closest('.colctrl') === colctrl);
+  return STD_PAGES_IMPORT && videos.length > 0 && videos.every((v) => !v.matches('.hide-border'));
+}
+
 /** The size tag of a copy style: 'p-1-25' → 'text-1-25', '' when it sets no size. */
 function sizeTag(copyStyle) {
   const size = (copyStyle || '').split(',').map((s) => s.trim()).find((s) => /^p-\d/.test(s));
@@ -2550,7 +2560,8 @@ function reviewColumnRows(main, doc) {
         [4, 6, 8].reduce((x, y) => (Math.abs(y - first) < Math.abs(x - first) ? y : x))];
     }
     const variant = [layout, linked ? 'media-pair' : '', stackRow(columns) ? 'stack' : '', boxes,
-      imageBorder(columns), centred ? 'text-center' : '', firstRule ? 'left-border-bottom' : '',
+      imageBorder(columns), framedVideos(columns, colctrl) ? 'video-border' : '', centred ? 'text-center' : '',
+      firstRule ? 'left-border-bottom' : '',
       // (product pages: the row's image columns; an icon beside its text, Sage CHG cloths' 25+)
       stdProductPage(doc) && smallImages(filled.filter((col) => col.querySelector('.c-standalone-image img')))
         ? 'image-centre' : '',
@@ -2658,7 +2669,7 @@ function columnRows(main, doc) {
       stackRow(columns) && mediaTextRow(columns) ? 'media-text' : '', boxes,
       firstRule ? 'left-border-bottom' : '',
       filled.length > 1 && rightColumn(columns[columns.length - 1]) && !rightColumn(columns[0]) ? 'right-last' : '',
-      borderedImages(columns, colctrl) ? 'image-border' : '']
+      borderedImages(columns, colctrl) ? 'image-border' : '', framedVideos(columns, colctrl) ? 'video-border' : '']
       .filter(Boolean).join(', ');
     // captioned images (SKILL Assist MAX) keep their captions on the left, as on the source: the
     // row is not centred even though the source centres the image itself
@@ -3276,25 +3287,25 @@ export default function transform(hookName, element, payload) {
   // the banners as Hero Corp (the review build: the hero parsers, import-corp-pages.js)
   if (!STD_DRAFT_IMPORT) banners(main, doc);
   main.querySelectorAll('.fullWidthImageHero').forEach((el) => el.setAttribute('data-keep', 'section'));
-  // standardised pages build, product pages: a Full Width Image whose text box holds the page
-  // title (High Speed Drills: title, copy and "Contact us" over the shadowed image) is the page
-  // hero, as a Full Width Image Hero is (hero-full-width-image.js), not an image under loose text
-  if (STD_PAGES_IMPORT && stdProductPage(doc)) {
+  // standardised pages build: a Full Width Image whose text box holds the page title (High Speed
+  // Drills: title, copy and "Contact us" over the shadowed image; SKILL Centers of Excellence) is
+  // the page hero, as a Full Width Image Hero is (hero-full-width-image.js), not an image under
+  // loose text
+  if (STD_PAGES_IMPORT) {
     main.querySelectorAll('.fullWidthImage').forEach((el) => {
       if (el.closest('.fullWidthImageHero') || !el.querySelector('.imgBoxId img')) return;
-      // (its text a Large Headline, which the parser reads; a Page Hero in the text box, Trevo NXT,
-      // stays the page hero it is)
-      const title = el.querySelector('.textBoxId .c-largeheadline h1');
-      if (el.querySelector('.textBoxId .c-page-hero')) return;
-      // (only a simple text box: one Large Headline without a coloured box, its curated CTAs; a
-      // richer one, Target Tetra's two boxed headlines or Q Guidance's button sets, stays the
-      // page's text with the image under it, as the hero would crop the image behind the text)
+      // (a simple text box only: one Large Headline or rich text holding the title, in a box of
+      // its colour or none (SKILL Centers of Excellence: gold), and its curated CTAs. A Page Hero
+      // in it (Trevo NXT) stays the page hero it is; a richer box, Target Tetra's two boxed
+      // headlines, Q Guidance's button sets or BACS's column row, stays the page's text with the
+      // image under it, as the hero would crop the image behind the text)
       const box = el.querySelector('.textBoxId');
-      if (box.querySelectorAll('.c-largeheadline').length !== 1 || box.querySelector('.buttonset')
-        || box.querySelector('.c-largeheadline .has-background')) return;
-      if (!title || !text(title)) return;
+      const title = box && box.querySelector('h1');
+      if (!title || !text(title) || box.querySelector('.c-page-hero, .buttonset, .colctrl')
+        || box.querySelectorAll('.c-largeheadline, .c-rich-text-editor').length !== 1) return;
       el.setAttribute('data-keep', 'section');
-      el.setAttribute('data-std-fw-hero', '');
+      // (its title text, for the parser: a later step makes a rich text's h1 an h2)
+      el.setAttribute('data-std-fw-hero', text(title));
     });
   }
   fullWidthImages(main, doc);
@@ -3340,7 +3351,7 @@ export default function transform(hookName, element, payload) {
   if (STD_DRAFT_IMPORT) dataTables(main, doc);
   const hasTitle = productXf
     || !!(main.querySelector('.h1-title h1') && text(main.querySelector('.h1-title h1')))
-    || !!main.querySelector('.fullWidthImageHero h1, .c-autocarousel h1, [data-std-fw-hero] h1')
+    || !!main.querySelector('.fullWidthImageHero h1, .c-autocarousel h1, [data-std-fw-hero]')
     || main.hasAttribute('data-banner-title')
     // standardised pages build: a page hero's H1 (.c-page-hero .title, made the hero's title
     // below) is the page title too, so the first section title (Audion's "Features and

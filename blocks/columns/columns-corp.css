@@ -2777,3 +2777,10 @@ body.corp .columns.footnote-last.block > div > div > .prosemirror-editor:has(p:n
   font-size: var(--body-font-size-m);
   line-height: var(--paragraph-line-height);
 }
+
+/* `video-border`: a 1px black frame around each video of the row (stryker.com standalone
+   videos: .c-standalone-video video / iframe, border 1px solid #000 unless hide-border) */
+body.corp.standardised .columns.video-border :is(.dm-video, .columns-youtube iframe) {
+  box-sizing: border-box;
+  border: 1px solid var(--color-black);
+}

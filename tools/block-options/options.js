@@ -542,6 +542,13 @@ export const BLOCK_OPTIONS = {
         ],
       },
       {
+        id: 'video-border',
+        label: 'Video frame',
+        flags: [
+          ['video-border', 'Black frame around videos', { needs: ['any-video'], hint: 'A 1px black line around each video in the row (stryker.com draws it around its videos unless they hide it)' }],
+        ],
+      },
+      {
         // the row's text placement (the library sheet's older `align` row is read into it)
         id: 'text',
         label: 'Text',
