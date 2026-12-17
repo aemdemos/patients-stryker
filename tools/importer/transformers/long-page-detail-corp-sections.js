@@ -1093,8 +1093,9 @@ function anchorBefore(el, anchors, doc) {
 
 function sectionTitles(main, doc) {
   // the page's in-page link targets (#about, …/claw-ii.html#resources)
+  // (and #contact, which fragments link to too: InZone's hero "Contact us" button)
   const linked = new Set([...doc.querySelectorAll('a[href*="#"]')]
-    .map((a) => anchorSlug(a.getAttribute('href').split('#')[1] || '')).filter(Boolean));
+    .map((a) => anchorSlug(a.getAttribute('href').split('#')[1] || '')).filter(Boolean).concat('contact'));
   // standardised pages build: an accordion that is a #link target (stryker.com .c-accordion
   // id="resources", the foot-and-ankle "RESOURCES" jump links) is its section's anchor
   if (STD_PAGES_IMPORT) {
