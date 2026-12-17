@@ -1077,6 +1077,17 @@ function sectionTitles(main, doc) {
       // (blocks/sticky-nav reads .section[data-anchor]); the id the jump bar links to
       const label = STD_DRAFT_IMPORT && (title.getAttribute('data-title') || '').trim();
       if (label) spacer.setAttribute('data-anchor', label.toLowerCase().replace(/[^0-9a-z]/gi, '-').replace(/-+/g, '-').replace(/^-|-$/g, ''));
+      // standardised pages build: a jump bar target inside a column row (Invision's "about",
+      // "specification") would be lost in the row's cell: it goes before the row, a section
+      // anchor of its own
+      if (STD_PAGES_IMPORT && label && title.closest('.colctrl')) {
+        let top = title.closest('.colctrl');
+        while (top.parentElement.closest('.colctrl')) top = top.parentElement.closest('.colctrl');
+        if (top.parentElement.matches('.cols, .cols2, .cols3, .cols4') && top.parentElement.children.length === 1) top = top.parentElement;
+        title.remove();
+        top.before(spacer);
+        return;
+      }
       title.replaceWith(spacer);
       return;
     }

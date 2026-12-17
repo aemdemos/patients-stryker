@@ -2432,7 +2432,7 @@ function stdDropSpacers(sections) {
     const sec = sections[i];
     if (sec.kind === 'spacer' && !sec.nodes.length && !sec.keepSpacer) {
       const next = sections.slice(i + 1).find((s) => s.nodes.length);
-      if (sec.anchor && next) next.anchor = [sec.anchor, next.anchor].filter(Boolean).join(', ');
+      if (sec.anchor && next) next.anchor = [...new Set([sec.anchor, next.anchor].filter(Boolean).join(', ').split(', '))].join(', ');
       // a rule the spacer carried goes to the next section too
       if (/\b(separator|divider)\b/.test(sec.style || '') && next) {
         // (a rule across the window stays across the window)
@@ -2988,7 +2988,7 @@ export default function buildArticle(element, {
     if (n > 1) {
       // the anchors of merged spacers (review build) stay on the one section
       const anchors = sections.slice(i, i + n).map((sec) => sec.anchor).filter(Boolean);
-      if (anchors.length) sections[i].anchor = anchors.join(', ');
+      if (anchors.length) sections[i].anchor = [...new Set(anchors.join(', ').split(', '))].join(', ');
       sections.splice(i + 1, n - 1);
       sections[i].style = `spacer, ${SIZES[n - 1]}`;
     }
