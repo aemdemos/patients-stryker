@@ -28,6 +28,8 @@
   --corp-back-link-top: 2%; /* measured: stryker.com footnote Back link sits 2% of the page width (+ the header gap) below the header (15px @375, 36px @1440) */
   --corp-back-link-bottom: 44px; /* measured: stryker.com footnote Back link → page title, 66-69px */
   --corp-hcp-band-height: 114px; /* HCP notice band, including its top margin */
+  --corp-hidden-date-gap: 77px; /* measured: stryker.com header → title with its date hidden, 81px @390 (identifying-and-educating-mild-patients) */
+  --corp-hidden-date-gap-m: 97px; /* 100px @1440 */
 
   /* embedded Google map (lone maps link, scripts/map-embed.js) — measured: www.stryker.com
      /us/en/acute-care/contact and /us/en/about/contact map 300px high, 400px from 841px */
@@ -689,6 +691,18 @@ body.corp.standardised main strong.bold-inline {
 /* measured on www.stryker.com: every component (.page-section) ends with a 20px gap, 30px from 480px */
 :where(body.corp) main > .section {
   margin-bottom: var(--space-block-l);
+}
+
+/* `publish-date: false` (templates/news-detail/news-detail.js): with its date line hidden,
+   stryker.com keeps the empty title area above the article, so the title starts lower */
+:where(body.corp.publish-date-hidden) main > .section:first-of-type {
+  padding-top: var(--corp-hidden-date-gap);
+}
+
+@media (width >= 600px) {
+  :where(body.corp.publish-date-hidden) main > .section:first-of-type {
+    padding-top: var(--corp-hidden-date-gap-m);
+  }
 }
 
 /* a section left without content (metadata only, or moved by a block) paints nothing;

@@ -55,11 +55,15 @@ function showsPublishDate() {
  * (H5), or — on pages without a title section (the title is a Large Headline or a hero) —
  * in a title section of its own at the top of the page.
  * Runs before the first section is shown (scripts/corp.js loadTemplate), so it does not
- * shift the layout. Not when `publish-date` is `false` (showsPublishDate).
+ * shift the layout. Not when `publish-date` is `false` (showsPublishDate): the page is marked
+ * `publish-date-hidden` instead, whose title starts lower, as on stryker.com (styles-corp.css).
  * @param {Document} doc The document
  */
 export function decorateFirstPublished(doc) {
-  if (!showsPublishDate()) return;
+  if (!showsPublishDate()) {
+    doc.body.classList.add('publish-date-hidden');
+    return;
+  }
   const value = firstPublished();
   const main = doc.querySelector('main');
   if (!value || !main) return;
