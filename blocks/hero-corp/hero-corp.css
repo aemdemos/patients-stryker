@@ -753,16 +753,22 @@
 }
 
 .hero-corp.home-hero.block .button-wrapper > a.button:any-link {
-  min-width: var(--corp-home-hero-cta-width);
-  min-height: var(--corp-home-hero-cta-height);
-  gap: var(--space-block);
-  padding-inline: var(--space-inset-l);
+  width: var(--corp-home-hero-cta-width);
+  height: var(--corp-home-hero-cta-height);
+  gap: var(--corp-home-hero-cta-gap);
+  padding-block: 0;
+  padding-inline: var(--corp-home-hero-cta-inline);
+  white-space: nowrap;
 }
 
 .hero-corp.home-hero.block .button-wrapper > a.button:any-link::after {
-  content: "↗";
-  font-size: var(--heading-font-size-s);
-  line-height: 1;
+  content: "";
+  width: var(--corp-home-hero-arrow-box);
+  height: var(--corp-home-hero-arrow-box);
+  flex: 0 0 var(--corp-home-hero-arrow-box);
+  mask: var(--corp-home-hero-arrow-icon) center / var(--corp-home-hero-arrow-visual) var(--corp-home-hero-arrow-visual) no-repeat;
+  background: currentcolor;
+  transform: rotate(-45deg);
 }
 
 @media (width >= 600px) {

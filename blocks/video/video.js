@@ -115,6 +115,16 @@ export function videoPlayerFor(link) {
 }
 
 /**
+ * Pauses and rewinds a video to its poster frame.
+ * @param {HTMLVideoElement} video the rendered video
+ */
+export function resetVideoPlayback(video) {
+  if (!video) return;
+  if (!video.paused) video.pause();
+  if (video.currentTime !== 0) video.currentTime = 0;
+}
+
+/**
  * Plays a rendered video while an interaction host is hovered or focused, then pauses it.
  * `root` can be narrower than the host for card-level media while the whole card remains the
  * pointer/focus target.
@@ -143,9 +153,7 @@ export function setupHoverVideoPlayback(host, root = host) {
     });
   };
   const stop = () => {
-    players.forEach(({ video }) => {
-      if (!video.paused) video.pause();
-    });
+    players.forEach(({ video }) => resetVideoPlayback(video));
   };
   host.addEventListener('pointerenter', start);
   host.addEventListener('pointerleave', stop);

@@ -2694,4 +2694,33 @@ body:where(.corp.corp-home-redesign) main > .section.home-news-section > .defaul
     padding-top: var(--space-block-l);
     border-top: var(--corp-focus-ring) solid var(--color-accent);
   }
+
+  body:where(.corp.corp-home-redesign) main > .section.home-news-section > .default-content-wrapper {
+    position: relative;
+    row-gap: var(--corp-home-news-header-gap);
+    min-height: var(--corp-home-news-header-height);
+    margin-bottom: var(--corp-home-news-cta-height);
+  }
+
+  body:where(.corp.corp-home-redesign) main > .section.home-news-section > .default-content-wrapper > p:last-child {
+    position: absolute;
+    top: 100%;
+    right: var(--corp-home-page-inset);
+    display: flex;
+    height: var(--corp-home-news-cta-height);
+    align-items: center;
+    justify-content: flex-end;
+    margin: 0;
+  }
+}
+
+@media (width >= 1200px) {
+  body:where(.corp.corp-home-redesign) main > .section.home-digital-section {
+    padding-block: 0;
+  }
+
+  body:where(.corp.corp-home-redesign) main > .section.home-digital-section > .columns-wrapper {
+    max-width: none;
+    padding-inline: 0;
+  }
 }

@@ -5,6 +5,7 @@ import {
 } from '../../scripts/utils.js';
 import {
   isVideoUrl,
+  resetVideoPlayback,
   setupHoverVideoPlayback,
   videoPlayerFor,
 } from '../video/video.js';
@@ -245,7 +246,7 @@ function setupCardCarousel(block, list) {
       item.inert = !shown;
       item.setAttribute('aria-hidden', String(!shown));
       item.querySelectorAll('video').forEach((video) => {
-        if (!shown && !video.paused) video.pause();
+        if (!shown) resetVideoPlayback(video);
       });
     });
     previous.disabled = page === 0;
