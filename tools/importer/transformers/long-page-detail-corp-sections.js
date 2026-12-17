@@ -901,7 +901,17 @@ function productSummary(main, doc) {
   container.querySelectorAll('.c-secondary-cta').forEach((cta) => {
     const links = [...cta.querySelectorAll('a[href]')].map((a) => {
       const p = doc.createElement('p');
-      p.append(a.cloneNode(true));
+      const link = a.cloneNode(true);
+      // an action link (a.action-link: Futura bold teal text, "Additional resources") is a bold
+      // underlined link (authoring conventions), as the curated CTAs' link lists
+      if (link.matches('.action-link')) {
+        const u = doc.createElement('u');
+        u.append(...link.childNodes);
+        link.append(u);
+        const strong = doc.createElement('strong');
+        strong.append(link);
+        p.append(strong);
+      } else p.append(link);
       return p;
     });
     cta.replaceWith(rich(links));
