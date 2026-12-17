@@ -740,8 +740,10 @@ function reviewCleanRichText(root, { wholeParagraphs = false } = {}) {
 
   // a Futura bold link alone on its line (Mako refreshers "REGISTER": teal Futura bold
   // text, not a button, no arrow) → bold + underline link, as the standalone links above (a
-  // bold link alone would become a button), in a section with the `no-arrow` style
-  const squashed = (el) => el.textContent.replace(/[\s\u00a0]+/g, '');
+  // bold link alone would become a button), in a section with the `no-arrow` style; Text style tags
+  // around it don't count (the link bars' "[[color-light-gray]ABOUT]": Invision, teal Futura bold
+  // jump links on stryker.com)
+  const squashed = (el) => el.textContent.replace(/\[\[[^\]]*\]|\]/g, '').replace(/[\s\u00a0]+/g, '');
   root.querySelectorAll('.futura-bold a[href], a[href] .futura-bold').forEach((el) => {
     const a = el.closest('a[href]');
     const block = a.closest('p, li');
@@ -752,6 +754,29 @@ function reviewCleanRichText(root, { wholeParagraphs = false } = {}) {
     const u = doc.createElement('u');
     while (a.firstChild) u.append(a.firstChild);
     a.append(u);
+    // standardised pages build: a colour around the link (the link bars' light grey span) is not
+    // the link's on stryker.com, which draws it in its own teal: its tag goes, with its closing ]
+    if (STD_PAGES_IMPORT) {
+      const walker = doc.createTreeWalker(block, 4);
+      const texts = [];
+      for (let t = walker.nextNode(); t; t = walker.nextNode()) texts.push(t);
+      const at = texts.findIndex((t) => a.contains(t));
+      let open = 0;
+      texts.forEach((t, n) => {
+        if (a.contains(t)) return;
+        if (n < at) {
+          t.textContent = t.textContent.replace(/\[\[color-[a-z0-9-]+\]/g, () => {
+            open += 1;
+            return '';
+          });
+          return;
+        }
+        while (open > 0 && t.textContent.includes(']')) {
+          t.textContent = t.textContent.replace(']', '');
+          open -= 1;
+        }
+      });
+    }
   });
 
   // staging build (draft pages): a Heading 2 that is Futura bold throughout, in no size of its own,

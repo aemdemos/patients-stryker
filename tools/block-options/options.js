@@ -944,6 +944,13 @@ export const SECTION_OPTIONS = {
       ],
     },
     {
+      id: 'links',
+      label: 'Links',
+      flags: [
+        ['no-arrow', 'Bold underlined links without arrow', { needs: ['bold-links'], hint: 'The section’s Bold + Underline links as teal Futura bold text, no › arrow (stryker.com jump-link bars, e.g. Invision)' }],
+      ],
+    },
+    {
       // the contact links beside a form (contact-aside): stryker.com draws its buttons 4 per row
       // at 98px (Sustainability, Sage) or 3 per row at 130px (Endoscopy: MOLLI)
       id: 'buttons-per-row',
