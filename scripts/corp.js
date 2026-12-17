@@ -702,11 +702,20 @@ export function decorateInlineBold(main) {
  * @param {Element} main The container element
  */
 function anchorIds(main) {
+  const taken = (id) => document.getElementById(id) || main.querySelector(`[id="${CSS.escape(id)}"]`);
   main.querySelectorAll('.section[data-anchor]').forEach((section) => {
-    const { anchor } = section.dataset;
-    if (!section.id && !document.getElementById(anchor) && !main.querySelector(`[id="${CSS.escape(anchor)}"]`)) {
-      section.id = anchor;
-    }
+    // (merged spacers give one section several anchors, comma-separated: sticky-nav.js)
+    const anchors = [...new Set(section.dataset.anchor.split(',').map((a) => a.trim()).filter(Boolean))];
+    anchors.filter((anchor) => !taken(anchor)).forEach((anchor) => {
+      if (!section.id) {
+        section.id = anchor;
+        return;
+      }
+      const target = document.createElement('span');
+      target.id = anchor;
+      target.className = 'section-anchor';
+      section.prepend(target);
+    });
   });
 }
 
