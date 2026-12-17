@@ -19,8 +19,9 @@
  *
  * Tile fields come from the index columns: title, subtitle, teaser (the short description;
  * else the page description with `Show: description`), teaser-image (else the page image
- * with `Show: image`), tags and first-published (the sort date). A missing column leaves its
- * part of the tile out; without first-published the pages keep the index order.
+ * with `Show: image`), tags and first-published (the sort date; a page without one sorts by
+ * the index lastModified). A missing column leaves its part of the tile out; without either
+ * date the pages keep the index order.
  */
 
 import { createOptimizedPicture, toClassName } from '../../scripts/aem.js';
@@ -95,10 +96,14 @@ function rowTags(row) {
     .filter(Boolean);
 }
 
-/** first-published as a time: an ISO date, or a spreadsheet day number */
+/**
+ * The page's sort date as a time: first-published (an ISO date, or a spreadsheet day number);
+ * a page without one (stryker.com pages whose date widget is empty, e.g. the Hygh-Tec fecal
+ * management article) sorts by the index lastModified (seconds) instead
+ */
 function publishedTime(row) {
   const value = row['first-published'];
-  if (!value) return 0;
+  if (!value) return (Number(row.lastModified) || 0) * 1000;
   const days = Number(value);
   if (!Number.isNaN(days)) return (days - 25569) * 86400000;
   return Date.parse(value) || 0;
