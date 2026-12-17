@@ -48,7 +48,7 @@ import PRODUCT_XFS from '../product-detail-xf.js';
 import REVIEW_XFS from '../review-pages-xf.js';
 import SLIDE_XFS from '../product-detail-slide-xf.js';
 import {
-  STD_DRAFT_IMPORT, STD_REVIEW_IMPORT, stdProductPage, stdReviewPage,
+  STD_DRAFT_IMPORT, STD_REVIEW_IMPORT, baseImportPage, stdProductPage, stdReviewPage,
 } from './corp-text-markers.js';
 
 const TEMPLATES = ['long-page-detail-corp', 'long-page-detail-corp-fragments', 'base'];
@@ -905,7 +905,12 @@ function marketoBlock(container, doc) {
       ['Captcha Challenge URL', 'https://www.stryker.com/bin/stryker/captcha/challenge'],
     );
   }
-  const block = WebImporter.Blocks.createBlock(doc, { name: 'Marketo Form', cells });
+  const variants = (container.matches('[data-form-variants]') ? container : container.querySelector('[data-form-variants]'))
+    ?.getAttribute('data-form-variants');
+  const block = WebImporter.Blocks.createBlock(doc, {
+    name: variants ? `Marketo Form (${variants})` : 'Marketo Form',
+    cells,
+  });
   // a page builder may ask for the section style of the form (`data-form-style`)
   const style = (container.matches('[data-form-style]') ? container : container.querySelector('[data-form-style]'))
     ?.getAttribute('data-form-style');
@@ -1133,6 +1138,9 @@ export function markCentredRows(document) {
     if (valignMiddle(filled)) colctrl.setAttribute('data-std-valign', 'middle');
   });
 }
+
+// base pages: the dark grey 40% image border (img.bor-dark_gray_40T) is the standard image border
+const baseDarkBorder = (columns) => columns.some((col) => col.querySelector('.c-standalone-image img[class*="bor-dark_gray"]'));
 
 function imageBorder(columns) {
   const colours = columns.flatMap((col) => [...col.querySelectorAll('.c-standalone-image img[class*="bor-"]')]
@@ -1770,12 +1778,16 @@ function tileCards(cells, variant, doc, colours = []) {
   const boxed = names.some((v) => v.startsWith('box-') && v !== 'box-first')
     && (cells.length !== 2 || names.includes('box-all'));
   const same = units.length > 0 && units.every((u) => u === units[0]);
-  if (!same || (filled.length < 3 && !(filled.length === 2 && boxed))) return null;
+  // base pages: a lone bordered image-and-text card (the evidence studies) is a one-card block
+  const lone = baseImportPage(doc) && filled.length === 1 && names.includes('image-border') && units[0] === 'tmt';
+  if (!same || (filled.length < 3 && !(filled.length === 2 && boxed) && !lone)) return null;
   if (!/^t?m?t?$/.test(units[0]) || names.some((v) => TILE_NOT.test(v))) return null;
   // product pages: four text columns (stryker.com LIFEPAK 35 "Explore / Learn / Support /
   // More" link lists, col-sm-3: 4 per row, 2 on phones) stay Columns, whose four cells give
   // that layout (Cards text has no four per row)
-  if (stdProductPage(doc) && units[0] === 't' && cells.length === 4) return null;
+  if ((stdProductPage(doc) || baseImportPage(doc)) && units[0] === 't' && cells.length === 4) return null;
+  // base pages: a box on one cell (not every cell) stays that cell's Columns box, not a box on every card
+  if (baseImportPage(doc) && boxed && !names.includes('box-all')) return null;
   // a colour per card (a different box colour in each cell): each card row opens with its
   // colour cell (cards-corp.js), when every card has one
   const filledColours = cells.map((c, i) => (tileParts(c).length ? colours[i] || '' : null))
@@ -2205,7 +2217,8 @@ function reviewColumnRows(main, doc) {
         [4, 6, 8].reduce((x, y) => (Math.abs(y - first) < Math.abs(x - first) ? y : x))];
     }
     const variant = [layout, linked ? 'media-pair' : '', stackRow(columns) ? 'stack' : '', boxes,
-      imageBorder(columns), centred ? 'text-center' : '', firstRule ? 'left-border-bottom' : '',
+      imageBorder(columns) || (baseImportPage(doc) && baseDarkBorder(columns) ? 'image-border' : ''),
+      centred ? 'text-center' : '', firstRule ? 'left-border-bottom' : '',
       // (product pages: the row's image columns; an icon beside its text, Sage CHG cloths' 25+)
       stdProductPage(doc) && smallImages(filled.filter((col) => col.querySelector('.c-standalone-image img')))
         ? 'image-centre' : '',
@@ -2910,7 +2923,7 @@ export default function transform(hookName, element, payload) {
   // images with a border class (img.bor-dark_gray_40T: environmental programs' maps), marked
   // on their component before the image classes go (borderedImages; the review build: the
   // Columns image border option, reviewColumnRows)
-  if (!STD_DRAFT_IMPORT) {
+  if (!STD_DRAFT_IMPORT || baseImportPage(doc)) {
     main.querySelectorAll('.c-standalone-image img[class*="bor-"]').forEach((img) => {
       img.closest('.c-standalone-image').setAttribute('data-image-border', '');
     });

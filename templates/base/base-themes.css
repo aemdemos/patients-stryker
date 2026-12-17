@@ -170,7 +170,12 @@ body.base.patents main:has(> .section.columns-container:first-child > .default-c
   padding-top: calc(var(--space-section) - var(--corp-title-offset-trim));
 }
 
-body.base.patents main > .section.separator > .default-content-wrapper {
+body.base.patents main > .section.divider {
+  margin-bottom: var(--space-block-l);
+  padding-top: 0;
+}
+
+body.base.patents main > .section.divider > .default-content-wrapper {
   padding-block: calc(var(--space-block-l) + var(--space-block)) calc(var(--space-block-l) + var(--space-block-s) - var(--corp-title-offset-trim));
 }
 
@@ -266,7 +271,7 @@ body.base.patents main > .section.table-container {
     margin-bottom: var(--corp-patents-intro-gap);
   }
 
-  body.base.patents main > .section.separator > .default-content-wrapper {
+  body.base.patents main > .section.divider > .default-content-wrapper {
     padding-top: calc(var(--space-section) + var(--space-block));
   }
 }

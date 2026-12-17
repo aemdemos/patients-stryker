@@ -21,9 +21,16 @@ const BUILDERS = {
 // the landing, form and event pages are titled by their hero; the others keep the source's H1 as is
 const PROMOTE = new Set(['landing', 'forms', 'events']);
 
+// shared transformers read this to tell a base page from another template's (baseImportPage)
+const markBase = (document) => document.body?.setAttribute('data-import-template', 'base');
+
 export default {
-  preprocess: (payload) => BUILDERS[groupOf(payload.url)].preprocess?.(payload),
+  preprocess: (payload) => {
+    markBase(payload.document);
+    return BUILDERS[groupOf(payload.url)].preprocess?.(payload);
+  },
   transform: (payload) => {
+    markBase(payload.document);
     const sourceH1 = [...payload.document.querySelectorAll('h1')]
       .map((h) => h.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean);
     const group = groupOf(payload.url);

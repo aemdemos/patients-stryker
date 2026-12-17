@@ -31,6 +31,9 @@ var CustomImportScript = (() => {
   function stdProductPage(doc) {
     return STD_DRAFT_IMPORT && doc?.body?.getAttribute("data-template") === "product-detail";
   }
+  function baseImportPage(doc) {
+    return STD_DRAFT_IMPORT && doc?.body?.getAttribute("data-import-template") === "base";
+  }
   function stdReviewPage(doc) {
     return STD_REVIEW_IMPORT && stdProductPage(doc);
   }
@@ -336,7 +339,12 @@ var CustomImportScript = (() => {
   }
 
   // tools/importer/slide-position.js
-  var SLIDE_SIDES = { "text-left": [6, 50], "text-right": [55, 5], "text-wide": [5, 5] };
+  var SLIDE_SIDES = {
+    "text-left": [5, 50],
+    "text-narrow": [5, 60],
+    "text-right": [55, 5],
+    "text-wide": [5, 5]
+  };
   var SLIDE_HEIGHTS = {
     "text-top": 5,
     "text-upper": 18,
@@ -1198,7 +1206,7 @@ var CustomImportScript = (() => {
     const overlay = slide.querySelector(".overlayparsys");
     let first = desktop || mobile || slide.querySelector("img");
     let ambient = "";
-    if (!first && stdReviewPage(document)) {
+    if (!first && (stdReviewPage(document) || baseImportPage(document))) {
       const link2 = [...slide.querySelectorAll('table a[href*=".m3u8"]')].map((a) => a.getAttribute("href").match(/\/is\/content\/(.+?)\.m3u8/)).find(Boolean);
       const path = slide.querySelector("[data-asset-path]")?.getAttribute("data-asset-path") || (link2 ? decodeURIComponent(link2[1]) : "");
       if (path && !path.startsWith("/content/dam/")) {
@@ -1318,6 +1326,7 @@ var CustomImportScript = (() => {
         cells.push([lead]);
         const placed = [
           "text-left",
+          "text-narrow",
           "text-right",
           "text-wide",
           "text-top",
@@ -1329,7 +1338,13 @@ var CustomImportScript = (() => {
         ];
         options.splice(0, options.length, ...options.filter((o) => !placed.includes(o)), "text-right", "text-top", "mobile-above");
       }
-      const video = slideVideo(slide) || ambient;
+      let held = "";
+      if (baseImportPage(document)) {
+        const block = [...slide.querySelectorAll("table")].find((t) => t.querySelector('a[href*=".m3u8"]'));
+        held = block ? block.querySelector('a[href*=".m3u8"]').getAttribute("href") : "";
+        block?.remove();
+      }
+      const video = slideVideo(slide) || ambient || held;
       if (video) {
         const a = document.createElement("a");
         a.setAttribute("href", video);
@@ -3238,6 +3253,7 @@ var CustomImportScript = (() => {
       const m = value.match(/^(\d{1,2})-([A-Za-z]{3})-(\d{4})$/);
       const month = m && "janfebmaraprmayjunjulaugsepoctnovdec".indexOf(m[2].toLowerCase()) / 3 + 1;
       element.setAttribute("data-first-published", month >= 1 && Number.isInteger(month) ? `${m[3]}-${String(month).padStart(2, "0")}-${m[1].padStart(2, "0")}` : value);
+      element.setAttribute("data-publish-date", date.classList.contains("hide") ? "false" : "true");
     }
     const location = main.querySelector(".c-event-location-properties h5");
     if (location && text2(location)) {
@@ -7434,6 +7450,11 @@ var CustomImportScript = (() => {
       if (firstPublished) {
         meta["first-published"] = firstPublished;
         main.removeAttribute("data-first-published");
+      }
+      const publishDate = main.getAttribute("data-publish-date");
+      if (publishDate) {
+        meta["publish-date"] = publishDate;
+        main.removeAttribute("data-publish-date");
       }
       if (published) meta.published = published;
       const shareImage = meta.Image && (meta.Image.querySelector ? meta.Image.querySelector("img") || meta.Image : meta.Image);

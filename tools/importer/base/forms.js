@@ -22,6 +22,23 @@ function formLayouts(document) {
   });
 }
 
+// A form at about half the page's content width on stryker.com (a half-width column, the source
+// form's own container) is `two-thirds, stacked`: the Marketo Form block's two thirds width, its
+// fields one per line. Wider forms keep the default layout.
+function formWidths(document) {
+  document.querySelectorAll('.c-marketo-form').forEach((component) => {
+    const form = component.querySelector('form[data-marketo-form-id]');
+    if (!form) return;
+    // the share of the content width its columns give it (col-sm-N of 12, grid span N of 12)
+    let share = 1;
+    for (let el = component; el && el !== document.body; el = el.parentElement) {
+      const n = Number((el.className.match(/\bcol-sm-(\d+)\b/) || el.className.match(/\baem-GridColumn--default--(\d+)\b/) || [])[1]);
+      if (n && n < 12) share *= n / 12;
+    }
+    if (share <= 0.55) component.setAttribute('data-form-variants', 'two-thirds, stacked');
+  });
+}
+
 // Every source Marketo form carries the Altcha captcha the stryker.com widget adds at runtime
 // (not in the static markup): the block's captcha rows, as the other corp form pages.
 function captchas(document) {
@@ -245,40 +262,6 @@ function videos(document) {
   });
 }
 
-// A hero carousel of video slides (Dynamic Media video behind a headline): one Video block per
-// distinct video, then each slide's headline lines.
-function videoCarousels(document) {
-  document.querySelectorAll('.c-autocarousel').forEach((carousel) => {
-    const slides = [...carousel.querySelectorAll('.carouselslide:not(.slick-cloned)')];
-    const links = [];
-    const parts = [];
-    slides.forEach((slide) => {
-      const video = slide.querySelector('.experienceFragment-ef .c-standalone-video');
-      const a = video && videoLink(video, document);
-      if (a && !links.includes(a.href)) {
-        links.push(a.href);
-        const block = WebImporter.Blocks.createBlock(document, { name: 'Video', cells: [[a]] });
-        block.setAttribute('data-keep', 'section');
-        parts.push(block);
-      }
-    });
-    if (!parts.length) return;
-    const lines = slides.flatMap((slide) => [...slide.querySelectorAll('.overlayparsys .line')])
-      .filter((line) => lineText(line));
-    if (lines.length) {
-      const holder = document.createElement('div');
-      holder.className = 'c-rich-text-editor';
-      lines.forEach((line) => {
-        const el = document.createElement(line.querySelector('h1, h2, h3, h4, h5, h6') ? 'h2' : 'p');
-        el.textContent = lineText(line);
-        holder.append(el);
-      });
-      parts.push(holder);
-    }
-    carousel.replaceWith(...parts);
-  });
-}
-
 // The hero carousel of image slides → `Hero Corp (image-slide)` (the existing parser), once the
 // page is built and before its images become Dynamic Media links.
 function heroSlides(main, document) {
@@ -334,11 +317,11 @@ function headlineOutOfHero(main) {
 
 // The form pages' own steps, in order (the landing pages reuse them).
 export function prepareForms(document) {
-  videoCarousels(document);
   videos(document);
   formLayouts(document);
   formCopy(document);
   captchas(document);
+  formWidths(document);
   jumpTargets(document);
   mergeLists(document);
   latestNews(document);

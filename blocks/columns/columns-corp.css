@@ -2921,11 +2921,11 @@ body.corp.standardised .columns.contact-lines.block a[href^="tel:"] {
 }
 
 /* arrow-links: an underlined bold link is an uppercase Futura text link with a trailing arrow */
-body.corp.standardised .columns.arrow-links.block p:has(> strong > a > u) > strong:not(:has(a)) {
+body.corp.standardised .columns.arrow-links.block p:has(> strong a > u) > strong {
   color: var(--link-color);
 }
 
-body.corp.standardised .columns.arrow-links.block p:has(> strong > a > u) > strong > a:any-link {
+body.corp.standardised .columns.arrow-links.block p:has(> strong a > u) > strong a:any-link {
   color: var(--link-color);
   font-family: var(--display-font-family);
   font-size: inherit;
@@ -2933,15 +2933,15 @@ body.corp.standardised .columns.arrow-links.block p:has(> strong > a > u) > stro
   text-transform: uppercase;
 }
 
-body.corp.standardised .columns.arrow-links.block p:has(> strong > a > u) > strong > a:any-link:is(:hover, :focus-visible) {
+body.corp.standardised .columns.arrow-links.block p:has(> strong a > u) > strong a:any-link:is(:hover, :focus-visible) {
   color: var(--color-primary-pressed);
 }
 
-body.corp.standardised .columns.arrow-links.block p:has(> strong > a > u) > strong > a:any-link u {
+body.corp.standardised .columns.arrow-links.block p:has(> strong a > u) > strong a:any-link u {
   text-decoration: none;
 }
 
-body.corp.standardised .columns.arrow-links.block p:has(> strong > a > u) > strong > a:any-link::after {
+body.corp.standardised .columns.arrow-links.block p:has(> strong a > u) > strong a:any-link::after {
   content: "";
   display: inline-block;
   margin-inline-start: calc(var(--space-block) * 0.4);
@@ -2990,7 +2990,7 @@ body.corp.standardised main .columns.striped.block > div > div > ul > li {
 }
 
 body.corp.standardised main .columns.striped.block > div > div > ul > li:nth-child(odd) {
-  background-color: var(--corp-color-table-stripe);
+  background-color: var(--corp-table-stripe);
 }
 
 body.corp.standardised main .columns.striped.block > div > div > ul > li strong {

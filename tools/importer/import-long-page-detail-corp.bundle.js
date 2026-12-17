@@ -31,6 +31,9 @@ var CustomImportScript = (() => {
   function stdProductPage(doc) {
     return STD_DRAFT_IMPORT && doc?.body?.getAttribute("data-template") === "product-detail";
   }
+  function baseImportPage(doc) {
+    return STD_DRAFT_IMPORT && doc?.body?.getAttribute("data-import-template") === "base";
+  }
   function stdReviewPage(doc) {
     return STD_REVIEW_IMPORT && stdProductPage(doc);
   }
@@ -2031,7 +2034,7 @@ var CustomImportScript = (() => {
       if (st === "headline-box") {
         const coloured = styles.some((o) => o !== st && SECTION_OPTIONS.aliases[o]);
         const doc = elements[0] && elements[0].ownerDocument;
-        if (!coloured && !stdProductPage(doc)) out.push("box-white");
+        if (!coloured && !stdProductPage(doc) && !baseImportPage(doc)) out.push("box-white");
         return;
       }
       if (st === "body-font-bold") {
@@ -2136,6 +2139,7 @@ var CustomImportScript = (() => {
       const m = value.match(/^(\d{1,2})-([A-Za-z]{3})-(\d{4})$/);
       const month = m && "janfebmaraprmayjunjulaugsepoctnovdec".indexOf(m[2].toLowerCase()) / 3 + 1;
       element.setAttribute("data-first-published", month >= 1 && Number.isInteger(month) ? `${m[3]}-${String(month).padStart(2, "0")}-${m[1].padStart(2, "0")}` : value);
+      element.setAttribute("data-publish-date", date.classList.contains("hide") ? "false" : "true");
     }
     const location = main.querySelector(".c-event-location-properties h5");
     if (location && text2(location)) {
@@ -2696,7 +2700,7 @@ var CustomImportScript = (() => {
         const target = group.closest(".accordion") || group.closest(".c-accordion") || group;
         target.replaceWith(h.richText(doc, [title]), ...body);
       });
-      colctrl.setAttribute("data-columns", "");
+      colctrl.setAttribute("data-columns", "accordions");
     });
   }
   function accordionsInColumns(main, doc, h) {
@@ -6654,7 +6658,11 @@ var CustomImportScript = (() => {
         ["Captcha Challenge URL", "https://www.stryker.com/bin/stryker/captcha/challenge"]
       );
     }
-    const block = WebImporter.Blocks.createBlock(doc, { name: "Marketo Form", cells });
+    const variants = (container.matches("[data-form-variants]") ? container : container.querySelector("[data-form-variants]"))?.getAttribute("data-form-variants");
+    const block = WebImporter.Blocks.createBlock(doc, {
+      name: variants ? `Marketo Form (${variants})` : "Marketo Form",
+      cells
+    });
     const style2 = (container.matches("[data-form-style]") ? container : container.querySelector("[data-form-style]"))?.getAttribute("data-form-style");
     if (style2) block.setAttribute("data-section-style", style2);
     return block;
@@ -6779,6 +6787,7 @@ var CustomImportScript = (() => {
       return width > 0 && room > 0 && width < room * 0.85;
     });
   }
+  var baseDarkBorder = (columns) => columns.some((col) => col.querySelector('.c-standalone-image img[class*="bor-dark_gray"]'));
   function imageBorder(columns) {
     const colours = columns.flatMap((col) => [...col.querySelectorAll('.c-standalone-image img[class*="bor-"]')].map((img) => (img.className.match(/\bbor-([a-z]+)/) || [])[1]));
     const counts = {};
@@ -7194,9 +7203,11 @@ var CustomImportScript = (() => {
     const names = variant.split(", ").filter(Boolean);
     const boxed = names.some((v) => v.startsWith("box-") && v !== "box-first") && (cells.length !== 2 || names.includes("box-all"));
     const same = units.length > 0 && units.every((u) => u === units[0]);
-    if (!same || filled.length < 3 && !(filled.length === 2 && boxed)) return null;
+    const lone = baseImportPage(doc) && filled.length === 1 && names.includes("image-border") && units[0] === "tmt";
+    if (!same || filled.length < 3 && !(filled.length === 2 && boxed) && !lone) return null;
     if (!/^t?m?t?$/.test(units[0]) || names.some((v) => TILE_NOT.test(v))) return null;
-    if (stdProductPage(doc) && units[0] === "t" && cells.length === 4) return null;
+    if ((stdProductPage(doc) || baseImportPage(doc)) && units[0] === "t" && cells.length === 4) return null;
+    if (baseImportPage(doc) && boxed && !names.includes("box-all")) return null;
     const filledColours = cells.map((c, i) => tileParts(c).length ? colours[i] || "" : null).filter((c) => c !== null);
     const perCard = filledColours.length === filled.length && filledColours.every(Boolean) && new Set(filledColours).size > 1;
     const rows = filled.map((nodes, i) => {
@@ -7496,12 +7507,14 @@ var CustomImportScript = (() => {
         linked ? "media-pair" : "",
         stackRow(columns) ? "stack" : "",
         boxes,
-        imageBorder(columns),
+        imageBorder(columns) || (baseImportPage(doc) && baseDarkBorder(columns) ? "image-border" : ""),
         centred ? "text-center" : "",
         firstRule ? "left-border-bottom" : "",
         // (product pages: the row's image columns; an icon beside its text, Sage CHG cloths' 25+)
         stdProductPage(doc) && smallImages(filled.filter((col) => col.querySelector(".c-standalone-image img"))) ? "image-centre" : "",
-        stdProductPage(doc) && colctrl.getAttribute("data-std-valign") === "middle" ? "valign-middle" : ""
+        stdProductPage(doc) && colctrl.getAttribute("data-std-valign") === "middle" ? "valign-middle" : "",
+        // (product pages: a plate row of open accordions, plateColumns)
+        colctrl.getAttribute("data-columns") === "accordions" ? "accordions" : ""
       ].filter(Boolean).join(", ");
       const cells = columns.map((col) => cellNodes(col, doc));
       const style2 = rowCopyStyle(cells, doc);
@@ -8005,7 +8018,7 @@ var CustomImportScript = (() => {
       if (SOURCE_REDIRECTS[href]) a.setAttribute("href", SOURCE_REDIRECTS[href]);
     });
     main.querySelectorAll(".hero-space").forEach((el) => el.remove());
-    if (!STD_DRAFT_IMPORT) {
+    if (!STD_DRAFT_IMPORT || baseImportPage(doc)) {
       main.querySelectorAll('.c-standalone-image img[class*="bor-"]').forEach((img) => {
         img.closest(".c-standalone-image").setAttribute("data-image-border", "");
       });

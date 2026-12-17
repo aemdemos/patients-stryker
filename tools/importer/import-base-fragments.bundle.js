@@ -557,14 +557,10 @@ var CustomImportScript = (() => {
     ...[
       "2018/acfas",
       "2018/aofas2018",
-      "2018/ormanagers",
-      "2019/2019-post-ota-newsletter-page",
       "2019/acfas",
       "2019/asbrs-2019",
-      "2019/assh",
       "2019/global-power-tools",
-      "2019/iahcsmm-2019",
-      "2019/rebuild-lives"
+      "2019/iahcsmm-2019"
     ].map((n) => `/us/en/c/${n}`),
     "/us/en/global-events",
     "/us/en/global-events/sports-medicine",

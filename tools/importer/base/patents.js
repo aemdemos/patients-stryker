@@ -9,7 +9,7 @@ import dmImagesTransformer from '../transformers/patients-stryker-dm-images.js';
 const PAGE_TEMPLATE = {
   name: 'base',
   group: 'patents',
-  description: 'www.stryker.com patents and trademarks pages (#518). Patents index: Columns (columns-50-50, stack) hero [gold H1 (bold + italic) + notice | image], the product-line links as plain paragraphs in a `separator` section, the document code in a `disclaimer` section. Patents tables and trademarks: each source table as one `Table (no-header, mobile-stacked)` (columns empty in every row dropped); trademarks first has its H1 and description (Text style runs) in a `width-50` section. `published` from the source date with `last-updated: show`.',
+  description: 'www.stryker.com patents and trademarks pages (#518). Patents index: Columns (columns-50-50, stack) hero [gold H1 (bold + italic) + notice | image], the product-line links as plain paragraphs in a `divider` section, the document code in a `disclaimer` section. Patents tables and trademarks: each source table as one `Table (no-header, mobile-stacked)` (columns empty in every row dropped); trademarks first has its H1 and description (Text style runs) in a `width-50` section. `published` from the source date with `last-updated: show`.',
   urls: [
     'https://www.stryker.com/us/en/about/patents.html',
     'https://www.stryker.com/us/en/about/patents/Spine-patents.html',
@@ -57,7 +57,7 @@ function publishedDate(document) {
   return m ? `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}` : '';
 }
 
-/** .c-page-hero → gold H1, then Columns (columns-50-50) [text | image]; its rule → `separator` */
+/** .c-page-hero → gold H1, then Columns (columns-50-50) [text | image]; its rule → `divider` */
 function pageHero(document, src) {
   const component = src.querySelector('.c-page-hero');
   if (!component) return { nodes: [], rule: false };
@@ -168,7 +168,7 @@ export default {
     const blocks = tables(document, src);
     if (hero.length) main.append(...hero, document.createElement('hr'));
     if (links.length) main.append(...links);
-    if (rule && links.length) main.append(sectionMetadata(document, 'separator'));
+    if (rule && links.length) main.append(sectionMetadata(document, 'divider'));
     main.append(...longTextHero(document, src), ...blocks);
     main.append(...disclaimerSection(document, document.body));
     document.body.replaceChildren(main);

@@ -1,6 +1,8 @@
 /* eslint-disable */
 /* global WebImporter */
-import { STD_DRAFT_IMPORT, stdProductPage, stdReviewPage } from '../transformers/corp-text-markers.js';
+import {
+  STD_DRAFT_IMPORT, baseImportPage, stdProductPage, stdReviewPage,
+} from '../transformers/corp-text-markers.js';
 import {
   dropColourTags, introCopy, productSlide, sizeBrackets, slideOptions, slideVideo, takeStripe,
 } from '../hero-corp-std-import.js';
@@ -274,7 +276,7 @@ export default function parse(element, context) {
   // review build (standardised pages): a slide holding only an ambient Dynamic Media video
   // (Connected OR) is an image slide with a video background; its poster frame is the image
   let ambient = '';
-  if (!first && stdReviewPage(document)) {
+  if (!first && (stdReviewPage(document) || baseImportPage(document))) {
     // (the video component may already be a Video block: its Dynamic Media link)
     const link = [...slide.querySelectorAll('table a[href*=".m3u8"]')]
       .map((a) => a.getAttribute('href').match(/\/is\/content\/(.+?)\.m3u8/)).find(Boolean);
@@ -430,7 +432,15 @@ export default function parse(element, context) {
         'text-lower', 'mobile-below', 'mobile-above'];
       options.splice(0, options.length, ...options.filter((o) => !placed.includes(o)), 'text-right', 'text-top', 'mobile-above');
     }
-    const video = slideVideo(slide) || ambient;
+    // base pages: the slide's video, already a Video block when the page is built, plays behind the
+    // headline (its block leaves the page)
+    let held = '';
+    if (baseImportPage(document)) {
+      const block = [...slide.querySelectorAll('table')].find((t) => t.querySelector('a[href*=".m3u8"]'));
+      held = block ? block.querySelector('a[href*=".m3u8"]').getAttribute('href') : '';
+      block?.remove();
+    }
+    const video = slideVideo(slide) || ambient || held;
     if (video) {
       const a = document.createElement('a');
       a.setAttribute('href', video);

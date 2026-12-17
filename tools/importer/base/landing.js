@@ -17,6 +17,10 @@ const SETS = {
   'stryker/saan_2018': ['JVB_2031', '39847828304_ec62829212_k', 'SVA-SAAN%20Event', 'Howard%20Event%2027-Feb-2018', 'JVB_2030'],
 };
 
+function sectionMetadata(document, style) {
+  return WebImporter.Blocks.createBlock(document, { name: 'Section Metadata', cells: { style } });
+}
+
 const textOf = (el) => (el?.textContent || '').replace(/\s+/g, ' ').trim();
 
 function holderOf(document, ...nodes) {
@@ -202,6 +206,7 @@ function built(main, document) {
   main.querySelectorAll('.c-latestnews').forEach((el) => {
     // the "view all" button follows the cards, as a bold link
     const all = el.querySelector('.c-latestnews-btn a[href]');
+    let last = el;
     if (all && textOf(all)) {
       const a = document.createElement('a');
       a.href = all.getAttribute('href');
@@ -211,7 +216,19 @@ function built(main, document) {
       const p = document.createElement('p');
       p.append(strong);
       el.after(p);
+      last = p;
     }
+    // the row's title (an underlined H2, with the gold line of the source) opens the row; a
+    // standard `divider` section follows each row
+    const title = textOf(el.querySelector('.c-latestnews-content > h2'));
+    if (title) {
+      const h2 = document.createElement('h2');
+      const u = document.createElement('u');
+      u.textContent = title;
+      h2.append(u);
+      el.before(h2);
+    }
+    last.after(document.createElement('hr'), sectionMetadata(document, 'divider'));
     cardsCorpTeaserParser(el, { document });
   });
 }

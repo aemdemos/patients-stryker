@@ -31,6 +31,9 @@ var CustomImportScript = (() => {
   function stdProductPage(doc) {
     return STD_DRAFT_IMPORT && doc?.body?.getAttribute("data-template") === "product-detail";
   }
+  function baseImportPage(doc) {
+    return STD_DRAFT_IMPORT && doc?.body?.getAttribute("data-import-template") === "base";
+  }
   function stdReviewPage(doc) {
     return STD_REVIEW_IMPORT && stdProductPage(doc);
   }
@@ -512,7 +515,12 @@ var CustomImportScript = (() => {
   }
 
   // tools/importer/slide-position.js
-  var SLIDE_SIDES = { "text-left": [6, 50], "text-right": [55, 5], "text-wide": [5, 5] };
+  var SLIDE_SIDES = {
+    "text-left": [5, 50],
+    "text-narrow": [5, 60],
+    "text-right": [55, 5],
+    "text-wide": [5, 5]
+  };
   var SLIDE_HEIGHTS = {
     "text-top": 5,
     "text-upper": 18,
@@ -2711,7 +2719,7 @@ var CustomImportScript = (() => {
       if (st === "headline-box") {
         const coloured = styles.some((o) => o !== st && SECTION_OPTIONS.aliases[o]);
         const doc = elements[0] && elements[0].ownerDocument;
-        if (!coloured && !stdProductPage(doc)) out.push("box-white");
+        if (!coloured && !stdProductPage(doc) && !baseImportPage(doc)) out.push("box-white");
         return;
       }
       if (st === "body-font-bold") {
@@ -2816,6 +2824,7 @@ var CustomImportScript = (() => {
       const m = value.match(/^(\d{1,2})-([A-Za-z]{3})-(\d{4})$/);
       const month = m && "janfebmaraprmayjunjulaugsepoctnovdec".indexOf(m[2].toLowerCase()) / 3 + 1;
       element.setAttribute("data-first-published", month >= 1 && Number.isInteger(month) ? `${m[3]}-${String(month).padStart(2, "0")}-${m[1].padStart(2, "0")}` : value);
+      element.setAttribute("data-publish-date", date.classList.contains("hide") ? "false" : "true");
     }
     const location = main.querySelector(".c-event-location-properties h5");
     if (location && text3(location)) {
@@ -3382,7 +3391,7 @@ var CustomImportScript = (() => {
     const overlay = slide.querySelector(".overlayparsys");
     let first = desktop || mobile || slide.querySelector("img");
     let ambient = "";
-    if (!first && stdReviewPage(document)) {
+    if (!first && (stdReviewPage(document) || baseImportPage(document))) {
       const link2 = [...slide.querySelectorAll('table a[href*=".m3u8"]')].map((a) => a.getAttribute("href").match(/\/is\/content\/(.+?)\.m3u8/)).find(Boolean);
       const path = slide.querySelector("[data-asset-path]")?.getAttribute("data-asset-path") || (link2 ? decodeURIComponent(link2[1]) : "");
       if (path && !path.startsWith("/content/dam/")) {
@@ -3502,6 +3511,7 @@ var CustomImportScript = (() => {
         cells.push([lead]);
         const placed2 = [
           "text-left",
+          "text-narrow",
           "text-right",
           "text-wide",
           "text-top",
@@ -3513,7 +3523,13 @@ var CustomImportScript = (() => {
         ];
         options.splice(0, options.length, ...options.filter((o) => !placed2.includes(o)), "text-right", "text-top", "mobile-above");
       }
-      const video = slideVideo(slide) || ambient;
+      let held = "";
+      if (baseImportPage(document)) {
+        const block = [...slide.querySelectorAll("table")].find((t) => t.querySelector('a[href*=".m3u8"]'));
+        held = block ? block.querySelector('a[href*=".m3u8"]').getAttribute("href") : "";
+        block?.remove();
+      }
+      const video = slideVideo(slide) || ambient || held;
       if (video) {
         const a = document.createElement("a");
         a.setAttribute("href", video);
@@ -3711,7 +3727,7 @@ var CustomImportScript = (() => {
         const target = group.closest(".accordion") || group.closest(".c-accordion") || group;
         target.replaceWith(h.richText(doc, [title]), ...body);
       });
-      colctrl.setAttribute("data-columns", "");
+      colctrl.setAttribute("data-columns", "accordions");
     });
   }
   function accordionsInColumns(main, doc, h) {
@@ -7793,7 +7809,11 @@ var CustomImportScript = (() => {
         ["Captcha Challenge URL", "https://www.stryker.com/bin/stryker/captcha/challenge"]
       );
     }
-    const block = WebImporter.Blocks.createBlock(doc, { name: "Marketo Form", cells });
+    const variants = (container.matches("[data-form-variants]") ? container : container.querySelector("[data-form-variants]"))?.getAttribute("data-form-variants");
+    const block = WebImporter.Blocks.createBlock(doc, {
+      name: variants ? `Marketo Form (${variants})` : "Marketo Form",
+      cells
+    });
     const style2 = (container.matches("[data-form-style]") ? container : container.querySelector("[data-form-style]"))?.getAttribute("data-form-style");
     if (style2) block.setAttribute("data-section-style", style2);
     return block;
@@ -7959,6 +7979,7 @@ var CustomImportScript = (() => {
       if (valignMiddle(filled)) colctrl.setAttribute("data-std-valign", "middle");
     });
   }
+  var baseDarkBorder = (columns) => columns.some((col) => col.querySelector('.c-standalone-image img[class*="bor-dark_gray"]'));
   function imageBorder(columns) {
     const colours = columns.flatMap((col) => [...col.querySelectorAll('.c-standalone-image img[class*="bor-"]')].map((img) => (img.className.match(/\bbor-([a-z]+)/) || [])[1]));
     const counts = {};
@@ -8374,9 +8395,11 @@ var CustomImportScript = (() => {
     const names = variant.split(", ").filter(Boolean);
     const boxed = names.some((v) => v.startsWith("box-") && v !== "box-first") && (cells.length !== 2 || names.includes("box-all"));
     const same = units.length > 0 && units.every((u) => u === units[0]);
-    if (!same || filled.length < 3 && !(filled.length === 2 && boxed)) return null;
+    const lone = baseImportPage(doc) && filled.length === 1 && names.includes("image-border") && units[0] === "tmt";
+    if (!same || filled.length < 3 && !(filled.length === 2 && boxed) && !lone) return null;
     if (!/^t?m?t?$/.test(units[0]) || names.some((v) => TILE_NOT.test(v))) return null;
-    if (stdProductPage(doc) && units[0] === "t" && cells.length === 4) return null;
+    if ((stdProductPage(doc) || baseImportPage(doc)) && units[0] === "t" && cells.length === 4) return null;
+    if (baseImportPage(doc) && boxed && !names.includes("box-all")) return null;
     const filledColours = cells.map((c, i) => tileParts(c).length ? colours[i] || "" : null).filter((c) => c !== null);
     const perCard = filledColours.length === filled.length && filledColours.every(Boolean) && new Set(filledColours).size > 1;
     const rows = filled.map((nodes, i) => {
@@ -8676,12 +8699,14 @@ var CustomImportScript = (() => {
         linked ? "media-pair" : "",
         stackRow(columns) ? "stack" : "",
         boxes,
-        imageBorder(columns),
+        imageBorder(columns) || (baseImportPage(doc) && baseDarkBorder(columns) ? "image-border" : ""),
         centred ? "text-center" : "",
         firstRule ? "left-border-bottom" : "",
         // (product pages: the row's image columns; an icon beside its text, Sage CHG cloths' 25+)
         stdProductPage(doc) && smallImages(filled.filter((col) => col.querySelector(".c-standalone-image img"))) ? "image-centre" : "",
-        stdProductPage(doc) && colctrl.getAttribute("data-std-valign") === "middle" ? "valign-middle" : ""
+        stdProductPage(doc) && colctrl.getAttribute("data-std-valign") === "middle" ? "valign-middle" : "",
+        // (product pages: a plate row of open accordions, plateColumns)
+        colctrl.getAttribute("data-columns") === "accordions" ? "accordions" : ""
       ].filter(Boolean).join(", ");
       const cells = columns.map((col) => cellNodes(col, doc));
       const style2 = rowCopyStyle(cells, doc);
@@ -9185,7 +9210,7 @@ var CustomImportScript = (() => {
       if (SOURCE_REDIRECTS[href]) a.setAttribute("href", SOURCE_REDIRECTS[href]);
     });
     main.querySelectorAll(".hero-space").forEach((el) => el.remove());
-    if (!STD_DRAFT_IMPORT) {
+    if (!STD_DRAFT_IMPORT || baseImportPage(doc)) {
       main.querySelectorAll('.c-standalone-image img[class*="bor-"]').forEach((img) => {
         img.closest(".c-standalone-image").setAttribute("data-image-border", "");
       });
@@ -25479,6 +25504,14 @@ var CustomImportScript = (() => {
     const key = Object.keys(std_pages_xf_default).find((p) => p.toLowerCase() === (page2 || "").toLowerCase());
     return key ? std_pages_xf_default[key] : null;
   }
+  var PATIENTS_TEMPLATES = /* @__PURE__ */ new Set(["condition-detail", "legal", "long-page-detail", "procedure-detail"]);
+  function stdTemplate(sourceTemplate, page2) {
+    if (!sourceTemplate) {
+      throw new Error(`Standardised pages build: ${page2} has no stryker.com template (not in the AEM export, no data-template); the page is not imported.`);
+    }
+    if (sourceTemplate === "news-detail") return "news-detail-std";
+    return PATIENTS_TEMPLATES.has(sourceTemplate) ? `${sourceTemplate}-corp` : sourceTemplate;
+  }
   var placed = (news) => new Set(Object.values(std_pages_xf_default).filter((entry) => entry.template === "news-detail" === news).flatMap((entry) => [...entry.xfs, ...entry.slides.flat()]).filter(Boolean));
   var NEWS_XFS = placed(true);
   var OTHER_XFS = placed(false);
@@ -29396,7 +29429,9 @@ var CustomImportScript = (() => {
       const sourcePath2 = new URL(params.originalURL).pathname;
       if (STD_PAGES_IMPORT) {
         const entry = stdPageEntry(sourcePath2);
-        setStdPage(entry && entry.template || document.body.getAttribute("data-template"));
+        const sourceTemplate = entry && entry.template || document.body.getAttribute("data-template");
+        document.documentElement.setAttribute("data-std-source-template", sourceTemplate || "");
+        setStdPage(sourceTemplate);
         if (entry) {
           document.documentElement.setAttribute("data-std-page-xfs", JSON.stringify(entry.xfs));
           document.documentElement.setAttribute("data-std-page-slides", JSON.stringify(entry.slides));
@@ -29411,6 +29446,8 @@ var CustomImportScript = (() => {
         const month = m ? "janfebmaraprmayjunjulaugsepoctnovdec".indexOf(m[2].toLowerCase()) / 3 + 1 : 0;
         if (month >= 1 && Number.isInteger(month)) {
           document.documentElement.setAttribute("data-std-first-published", `${m[3]}-${String(month).padStart(2, "0")}-${m[1].padStart(2, "0")}`);
+          const hidden = document.querySelector(".c-publish-date h5").classList.contains("hide");
+          document.documentElement.setAttribute("data-std-publish-date", hidden ? "false" : "true");
         }
         if (document.body.getAttribute("data-template") === "news-detail") {
           document.documentElement.setAttribute("data-std-template", "news-detail-std");
@@ -29433,6 +29470,9 @@ var CustomImportScript = (() => {
             document.documentElement.setAttribute("data-std-theme", "full-width");
           }
         }
+        if (STD_PAGES_IMPORT) {
+          document.documentElement.setAttribute("data-std-template", stdTemplate(document.documentElement.getAttribute("data-std-source-template"), sourcePath2));
+        }
         document.body.setAttribute("data-template", "product-detail");
       }
       if (stdProductPage(document)) markStripes(document);
@@ -29454,7 +29494,8 @@ var CustomImportScript = (() => {
       const { document, url, params } = payload;
       const main = document.body;
       const hcp = !!document.querySelector(".g-hcpbanner");
-      const procare = stdProductPage(document) ? procareUnit(document, params.originalURL) : "";
+      const productPage = !STD_PAGES_IMPORT || document.documentElement.getAttribute("data-std-source-template") === "product-detail";
+      const procare = stdProductPage(document) && productPage ? procareUnit(document, params.originalURL) : "";
       const published = publishedDate(document);
       executeTransformers("beforeTransform", main, payload);
       const pageBlocks = findBlocksOnPage(document, PAGE_TEMPLATE);
@@ -29493,6 +29534,8 @@ var CustomImportScript = (() => {
       if (stdTheme) meta.theme = stdTheme;
       const firstPublished = document.documentElement.getAttribute("data-std-first-published");
       if (firstPublished) meta["first-published"] = firstPublished;
+      const publishDate = document.documentElement.getAttribute("data-std-publish-date");
+      if (publishDate) meta["publish-date"] = publishDate;
       if (STD_PAGES_IMPORT) meta.standardised = "true";
       if (published) {
         meta.published = published;

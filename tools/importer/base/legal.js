@@ -55,8 +55,9 @@ function splitStandaloneLinks(main, document) {
 
 const text = (el) => (el.textContent || '').replace(/[\s\u00a0]+/g, ' ').trim();
 
-// Runs of .buildingblock siblings (lifecycle support): phase heads → Columns (color-heads),
-// intro + product table per phase → Columns (striped).
+// Runs of .buildingblock siblings (lifecycle support): phase heads on a coloured background → Columns
+// (striped) with each head a box Text style run in its colour, intro + product table per phase →
+// Columns (striped).
 function buildingBlocks(main, document) {
   const groups = [];
   main.querySelectorAll('.buildingblock').forEach((bb) => {
@@ -68,6 +69,10 @@ function buildingBlocks(main, document) {
   let count = 0;
   groups.filter((g) => g.length > 1).forEach((group) => {
     const heads = group.every((bb) => bb.querySelector('.c-largeheadline'));
+    // the source head's background colour (bg-blue, bg-purple, bg-teal) is the colour of its box
+    const headBox = (bb) => [...(bb.querySelector('.c-largeheadline .largeheadline')?.classList || [])]
+      .map((c) => c.match(/^bg-(blue|purple|teal)$/)?.[1]).find(Boolean);
+    const boxed = heads && group.every(headBox);
     const cells = group.map((bb) => {
       const nodes = [];
       // source order; a standalone image (product photo, chart, icon) keeps its alt text
@@ -84,9 +89,13 @@ function buildingBlocks(main, document) {
         } else if (part.matches('.c-largeheadline')) {
           if (!heads) return;
           const p = document.createElement('p');
-          const strong = document.createElement('strong');
-          strong.textContent = text(part);
-          p.append(strong);
+          if (boxed) {
+            p.textContent = `[[box-${headBox(bb)},color-white,serif,text-1-5]${text(part)}]`;
+          } else {
+            const strong = document.createElement('strong');
+            strong.textContent = text(part);
+            p.append(strong);
+          }
           nodes.push(p);
         } else if (part.matches('.c-rich-text-editor')) {
           part.querySelectorAll('p').forEach((src) => {
@@ -116,7 +125,7 @@ function buildingBlocks(main, document) {
     // image tiles (landing pages) are plain Columns: `striped` is the lifecycle product layout
     const tiles = group.some((bb) => bb.querySelector('.c-standalone-image img[src]'));
     const block = WebImporter.Blocks.createBlock(document, {
-      name: (heads && 'Columns (blue-lead)') || (tiles ? 'Columns' : 'Columns (striped)'),
+      name: (boxed && 'Columns (striped)') || (tiles || heads ? 'Columns' : 'Columns (striped)'),
       cells: [cells],
     });
     block.setAttribute('data-keep', 'flow');

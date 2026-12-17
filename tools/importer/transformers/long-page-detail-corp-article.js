@@ -56,7 +56,9 @@
  */
 
 import { videoLink } from '../parsers/video.js';
-import { STD_DRAFT_IMPORT, stdProductPage, stdReviewPage } from './corp-text-markers.js';
+import {
+  STD_DRAFT_IMPORT, baseImportPage, stdProductPage, stdReviewPage,
+} from './corp-text-markers.js';
 import { SECTION_OPTIONS } from '../../block-options/options.js';
 
 const SOURCE_ORIGIN = 'https://www.stryker.com';
@@ -2311,7 +2313,7 @@ function stdSectionStyle(section, labels) {
       // (stryker.com bg-white headlines draw nothing; Pangea "Related products", "Contact us")
       const coloured = styles.some((o) => o !== st && SECTION_OPTIONS.aliases[o]);
       const doc = elements[0] && elements[0].ownerDocument;
-      if (!coloured && !stdProductPage(doc)) out.push('box-white');
+      if (!coloured && !stdProductPage(doc) && !baseImportPage(doc)) out.push('box-white');
       return;
     }
     if (st === 'body-font-bold') {

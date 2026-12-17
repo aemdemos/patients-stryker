@@ -120,14 +120,10 @@ https://www.stryker.com/us/en/about/news/features.html
 https://www.stryker.com/us/en/about/news/press-kit.html
 https://www.stryker.com/us/en/c/2018/acfas.html
 https://www.stryker.com/us/en/c/2018/aofas2018.html
-https://www.stryker.com/us/en/c/2018/ORManagers.html
-https://www.stryker.com/us/en/c/2019/2019-Post-OTA-Newsletter-page.html
 https://www.stryker.com/us/en/c/2019/acfas.html
 https://www.stryker.com/us/en/c/2019/asbrs-2019.html
-https://www.stryker.com/us/en/c/2019/ASSH.html
 https://www.stryker.com/us/en/c/2019/global-power-tools.html
 https://www.stryker.com/us/en/c/2019/iahcsmm-2019.html
-https://www.stryker.com/us/en/c/2019/Rebuild-Lives.html
 https://www.stryker.com/us/en/global-events.html
 https://www.stryker.com/us/en/global-events/sports-medicine.html
 https://www.stryker.com/us/en/global-events/sports-medicine/association-meetings.html
@@ -145,7 +141,6 @@ https://www.stryker.com/us/en/care-settings/asc/events.html
 https://www.stryker.com/us/en/care-settings/asc/events/aahks-2025.html
 https://www.stryker.com/us/en/emergency-care/c/mini-pro-pediatric-restraints.html
 https://www.stryker.com/us/en/emergency-care/webinars/empowering-nurses-and-rapid-response-teams.html
-https://www.stryker.com/us/en/emergency-care/webinars/ems1-webinar_with-or-without-capnography.html
 https://www.stryker.com/us/en/emergency-care/webinars/improving-cognitive-offloading-for-nurses.html
 https://www.stryker.com/us/en/services-and-solutions/hospital-supply-chain-solutions/events/ahrmm.html
 https://www.stryker.com/us/en/services-and-solutions/hospital-supply-chain-solutions/events/enterprise-product-showcase-cleveland.html
@@ -211,7 +206,6 @@ https://www.stryker.com/us/en/about/annual-review/2025.html
 https://www.stryker.com/us/en/about/corporate-responsibility/i/stryker-womens-network.html
 https://www.stryker.com/us/en/about/corporate-responsibility/i/strykers-allies-for-equality-safe.html
 https://www.stryker.com/us/en/about/corporate-responsibility/i/sva.html
-https://www.stryker.com/us/en/about/corporate-responsibility/i/the-stryker-african-american-network--saan--.html
 https://www.stryker.com/us/en/about/corporate-responsibility/i/wise-women-in-strykers-engineering.html
 https://www.stryker.com/us/en/about/corporate-responsibility/us-fall-2020-update-landing-page.html
 https://www.stryker.com/us/en/about/governance/code-of-conduct.html

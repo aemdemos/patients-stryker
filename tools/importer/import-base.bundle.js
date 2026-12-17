@@ -15589,6 +15589,9 @@ var CustomImportScript = (() => {
   function stdProductPage(doc) {
     return STD_DRAFT_IMPORT && doc?.body?.getAttribute("data-template") === "product-detail";
   }
+  function baseImportPage(doc) {
+    return STD_DRAFT_IMPORT && doc?.body?.getAttribute("data-import-template") === "base";
+  }
   function stdReviewPage(doc) {
     return STD_REVIEW_IMPORT && stdProductPage(doc);
   }
@@ -15857,14 +15860,10 @@ var CustomImportScript = (() => {
     ...[
       "2018/acfas",
       "2018/aofas2018",
-      "2018/ormanagers",
-      "2019/2019-post-ota-newsletter-page",
       "2019/acfas",
       "2019/asbrs-2019",
-      "2019/assh",
       "2019/global-power-tools",
-      "2019/iahcsmm-2019",
-      "2019/rebuild-lives"
+      "2019/iahcsmm-2019"
     ].map((n) => `/us/en/c/${n}`),
     "/us/en/global-events",
     "/us/en/global-events/sports-medicine",
@@ -15885,7 +15884,6 @@ var CustomImportScript = (() => {
     "/us/en/care-settings/asc/events/aahks-2025",
     "/us/en/emergency-care/c/mini-pro-pediatric-restraints",
     "/us/en/emergency-care/webinars/empowering-nurses-and-rapid-response-teams",
-    "/us/en/emergency-care/webinars/ems1-webinar_with-or-without-capnography",
     "/us/en/emergency-care/webinars/improving-cognitive-offloading-for-nurses",
     "/us/en/services-and-solutions/hospital-supply-chain-solutions/events/ahrmm",
     "/us/en/services-and-solutions/hospital-supply-chain-solutions/events/enterprise-product-showcase-cleveland",
@@ -15920,7 +15918,6 @@ var CustomImportScript = (() => {
     "/us/en/about/corporate-responsibility/i/stryker-womens-network",
     "/us/en/about/corporate-responsibility/i/strykers-allies-for-equality-safe",
     "/us/en/about/corporate-responsibility/i/sva",
-    "/us/en/about/corporate-responsibility/i/the-stryker-african-american-network--saan--",
     "/us/en/about/corporate-responsibility/i/wise-women-in-strykers-engineering",
     "/us/en/about/corporate-responsibility/us-fall-2020-update-landing-page",
     "/us/en/about/governance/code-of-conduct",
@@ -17954,7 +17951,7 @@ var CustomImportScript = (() => {
       if (st === "headline-box") {
         const coloured = styles.some((o) => o !== st && SECTION_OPTIONS.aliases[o]);
         const doc = elements[0] && elements[0].ownerDocument;
-        if (!coloured && !stdProductPage(doc)) out.push("box-white");
+        if (!coloured && !stdProductPage(doc) && !baseImportPage(doc)) out.push("box-white");
         return;
       }
       if (st === "body-font-bold") {
@@ -18059,6 +18056,7 @@ var CustomImportScript = (() => {
       const m = value.match(/^(\d{1,2})-([A-Za-z]{3})-(\d{4})$/);
       const month = m && "janfebmaraprmayjunjulaugsepoctnovdec".indexOf(m[2].toLowerCase()) / 3 + 1;
       element.setAttribute("data-first-published", month >= 1 && Number.isInteger(month) ? `${m[3]}-${String(month).padStart(2, "0")}-${m[1].padStart(2, "0")}` : value);
+      element.setAttribute("data-publish-date", date.classList.contains("hide") ? "false" : "true");
     }
     const location = main.querySelector(".c-event-location-properties h5");
     if (location && text(location)) {
@@ -22724,7 +22722,11 @@ var CustomImportScript = (() => {
         ["Captcha Challenge URL", "https://www.stryker.com/bin/stryker/captcha/challenge"]
       );
     }
-    const block = WebImporter.Blocks.createBlock(doc, { name: "Marketo Form", cells });
+    const variants = (container.matches("[data-form-variants]") ? container : container.querySelector("[data-form-variants]"))?.getAttribute("data-form-variants");
+    const block = WebImporter.Blocks.createBlock(doc, {
+      name: variants ? `Marketo Form (${variants})` : "Marketo Form",
+      cells
+    });
     const style = (container.matches("[data-form-style]") ? container : container.querySelector("[data-form-style]"))?.getAttribute("data-form-style");
     if (style) block.setAttribute("data-section-style", style);
     return block;
@@ -22849,6 +22851,7 @@ var CustomImportScript = (() => {
       return width > 0 && room > 0 && width < room * 0.85;
     });
   }
+  var baseDarkBorder = (columns) => columns.some((col) => col.querySelector('.c-standalone-image img[class*="bor-dark_gray"]'));
   function imageBorder(columns) {
     const colours = columns.flatMap((col) => [...col.querySelectorAll('.c-standalone-image img[class*="bor-"]')].map((img) => (img.className.match(/\bbor-([a-z]+)/) || [])[1]));
     const counts = {};
@@ -23264,9 +23267,11 @@ var CustomImportScript = (() => {
     const names = variant.split(", ").filter(Boolean);
     const boxed = names.some((v) => v.startsWith("box-") && v !== "box-first") && (cells.length !== 2 || names.includes("box-all"));
     const same = units.length > 0 && units.every((u) => u === units[0]);
-    if (!same || filled.length < 3 && !(filled.length === 2 && boxed)) return null;
+    const lone = baseImportPage(doc) && filled.length === 1 && names.includes("image-border") && units[0] === "tmt";
+    if (!same || filled.length < 3 && !(filled.length === 2 && boxed) && !lone) return null;
     if (!/^t?m?t?$/.test(units[0]) || names.some((v) => TILE_NOT.test(v))) return null;
-    if (stdProductPage(doc) && units[0] === "t" && cells.length === 4) return null;
+    if ((stdProductPage(doc) || baseImportPage(doc)) && units[0] === "t" && cells.length === 4) return null;
+    if (baseImportPage(doc) && boxed && !names.includes("box-all")) return null;
     const filledColours = cells.map((c, i) => tileParts(c).length ? colours[i] || "" : null).filter((c) => c !== null);
     const perCard = filledColours.length === filled.length && filledColours.every(Boolean) && new Set(filledColours).size > 1;
     const rows = filled.map((nodes, i) => {
@@ -23566,7 +23571,7 @@ var CustomImportScript = (() => {
         linked ? "media-pair" : "",
         stackRow(columns) ? "stack" : "",
         boxes,
-        imageBorder(columns),
+        imageBorder(columns) || (baseImportPage(doc) && baseDarkBorder(columns) ? "image-border" : ""),
         centred ? "text-center" : "",
         firstRule ? "left-border-bottom" : "",
         // (product pages: the row's image columns; an icon beside its text, Sage CHG cloths' 25+)
@@ -24077,7 +24082,7 @@ var CustomImportScript = (() => {
       if (SOURCE_REDIRECTS[href]) a.setAttribute("href", SOURCE_REDIRECTS[href]);
     });
     main.querySelectorAll(".hero-space").forEach((el3) => el3.remove());
-    if (!STD_DRAFT_IMPORT) {
+    if (!STD_DRAFT_IMPORT || baseImportPage(doc)) {
       main.querySelectorAll('.c-standalone-image img[class*="bor-"]').forEach((img) => {
         img.closest(".c-standalone-image").setAttribute("data-image-border", "");
       });
@@ -24667,6 +24672,8 @@ var CustomImportScript = (() => {
     let count = 0;
     groups.filter((g) => g.length > 1).forEach((group) => {
       const heads = group.every((bb) => bb.querySelector(".c-largeheadline"));
+      const headBox = (bb) => [...bb.querySelector(".c-largeheadline .largeheadline")?.classList || []].map((c) => c.match(/^bg-(blue|purple|teal)$/)?.[1]).find(Boolean);
+      const boxed = heads && group.every(headBox);
       const cells = group.map((bb) => {
         const nodes = [];
         bb.querySelectorAll(".c-largeheadline, .c-rich-text-editor, .c-table, .c-standalone-image").forEach((part) => {
@@ -24682,9 +24689,13 @@ var CustomImportScript = (() => {
           } else if (part.matches(".c-largeheadline")) {
             if (!heads) return;
             const p = document.createElement("p");
-            const strong = document.createElement("strong");
-            strong.textContent = text4(part);
-            p.append(strong);
+            if (boxed) {
+              p.textContent = `[[box-${headBox(bb)},color-white,serif,text-1-5]${text4(part)}]`;
+            } else {
+              const strong = document.createElement("strong");
+              strong.textContent = text4(part);
+              p.append(strong);
+            }
             nodes.push(p);
           } else if (part.matches(".c-rich-text-editor")) {
             part.querySelectorAll("p").forEach((src) => {
@@ -24713,7 +24724,7 @@ var CustomImportScript = (() => {
       });
       const tiles = group.some((bb) => bb.querySelector(".c-standalone-image img[src]"));
       const block = WebImporter.Blocks.createBlock(document, {
-        name: heads && "Columns (blue-lead)" || (tiles ? "Columns" : "Columns (striped)"),
+        name: boxed && "Columns (striped)" || (tiles || heads ? "Columns" : "Columns (striped)"),
         cells: [cells]
       });
       block.setAttribute("data-keep", "flow");
@@ -25064,7 +25075,7 @@ var CustomImportScript = (() => {
   var PAGE_TEMPLATE2 = {
     name: "base",
     group: "patents",
-    description: "www.stryker.com patents and trademarks pages (#518). Patents index: Columns (columns-50-50, stack) hero [gold H1 (bold + italic) + notice | image], the product-line links as plain paragraphs in a `separator` section, the document code in a `disclaimer` section. Patents tables and trademarks: each source table as one `Table (no-header, mobile-stacked)` (columns empty in every row dropped); trademarks first has its H1 and description (Text style runs) in a `width-50` section. `published` from the source date with `last-updated: show`.",
+    description: "www.stryker.com patents and trademarks pages (#518). Patents index: Columns (columns-50-50, stack) hero [gold H1 (bold + italic) + notice | image], the product-line links as plain paragraphs in a `divider` section, the document code in a `disclaimer` section. Patents tables and trademarks: each source table as one `Table (no-header, mobile-stacked)` (columns empty in every row dropped); trademarks first has its H1 and description (Text style runs) in a `width-50` section. `published` from the source date with `last-updated: show`.",
     urls: [
       "https://www.stryker.com/us/en/about/patents.html",
       "https://www.stryker.com/us/en/about/patents/Spine-patents.html",
@@ -25197,7 +25208,7 @@ var CustomImportScript = (() => {
       const blocks = tables2(document, src);
       if (hero2.length) main.append(...hero2, document.createElement("hr"));
       if (links.length) main.append(...links);
-      if (rule && links.length) main.append(sectionMetadata(document, "separator"));
+      if (rule && links.length) main.append(sectionMetadata(document, "divider"));
       main.append(...longTextHero(document, src), ...blocks);
       main.append(...disclaimerSection(document, document.body));
       document.body.replaceChildren(main);
@@ -25790,7 +25801,7 @@ var CustomImportScript = (() => {
   var PAGE_TEMPLATE5 = {
     name: "base",
     group: "footnotes",
-    description: 'www.stryker.com Interventional Spine footnotes (#516), base template. Detail pages: the shared "\u276E BACK" link as a Fragment block; the page hero (gold H1, document code subhead in an `h-serif` section) then each revision as a bold label, a bold date line and its numbered references (a `separator` section only when the hero has no subhead). Index: the hero, then an Accordion in a `separator` section, one row per document (label "<code> <title>"; body: the current-revision lines, references, disclaimer and a bold + italic "View past revisions" link, the gold button). The source document code (.c-disclaimer) closes the page as a `disclaimer` section; `published` and `last-updated: show` give the "Last Updated" line.',
+    description: 'www.stryker.com Interventional Spine footnotes (#516), base template. Detail pages: the shared "\u276E BACK" link as a Fragment block; the page hero (gold H1, document code subhead in an `h-serif` section) then each revision as a bold label, a bold date line and its numbered references (a `divider` section only when the hero has no subhead). Index: the hero, then an Accordion in a `divider` section, one row per document (label "<code> <title>"; body: the current-revision lines, references, disclaimer and a bold + italic "View past revisions" link, the gold button). The source document code (.c-disclaimer) closes the page as a `disclaimer` section; `published` and `last-updated: show` give the "Last Updated" line.',
     urls: [
       "https://www.stryker.com/us/en/interventional-spine/footnotes.html",
       "https://www.stryker.com/us/en/interventional-spine/footnotes/1000-001-358.html"
@@ -25905,7 +25916,7 @@ var CustomImportScript = (() => {
     if (hasSubhead) nodes.push(sectionMetadata4(document, "h-serif"));
     nodes.push(document.createElement("hr"));
     richTexts(src).filter((box) => !box.closest(".experiencefragment, .c-page-hero")).forEach((box) => nodes.push(...footnoteNodes(document, box)));
-    if (rule && !hasSubhead) nodes.push(sectionMetadata4(document, "separator"));
+    if (rule && !hasSubhead) nodes.push(sectionMetadata4(document, "divider"));
     return nodes;
   }
   function buildIndex2(document, src) {
@@ -25937,7 +25948,7 @@ var CustomImportScript = (() => {
       parse2(group, { document, name: "Accordion" });
       nodes.push(...holder.childNodes);
     }
-    if (rule) nodes.push(sectionMetadata4(document, "separator"));
+    if (rule) nodes.push(sectionMetadata4(document, "divider"));
     return nodes;
   }
   function disclaimerSection4(document, src) {
@@ -26715,7 +26726,7 @@ var CustomImportScript = (() => {
     const overlay = slide.querySelector(".overlayparsys");
     let first = desktop || mobile || slide.querySelector("img");
     let ambient = "";
-    if (!first && stdReviewPage(document)) {
+    if (!first && (stdReviewPage(document) || baseImportPage(document))) {
       const link4 = [...slide.querySelectorAll('table a[href*=".m3u8"]')].map((a) => a.getAttribute("href").match(/\/is\/content\/(.+?)\.m3u8/)).find(Boolean);
       const path = slide.querySelector("[data-asset-path]")?.getAttribute("data-asset-path") || (link4 ? decodeURIComponent(link4[1]) : "");
       if (path && !path.startsWith("/content/dam/")) {
@@ -26847,7 +26858,13 @@ var CustomImportScript = (() => {
         ];
         options.splice(0, options.length, ...options.filter((o) => !placed.includes(o)), "text-right", "text-top", "mobile-above");
       }
-      const video2 = slideVideo(slide) || ambient;
+      let held = "";
+      if (baseImportPage(document)) {
+        const block = [...slide.querySelectorAll("table")].find((t) => t.querySelector('a[href*=".m3u8"]'));
+        held = block ? block.querySelector('a[href*=".m3u8"]').getAttribute("href") : "";
+        block?.remove();
+      }
+      const video2 = slideVideo(slide) || ambient || held;
       if (video2) {
         const a = document.createElement("a");
         a.setAttribute("href", video2);
@@ -26874,6 +26891,18 @@ var CustomImportScript = (() => {
       const cols = col ? [...col.parentElement.children].filter((c) => WIDTH.test(c.className)) : [];
       if (cols.length !== 2 || Number(col.className.match(WIDTH)[1]) !== 8) return;
       component.setAttribute("data-form-style", cols[0] === col ? "flex, flex-67-33" : "flex, flex-33-67");
+    });
+  }
+  function formWidths(document) {
+    document.querySelectorAll(".c-marketo-form").forEach((component) => {
+      const form = component.querySelector("form[data-marketo-form-id]");
+      if (!form) return;
+      let share = 1;
+      for (let el3 = component; el3 && el3 !== document.body; el3 = el3.parentElement) {
+        const n = Number((el3.className.match(/\bcol-sm-(\d+)\b/) || el3.className.match(/\baem-GridColumn--default--(\d+)\b/) || [])[1]);
+        if (n && n < 12) share *= n / 12;
+      }
+      if (share <= 0.55) component.setAttribute("data-form-variants", "two-thirds, stacked");
     });
   }
   function captchas(document) {
@@ -27069,36 +27098,6 @@ var CustomImportScript = (() => {
       }
     });
   }
-  function videoCarousels(document) {
-    document.querySelectorAll(".c-autocarousel").forEach((carousel2) => {
-      const slides = [...carousel2.querySelectorAll(".carouselslide:not(.slick-cloned)")];
-      const links = [];
-      const parts = [];
-      slides.forEach((slide) => {
-        const video2 = slide.querySelector(".experienceFragment-ef .c-standalone-video");
-        const a = video2 && videoLink(video2, document);
-        if (a && !links.includes(a.href)) {
-          links.push(a.href);
-          const block = WebImporter.Blocks.createBlock(document, { name: "Video", cells: [[a]] });
-          block.setAttribute("data-keep", "section");
-          parts.push(block);
-        }
-      });
-      if (!parts.length) return;
-      const lines = slides.flatMap((slide) => [...slide.querySelectorAll(".overlayparsys .line")]).filter((line) => lineText(line));
-      if (lines.length) {
-        const holder = document.createElement("div");
-        holder.className = "c-rich-text-editor";
-        lines.forEach((line) => {
-          const el3 = document.createElement(line.querySelector("h1, h2, h3, h4, h5, h6") ? "h2" : "p");
-          el3.textContent = lineText(line);
-          holder.append(el3);
-        });
-        parts.push(holder);
-      }
-      carousel2.replaceWith(...parts);
-    });
-  }
   function heroSlides(main, document) {
     document.body.setAttribute("data-keep-hero-copy", "");
     main.querySelectorAll(".c-autocarousel").forEach((el3) => parse3(el3, { document }));
@@ -27144,11 +27143,11 @@ var CustomImportScript = (() => {
     });
   }
   function prepareForms(document) {
-    videoCarousels(document);
     videos(document);
     formLayouts(document);
     formCopy(document);
     captchas(document);
+    formWidths(document);
     jumpTargets(document);
     mergeLists(document);
     latestNews(document);
@@ -27302,6 +27301,9 @@ var CustomImportScript = (() => {
     "stryker/safe": ["pic_4", "pic_1", "pic_2", "pic_3"],
     "stryker/saan_2018": ["JVB_2031", "39847828304_ec62829212_k", "SVA-SAAN%20Event", "Howard%20Event%2027-Feb-2018", "JVB_2030"]
   };
+  function sectionMetadata5(document, style) {
+    return WebImporter.Blocks.createBlock(document, { name: "Section Metadata", cells: { style } });
+  }
   var textOf = (el3) => (el3?.textContent || "").replace(/\s+/g, " ").trim();
   function holderOf(document, ...nodes) {
     const holder = document.createElement("div");
@@ -27457,6 +27459,7 @@ var CustomImportScript = (() => {
     main.querySelectorAll(".c-resourcesanddownload").forEach((el3) => parse4(el3, { document }));
     main.querySelectorAll(".c-latestnews").forEach((el3) => {
       const all = el3.querySelector(".c-latestnews-btn a[href]");
+      let last = el3;
       if (all && textOf(all)) {
         const a = document.createElement("a");
         a.href = all.getAttribute("href");
@@ -27466,7 +27469,17 @@ var CustomImportScript = (() => {
         const p = document.createElement("p");
         p.append(strong);
         el3.after(p);
+        last = p;
       }
+      const title = textOf(el3.querySelector(".c-latestnews-content > h2"));
+      if (title) {
+        const h2 = document.createElement("h2");
+        const u = document.createElement("u");
+        u.textContent = title;
+        h2.append(u);
+        el3.before(h2);
+      }
+      last.after(document.createElement("hr"), sectionMetadata5(document, "divider"));
       parse5(el3, { document });
     });
   }
@@ -27567,11 +27580,156 @@ var CustomImportScript = (() => {
     h1s.slice(1).forEach((h) => retag(h, "h2", document));
     return { chosen: h1s[0]?.textContent.replace(/\s+/g, " ").trim() || "", count: sourceH1.length };
   }
+  function wholeWordLinks(main, document) {
+    main.querySelectorAll("a[href]").forEach((a) => {
+      const next = a.nextSibling;
+      if (!next || next.nodeType !== 3 || !/^[a-z]/i.test(next.nodeValue) || !/[a-z]$/i.test(a.textContent)) return;
+      const rest = next.nodeValue.match(/^[a-z]+/i)[0];
+      const walker = document.createTreeWalker(a, 4);
+      let last = null;
+      while (walker.nextNode()) last = walker.currentNode;
+      if (!last) return;
+      last.nodeValue += rest;
+      next.nodeValue = next.nodeValue.slice(rest.length);
+    });
+  }
+  function introToList(main) {
+    main.querySelectorAll("h1").forEach((h1) => {
+      const intro = [];
+      let node = h1.nextElementSibling;
+      while (node && node.tagName === "P") {
+        intro.push(node);
+        node = node.nextElementSibling;
+      }
+      if (!intro.length || !node || node.tagName !== "HR") return;
+      const list = node.nextElementSibling;
+      if (!list || !list.matches("table") || !/^(columns|cards)/i.test(list.textContent.trim())) return;
+      intro.forEach((p) => list.before(p));
+    });
+  }
+  function mergeBoldRuns(main, document) {
+    main.querySelectorAll("strong").forEach((strong) => {
+      if (!strong.isConnected) return;
+      let gap = strong.nextSibling;
+      while (gap) {
+        const spacer = gap.nodeType === 3 && /^[\s\u00a0]+$/.test(gap.nodeValue);
+        const next = spacer ? gap.nextSibling : gap;
+        if (next?.nodeType !== 1 || next.tagName !== "STRONG" || !(strong.querySelector("a") || next.querySelector("a"))) break;
+        const text11 = document.createTextNode(spacer ? " " : "");
+        strong.append(text11, ...next.childNodes);
+        if (spacer) gap.remove();
+        next.remove();
+        gap = strong.nextSibling;
+      }
+    });
+  }
+  function strayMarkerColons(main, document) {
+    const walker = document.createTreeWalker(main, 4);
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach((node) => {
+      node.nodeValue = node.nodeValue.replace(/:end::(?![a-z0-9-]+:)/g, "::end:");
+    });
+  }
+  function placeholderSections(main, document) {
+    [...main.children].forEach((p) => {
+      if (p.tagName !== "P" || !/^Embedded form placeholder:/.test(p.textContent.trim())) return;
+      const hr = () => document.createElement("hr");
+      if (p.previousElementSibling && p.previousElementSibling.tagName !== "HR") p.before(hr());
+      const meta = WebImporter.Blocks.createBlock(document, { name: "Section Metadata", cells: { style: "box-gold" } });
+      p.after(meta);
+      if (meta.nextElementSibling && meta.nextElementSibling.tagName !== "HR") meta.after(hr());
+    });
+  }
+  var MARKER = /:(start-[a-z0-9-]+|end):/g;
+  function boldOutOfSerif(main, document) {
+    main.querySelectorAll("p, li, h1, h2, h3, h4, h5, h6, td, th").forEach((el3) => {
+      const stack = [];
+      [...el3.childNodes].forEach((node) => {
+        if (node.nodeType === 3) {
+          [...node.nodeValue.matchAll(MARKER)].forEach(([, name]) => {
+            if (name === "end") stack.pop();
+            else stack.push(name);
+          });
+          return;
+        }
+        const open = stack[stack.length - 1];
+        if (node.nodeType !== 1 || !/^(STRONG|B)$/.test(node.tagName) || !open || !/-serif(-|$)/.test(open)) return;
+        const bold = open.replace(/-serif(?=-|$)/, "");
+        const before = `:end:${bold === "start" ? "" : `:${bold}:`}`;
+        const after = `${bold === "start" ? "" : ":end:"}:${open}:`;
+        node.before(document.createTextNode(before));
+        node.after(document.createTextNode(after));
+      });
+      el3.normalize();
+      [...el3.childNodes].filter((n) => n.nodeType === 3).forEach((n) => {
+        n.nodeValue = n.nodeValue.replace(/:start-[a-z0-9-]+::end:/g, "");
+      });
+    });
+  }
+  function joinCardRows(main, document) {
+    const nameOf = (t) => (t.querySelector("th, tr > td")?.textContent || "").trim();
+    const cards = [...main.querySelectorAll("table")].filter((t) => /^cards corp/i.test(nameOf(t)));
+    cards.forEach((card, i) => {
+      const next = cards[i + 1];
+      if (!next || !card.isConnected || !next.isConnected || nameOf(card) !== nameOf(next)) return;
+      const rows = (t) => [...t.querySelectorAll(":scope > tbody > tr, :scope > tr")].slice(1);
+      if (rows(card).length < 2 || rows(next).length !== 1) return;
+      const range = document.createRange();
+      range.setStartAfter(card);
+      range.setEndBefore(next);
+      const between = range.cloneContents();
+      between.querySelectorAll("table, hr").forEach((el3) => el3.remove());
+      if (between.textContent.trim()) return;
+      const hole = card.querySelector("tbody") || card;
+      hole.append(rows(next)[0]);
+      const holder = next.closest("main > div") || next;
+      if (holder !== next && !holder.querySelector(":scope > :not(table)")) holder.remove();
+      else next.remove();
+    });
+  }
+  function gatewayColumns(main, document) {
+    const h1 = [...main.querySelectorAll("h1")].find((h) => /take me to our location/i.test(h.textContent));
+    if (!h1) return;
+    const first = h1;
+    const run = [];
+    let node = first;
+    while (node && !node.matches("h2") && !node.querySelector("h2")) {
+      run.push(node);
+      node = node.nextElementSibling;
+    }
+    if (!node) return;
+    const items = run.flatMap((el3) => el3.tagName === "DIV" ? [...el3.children] : [el3]);
+    const isPicture = (el3) => el3.tagName === "P" && el3.querySelector('a[href*="/is/image/"]');
+    const picture = items.find(isPicture);
+    const text11 = items.filter((el3) => el3 !== picture && !el3.matches(".section-metadata, table, hr"));
+    if (!picture || !text11.length) return;
+    const anchor = document.createElement("span");
+    first.before(anchor);
+    const block = WebImporter.Blocks.createBlock(document, {
+      name: "Columns (columns-33-67, box-white, shadow)",
+      cells: [[text11, picture]]
+    });
+    anchor.replaceWith(block);
+    run.forEach((el3) => {
+      if (!block.contains(el3)) el3.remove();
+    });
+    block.after(document.createElement("hr"));
+  }
   function normalizeBase(main, document, sourceH1, promote) {
     unwrapNested(main);
     underscoreRules(main, document);
+    wholeWordLinks(main, document);
+    mergeBoldRuns(main, document);
+    strayMarkerColons(main, document);
+    boldOutOfSerif(main, document);
+    placeholderSections(main, document);
     breakableText(main, document);
-    return oneHeading(main, document, sourceH1, promote);
+    const h1 = oneHeading(main, document, sourceH1, promote);
+    gatewayColumns(main, document);
+    introToList(main);
+    joinCardRows(main, document);
+    return h1;
   }
 
   // tools/importer/import-base.js
@@ -27586,9 +27744,14 @@ var CustomImportScript = (() => {
     landing: landing_default
   };
   var PROMOTE = /* @__PURE__ */ new Set(["landing", "forms", "events"]);
+  var markBase = (document) => document.body?.setAttribute("data-import-template", "base");
   var import_base_default = {
-    preprocess: (payload) => BUILDERS[groupOf(payload.url)].preprocess?.(payload),
+    preprocess: (payload) => {
+      markBase(payload.document);
+      return BUILDERS[groupOf(payload.url)].preprocess?.(payload);
+    },
     transform: (payload) => {
+      markBase(payload.document);
       const sourceH1 = [...payload.document.querySelectorAll("h1")].map((h) => h.textContent.replace(/\s+/g, " ").trim()).filter(Boolean);
       const group = groupOf(payload.url);
       const result = BUILDERS[group].transform(payload);

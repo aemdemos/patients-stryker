@@ -11,8 +11,8 @@ export const GROUPS = ['legal', 'patents', 'webinar', 'people', 'footnotes', 'ev
 // scattered over the site, so listed one by one (lower case: the EDS path)
 const EVENT_PAGES = new Set([
   ...['2011', '2012', '2013', '2014', '2015', '2016', '2017', 'features', 'press-kit'].map((n) => `/us/en/about/news/${n}`),
-  ...['2018/acfas', '2018/aofas2018', '2018/ormanagers', '2019/2019-post-ota-newsletter-page', '2019/acfas',
-    '2019/asbrs-2019', '2019/assh', '2019/global-power-tools', '2019/iahcsmm-2019', '2019/rebuild-lives'].map((n) => `/us/en/c/${n}`),
+  ...['2018/acfas', '2018/aofas2018', '2019/acfas',
+    '2019/asbrs-2019', '2019/global-power-tools', '2019/iahcsmm-2019'].map((n) => `/us/en/c/${n}`),
   '/us/en/global-events',
   '/us/en/global-events/sports-medicine',
   '/us/en/global-events/sports-medicine/association-meetings',
@@ -35,7 +35,6 @@ const FORM_PAGES = new Set([
   '/us/en/care-settings/asc/events/aahks-2025',
   '/us/en/emergency-care/c/mini-pro-pediatric-restraints',
   '/us/en/emergency-care/webinars/empowering-nurses-and-rapid-response-teams',
-  '/us/en/emergency-care/webinars/ems1-webinar_with-or-without-capnography',
   '/us/en/emergency-care/webinars/improving-cognitive-offloading-for-nurses',
   '/us/en/services-and-solutions/hospital-supply-chain-solutions/events/ahrmm',
   '/us/en/services-and-solutions/hospital-supply-chain-solutions/events/enterprise-product-showcase-cleveland',
@@ -73,7 +72,6 @@ const LANDING_PAGES = new Set([
   '/us/en/about/corporate-responsibility/i/stryker-womens-network',
   '/us/en/about/corporate-responsibility/i/strykers-allies-for-equality-safe',
   '/us/en/about/corporate-responsibility/i/sva',
-  '/us/en/about/corporate-responsibility/i/the-stryker-african-american-network--saan--',
   '/us/en/about/corporate-responsibility/i/wise-women-in-strykers-engineering',
   '/us/en/about/corporate-responsibility/us-fall-2020-update-landing-page',
   '/us/en/about/governance/code-of-conduct',
