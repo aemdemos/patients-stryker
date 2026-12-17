@@ -37,16 +37,29 @@ function firstPublished() {
 }
 
 /**
+ * Whether the page shows its date line: `publish-date` metadata `false` hides it, as
+ * stryker.com hides the date widget on some pages (.c-publish-date h5.hide, e.g. the
+ * interventional spine APP blogs, whose text carries its own "Publish date:" line); `true` or
+ * no value shows it. The same switch as `last-updated` for the Last Updated line.
+ * @returns {boolean} True when the date line shows
+ */
+function showsPublishDate() {
+  const meta = document.querySelector('meta[name="publish-date"]');
+  return (meta?.content || '').trim().toLowerCase() !== 'false';
+}
+
+/**
  * Shows the `first-published` date as an H5 in the title section: after the H1 (before it
  * in a `date-above` section: the source page has no title component and its title opens
  * the article text, e.g. the Spencer Stiles release), before an authored location line
  * (H5), or — on pages without a title section (the title is a Large Headline or a hero) —
  * in a title section of its own at the top of the page.
  * Runs before the first section is shown (scripts/corp.js loadTemplate), so it does not
- * shift the layout.
+ * shift the layout. Not when `publish-date` is `false` (showsPublishDate).
  * @param {Document} doc The document
  */
 export function decorateFirstPublished(doc) {
+  if (!showsPublishDate()) return;
   const value = firstPublished();
   const main = doc.querySelector('main');
   if (!value || !main) return;

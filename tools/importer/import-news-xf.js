@@ -169,6 +169,12 @@ export default {
       meta['first-published'] = firstPublished;
       main.removeAttribute('data-first-published');
     }
+    // the date line shown or hidden as on stryker.com (templates/news-detail/news-detail.js)
+    const publishDate = main.getAttribute('data-publish-date');
+    if (publishDate) {
+      meta['publish-date'] = publishDate;
+      main.removeAttribute('data-publish-date');
+    }
     if (published) meta.published = published;
     // the share image (og:image) is the original /content/dam file, which can exceed the
     // 20MB preview limit (e.g. a 27MB PNG on the OR of the Future page). When the article

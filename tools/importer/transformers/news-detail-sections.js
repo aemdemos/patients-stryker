@@ -1800,6 +1800,8 @@ export default function transform(hookName, element, payload) {
     element.setAttribute('data-first-published', month >= 1 && Number.isInteger(month)
       ? `${m[3]}-${String(month).padStart(2, '0')}-${m[1].padStart(2, '0')}`
       : value);
+    // shown or hidden as on stryker.com: its date widget's h5.hide is `publish-date: false`
+    element.setAttribute('data-publish-date', date.classList.contains('hide') ? 'false' : 'true');
   }
   // the event location below the date ("Kalamazoo, MI, USA"), an H5 line of its own too
   const location = main.querySelector('.c-event-location-properties h5');
