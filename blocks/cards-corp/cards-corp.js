@@ -84,7 +84,11 @@ async function hydrateLinkRows(block) {
     fetchQueryIndex(prefix),
     fetchPlaceholders(prefix),
   ]);
-  const ctaLabel = placeholders.learnMore || 'Learn more';
+  // the `read-more` option: "Read More", as stryker.com's article teasers (e.g. The history
+  // of cutting blades); otherwise "Learn more"
+  const ctaLabel = block.classList.contains('read-more')
+    ? placeholders.readMore || 'Read More'
+    : placeholders.learnMore || 'Learn more';
   linkRows.forEach((row) => {
     const path = toIndexPath(row.querySelector('a').getAttribute('href'));
     const entry = index.get(path);
