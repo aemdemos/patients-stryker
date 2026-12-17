@@ -199,8 +199,16 @@ body.corp main .cards-corp.home-careers.block[data-block-name="cards-corp"] .car
   margin: 0 0 var(--space-block-s);
   color: var(--color-primary);
   font-family: var(--display-font-family);
-  font-size: var(--body-font-size-xs);
+  font-size: var(--corp-home-card-label-size);
   font-weight: var(--font-weight-bold);
+  line-height: 1;
+  letter-spacing: var(--corp-home-career-label-tracking);
+}
+
+body.corp main .cards-corp.home-careers.block[data-block-name="cards-corp"] .cards-corp-card-body > p:first-child:has(> strong:only-child) strong {
+  font-size: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
 }
 
 body.corp main .cards-corp.home-careers.block[data-block-name="cards-corp"] .cards-corp-card-body > p:last-child a:any-link {
@@ -218,9 +226,16 @@ body.corp main .cards-corp.home-careers.block[data-block-name="cards-corp"] .car
 body.corp main .cards-corp.home-categories.block[data-block-name="cards-corp"] .cards-corp-card-body > p:first-child:has(> strong:only-child) {
   color: var(--color-primary);
   font-family: var(--display-font-family);
-  font-size: var(--body-font-size-xs);
+  font-size: var(--corp-home-card-label-size);
   font-weight: var(--font-weight-bold);
-  line-height: var(--body-line-height);
+  line-height: 1;
+  letter-spacing: var(--corp-home-category-label-tracking);
+}
+
+body.corp main .cards-corp.home-categories.block[data-block-name="cards-corp"] .cards-corp-card-body > p:first-child:has(> strong:only-child) strong {
+  font-size: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
 }
 
 body.corp main .cards-corp:is(.home-categories, .home-news, .home-careers).block[data-block-name="cards-corp"] li.cards-corp-label-blue .cards-corp-card-body > p:first-child {

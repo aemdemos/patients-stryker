@@ -279,6 +279,9 @@
   --corp-card-carousel-controls-offset: calc(-1 * var(--space-section-l));
   --corp-card-carousel-dot-size: 8px;
   --corp-home-card-image-rule: 4px;
+  --corp-home-card-label-size: 11px;
+  --corp-home-category-label-tracking: 1px;
+  --corp-home-career-label-tracking: 1.5px;
   --corp-home-card-hover-scale: 1.03;
   --corp-home-card-hover-transition: 200ms ease;
 }
