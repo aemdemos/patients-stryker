@@ -461,10 +461,29 @@ export function markersOutsideLinks(main) {
   });
 }
 
+/**
+ * Links with nothing in them (no text, no image: stryker.com's empty `<a href="#about"><b></b></a>`
+ * after a 1788 Platform headline) go, with bold / italic / underline left empty around them:
+ * invisible, they were still focusable and announced as links.
+ * @param {Element} main The page content
+ */
+export function dropEmptyLinks(main) {
+  main.querySelectorAll('a').forEach((a) => {
+    if (a.textContent.trim() || a.querySelector('img, picture, video, iframe')) return;
+    let gone = a;
+    while (gone.parentElement && gone.parentElement.matches('strong, em, b, i, u')
+      && !gone.parentElement.textContent.trim() && !gone.parentElement.querySelector('img')) {
+      gone = gone.parentElement;
+    }
+    gone.remove();
+  });
+}
+
 export default function transform(hookName, element, payload) {
   if (hookName !== 'afterTransform' || !STD_DRAFT_IMPORT) return;
   const dropped = bracketsToMarkers(element);
   markersOutsideLinks(element);
+  dropEmptyLinks(element);
   keepMarkersReadable(element);
   if (stdProductPage(element.ownerDocument)) spacesOutsideFormatting(element);
   if (stdProductPage(element.ownerDocument)) contentImageLinks(element);
