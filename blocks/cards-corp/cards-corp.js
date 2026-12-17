@@ -17,6 +17,8 @@ const HOME_VARIANTS = [
   'home-news',
   'home-careers',
 ];
+const HOME_COLOUR_VARIANTS = ['home-categories', 'home-news', 'home-careers'];
+const HOME_CARD_COLOURS = new Set(['blue', 'purple', 'teal', 'orange']);
 
 /**
  * video variant: the player for a cell that holds only a video — a Dynamic Media player
@@ -137,18 +139,24 @@ const COLOUR_WORDS = {
 };
 
 /**
- * The colour of a card row's colour cell, or '' (draft pages only).
+ * The colour class of a card row's optional leading colour cell, or ''.
  * @param {Element} cell The row's first cell
  * @param {number} cells The number of cells in the row
+ * @param {Element} block The cards block
  * @returns {string} The box class (box-…), or ''
  */
-function cardColour(cell, cells) {
-  if (!document.body.classList.contains('standardised') || cells < 2 || !cell) return '';
+function cardColour(cell, cells, block) {
+  const homeColour = HOME_COLOUR_VARIANTS.some((name) => block.classList.contains(name));
+  if ((!homeColour && !document.body.classList.contains('standardised')) || cells < 2 || !cell) {
+    return '';
+  }
   if (cell.querySelector('picture, img, a, iframe, video')) return '';
   const word = cell.textContent.trim().toLowerCase().replace(/\s+/g, '-').replace(/grey/g, 'gray')
     .replace(/^box-/, '');
   const name = COLOUR_WORDS[word] || word;
-  return CARD_COLOURS.has(name) ? `box-${name}` : '';
+  const colours = homeColour ? HOME_CARD_COLOURS : CARD_COLOURS;
+  if (!colours.has(name)) return '';
+  return homeColour ? `cards-corp-label-${name}` : `box-${name}`;
 }
 
 let carouselId = 0;
@@ -337,6 +345,18 @@ function setupCardVideoPlayback(block) {
   });
 }
 
+function decorateHomeCardLinks(list) {
+  list.querySelectorAll('li').forEach((li) => {
+    const cta = li.querySelector('.cards-corp-card-body > p:last-child > a[href]');
+    if (!cta || cta.textContent.trim() !== '→') return;
+    cta.classList.add('cards-corp-arrow-only');
+    const heading = li.querySelector('.cards-corp-card-body :is(h2, h3, h4, h5, h6)');
+    if (heading?.textContent.trim()) {
+      cta.setAttribute('aria-label', `Learn more about ${heading.textContent.trim()}`);
+    }
+  });
+}
+
 export default async function decorate(block) {
   if (HOME_VARIANTS.some((name) => block.classList.contains(name))) {
     await loadCSS(`${window.hlx.codeBasePath}/blocks/cards-corp/cards-corp-home.css`);
@@ -353,7 +373,7 @@ export default async function decorate(block) {
   const ul = document.createElement('ul');
   [...block.children].forEach((row) => {
     const li = document.createElement('li');
-    const colour = cardColour(row.firstElementChild, row.children.length);
+    const colour = cardColour(row.firstElementChild, row.children.length, block);
     if (colour) {
       li.classList.add(colour);
       row.firstElementChild.remove();
@@ -431,6 +451,7 @@ export default async function decorate(block) {
     });
   }
 
+  if (HOME_VARIANTS.some((name) => block.classList.contains(name))) decorateHomeCardLinks(ul);
   block.replaceChildren(ul);
   setupCardCarousel(block, ul);
   setupCardVideoPlayback(block);

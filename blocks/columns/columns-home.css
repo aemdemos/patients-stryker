@@ -74,6 +74,10 @@ body.corp main .columns.home-digital.block[data-block-name="columns"] > div > di
   box-shadow: calc(-1 * var(--space-block-l)) var(--space-block-l) 0 var(--color-accent);
 }
 
+body.corp main .columns.home-digital.block[data-block-name="columns"] .dm-video-wrapper :is(.dm-video-overlay, .dm-video-controls) {
+  display: none;
+}
+
 body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:last-child :is(img, video) {
   width: 100%;
   aspect-ratio: var(--corp-news-tile-image-ratio);
@@ -85,5 +89,13 @@ body.corp main .columns.home-digital.block[data-block-name="columns"] > div > di
   body.corp main .columns.home-digital.block[data-block-name="columns"] > div {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child > h2 {
+    font-size: var(--heading-font-size-hero-xl);
+  }
+
+  body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child > p:has(> strong):not(.button-wrapper, :first-child) strong {
+    font-size: var(--heading-font-size-xxxl-s);
   }
 }

@@ -1,3 +1,7 @@
+body.corp main .cards-corp:is(.home-categories, .home-brands).card-carousel {
+  --corp-card-carousel-gap: var(--space-inset-m);
+}
+
 body.corp main .cards-corp:is(.home-categories, .home-innovation, .home-brands, .home-news, .home-careers).block[data-block-name="cards-corp"] :is(.cards-corp-card-image, .cards-corp-card-video) {
   position: relative;
   overflow: hidden;
@@ -30,7 +34,7 @@ body.corp main .cards-corp:is(.home-categories, .home-brands, .home-news).block[
   display: flex;
   flex: 1;
   flex-direction: column;
-  padding: var(--space-block-l);
+  padding: var(--space-inset-l);
 }
 
 body.corp main .cards-corp:is(.home-categories, .home-brands, .home-news).block[data-block-name="cards-corp"] .cards-corp-card-body h3 {
@@ -64,16 +68,29 @@ body.corp main .cards-corp:is(.home-categories, .home-brands, .home-news).block[
 }
 
 body.corp main .cards-corp:is(.home-categories, .home-brands, .home-news).block[data-block-name="cards-corp"] .cards-corp-card-body > p:last-child a:any-link {
-  color: var(--color-primary);
+  color: var(--color-secondary);
   font-family: var(--display-font-family);
   font-weight: var(--font-weight-regular);
   text-decoration: none;
-  text-transform: none;
+  text-transform: uppercase;
 }
 
 body.corp main .cards-corp:is(.home-categories, .home-brands, .home-news).block[data-block-name="cards-corp"] .cards-corp-card-body > p:last-child a:any-link::after {
   content: "→";
   margin-left: var(--space-block-s);
+}
+
+body.corp main .cards-corp:is(.home-categories, .home-brands, .home-news).block[data-block-name="cards-corp"] .cards-corp-card-body > p:last-child a.cards-corp-arrow-only::after {
+  content: none;
+  margin-left: 0;
+}
+
+body.corp main .cards-corp.home-news.block[data-block-name="cards-corp"] > ul {
+  column-gap: var(--space-inset-m);
+}
+
+body.corp main .cards-corp:is(.home-categories, .home-innovation).block[data-block-name="cards-corp"] .cards-corp-card-video :is(.dm-video-overlay, .dm-video-controls) {
+  display: none;
 }
 
 body.corp main .cards-corp.home-news.block[data-block-name="cards-corp"] .cards-corp-card-body {
@@ -187,9 +204,10 @@ body.corp main .cards-corp.home-careers.block[data-block-name="cards-corp"] .car
 }
 
 body.corp main .cards-corp.home-careers.block[data-block-name="cards-corp"] .cards-corp-card-body > p:last-child a:any-link {
-  color: var(--color-primary);
+  color: var(--color-secondary);
   font-family: var(--display-font-family);
   text-decoration: none;
+  text-transform: uppercase;
 }
 
 body.corp main .cards-corp.home-careers.block[data-block-name="cards-corp"] .cards-corp-card-body > p:last-child a:any-link::after {
@@ -205,6 +223,22 @@ body.corp main .cards-corp.home-categories.block[data-block-name="cards-corp"] .
   line-height: var(--body-line-height);
 }
 
+body.corp main .cards-corp:is(.home-categories, .home-news, .home-careers).block[data-block-name="cards-corp"] li.cards-corp-label-blue .cards-corp-card-body > p:first-child {
+  color: var(--color-navy-bright);
+}
+
+body.corp main .cards-corp:is(.home-categories, .home-news, .home-careers).block[data-block-name="cards-corp"] li.cards-corp-label-purple .cards-corp-card-body > p:first-child {
+  color: var(--color-purple);
+}
+
+body.corp main .cards-corp:is(.home-categories, .home-news, .home-careers).block[data-block-name="cards-corp"] li.cards-corp-label-teal .cards-corp-card-body > p:first-child {
+  color: var(--color-primary);
+}
+
+body.corp main .cards-corp:is(.home-categories, .home-news, .home-careers).block[data-block-name="cards-corp"] li.cards-corp-label-orange .cards-corp-card-body > p:first-child {
+  color: var(--color-accent-link-hover);
+}
+
 @media (hover: hover) {
   body.corp main .cards-corp:is(.home-categories, .home-innovation, .home-brands, .home-news, .home-careers).block[data-block-name="cards-corp"] > ul > li:hover :is(.cards-corp-card-image img, .cards-corp-card-video video),
   body.corp main .cards-corp:is(.home-categories, .home-innovation, .home-brands).block[data-block-name="cards-corp"] .cards-corp-carousel-viewport > ul > li:hover :is(.cards-corp-card-image img, .cards-corp-card-video video) {
@@ -218,6 +252,10 @@ body.corp main .cards-corp:is(.home-categories, .home-innovation, .home-brands).
 }
 
 @media (width >= 900px) {
+  body.corp main .cards-corp:is(.home-categories, .home-brands).block[data-block-name="cards-corp"] .cards-corp-card-body h3 {
+    font-size: var(--heading-font-size-l);
+  }
+
   body.corp main .cards-corp.home-careers.block[data-block-name="cards-corp"] > ul {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
