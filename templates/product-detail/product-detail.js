@@ -97,18 +97,18 @@ async function procareTile(main) {
 
 /**
  * The page's Related categories: the portfolio pages of its category tags (page metadata
- * `tags`, categories.js), the broader ones first (portfolio, capability, specialty), then in the
- * page's tag order, each once (as stryker.com lists them).
+ * `tags`, categories.js), in the page's tag order, each once: the order stryker.com lists them
+ * in (the import writes the category tags so; an author orders them by ordering the tags).
  * @returns {{name: string, link: string}[]} The categories
  */
 function relatedCategories() {
   // (EDS writes the `tags` row as one article:tag meta per tag)
   const tags = getMetadata('article:tag').split(',').map((t) => t.trim()).filter(Boolean);
   const seen = new Set();
-  return tags.map((tag, i) => [CATEGORIES[tag], i])
-    .filter(([category]) => category)
-    .sort((a, b) => a[0].depth - b[0].depth || a[1] - b[1])
-    .map(([category]) => category)
+  // in the order of the page's tags: the import writes them in stryker.com's order (its tag
+  // tree's, mostly the broader first: Biologics before Trauma on the biologics pages)
+  return tags.map((tag) => CATEGORIES[tag])
+    .filter(Boolean)
     .filter(({ link }) => !seen.has(link) && seen.add(link));
 }
 
