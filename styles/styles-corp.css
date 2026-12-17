@@ -289,10 +289,16 @@
   --corp-home-section-gap: calc(2 * var(--space-inset-l));
   --corp-home-hero-height: 500px;
   --corp-home-hero-inset-block: 54px;
-  --corp-home-hero-copy-width: 52%;
+  --corp-home-hero-copy-width: 56%;
   --corp-home-hero-copy-max: 500px;
-  --corp-home-hero-title-size: var(--heading-font-size-hero-xl);
+  --corp-home-hero-title-size: var(--heading-font-size-xxxl-s);
   --corp-home-hero-title-line-height: 1.15;
+  --corp-home-hero-cta-width: 217px;
+  --corp-home-hero-cta-height: 48px;
+  --corp-home-hero-fade-start: rgb(255 255 255 / 84%);
+  --corp-home-hero-fade-solid: var(--color-white);
+  --corp-home-hero-fade-middle: rgb(255 255 255 / 60%);
+  --corp-home-hero-fade-end: rgb(255 255 255 / 20%);
   --corp-home-nav-height: 70px;
   --corp-home-nav-gap: calc(2 * var(--space-inset-l));
 }
@@ -313,6 +319,7 @@
   :where(body.corp.corp-home-redesign) {
     --corp-home-page-inset: calc(2 * var(--space-inset-l) + var(--space-block-l));
     --corp-home-section-space: calc(4 * var(--space-inset-l));
+    --corp-home-hero-title-size: var(--heading-font-size-hero-xl);
   }
 }
 
