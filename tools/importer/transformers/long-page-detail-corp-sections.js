@@ -951,6 +951,12 @@ function productSummary(main, doc) {
 function authoredCategories(main, doc) {
   main.querySelectorAll('.c-tagcrumb').forEach((crumb) => {
     if (crumb.closest('#product-detail-container')) return;
+    // the order stryker.com lists them in (as the summary row's, productSummary, which wins)
+    const order = [...crumb.querySelectorAll('.c-tagcrumb-item a[href]')]
+      .map((a) => a.getAttribute('href').replace(/^https?:\/\/www\.stryker\.com/, '').replace(/\.html(?=$|[?#])/, ''));
+    if (order.length && !doc.documentElement.hasAttribute('data-std-category-order')) {
+      doc.documentElement.setAttribute('data-std-category-order', order.join('|'));
+    }
     const h3 = doc.createElement('h3');
     h3.textContent = text(crumb.querySelector('.c-tagcrumb-title')) || 'Related categories';
     (crumb.closest('.tagcrumb') || crumb).replaceWith(richText(doc, [h3]));

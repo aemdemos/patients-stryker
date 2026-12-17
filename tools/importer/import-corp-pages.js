@@ -378,13 +378,17 @@ export default {
         const queue = [...ranked];
         const tags = entry.tags.map((tag) => (rank(tag) >= 0 ? queue.shift() : tag));
         meta.tags = tags.join(', ');
+        // (the template then lists them in that order, not the broader ones first)
+        if (ranked.length) meta['Related categories'] = 'tag order';
       }
       // the product summary row's right half (long-page-detail-corp-sections.js productSummary,
       // templates/product-detail): the Contact button's link, and `off` when stryker.com shows
       // no Related categories on the page
       const contact = document.documentElement.getAttribute('data-std-contact');
       if (contact) meta.Contact = contact;
-      if (document.documentElement.getAttribute('data-std-categories') === 'off') meta['Related categories'] = 'off';
+      if (document.documentElement.getAttribute('data-std-categories') === 'off') {
+        meta['Related categories'] = meta['Related categories'] ? 'off, tag order' : 'off';
+      }
     }
     // the Last Updated line is not shown for now (`show` turns it on, scripts/corp.js)
     if (published) {

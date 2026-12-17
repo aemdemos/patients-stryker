@@ -95,19 +95,26 @@ async function procareTile(main) {
   main.insertBefore(section, disclaimer);
 }
 
+/** The page's `Related categories` values (comma-separated: `off`, `tag order`). */
+const categoryFlags = () => getMetadata('related-categories').toLowerCase().split(',')
+  .map((v) => v.trim());
+
 /**
  * The page's Related categories: the portfolio pages of its category tags (page metadata
  * `tags`, categories.js), the broader ones first (portfolio, capability, specialty), then in the
- * page's tag order, each once (as stryker.com lists them).
+ * page's tag order, each once (as stryker.com lists them). A page whose `Related categories` has
+ * `tag order` (its tags written in the order stryker.com lists them: Vitoss's Biologics before
+ * Trauma) lists them in its tag order only.
  * @returns {{name: string, link: string}[]} The categories
  */
 function relatedCategories() {
   // (EDS writes the `tags` row as one article:tag meta per tag)
   const tags = getMetadata('article:tag').split(',').map((t) => t.trim()).filter(Boolean);
+  const tagOrder = categoryFlags().includes('tag order');
   const seen = new Set();
   return tags.map((tag, i) => [CATEGORIES[tag], i])
     .filter(([category]) => category)
-    .sort((a, b) => a[0].depth - b[0].depth || a[1] - b[1])
+    .sort((a, b) => (tagOrder ? 0 : a[0].depth - b[0].depth) || a[1] - b[1])
     .map(([category]) => category)
     .filter(({ link }) => !seen.has(link) && seen.add(link));
 }
@@ -139,7 +146,8 @@ function categoryList(categories) {
  */
 function productSummary(main) {
   const contact = getMetadata('contact');
-  const categories = getMetadata('related-categories').toLowerCase() === 'off' ? [] : relatedCategories();
+  const off = categoryFlags().includes('off');
+  const categories = off ? [] : relatedCategories();
   if (!contact && !categories.length) return;
   const sections = [...main.querySelectorAll(':scope > .section')].filter((s) => s.children.length);
   // (a hero from a fragment, not loaded yet: the page's first section is that fragment)
