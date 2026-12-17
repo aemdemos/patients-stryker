@@ -1,10 +1,12 @@
 /* eslint-disable */
 /* global WebImporter */
-import { STD_DRAFT_IMPORT, stdProductPage, stdReviewPage } from '../transformers/corp-text-markers.js';
+import {
+  STD_DRAFT_IMPORT, STD_PAGES_IMPORT, stdProductPage, stdReviewPage,
+} from '../transformers/corp-text-markers.js';
 import {
   dropColourTags, introCopy, productSlide, sizeBrackets, slideOptions, slideVideo, takeStripe,
 } from '../hero-corp-std-import.js';
-import { tagStdColours } from '../transformers/long-page-detail-corp-article.js';
+import { tagStdColours, richTextNodes } from '../transformers/long-page-detail-corp-article.js';
 
 /**
  * Parser: www.stryker.com single-slide `.c-autocarousel` → `Hero Corp (image-slide)`.
@@ -138,6 +140,16 @@ function headline(overlay, document) {
     // trim the source's surrounding whitespace text nodes
     while (box.firstChild && box.firstChild.nodeType === 3 && !box.firstChild.textContent.trim()) box.firstChild.remove();
     while (box.lastChild && box.lastChild.nodeType === 3 && !box.lastChild.textContent.trim()) box.lastChild.remove();
+    // standardised pages: a later headline's own box (sections.js data-std-line-box) as a
+    // Text style box on its line (Upper Extremities: the purple box under "TEACH")
+    const lineBox = STD_PAGES_IMPORT && line.closest('[data-std-line-box]');
+    const tag = lineBox && lineBox.getAttribute('data-std-line-box');
+    if (tag) {
+      // (the line's own block, its <div>, unwrapped: the tag stays on that one line)
+      box.querySelectorAll(':scope > div').forEach((d) => d.replaceWith(...d.childNodes));
+      box.prepend(document.createTextNode(`[[${tag}]`));
+      box.append(document.createTextNode(']'));
+    }
     while (box.firstChild) el.append(box.firstChild);
     out.push(el);
   });
@@ -317,6 +329,17 @@ export default function parse(element, context) {
 
   if (overlay) {
     const lines = headline(overlay, document);
+    // standardised pages build: the slide's rich text after its headline (CR hub: "Access
+    // Stryker's environmental, social and governance reports…" under the title lines), once
+    if (STD_PAGES_IMPORT) {
+      const said = () => lines.map((n) => clean(n.textContent)).join(' ');
+      overlay.querySelectorAll('.c-rich-text-editor').forEach((part) => {
+        const own = clean(part.textContent);
+        if (!own || part.closest('.c-largeheadline') || said().includes(own)) return;
+        lines.push(...richTextNodes(part, document).nodes
+          .filter((n) => n.nodeType === 1 && clean(n.textContent)));
+      });
+    }
     // a button on the slide (.curatedcta a.btn, e.g. "JOIN OUR TALENT NETWORK" on the talent
     // network banner): a Bold link alone on its line, after the headline
     overlay.querySelectorAll('.curatedcta a.btn[href]').forEach((btn) => {

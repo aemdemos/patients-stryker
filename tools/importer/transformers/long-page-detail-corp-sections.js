@@ -552,6 +552,17 @@ export function markPlainBoldCells(document) {
   const squash = (v) => (v || '').replace(/[\s\u00a0]+/g, '');
   document.querySelectorAll('.colctrl [class*="col-"] .c-rich-text-editor p').forEach((p) => {
     const bolds = [...p.querySelectorAll('b')].filter((b) => !b.parentElement.closest('b'));
+    // standardised pages: a plain bold beside a Futura bold run on its line keeps the body font
+    // (TEACH talks "Chapter 1: Patient selection": Futura "Chapter 1:", Humanist "Patient
+    // selection"; both Bold would draw it Futura)
+    if (STD_PAGES_IMPORT && p.querySelector('.futura-bold')) {
+      bolds.filter((b) => !b.closest('.futura-bold') && !b.querySelector('.futura-bold, a')
+        && squash(b.textContent) && !/\[\[/.test(b.textContent)).forEach((b) => {
+        b.before(document.createTextNode('[[body-font]'));
+        b.after(document.createTextNode(']'));
+      });
+      return;
+    }
     if (bolds.length !== 1 || !squash(p.textContent)) return;
     const [b] = bolds;
     if (squash(b.textContent) !== squash(p.textContent)) return;
@@ -2506,16 +2517,35 @@ function reviewColumnRows(main, doc) {
     const key = columns.map(columnWidth).join(',');
     // linked images (the endoscopy resources specialty tiles): `media-pair`
     const linked = filled.some((col) => [...col.querySelectorAll('.c-standalone-image')].some(linkedImage));
-    const boxes = boxVariant(columns);
+    let boxes = boxVariant(columns);
+    let tailed = false;
+    // standardised pages: every cell a coloured title box over a box of one shared colour (CR
+    // commitments: purple / teal / blue titles over light grey lists): the shared colour is the
+    // cells' box (box-all), the titles Text style line boxes (below)
+    if (!boxes && STD_PAGES_IMPORT && filled.length > 1) {
+      const own = (col) => [...col.querySelectorAll('.has-background:not(.bg-white)')]
+        .filter((b) => b.closest('.colctrl') === colctrl && text(b)
+          && !b.parentElement.closest('.has-background:not(.bg-white), .dimensional-box'));
+      const pairs = filled.map(own);
+      const colourOf = (b) => boxColours()[(b.className.match(/\bbg-([a-z-]+)/) || [])[1]];
+      const tails = pairs.map((bs) => (bs.length === 2 && colourOf(bs[0]) !== colourOf(bs[1])
+        ? colourOf(bs[1]) : ''));
+      if (tails[0] && tails.every((t) => t === tails[0])) {
+        boxes = `box-${tails[0]}, box-all`;
+        tailed = true;
+        pairs.forEach((bs) => bs[1].setAttribute('data-std-cell-box', ''));
+      }
+    }
     // a coloured box the row's box options can't carry (around part of a cell, a colour per
     // cell): each of its lines in a Text style line box of its colour (`[[box-<colour>]…]`, the
     // Text style markers, corp-text-markers.js), its white text kept
     const lineBoxed = new Set();
-    if (!boxes && STD_DRAFT_IMPORT) {
+    if ((!boxes || tailed) && STD_DRAFT_IMPORT) {
       columns.flatMap((col) => [...col.querySelectorAll('.has-background:not(.bg-white)')])
         .filter((b) => b.closest('.colctrl') === colctrl && text(b)
           && !b.parentElement.closest('.has-background:not(.bg-white), .dimensional-box'))
         .forEach((b) => {
+          if (b.hasAttribute('data-std-cell-box')) return;
           const colour = boxColours()[(b.className.match(/\bbg-([a-z-]+)/) || [])[1]];
           if (!colour) return;
           // a Large Headline's lines are its span.line elements ("Build your ASC" phase cards)
@@ -3244,7 +3274,14 @@ export default function transform(hookName, element, payload) {
     element.querySelectorAll('.overlayparsys').forEach((overlay) => {
       const box = overlay.querySelector('.has-background[class*="bg-"]');
       const bg = box && [...box.classList].find((c) => /^bg-/.test(c));
-      if (bg) overlay.setAttribute('data-std-box', bg);
+      // standardised pages: a box on a later headline only is that headline's (Upper
+      // Extremities: "TEACH" on the image, the purple box round "Trauma & Extremities" under it)
+      const heads = [...overlay.querySelectorAll('.c-largeheadline')].filter((c) => text(c));
+      if (STD_PAGES_IMPORT && bg && heads.length > 1 && !heads[0].contains(box) && box.closest('.c-largeheadline')) {
+        // (as its Text style box name: box-dark-purple-gradient)
+        const colour = boxColours()[bg.replace(/^bg-/, '')];
+        if (colour) box.closest('.c-largeheadline').setAttribute('data-std-line-box', `box-${colour}`);
+      } else if (bg) overlay.setAttribute('data-std-box', bg);
     });
   }
   if (!payload || !payload.template || !TEMPLATES.includes(payload.template.name)) return;
@@ -3311,11 +3348,15 @@ export default function transform(hookName, element, payload) {
         && !parts.slice(1).some((c) => c.querySelector('.has-background:not(.bg-white)'))
         && filledCols.length <= 1;
       const single = parts.length === 1 && h1 && text(h1) && !box.querySelector('.colctrl');
-      if (!single && !titleBar) return;
-      const title = single ? h1 : parts[0];
+      // (or a short label in a coloured box, not the page title: SKILL e-Lab's gold "e-Lab" over
+      // the shadowed image, its H1 further down)
+      const label = parts.length === 1 && !h1 && !box.querySelector('.colctrl')
+        && parts[0].querySelector('.has-background:not(.bg-white)') && text(parts[0]).length <= 60;
+      if (!single && !titleBar && !label) return;
       el.setAttribute('data-keep', 'section');
-      // (its title text, for the parser: a later step makes a rich text's h1 an h2)
-      el.setAttribute('data-std-fw-hero', text(title));
+      // (its title text, for the parser: a later step makes a rich text's h1 an h2; none for a
+      // label)
+      el.setAttribute('data-std-fw-hero', label ? '' : text(single ? h1 : parts[0]));
     });
   }
   fullWidthImages(main, doc);
@@ -3361,7 +3402,7 @@ export default function transform(hookName, element, payload) {
   if (STD_DRAFT_IMPORT) dataTables(main, doc);
   const hasTitle = productXf
     || !!(main.querySelector('.h1-title h1') && text(main.querySelector('.h1-title h1')))
-    || !!main.querySelector('.fullWidthImageHero h1, .c-autocarousel h1, [data-std-fw-hero]')
+    || !!main.querySelector('.fullWidthImageHero h1, .c-autocarousel h1, [data-std-fw-hero]:not([data-std-fw-hero=""])')
     || main.hasAttribute('data-banner-title')
     // standardised pages build: a page hero's H1 (.c-page-hero .title, made the hero's title
     // below) is the page title too, so the first section title (Audion's "Features and

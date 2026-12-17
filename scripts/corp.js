@@ -666,7 +666,9 @@ export function decorateInlineBold(main) {
   // compared without spaces: two bold runs with only a space between them fill their line
   const clean = (text) => text.replace(/\s+/g, '');
   main.querySelectorAll('p, li').forEach((block) => {
-    if (!block.querySelector('strong')) return;
+    // (not a wrapper of other blocks: a tab panel's <p> round its section, Elite attachments;
+    // its paragraphs are read on their own)
+    if (!block.querySelector('strong') || block.querySelector('div, p, h1, h2, h3, h4, h5, h6, table')) return;
     // the block's lines (split at <br>): their text, the part of it in bold and its bold runs
     const newLine = () => ({ text: '', boldText: '', bolds: new Set() });
     const lines = [newLine()];

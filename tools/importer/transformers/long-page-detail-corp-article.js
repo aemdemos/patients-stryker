@@ -2350,7 +2350,7 @@ function stdFragmentText(sections) {
  */
 const STD_TEMPLATE_LOOKS = ['disclaimer', 'references-spaced', 'references-body-lines',
   'contact-aside', 'connect-band', 'bu-resources', 'talent-banner', 'curated-cta', 'back-link',
-  'link-list', 'cta-inset', 'standalone-url'];
+  'link-list', 'cta-inset', 'standalone-url', 'gold-bar'];
 const STD_SECTION_STYLES = new Set([
   ...SECTION_OPTIONS.groups.flatMap((g) => (g.options || g.flags)
     .flatMap(([value]) => value.split(/[\s,]+/))).filter(Boolean),
@@ -2455,7 +2455,8 @@ function stdSectionStyle(section, labels) {
 function stdDropSpacers(sections) {
   for (let i = sections.length - 1; i >= 0; i -= 1) {
     const sec = sections[i];
-    if (sec.kind === 'spacer' && !sec.nodes.length && !sec.keepSpacer) {
+    // (an empty gold panel stays: the template's 34px gold bar, OR staff under the title)
+    if (sec.kind === 'spacer' && !sec.nodes.length && !sec.keepSpacer && sec.style !== 'gold-bar') {
       const next = sections.slice(i + 1).find((s) => s.nodes.length);
       if (sec.anchor && next) next.anchor = [...new Set([sec.anchor, next.anchor].filter(Boolean).join(', ').split(', '))].join(', ');
       // a rule the spacer carried goes to the next section too
