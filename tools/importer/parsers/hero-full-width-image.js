@@ -75,6 +75,26 @@ export default function parse(element, { document }) {
       content.push(p);
     }
   }
+  // standardised pages build: the hero's buttons (a Full Width Image hero, High Speed Drills
+  // "Contact us": .curatedcta a.btn) as Bold links after the headline, a gold one (btn-gold) a
+  // Bold + Italic link (authoring conventions), as the slide parser's
+  const fwHero = element.hasAttribute('data-std-fw-hero');
+  if (fwHero && box) {
+    box.querySelectorAll('.curatedcta a.btn[href]').forEach((btn) => {
+      const p = document.createElement('p');
+      const strong = document.createElement('strong');
+      const a = document.createElement('a');
+      a.setAttribute('href', btn.getAttribute('href'));
+      a.textContent = text(btn);
+      if (btn.classList.contains('btn-gold')) {
+        const em = document.createElement('em');
+        em.append(a);
+        strong.append(em);
+      } else strong.append(a);
+      p.append(strong);
+      content.push(p);
+    });
+  }
   if (content.length) rows.push([content]);
 
   if (!rows.length) {
@@ -95,6 +115,8 @@ export default function parse(element, { document }) {
     const right = box && /\bpull-right\b/.test(box.className);
     options.splice(1, options.length - 1, 'framed', right ? 'text-right' : 'text-left', 'text-top');
     if (headline) options.push(...colourOptions(headline));
+    // (on phones stryker.com sets that hero's text above its image)
+    if (fwHero) options.push('mobile-above');
     const first = content[0];
     if (m && first) {
       first.prepend(document.createTextNode(`[[size-${m[1]}-vw]`));

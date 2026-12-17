@@ -2921,7 +2921,8 @@ function banners(main, doc) {
 function fullWidthImages(main, doc) {
   main.querySelectorAll('.imgBoxId.full-width-img').forEach((box) => {
     const img = box.querySelector('img');
-    if (!img) return;
+    // (a page hero's image stays in it: hero-full-width-image.js)
+    if (!img || box.closest('[data-std-fw-hero]')) return;
     const desktop = (box.querySelector('source[srcset]') || {}).getAttribute?.('srcset') || img.getAttribute('src');
     const phone = img.getAttribute('src');
     const alt = img.getAttribute('alt') || '';
@@ -3275,6 +3276,21 @@ export default function transform(hookName, element, payload) {
   // the banners as Hero Corp (the review build: the hero parsers, import-corp-pages.js)
   if (!STD_DRAFT_IMPORT) banners(main, doc);
   main.querySelectorAll('.fullWidthImageHero').forEach((el) => el.setAttribute('data-keep', 'section'));
+  // standardised pages build, product pages: a Full Width Image whose text box holds the page
+  // title (High Speed Drills: title, copy and "Contact us" over the shadowed image) is the page
+  // hero, as a Full Width Image Hero is (hero-full-width-image.js), not an image under loose text
+  if (STD_PAGES_IMPORT && stdProductPage(doc)) {
+    main.querySelectorAll('.fullWidthImage').forEach((el) => {
+      if (el.closest('.fullWidthImageHero') || !el.querySelector('.imgBoxId img')) return;
+      // (its text a Large Headline, which the parser reads; a Page Hero in the text box, Trevo NXT,
+      // stays the page hero it is)
+      const title = el.querySelector('.textBoxId .c-largeheadline h1');
+      if (el.querySelector('.textBoxId .c-page-hero')) return;
+      if (!title || !text(title)) return;
+      el.setAttribute('data-keep', 'section');
+      el.setAttribute('data-std-fw-hero', '');
+    });
+  }
   fullWidthImages(main, doc);
   spaceUrlColons(main, doc);
   const nav = localNav(main, doc);
@@ -3318,7 +3334,7 @@ export default function transform(hookName, element, payload) {
   if (STD_DRAFT_IMPORT) dataTables(main, doc);
   const hasTitle = productXf
     || !!(main.querySelector('.h1-title h1') && text(main.querySelector('.h1-title h1')))
-    || !!main.querySelector('.fullWidthImageHero h1, .c-autocarousel h1')
+    || !!main.querySelector('.fullWidthImageHero h1, .c-autocarousel h1, [data-std-fw-hero] h1')
     || main.hasAttribute('data-banner-title')
     // standardised pages build: a page hero's H1 (.c-page-hero .title, made the hero's title
     // below) is the page title too, so the first section title (Audion's "Features and

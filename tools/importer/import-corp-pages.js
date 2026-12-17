@@ -54,7 +54,7 @@ const PAGE_TEMPLATE = {
     { name: 'cards-corp-teaser', instances: ['.c-customizeable'] },
     // review build: the heroes by their parsers
     ...(STD_DRAFT_IMPORT ? [
-      { name: 'hero-full-width-image', instances: ['.fullWidthImageHero'] },
+      { name: 'hero-full-width-image', instances: ['.fullWidthImageHero', '.fullWidthImage[data-std-fw-hero]'] },
       { name: 'hero-image-slide', instances: ['.c-autocarousel'] },
     ] : []),
   ],
