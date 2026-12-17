@@ -3300,9 +3300,19 @@ export default function transform(hookName, element, payload) {
       // headlines, Q Guidance's button sets or BACS's column row, stays the page's text with the
       // image under it, as the hero would crop the image behind the text)
       const box = el.querySelector('.textBoxId');
-      const title = box && box.querySelector('h1');
-      if (!title || !text(title) || box.querySelector('.c-page-hero, .buttonset, .colctrl')
-        || box.querySelectorAll('.c-largeheadline, .c-rich-text-editor').length !== 1) return;
+      if (!box || box.querySelector('.c-page-hero, .buttonset')) return;
+      const parts = [...box.querySelectorAll('.c-largeheadline, .c-rich-text-editor')].filter((c) => text(c));
+      const h1 = box.querySelector('h1');
+      // (or a title bar: rich texts in one column, the first in a coloured box, BACS Accelerate's
+      // purple "BACS Accelerate" over its copy; the box goes on that text only, parser)
+      const filledCols = [...box.querySelectorAll('.colctrl [class*="col-sm-"]')].filter((c) => text(c));
+      const titleBar = parts.length > 1 && parts.every((c) => c.matches('.c-rich-text-editor'))
+        && parts[0].querySelector('.has-background:not(.bg-white)')
+        && !parts.slice(1).some((c) => c.querySelector('.has-background:not(.bg-white)'))
+        && filledCols.length <= 1;
+      const single = parts.length === 1 && h1 && text(h1) && !box.querySelector('.colctrl');
+      if (!single && !titleBar) return;
+      const title = single ? h1 : parts[0];
       el.setAttribute('data-keep', 'section');
       // (its title text, for the parser: a later step makes a rich text's h1 an h2)
       el.setAttribute('data-std-fw-hero', text(title));
