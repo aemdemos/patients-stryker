@@ -1504,7 +1504,7 @@ body.long-page-detail-corp main > .section.local-nav-corp-container:has(+ .secti
   margin: var(--space-block) var(--space-block) 0;
 }
 
-@media (width >= 600px) {
+@media (width >= 900px) {
   body.long-page-detail-corp main > .section.local-nav-corp-container {
     margin-bottom: var(--space-section);
   }

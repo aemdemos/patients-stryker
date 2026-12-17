@@ -28,6 +28,8 @@
   --corp-back-link-top: 2%; /* measured: stryker.com footnote Back link sits 2% of the page width (+ the header gap) below the header (15px @375, 36px @1440) */
   --corp-back-link-bottom: 44px; /* measured: stryker.com footnote Back link → page title, 66-69px */
   --corp-hcp-band-height: 114px; /* HCP notice band, including its top margin */
+  --corp-hidden-date-gap: 30px; /* set by the user: space above the title when the date is hidden (publish-date: false) */
+  --corp-hidden-date-gap-m: 40px; /* from 600px: set by the user (stryker.com 100px @1440 header → title) */
 
   /* embedded Google map (lone maps link, scripts/map-embed.js) — measured: www.stryker.com
      /us/en/acute-care/contact and /us/en/about/contact map 300px high, 400px from 841px */
@@ -194,6 +196,8 @@
   --corp-band-strut: 11px; /* measured: the same at 24.5px from 600px: a 50px line box for the 39px span line (1000px and 1440px) */
   --corp-band-gap: 1%; /* measured: the text after the source band starts after its block's 1% padding (13.8px at 1440px, 3.6px at 390px) */
   --corp-qa-title-line-height: 23.25px; /* measured: a Q&A card question, a 17.5px span on 14px paragraph lines (46.5px for 2 lines) */
+  --corp-button-group-gap: 10px; /* measured: stryker.com button group, 10px between buttons (Red Cross: 38px buttons on a 48px pitch) */
+  --corp-button-group-margin: 12px; /* the space above and below a button group: a button paragraph's own margin (styles.css p.button-wrapper) */
   --corp-gold-band-height: 34px; /* measured: the source gold full-bleed panel under a hero slide (c-full-bleed-panel bg-gold), at every width */
   --corp-hero-line-strut: 30px; /* measured: the source Large Headline line (span.line, 21px with 30px lines on phones) around a hero title, e.g. "Following in her mother's footsteps": 70px for 2 lines at 390px */
 
@@ -536,9 +540,15 @@ body.corp.standardised main :is(h1, h2, h3, h4, h5, h6) span.text-marker:is(.ts-
   color: var(--color-primary-pressed);
 }
 
+/* a label longer than the column wraps onto more lines, centred, as stryker.com's buttons
+   (white-space normal: Pangea "LEARN MORE ABOUT OUR TRAYS AND INSTRUMENTS" two lines, 56px, at
+   320–400px), not cut at both ends (the global nowrap, hidden overflow) */
 :where(body.corp) a.button:any-link,
 :where(body.corp) button.button {
+  overflow: visible;
   font-weight: 400;
+  text-align: center;
+  white-space: normal;
 }
 
 /* a bold link inside a sentence (scripts.js decorateButtons: .link-inline) is a bold teal text
@@ -566,6 +576,13 @@ body.corp.standardised main strong > a.link-inline:any-link:not(:has(u)):is(:hov
 /* …in the font of the sentence around it (stryker.com <a><b>: Humanist bold in body copy), not
    the Futura of a <strong> (bold + underline links set their own font) */
 body.corp.standardised main strong:has(> a.link-inline:any-link) {
+  font-family: inherit;
+}
+
+/* bold inside a sentence (scripts/corp.js decorateInlineBold: .bold-inline) is bold in the font
+   around it; bold alone on its line stays Futura bold (stryker.com <b> in body copy, e.g.
+   "Immediately:" of When to use an AED, Humanist bold 17.5px). In review: draft pages only */
+body.corp.standardised main strong.bold-inline {
   font-family: inherit;
 }
 
@@ -674,6 +691,18 @@ body.corp.standardised main strong:has(> a.link-inline:any-link) {
 /* measured on www.stryker.com: every component (.page-section) ends with a 20px gap, 30px from 480px */
 :where(body.corp) main > .section {
   margin-bottom: var(--space-block-l);
+}
+
+/* `publish-date: false` (templates/news-detail/news-detail.js): with its date line hidden,
+   stryker.com keeps the empty title area above the article, so the title starts lower */
+:where(body.corp.publish-date-hidden) main > .section:first-of-type {
+  padding-top: var(--corp-hidden-date-gap);
+}
+
+@media (width >= 600px) {
+  :where(body.corp.publish-date-hidden) main > .section:first-of-type {
+    padding-top: var(--corp-hidden-date-gap-m);
+  }
 }
 
 /* a section left without content (metadata only, or moved by a block) paints nothing;
@@ -809,6 +838,13 @@ body.corp main > .section:has(+ .section.spacer.small) {
    anywhere instead of widening the page on phones */
 :where(body.corp) main > .section.disclaimer :is(p, li) {
   overflow-wrap: anywhere;
+}
+
+/* a reference's bold number ("1.") in the running font, bold, as stryker.com's <b>1.</b> in
+   its .c-disclaimer (Humanist bold, not the Futura bold of <strong>; customer review, LIFEPAK
+   35: "Incorrect font family") */
+body.corp main > .section.disclaimer li > strong:first-child {
+  font-family: inherit;
 }
 
 /* section style `references-spaced` (with `disclaimer`): references the source authored
@@ -1458,6 +1494,30 @@ body.corp main > .section.disclaimer:has(+ .last-modified-section, + .section:em
   background-color: var(--corp-color-gray-pressed);
 }
 
+/* buttons one after another (scripts/corp.js decorateButtonGroups, a `.button-group`): one grid
+   column as wide as the widest button, so every button of the group is as wide as the longest,
+   10px apart, as stryker.com's button group (the five Red Cross buttons of How Stryker supports
+   the Red Cross' lifesaving mission: 317px each, at every width). In review: draft pages only */
+body.corp.standardised main .button-group {
+  display: grid;
+  grid-template-columns: minmax(0, max-content);
+  row-gap: var(--corp-button-group-gap);
+  width: fit-content;
+  max-width: 100%;
+  margin-block: var(--corp-button-group-margin);
+}
+
+body.corp.standardised main .section.text-center .button-group {
+  margin-inline: auto;
+}
+
+/* …each button filling its row of the column; the group, not the paragraphs, keeps the space
+   around the buttons (the same in the editor, where each paragraph sits in its own wrapper) */
+body.corp.standardised main .button-group p.button-wrapper {
+  display: grid;
+  margin-block: 0;
+}
+
 /* ---- back-to-top control (corp.js) ---- */
 
 /* the wrapper of the round link (lazy-styles.css styles .back-to-top as the patients'
@@ -1531,7 +1591,6 @@ body.corp .back-to-top.visible {
   font-size: var(--body-font-size-xs);
   line-height: var(--paragraph-line-height);
 }
-
 
 /* section styles `flex-67-33` / `flex-33-67` (with `flex`): a block beside an aside fragment
    (e.g. Marketo form | business-unit contact links), two wrappers. Stacked below 600px, 20px apart

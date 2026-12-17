@@ -7,7 +7,7 @@
    the reading width, for articles stryker.com lays out across the page (A humbling exchange,
    the DE&I summit article). The other choice is the template's default: the reading width */
 @media (width >= 900px) {
-  body.news-detail-std.full-width main > .section:not(.hero-container, .hero-corp-container, .carousel-corp-container, :has(h5.first-published)) > div {
+  body.news-detail-std.full-width main > .section:not(.hero-container, .hero-corp-container, .carousel-corp-container, :has(h5.first-published):not(:has(h1))) > div {
     max-width: var(--container-max);
   }
 

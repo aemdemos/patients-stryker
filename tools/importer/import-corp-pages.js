@@ -167,6 +167,10 @@ export default {
       const month = m ? 'janfebmaraprmayjunjulaugsepoctnovdec'.indexOf(m[2].toLowerCase()) / 3 + 1 : 0;
       if (month >= 1 && Number.isInteger(month)) {
         document.documentElement.setAttribute('data-std-first-published', `${m[3]}-${String(month).padStart(2, '0')}-${m[1].padStart(2, '0')}`);
+        // …shown or hidden as on stryker.com (`publish-date`: its date widget's h5.hide, e.g.
+        // the interventional spine APP blogs, templates/news-detail/news-detail.js)
+        const hidden = document.querySelector('.c-publish-date h5').classList.contains('hide');
+        document.documentElement.setAttribute('data-std-publish-date', hidden ? 'false' : 'true');
       }
       // …and the standardised news template (its reading width; templates/news-detail-std), not
       // the news-detail template the existing news pages use
@@ -314,6 +318,8 @@ export default {
     // review run, news articles: their date line (preprocess)
     const firstPublished = document.documentElement.getAttribute('data-std-first-published');
     if (firstPublished) meta['first-published'] = firstPublished;
+    const publishDate = document.documentElement.getAttribute('data-std-publish-date');
+    if (publishDate) meta['publish-date'] = publishDate;
     // standardised pages build: the page switches on the standardised look (scripts/corp.js)
     if (STD_PAGES_IMPORT) meta.standardised = 'true';
     // the Last Updated line is not shown for now (`show` turns it on, scripts/corp.js)

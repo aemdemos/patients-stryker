@@ -83,15 +83,18 @@ export function ownerMatches(owners, filter) {
   return o.aoe === filter || o.reviewer === filter;
 }
 
-/** the owner filter's choices: Me, Nobody on my side, then everyone by side */
+/**
+ * the owner filter's choices: Me, Nobody on my side, then everyone by side (short: the name in
+ * the filter's button, multiselect.js)
+ */
 export function ownerChoices() {
   const people = Object.entries(known.people).filter(([, p]) => !p.removed);
   const bySide = (side) => people.filter(([, p]) => p.role === side)
     .sort((a, b) => a[1].name.localeCompare(b[1].name))
-    .map(([ref, p]) => ({ value: ref, label: `${SIDES[side]}: ${p.name}` }));
+    .map(([ref, p]) => ({ value: ref, label: `${SIDES[side]}: ${p.name}`, short: p.name }));
   return [
-    ...(known.me ? [{ value: 'me', label: 'Assigned to me' }] : []),
-    { value: 'none', label: `No owner for ${SIDES[known.role]} yet` },
+    ...(known.me ? [{ value: 'me', label: 'Assigned to me', short: 'Me' }] : []),
+    { value: 'none', label: `No owner for ${SIDES[known.role]} yet`, short: 'no owner' },
     ...bySide('aoe'),
     ...bySide('reviewer'),
   ];

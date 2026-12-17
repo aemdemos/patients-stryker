@@ -92,10 +92,28 @@ export const STATE_ORDER = {
 /**
  * The chosen filters, the same on the status page and in the tool (25 Nov 2026: all of them,
  * kept in this browser; a change in one tab reaches the others): batches (numbers, and 'none' for
- * pages in no batch; empty = all), a group (a number, 'none' or '' = all), representatives only,
- * an area, a template, states (several; empty = all), a search (every word in the title or the
- * path) and the order ('' = all for the others).
+ * pages in no batch; empty = all), representatives only, states (several; empty = all), a search
+ * (every word in the title or the path) and the order ('' = all for the others). Since 15 Dec 2026
+ * the templates, areas, groups, owners and tags are several too, each empty = all: a page passes
+ * with any one of the chosen (groups: ids and 'none'; owners: 'me', 'none' no owner on my side and
+ * people's codes; tags: colours and 'none' no tag). A filter given as one value (template, area,
+ * group, owner, tag: saved views and links from before) is read as a list of that one.
  */
+const LEGACY = {
+  template: 'templates', area: 'areas', group: 'groups', owner: 'owners', tag: 'tags',
+};
+// (values: strings; an older group was a number)
+const values = (v) => (Array.isArray(v) ? v : [v])
+  .filter((x) => (typeof x === 'string' && x !== '') || Number.isInteger(x));
+/** the lists from a filter object, its one-value filters read as lists of one */
+function lists(f) {
+  const out = {};
+  Object.entries(LEGACY).forEach(([one, many]) => {
+    if (Array.isArray(f[many])) out[many] = values(f[many]);
+    else if (one in f) out[many] = values(f[one]);
+  });
+  return out;
+}
 export function getFilters() {
   let f = {};
   try {
@@ -103,38 +121,42 @@ export function getFilters() {
   } catch (e) {
     f = {};
   }
+  const l = lists(f);
   return {
     batches: Array.isArray(f.batches) ? f.batches : [],
     // (a group's id since 30 Nov 2026; an older number as its g<N>)
-    group: f.group === 'none' ? 'none' : groupOf(f.group) || '',
+    groups: [...new Set((l.groups || []).map((g) => (g === 'none' ? 'none' : groupOf(g))).filter(Boolean))],
     reps: f.reps === true,
-    // (2 Dec 2026: '' any, 'me', 'none' no owner on my side, or a person's code)
-    owner: typeof f.owner === 'string' ? f.owner : '',
-    // (7 Dec 2026: '' any, 'none' no tag, or a colour)
-    tag: f.tag === 'none' || TAG_COLOURS.includes(f.tag) ? f.tag : '',
+    owners: l.owners || [],
+    tags: (l.tags || []).filter((t) => t === 'none' || TAG_COLOURS.includes(t)),
     // (the QA checklist, 14 Dec 2026: categories, and whether the pages shown are those with one
     // of them not checked yet ('missing') or those with all of them checked ('done'))
     checks: Array.isArray(f.checks) ? f.checks.filter((c) => CHECK_CATEGORIES.includes(c)) : [],
     checkMode: f.checkMode === 'done' ? 'done' : 'missing',
-    area: typeof f.area === 'string' ? f.area : '',
-    template: typeof f.template === 'string' ? f.template : '',
+    areas: l.areas || [],
+    templates: l.templates || [],
     states: Array.isArray(f.states) ? f.states.filter((x) => typeof x === 'string') : [],
     search: typeof f.search === 'string' ? f.search : '',
     order: (f.order === 'title' && 'path') || (ORDERS[f.order] ? f.order : 'waiting'),
   };
 }
 export function setFilters(filters) {
-  window.localStorage.setItem(FILTER_KEY, JSON.stringify({ ...getFilters(), ...filters }));
+  const next = { ...getFilters(), ...filters, ...lists(filters) };
+  Object.keys(LEGACY).forEach((one) => delete next[one]);
+  window.localStorage.setItem(FILTER_KEY, JSON.stringify(next));
 }
 /** every filter off (the order stays: it is no filter) */
 export function clearFilters() {
   setFilters({
-    batches: [], group: '', reps: false, area: '', template: '', states: [], search: '', owner: '', tag: '', checks: [],
+    batches: [], groups: [], reps: false, areas: [], templates: [], states: [], search: '', owners: [], tags: [], checks: [],
   });
 }
 /** how many filters are set */
 export function filtersSet(f = getFilters()) {
-  return [f.batches.length, f.group !== '', f.reps, f.area, f.template, f.states.length, f.search.trim(), f.owner, f.tag, f.checks.length]
+  return [
+    f.batches.length, f.groups.length, f.reps, f.areas.length, f.templates.length,
+    f.states.length, f.search.trim(), f.owners.length, f.tags.length, f.checks.length,
+  ]
     .filter(Boolean).length;
 }
 /** a change of the filters in another tab (the status page and the tool side by side) */
@@ -161,14 +183,16 @@ export function checksMatch(checks, categories, mode = 'missing') {
 /** does a page pass the filters (its organisation from loadOrganisation, or undefined) */
 export function passes(path, info, filters = getFilters()) {
   const o = info || {};
-  if (filters.area && areaOf(path) !== filters.area) return false;
-  if (filters.batches.length && !filters.batches.includes(o.batch || 'none')) return false;
-  if (filters.group !== '' && (o.group || 'none') !== filters.group) return false;
-  if (filters.reps && !o.representative && !o.representativeAuto) return false;
-  if (filters.owner && !ownerMatches(o.owners, filters.owner)) return false;
-  if (filters.tag === 'none' && o.tags?.length) return false;
-  if (filters.tag && filters.tag !== 'none' && !o.tags?.includes(filters.tag)) return false;
-  const { checks, checkMode } = filters;
+  const f = {
+    batches: [], groups: [], owners: [], tags: [], areas: [], ...filters, ...lists(filters),
+  };
+  if (f.areas.length && !f.areas.includes(areaOf(path))) return false;
+  if (f.batches.length && !f.batches.includes(o.batch || 'none')) return false;
+  if (f.groups.length && !f.groups.includes(o.group || 'none')) return false;
+  if (f.reps && !o.representative && !o.representativeAuto) return false;
+  if (f.owners.length && !f.owners.some((w) => ownerMatches(o.owners, w))) return false;
+  if (f.tags.length && !f.tags.some((t) => (t === 'none' ? !o.tags?.length : o.tags?.includes(t)))) return false;
+  const { checks, checkMode } = f;
   if (checks?.length && !checksMatch(o.checks, checks, checkMode)) return false;
   return true;
 }
@@ -180,7 +204,7 @@ export function passes(path, info, filters = getFilters()) {
 export function matches(page, info, f = getFilters()) {
   return passes(page.path, info, f)
     && searchMatches(f.search, page)
-    && (!f.template || page.template === f.template)
+    && (!(f.templates || []).length || f.templates.includes(page.template))
     && (!f.states.length || f.states.includes(page.state || 'unreviewed'));
 }
 /** the pages in the chosen order: pages { title, state, last: { at }, isNew } */

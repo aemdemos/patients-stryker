@@ -2,9 +2,9 @@
  * Local Nav Corp block: the www.stryker.com local page navigation.
  * Row 1: the parent page link. Row 2: the links shown in the bar. Row 3 (optional): the
  * links under the "•••" more menu (stryker.com fixes that split per page).
- * From 600px: a bar, the parent link on the left, the links on the right, then the more
- * menu. Below 600px: a button with the current page's name (the page title) that opens the
- * list of the parent and all the links.
+ * From 900px: a bar, the parent link on the left, the links on the right, then the more
+ * menu. Below 900px (phones and tablets, customer review): a button with the current page's
+ * name (the page title) that opens the list of the parent and all the links.
  * Options (local-nav-corp.css): `border` (a rule under the bar), `overlay` (the bar over the
  * hero), `top-line` (stryker.com's grey rule above the navigation).
  */
@@ -105,7 +105,7 @@ export default function decorate(block) {
   disclosure(toggle, list, nav);
   nav.append(toggle, list);
 
-  // from 600px: the bar
+  // from 900px: the bar
   if (parent) {
     parent.className = 'local-nav-corp-parent';
     nav.append(parent);

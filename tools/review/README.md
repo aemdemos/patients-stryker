@@ -42,13 +42,14 @@ keeps the invitation, later visits need no link.
 | `index.html`, `review.css`, `review.js` | The shell: page, widths, compare, flip / overlay / side by side, sync; the Feedback panel (page status banner and buttons, comments on this page, QA notes, links); every change saved at once |
 | `pages.js` | The pages of the review for the tool, the status page and the results: the migration scope and the published pages through the backend (below), else the query index, else `pages.json` |
 | `ask.js` | The one confirmation dialog of every page (below) |
-| `batches.js` | Review batches, groups and representative pages, and the filters (batch, group, representatives, area) shared by the status page and the tool (below) |
+| `batches.js` | Review batches, groups and representative pages, and the filters (batches, groups, representatives, areas, templates, owners, tags, states, QA checklist; several choices each) shared by the status page and the tool (below) |
+| `multiselect.js` | A filter of several choices: a dropdown of ticks with a search box (template, area, group, owner, tag; status page and the tool's Filter) |
 | `sync.js` | Text-matched scroll sync between the page and the snapshot (since 1 Dec 2026 with the two pages' ends matched too, `withEnds` in `review.js`: both sides reach their top and their end together, however different their layouts) |
 | `notes.js` | Pinned QA notes: a click on the page drops a pin tied to the nearest text run or image, so it keeps its place on reflow; category, text, width, open / resolved |
 | `store.js` | Saving and loading through the review backend (invitation in the browser, `rev` per change, conflicts refused, pending changes kept until confirmed) |
 | `threads.js` | The shared rules: page statuses, chats, Done |
 | `blockkeys.js` | Stable keys of blocks (used by the design side; harmless here) |
-| `status.html`, `status.js`, `status.css` | Status of every page: colour-coded states, batch chips, filters (area, state, search, new), "waits for me" order; the AOE team's batch and group marking |
+| `status.html`, `status.js`, `status.css` | Status of every page: colour-coded states (the tiles filter them), batch chips, filters (template, area, group, owner, tag, QA checklist, search, new), "waits for me" order; the AOE team's batch and group marking |
 | `NEW-PAGES.md` | The design of the migration scope, published pages and the backend's first shots (built 23 Nov 2026), with the facts and decisions behind it |
 | `people.html`, `people.js`, `people.css`, `invites.css` | The AOE team's People page: who takes part, their role and pages (`invites.css`: the form and list styles it shares, first made for the Invitations page) |
 | `summary.html`, `summary-page.js`, `summary-page.css` | The review summary (the results page until 25 Nov 2026; `results.html` forwards): progress, comments, QA notes, CSV downloads; for every invitation (no design decisions here) |
@@ -170,7 +171,8 @@ keeps the invitation, later visits need no link.
   The extension removes stryker.com's framing headers only for www.stryker.com framed by a review
   page (`rules.json`, aem.page / aem.live / localhost), and its bridge inside that page sends the
   tool its anchors and scroll position (as `sync.js` does) and scrolls on request: Scroll Sync both
-  ways, the approach of fullyframe. Notes can't go on it (another site: note mode switches to the
+  ways, the approach of fullyframe. Notes go on it since 0.5.0 (16 Dec 2026, below: their picture
+  from the extension's capture of the window; an older extension: note mode switches to the
   Screenshot). (Snap, 0.2.0, was removed in 0.3.0: no more than a screenshot of
   one's own, pasted into the chat.) Without the extension nothing changes. After changing the extension: bump its
   version, `node tools/review/extension-zip.mjs`. Test: `live-extension-tool.test.mjs` (Chromium
@@ -187,6 +189,34 @@ keeps the invitation, later visits need no link.
   or focus, a tooltip: may not always be 1:1 with the live site; for the real page, the extension
   (the Extension button, top right). With the extension, Render and its pane are
   removed (Live replaces it; `?cmp=live` opens Live).
+- **QA notes on what is on screen (16 Dec 2026, the customer's feedback):**
+  - **On Live and Render too:** note mode no longer switches them to the Screenshot (only the
+    Representative, another page, and Live with an extension older than 0.5 do), so a state
+    behind a click (an open menu, tab or modal) can be noted. Their notes are the source's, in
+    the page's px at that width, with the screenshot shown or newest (`shot`; none yet: `null`)
+    and `view` (`live` / `real`), drawn on that screenshot too, at the same place; the page may
+    have moved since (the risk accepted). Over Live and Render the outlines are drawn in a layer
+    shaped like the page (`.rv-src-over`: the frame's width and scale, moved with its scroll, the
+    bridge's for Live); the wheel in note mode scrolls them.
+  - **Pictures:** Render's part drawn from its copy's document, like the migrated page; Live's cut
+    from a **capture of the window** by the extension (0.5.0: `capture.js`, a background worker,
+    `chrome.tabs.captureVisibleTab`; asked by the review page through `tool.js`, answered to that
+    page only, kept nowhere). Chrome allows that capture only to an extension with every site's
+    access (`<all_urls>`, chosen 16 Dec 2026; a site's own access isn't enough, tested). For that
+    moment the tool's outlines, labels and the area's frame are hidden (`.rv-capturing`).
+  - **Modals in the pictures:** a document's fixed and top-layer elements (an open `<dialog>`
+    modal, the back-to-top button) are drawn where they are on screen, over the page and the
+    modal's shade (`::backdrop`), at their size on screen (`note-picture.js` `onScreen`); before,
+    moved up to the area with the page, they were drawn at its top, and the shade was missing.
+  - **Outlines out of the way:** while a note is being added the other notes' outlines are hidden
+    (the new one's and the selected one stay); **Hide outlines / Show outlines** next to + Add QA
+    note toggles them any time, and leaving note mode puts back that choice (`notes.setHidden`).
+  - **Selection off again (15 Dec 2026):** a second click on the selected note, in the list or on
+    its number on the page, takes the selection off (before, only another note's click did, and
+    the selected note's outline stayed even with the outlines hidden; `notes.select` toggles,
+    `notes.selected`).
+  - Test: `notes-live-tool.test.mjs` (a note over the ProCare modal of operon-d860, the outlines,
+    Render, and Live with the extension 0.5.0).
 - **QA notes as areas, with a picture (30 Nov 2026):** in note mode a layer over the pages
   (`.rv-area-layer`) takes a drag: the area to note (a click: 240 × 140 page px around the spot;
   the wheel still scrolls the page under the pointer). Where the drag starts gives the note's side
@@ -425,6 +455,16 @@ through them one by one; everyone filters by batch and by area.
   page stepping go through the filtered pages. The chosen filters are kept in the browser, the
   same for both pages. The status page also shows each page's batch and area; the tool shows the
   page's batch by its status badge.
+- **Several choices in every filter (15 Dec 2026):** Template, Area, Group, Owner and Tag each
+  take several choices (a page passes with any one of them; different filters together: all of
+  them), like the batches, states and QA checklist. Each is a dropdown of ticks with a search box
+  (type words of a name; Enter ticks the only one left), **Clear**, Esc or a click elsewhere
+  closes it (`multiselect.js`, the same on the status page and in the tool's Filter popover; the
+  status page's button says what is chosen, e.g. "Owner: Me, Ana +2"). The shared filters keep
+  lists (`templates`, `areas`, `groups`, `owners`, `tags`); one value from before (a saved view,
+  a link from the Summary, the browser's stored filters: `template`, `area`, `group`, `owner`,
+  `tag`) is read as a list of that one (`getFilters` / `setFilters`). The status page's **State**
+  select is gone: the status tiles above the list choose the states (several, as before).
 - **Data:** kind `batch` on item `page` (a number 1–999, or null), saved by the AOE team only
   (the backend refuses reviewers), several pages in one save, the newest wins (no rev check).
   Organisation data, not review activity (`threads.js` ORG_KINDS): it never changes a page's
@@ -441,7 +481,7 @@ page**: the only page the customer reviews, to approve the whole group. Set by h
   representatives**. A page moved to another group (or out) is no representative any more; each
   page made a representative replaces its group's earlier one; pages in no group, or two pages of
   one group, are refused with the reason.
-- **Filters:** Group (one group, or "In no group") and **Representative pages only** on the status
+- **Filters:** Group (groups, and "In no group"; several since 15 Dec 2026) and **Representative pages only** on the status
   page and in the tool's Filter popover (kept with the batch and area filters). The status page's
   Batch / group column and the tool's badge show "Batch 2 · Group 5 ★" (★ = the representative).
 - **Data:** kinds `group` (a number 1–999 or null) and `representative` (true / false) on item
@@ -770,7 +810,9 @@ node tools/review/backend/test/owners-live.test.mjs   # the owners' rules on the
 node tools/review/backend/test/pages-of.test.mjs   # pasted pages: spreadsheet quotes, line breaks, brackets; only real non-pages reported (no backend)
 node tools/review/backend/test/paste-select-tool.test.mjs <dev server>   # pages selected from a pasted list: both sides' box, the selection, a new group with its description from the bar (test people)
 node tools/review/backend/test/tags-live.test.mjs   # colour tags on the deployed backend: both sides, several per page, many pages per save, no status change, names, bad values (test people)
+node tools/review/backend/test/notes-live-tool.test.mjs <dev server whose pages come from the preview>   # notes on what is on screen: a note over an open modal (its picture shows it), the outlines hidden while adding and the toggle, a note on Render and on Live (extension 0.5.0: the window's capture)
 node tools/review/backend/test/checklist-tool.test.mjs <dev server>   # the QA checklist in the browser: the review page's box (closed, between the status and the page comments; ticks saved with who and when; open from page to page), the status buttons' colours, the Status page's column and filter (not checked yet / checked for all), the same filter in the tool
+node tools/review/backend/test/filters-model.test.mjs   # the shared filters' model: several templates, areas, groups, owners, tags (any one of them; "none"), one value from before read as a list (no backend, no browser)
 node tools/review/backend/test/tags-tool.test.mjs <dev server>   # tags in the browser (row menu, Tags box names, filter, selection bar) and the table (order by Page path both ways, a dragged width kept, sideways scroll); the review page's tags
 node tools/review/backend/test/notes-area-tool.test.mjs <dev server> [page]   # QA notes as areas: drags, across both sides, a click; pictures, outlines (a test person)
 node tools/review/backend/test/view-switch-tool.test.mjs <dev server>   # the AOE team's name menu: view as a reviewer (test) on the same page and back; reviewers get no menu, the backend refuses them (test people)

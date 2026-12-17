@@ -36,6 +36,7 @@ import {
   setPeople, ownerChoices, ownerPicker, nameOf, myRef, SIDES,
 } from './owners.js';
 import { mountViews } from './views.js';
+import multiSelect from './multiselect.js';
 
 const { hostname } = window.location;
 const LOCAL = ['localhost', '127.0.0.1'].includes(hostname) || /^preview-aemcoder\.adobe\.io$/.test(hostname);
@@ -705,18 +706,41 @@ function drawCheckFilter(f = getFilters()) {
   }, (c) => all.filter((p) => !p.checks?.[c]).length, 'st'));
 }
 
+/**
+ * the filters of several choices (15 Dec 2026, multiselect.js): template, area, group, owner and
+ * tag, each a dropdown of ticks with a search box (before, one choice each)
+ */
+const MULTI = {
+  template: ['Template', 'templates'], area: ['Area', 'areas'], group: ['Group', 'groups'], owner: ['Owner', 'owners'], tag: ['Tag', 'tags'],
+};
+const multis = {};
+function mountMultis() {
+  document.querySelectorAll('.st-ms').forEach((slot) => {
+    const key = slot.dataset.for;
+    const [name, list] = MULTI[key];
+    const m = multiSelect({
+      name,
+      cls: `st-f-${key}`,
+      picked: getFilters()[list],
+      onChange: (values) => {
+        setFilters({ [list]: values });
+        shown = PAGE_SIZE;
+        saveView();
+        hooks.draw();
+      },
+    });
+    slot.replaceWith(m.el);
+    multis[key] = m;
+  });
+}
+
 /** the filter fields from the shared filters (after a change here, in the tool or Clear all) */
 function showFilters({ fromElsewhere = false } = {}) {
   const f = getFilters();
   // (not while typing in it here; always when the tool changed it)
   if (fromElsewhere || document.activeElement !== $('.st-search')) $('.st-search').value = f.search;
-  $('.st-template').value = f.template;
-  $('.st-unit').value = f.area;
-  $('.st-group').value = String(f.group);
-  $('.st-owner').value = f.owner;
-  $('.st-tag').value = f.tag;
+  Object.entries(MULTI).forEach(([key, [, list]]) => multis[key]?.update({ picked: f[list] }));
   $('.st-reps').checked = f.reps;
-  $('.st-state').value = f.states.length === 1 ? f.states[0] : '';
   $('.st-order').value = f.order;
   drawCheckFilter(f);
 }
@@ -737,31 +761,14 @@ function drawViews() {
   });
 }
 
-const pickedStates = (state, before) => {
-  if (state) return [state];
-  return before.length > 1 ? before : [];
-};
-
-/** the shared filters from the fields */
+/** the shared filters from the fields (the states: the tiles; the lists: their dropdowns) */
 function takeFilters() {
-  const v = $('.st-group').value;
-  const state = $('.st-state').value;
-  const before = getFilters().states;
   setFilters({
     search: $('.st-search').value,
-    template: $('.st-template').value,
-    area: $('.st-unit').value,
-    group: v,
-    owner: $('.st-owner').value,
-    tag: $('.st-tag').value,
     reps: $('.st-reps').checked,
-    // (the select picks one status; the tiles may have picked several)
-    states: pickedStates(state, before),
     order: $('.st-order').value,
   });
 }
-// the selects filled from the pages (template, state) get their saved value on the first load
-let restoredSelects = false;
 
 function label(state) {
   return STATES[state][me.role === 'aoe' ? 'aoe' : 'reviewer'];
@@ -927,7 +934,7 @@ function drawTags() {
         title: 'Show only these pages (the Tag filter)',
         ...(n ? {} : { disabled: '' }),
         onclick: () => {
-          setFilters({ tag: c });
+          setFilters({ tags: [c] });
           shown = PAGE_SIZE;
           showFilters();
           saveView();
@@ -1199,12 +1206,6 @@ function draw() {
 
 hooks.draw = draw;
 
-function options(select, values) {
-  const keep = select.value;
-  select.replaceChildren(el('option', { value: '' }, 'All'), ...values.map((v) => el('option', { value: v.value ?? v }, v.label ?? v)));
-  select.value = keep;
-}
-
 // the pages of the review, kept between loads (they change only with the scope or publishing)
 let pagesKept = null;
 
@@ -1265,30 +1266,36 @@ async function load({ quick = false, rebuild = false, quiet = false } = {}) {
   // the first published page of a group without a chosen representative
   markFirstRepresentatives(all.filter((p) => p.published !== false));
   drawScope();
-  options($('.st-template'), [...new Set(all.map((p) => p.template).filter(Boolean))].sort());
-  $('.st-template').closest('label').hidden = !all.some((p) => p.template);
-  options($('.st-unit'), [...new Set(all.map((p) => p.unit).filter(Boolean))].sort()
-    .map((u) => ({ value: u, label: areaLabel(u) })));
-  // the area, group and representatives only, kept with the tool's filters
-  $('.st-unit').value = getFilters().area;
-  const groupCount = (g) => all.filter((p) => p.group === g).length;
-  options($('.st-group'), [
-    ...groupsOf(all).map((g) => ({ value: g, label: `${groupName(g, groupInfo)} (${groupCount(g)})` })),
-    { value: 'none', label: 'In no group' },
-  ]);
-  $('.st-reps').checked = getFilters().reps;
-  options($('.st-owner'), ownerChoices());
-  $('.st-owner').value = getFilters().owner;
+  // (the choices of the filters, with their pages; the chosen ones: the shared filters)
+  const n = (test) => all.filter(test).length;
+  multis.template.update({
+    choices: [...new Set(all.map((p) => p.template).filter(Boolean))].sort()
+      .map((t) => ({ value: t, label: `${t} (${n((p) => p.template === t)})`, short: t })),
+  });
+  multis.template.el.hidden = !all.some((p) => p.template);
+  multis.area.update({
+    choices: [...new Set(all.map((p) => p.unit).filter(Boolean))].sort()
+      .map((u) => ({ value: u, label: `${areaLabel(u)} (${n((p) => p.unit === u)})`, short: areaLabel(u) })),
+  });
+  multis.group.update({
+    choices: [
+      ...groupsOf(all).map((g) => ({ value: g, label: `${groupName(g, groupInfo)} (${n((p) => p.group === g)})`, short: g })),
+      { value: 'none', label: `In no group (${n((p) => !p.group)})`, short: 'no group' },
+    ],
+  });
+  multis.owner.update({ choices: ownerChoices() });
   // (the colours by their names, with their pages; 7 Dec 2026)
-  const tagCount = (c) => all.filter((p) => p.tags?.includes(c)).length;
-  options($('.st-tag'), [...TAG_COLOURS.map((c) => ({ value: c, label: `${tagLabel(c)} (${tagCount(c)})` })), { value: 'none', label: 'No tag' }]);
-  $('.st-tag').value = getFilters().tag;
+  multis.tag.update({
+    choices: [
+      ...TAG_COLOURS.map((c) => ({ value: c, label: `${tagLabel(c)} (${n((p) => p.tags?.includes(c))})`, short: tagLabel(c) })),
+      { value: 'none', label: `No tag (${n((p) => !p.tags?.length)})`, short: 'no tag' },
+    ],
+  });
+  $('.st-reps').checked = getFilters().reps;
   drawViews();
   // pages selected from a pasted list (4 Dec 2026: both sides; before, the AOE team's batches only)
   $('.st-mark').hidden = false;
   $('.st-mark-aoe').hidden = me.role !== 'aoe';
-  options($('.st-state'), ORDER[me.role === 'aoe' ? 'aoe' : 'reviewer'].map((s) => ({ value: s, label: label(s) })));
-  if (!restoredSelects) restoredSelects = true;
   showFilters();
   $('.rs-updated').textContent = `Last read ${when(body.at)}`;
   draw();
@@ -1328,6 +1335,7 @@ async function start() {
   }
   saveView({ shared: true });
   $('.st-new').checked = !!view.onlyNew;
+  mountMultis();
   showFilters();
   $('.st-clear').addEventListener('click', () => {
     clearFilters();
@@ -1388,7 +1396,7 @@ async function start() {
     // (the source of the scope table: the EDS path doesn't give it back)
     $('.st-mark-list').value = sorted(filtered()).map((p) => p.source || `https://www.stryker.com${p.path}.html`).join('\n');
   });
-  ['.st-search', '.st-template', '.st-unit', '.st-group', '.st-owner', '.st-tag', '.st-reps', '.st-state', '.st-order', '.st-new'].forEach((sel) => {
+  ['.st-search', '.st-reps', '.st-order', '.st-new'].forEach((sel) => {
     $(sel).addEventListener(sel === '.st-search' ? 'input' : 'change', () => {
       if (sel === '.st-order') saveColPrefs({ sort: null });
       shown = PAGE_SIZE;

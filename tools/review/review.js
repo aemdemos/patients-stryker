@@ -42,6 +42,7 @@ import {
 import {
   ownerPicker, nameOf, myRef, candidates, ownerChoices, SIDES, OWNER_KINDS,
 } from './owners.js';
+import multiSelect from './multiselect.js';
 import {
   ABOUT, NOTE, installed, latest, stateText, steps, downloadButton,
 } from './pilot.js';
@@ -104,6 +105,14 @@ const quietUntil = {
 // where its texts and images are and where it is scrolled to (it can't be read from here)
 const REAL_ORIGIN = 'https://www.stryker.com';
 const HAS_REAL = !!document.documentElement.dataset.reviewLive && REVIEW.compare.includes('src');
+// (16 Dec 2026: notes on Live and Render. The extension 0.5+ captures the window for a note's
+// picture of Live, another site; Render, a copy in this origin, is drawn from its document)
+const HAS_CAPTURE = HAS_REAL && document.documentElement.dataset.reviewCapture === '1';
+const LIVE_VIEWS = ['live', 'real'];
+// (the notes' layer over Live / Render put where its frame is: set once it is there)
+const sourceOverlayHooks = { place: () => {} };
+/** can a note be drawn on this source view (and its picture made) */
+const notable = (view) => view === 'src' || view === 'live' || (view === 'real' && HAS_CAPTURE);
 // (with the extension there is no Render: an address asking for it shows Live)
 if (HAS_REAL && state.cmp === 'live') state.cmp = 'real';
 const real = {
@@ -297,6 +306,7 @@ function layout() {
   document.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === state.mode)));
   document.querySelectorAll('[data-cmp]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.cmp === state.cmp)));
   $('.rv-opacity input').value = state.opacity;
+  LIVE_VIEWS.forEach((v) => sourceOverlayHooks.place(v));
   glide(before);
   writeUrl();
 }
@@ -316,6 +326,10 @@ const realWindow = {
   scrollTo(x, y) {
     const top = typeof x === 'object' ? x.top : y;
     frames.real.contentWindow?.postMessage({ reviewLive: true, type: 'scrollTo', y: top }, REAL_ORIGIN);
+    // (the bridge doesn't say back where a scroll the tool asked for took it: kept here, for the
+    // notes' outlines and areas on Live)
+    real.y = Math.max(0, Math.min(top, (real.height || Infinity) - (real.h || 0)));
+    sourceOverlayHooks.place('real');
   },
 };
 const win = (side) => {
@@ -325,6 +339,35 @@ const win = (side) => {
 };
 const doc = (side) => frames[side].contentDocument;
 
+/*
+ * QA notes over Live and Render (16 Dec 2026): a layer shaped like the page over the frame (its
+ * width, scaled like it, moved with its scroll), the notes' outlines drawn into it as on the
+ * screenshot (notes.js: its src.page). The notes made there are the screenshot's: the same page,
+ * at the same width, at the same place; the page may have moved since (the risk accepted).
+ */
+const overlays = {};
+function overlayOf(view) {
+  if (!LIVE_VIEWS.includes(view) || !panes[view]) return null;
+  if (!overlays[view]) {
+    const page = el('div', { class: 'rv-src-page rv-src-page-over' });
+    const box = el('div', { class: 'rv-src-over', 'aria-hidden': 'true' }, page);
+    panes[view].append(box);
+    overlays[view] = { box, page };
+  }
+  return overlays[view];
+}
+/** the layer where the frame is, scrolled as the frame */
+function placeOverlay(view = state.cmp) {
+  const o = overlays[view];
+  const f = frames[view];
+  if (!o || !f) return;
+  o.box.style.cssText = f.style.cssText;
+  o.box.style.setProperty('--rv-unscale', scroller.style.getPropertyValue('--rv-unscale') || '1');
+  o.page.style.width = `${f.offsetWidth}px`;
+  o.page.style.transform = `translateY(${-(win(view)?.scrollY || 0)}px)`;
+}
+sourceOverlayHooks.place = (view) => placeOverlay(view);
+
 // pinned QA notes on the standard page (notes.js); the editor and the list are set up below
 const noteHooks = {
   place: () => {},
@@ -333,6 +376,17 @@ const noteHooks = {
   showSource: async () => {},
   modeOff: () => {},
 };
+/**
+ * the screenshot the source's notes go with: the one shown, else the newest ('first': the first
+ * shots)
+ */
+function currentShot() {
+  if (snapshot) return snapshot.id || 'first';
+  const versions = shots?.data?.versions || [];
+  if (!versions.length) return null;
+  return (versions.find((v) => v.id === shots.chosen) || versions[versions.length - 1]).id || 'first';
+}
+
 const notes = createNotes({
   doc: () => (ready.std ? doc('std') : null),
   vp: () => state.vp,
@@ -340,9 +394,24 @@ const notes = createNotes({
   onSelect: (id) => noteHooks.select(id),
   // notes on the source screenshot (25 Nov 2026)
   src: {
-    page: () => (ready.src && snapshot ? panes.src.querySelector('.rv-src-page') : null),
-    shot: () => (snapshot ? snapshot.id || 'first' : null),
-    scrollTo: (y) => scroller.scrollTo({ top: Math.max(0, y - scroller.clientHeight / 3), behavior: 'smooth' }),
+    // (the screenshot; on Live and Render the layer over them, 16 Dec 2026)
+    page: () => {
+      if (LIVE_VIEWS.includes(state.cmp) && ready[state.cmp]) {
+        const o = overlayOf(state.cmp);
+        placeOverlay();
+        return o?.page || null;
+      }
+      return state.cmp === 'src' && ready.src && snapshot ? panes.src.querySelector('.rv-src-page') : null;
+    },
+    shot: () => currentShot(),
+    scrollTo: (y) => {
+      if (LIVE_VIEWS.includes(state.cmp)) {
+        const w = win(state.cmp);
+        w?.scrollTo({ top: Math.max(0, y - (w.innerHeight || 0) / 3), behavior: 'smooth' });
+        return;
+      }
+      scroller.scrollTo({ top: Math.max(0, y - scroller.clientHeight / 3), behavior: 'smooth' });
+    },
     show: (note) => noteHooks.showSource(note),
     // (30 Nov 2026: no note on the screenshot until it is known to be the live page's)
     blocked: () => checkHooks.busy(),
@@ -1299,6 +1368,8 @@ function saveNote(note) {
     at: note.at,
     // (on the source: its screenshot)
     ...(note.side === 'src' ? { side: 'src', shot: note.shot } : {}),
+    // (made on Live or Render, 16 Dec 2026: still the screenshot's note, at its place)
+    ...(note.side === 'src' && LIVE_VIEWS.includes(note.view) ? { view: note.view } : {}),
     // (an area, 30 Nov 2026: its box, and whether it spanned both sides)
     ...(note.box ? { box: note.box } : {}),
     ...(note.span ? { span: true } : {}),
@@ -1365,7 +1436,7 @@ function openEditor(note) {
     addMessage(`note:${id}`, 'note', { text: text.value.trim(), ...(images ? { images } : {}) });
   };
   box.replaceChildren(
-    el('div', { class: 'rv-note-editor-head' }, isNew ? 'New QA note' : `QA note ${notes.list().find((n) => n.id === note.id)?.n || ''}`, el('span', { class: 'rv-meta' }, ` ${WIDTH_NAMES[note.vp] || note.vp}${note.side === 'src' ? ', on the source screenshot' : ''}`)),
+    el('div', { class: 'rv-note-editor-head' }, isNew ? 'New QA note' : `QA note ${notes.list().find((n) => n.id === note.id)?.n || ''}`, el('span', { class: 'rv-meta' }, ` ${WIDTH_NAMES[note.vp] || note.vp}${note.side === 'src' ? `, on the source ${{ real: '(made on Live)', live: '(made on Render)' }[note.view] || 'screenshot'}` : ''}`)),
     cat,
     picBox,
     text,
@@ -1463,13 +1534,14 @@ function renderNotes() {
       title: (n.side === 'src' && 'On the source screenshot: shows it, at its width, and the pin')
         || (n.vp === state.vp ? 'Show on the page' : `Found at ${WIDTH_NAMES[n.vp]} width: switches to it and shows the pin`),
       onclick: () => {
-        if (n.vp === state.vp || n.side === 'src') {
-          notes.select(n.id);
+        // (a second click on the selected note takes the selection off)
+        if (n.vp === state.vp || n.side === 'src' || notes.selected === n.id) {
+          noteHooks.select(n.id);
           return;
         }
         // a note from the other width: switch to it, then show the pin once the page reflowed
         document.querySelector(`[data-vp="${n.vp}"]`)?.click();
-        window.setTimeout(() => notes.select(n.id), 900);
+        window.setTimeout(() => noteHooks.select(n.id), 900);
       },
     }, el('span', { class: 'rv-note-n' }, n.n), el('span', { class: 'rv-note-text' }, `${CATEGORIES[n.cat] || ''}${n.words ? ` · ${n.words}` : ''}`)),
     el(
@@ -1690,6 +1762,21 @@ function noteSides() {
       scale: origin.width / (frames.std.offsetWidth || 1),
     });
   }
+  // (16 Dec 2026: on Live and Render too, in their page's px: the screenshot's notes)
+  const view = state.cmp;
+  // (a page without a screenshot yet too: its notes there are Live's / Render's only)
+  if (LIVE_VIEWS.includes(view) && notable(view) && ready[view] && paneShown(panes[view])) {
+    const f = frames[view];
+    const origin = f.getBoundingClientRect();
+    out.push({
+      key: 'src',
+      view,
+      origin,
+      page: overlayOf(view).page,
+      rect: overlap(origin, panes[view].getBoundingClientRect()),
+      scale: origin.width / (f.offsetWidth || 1),
+    });
+  }
   const page = panes.src.querySelector('.rv-src-page');
   if (state.cmp === 'src' && ready.src && snapshot && page && paneShown(panes.src)) {
     const origin = page.getBoundingClientRect();
@@ -1720,6 +1807,11 @@ function sidePoint(side, x, y) {
     const at = { x: Math.round(cx + fw.scrollX), y: Math.round(cy + fw.scrollY) };
     return { client: { x: cx, y: cy }, at };
   }
+  // (Live and Render: their page's px, with its scroll)
+  if (side.view) {
+    const w = win(side.view);
+    return { at: { x: Math.round(cx + (w?.scrollX || 0)), y: Math.round(cy + (w?.scrollY || 0)) } };
+  }
   return { at: { x: Math.round(cx), y: Math.round(cy) } };
 }
 
@@ -1727,7 +1819,7 @@ function sidePoint(side, x, y) {
 const forPicture = (url) => `${url}${url.includes('?') ? '&' : '?'}for=picture`;
 
 /** what the picture of an area is made of: each side's part, where it goes */
-function pictureParts(sel, sides, first) {
+function pictureParts(sel, sides, first, capture = null) {
   const k = first.scale;
   const parts = sides.map((s) => {
     const i = overlap(sel, s.rect);
@@ -1742,6 +1834,13 @@ function pictureParts(sel, sides, first) {
       dy: Math.round((i.top - sel.top) / k),
     };
     if (s.key === 'std') return { ...part, kind: 'doc', doc: frames.std.contentDocument };
+    // (Render: its copy's document; Live: the window's capture, cut where it is on screen)
+    if (s.view === 'live') return { ...part, kind: 'doc', doc: frames.live.contentDocument };
+    if (s.view === 'real') {
+      return {
+        ...part, kind: 'screen', capture, rect: i, viewport: window.innerWidth,
+      };
+    }
     const tiles = [...s.page.querySelectorAll(':scope > img')].map((img) => ({
       url: forPicture(img.getAttribute('src')),
       y: parseFloat(img.style.top) || 0,
@@ -1765,6 +1864,40 @@ function drawArea(x, y) {
     height: `${Math.abs(y - dragFrom.y)}px`,
   });
   areaDraw.hidden = false;
+}
+
+/**
+ * the window as it is on screen now (Live notes' pictures, 16 Dec 2026): asked of the review
+ * extension (0.5+, tool.js), with the tool's own outlines, labels and the area's frame out of the
+ * way for that moment → a promise of the picture (a data URL)
+ */
+let captureCount = 0;
+function captureWindow() {
+  return new Promise((resolve, reject) => {
+    captureCount += 1;
+    const id = `capture-${Date.now()}-${captureCount}`;
+    stage.classList.add('rv-capturing');
+    let timer = 0;
+    let heard = null;
+    const done = (fn, v) => {
+      window.removeEventListener('message', heard);
+      window.clearTimeout(timer);
+      stage.classList.remove('rv-capturing');
+      fn(v);
+    };
+    heard = (e) => {
+      if (e.source !== window || e.data?.reviewCapture !== 'result' || e.data.id !== id) return;
+      if (e.data.url) done(resolve, e.data.url);
+      else done(reject, new Error(e.data.error || 'the window could not be captured'));
+    };
+    window.addEventListener('message', heard);
+    const silent = () => done(reject, new Error('the review extension did not answer'));
+    timer = window.setTimeout(silent, 8000);
+    // (two frames: what was hidden is gone from the screen first)
+    window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
+      window.postMessage({ reviewCapture: 'request', id }, window.location.origin);
+    }));
+  });
 }
 
 /** the area marked: the note placed (side and anchor: where the drag began), its picture made */
@@ -1799,9 +1932,13 @@ function placeArea(x, y) {
   const box = {
     x: tl.x, y: tl.y, w: Math.round(sel.width / side.scale), h: Math.round(sel.height / side.scale),
   };
-  // (the picture first: the note's editor opens as the note is placed, and shows it)
+  // (the picture first: the note's editor opens as the note is placed, and shows it; on Live the
+  // window is captured at once, before anything else is drawn over it)
   const created = new Date().toISOString();
-  notePic = { created, promise: notePicture(pictureParts(sel, sides, side)).catch(() => null) };
+  const capture = touched.some((s) => s.view === 'real') ? captureWindow() : null;
+  capture?.catch(() => null);
+  const picture = notePicture(pictureParts(sel, sides, side, capture)).catch(() => null);
+  notePic = { created, promise: picture };
   // (across both sides: the other side's part, in its own px, so it is outlined there too)
   const other = touched.find((s) => s.key !== side.key);
   let part = null;
@@ -1825,6 +1962,8 @@ function placeArea(x, y) {
     side: side.key, client: p.client, at: p.at, box, span: touched.length > 1, part, created,
   });
   if (!draft) notePic = null;
+  // (where it was made: Live or Render, for the list and the editor)
+  else if (side.view) draft.view = side.view;
 }
 
 areaLayer.addEventListener('pointerdown', (e) => {
@@ -1860,15 +1999,38 @@ areaLayer.addEventListener('wheel', (e) => {
   if (!side) return;
   e.preventDefault();
   if (side.key === 'std') frames.std.contentWindow.scrollBy(0, e.deltaY / side.scale);
-  else scroller.scrollBy(0, e.deltaY / side.scale);
+  else if (side.view) {
+    const w = win(side.view);
+    w.scrollTo(0, Math.max(0, w.scrollY + e.deltaY / side.scale));
+  } else scroller.scrollBy(0, e.deltaY / side.scale);
 }, { passive: false });
 
+/*
+ * The notes' outlines on the pages, shown or not (16 Dec 2026): hidden while a note is being
+ * added, so they don't stand over what the new one is about (the pictures leave them out anyway);
+ * the toggle next to + Add QA note shows or hides them any time. Leaving note mode puts back what
+ * was chosen.
+ */
+const outlines = { shown: true, chosen: true };
+function showOutlines(shown) {
+  outlines.shown = shown;
+  notes.setHidden(!shown);
+  const b = $('.rv-notes-toggle');
+  if (!b) return;
+  b.setAttribute('aria-pressed', String(!shown));
+  b.textContent = shown ? 'Hide outlines' : 'Show outlines';
+  b.title = shown ? 'Hide the QA notes\' outlines on the pages' : 'Show the QA notes\' outlines on the pages again';
+}
+
 function setNoteMode(on) {
-  // (a note goes on the migrated page or the source screenshot: never on the rendered copy, which
-  // isn't kept; in any view mode, Render becomes Screenshot)
-  if (on && ['live', 'real', 'rep'].includes(state.cmp) && REVIEW.compare.includes('src')) $('[data-cmp="src"]')?.click();
+  // (a note goes on the migrated page, the source screenshot, and since 16 Dec 2026 on Live and
+  // Render too: they stay, so a state behind a click can be noted; the representative's page
+  // (another page) and Live without a capturing extension become Screenshot)
+  if (on && ['live', 'real', 'rep'].includes(state.cmp) && !notable(state.cmp) && REVIEW.compare.includes('src')) $('[data-cmp="src"]')?.click();
   if (on) checkSourceNow();
   notes.setAdding(on);
+  // (the other notes' outlines out of the way while adding; afterwards as chosen)
+  showOutlines(on ? false : outlines.chosen);
   // (the area layer over the pages: the drag makes the note's area)
   if (!areaLayer.isConnected) stage.append(areaLayer);
   areaLayer.hidden = !on;
@@ -1882,6 +2044,8 @@ function setNoteMode(on) {
 
 /** to a note on the source: Screenshot, its width, its screenshot (resolves once it is shown) */
 noteHooks.showSource = async (note) => {
+  // (on Live or Render at the note's width: shown there, its outline over the page)
+  if (LIVE_VIEWS.includes(state.cmp) && notable(state.cmp) && state.vp === note.vp) return;
   if (state.cmp !== 'src') $('[data-cmp="src"]')?.click();
   if (state.mode === 'flip' && state.show !== 'cmp') {
     state.show = 'cmp';
@@ -1909,8 +2073,11 @@ noteHooks.place = (draft) => openEditor(draft);
 noteHooks.render = renderNotes;
 noteHooks.modeOff = () => setNoteMode(false);
 noteHooks.select = (id) => {
-  notes.select(id);
-  document.querySelectorAll('.rv-note').forEach((li) => li.classList.toggle('rv-on', li.dataset.note === id));
+  // (a second click on the selected note takes the selection off)
+  const result = notes.select(id);
+  const now = notes.selected;
+  document.querySelectorAll('.rv-note').forEach((li) => li.classList.toggle('rv-on', !!now && li.dataset.note === now));
+  return result;
 };
 
 /** this page: reviewed mark and page comment */
@@ -2553,6 +2720,9 @@ async function loadLive(fresh = false) {
   // (the backdrop goes once the new copy has loaded in the frame)
   frames.live.addEventListener('load', () => {
     if (live.key === key) msg.hidden = true;
+    // (the notes' layer over it moves with its scroll)
+    frames.live.contentWindow?.addEventListener('scroll', () => placeOverlay('live'), { passive: true });
+    if (state.cmp === 'live') window.requestAnimationFrame(() => notes.render());
   }, { once: true });
   frames.live.src = live.url;
   // the other widths, made in the background now: switching widths is then instant
@@ -2894,11 +3064,13 @@ function filterWords(f = getFilters()) {
   return [
     f.search.trim() ? `"${f.search.trim()}"` : '',
     f.states.length ? f.states.map(stateName).join(', ') : '',
-    f.template ? `template ${f.template}` : '',
+    f.templates.length ? `template ${f.templates.join(', ')}` : '',
     f.batches.length ? f.batches.map((b) => (b === 'none' ? 'no batch' : `batch ${b}`)).join(', ') : '',
-    f.group === 'none' ? 'no group' : (f.group && `group ${f.group}`) || '',
+    f.groups.length ? f.groups.map((g) => (g === 'none' ? 'no group' : `group ${g}`)).join(', ') : '',
     f.reps ? 'representatives' : '',
-    f.area ? areaLabel(f.area) : '',
+    f.areas.length ? f.areas.map(areaLabel).join(', ') : '',
+    f.owners.length ? `owner ${f.owners.map((o) => ownerChoices().find((c) => c.value === o)?.label || o).join(', ')}` : '',
+    f.tags.length ? `tag ${f.tags.map((t) => (t === 'none' ? 'none' : tagLabel(t))).join(', ')}` : '',
     f.checks.length ? `${f.checkMode === 'done' ? 'checked' : 'not checked yet'}: ${f.checks.map(checkLabel).join(', ')}` : '',
   ].filter(Boolean).join(' · ');
 }
@@ -2924,7 +3096,8 @@ function applyFilters() {
 
 /**
  * the filter popover: the same filters as the status page (batches.js, shared with it): a search,
- * states, template, batches, group, representatives only, area, and the order; Clear all
+ * states, templates, areas, batches, groups, representatives only, owners, tags, the QA
+ * checklist and the order; Clear all
  */
 function filterPanel() {
   const f = getFilters();
@@ -2952,7 +3125,11 @@ function filterPanel() {
   const templates = [...new Set(allPages.map((p) => p.template).filter(Boolean))].sort();
   const groups = [...new Set(allPages.map((p) => orgOf.get(p.path)?.group).filter(Boolean))]
     .sort(compareGroups);
-  const inGroup = (g) => allPages.filter((p) => orgOf.get(p.path)?.group === g).length;
+  const n = (test) => allPages.filter((p) => test(p, orgOf.get(p.path) || {})).length;
+  // (several choices each, with a search box: 15 Dec 2026, multiselect.js)
+  const multi = (name, list, choices) => multiSelect({
+    name, choices, picked: f[list], inline: true, cls: `rv-f-${list}`, onChange: (values) => set({ [list]: values }),
+  }).el;
   const stateCount = (st) => allPages.filter((p) => withInfo(p).state === st).length;
   const search = el('input', {
     type: 'search', class: 'rv-filter-search', placeholder: 'Words of the title or path', 'aria-label': 'Search', value: f.search,
@@ -2986,27 +3163,28 @@ function filterPanel() {
     select('Order', f.order, Object.entries(ORDERS), (v) => set({ order: v })),
     el('p', { class: 'rv-filter-head' }, 'Status (none ticked: all)'),
     el('div', { class: 'rv-filter-states' }, ...states),
-    templates.length ? el('p', { class: 'rv-filter-head' }, 'Template') : null,
-    templates.length ? select('Template', f.template, [['', 'All templates'], ...templates.map((t) => [t, t])], (v) => set({ template: v })) : null,
-    el('p', { class: 'rv-filter-head' }, 'Area'),
-    select('Area', f.area, [['', 'All areas'], ...areas.map((a) => [a, areaLabel(a)])], (v) => set({ area: v })),
+    templates.length ? multi('Template', 'templates', templates.map((t) => ({ value: t, label: `${t} (${n((p) => p.template === t)})`, short: t }))) : null,
+    multi('Area', 'areas', areas.map((a) => ({ value: a, label: `${areaLabel(a)} (${n((p) => areaOf(p.path) === a)})`, short: areaLabel(a) }))),
     el('p', { class: 'rv-filter-head' }, 'Batches (none ticked: all)'),
     ...numbers.map((b) => box(b, `Batch ${b} (${count(b)})`)),
     count('none') && numbers.length ? box('none', `No batch (${count('none')})`) : null,
     numbers.length ? null : el('p', { class: 'rv-none' }, 'No batches yet.'),
-    el('p', { class: 'rv-filter-head' }, 'Group'),
-    select('Group', String(f.group), [['', 'All groups'], ...groups.map((g) => [g, `${groupName(g, groupInfo)} (${inGroup(g)})`]), ['none', 'In no group']], (v) => set({ group: v })),
+    multi('Group', 'groups', [
+      ...groups.map((g) => ({ value: g, label: `${groupName(g, groupInfo)} (${n((p, o) => o.group === g)})`, short: g })),
+      { value: 'none', label: `In no group (${n((p, o) => !o.group)})`, short: 'no group' },
+    ]),
     el('label', { class: 'rv-check' }, el('input', {
       type: 'checkbox',
       ...(f.reps ? { checked: '' } : {}),
       onchange: (e) => set({ reps: e.target.checked }),
     }), 'Representative pages only'),
     // (owners, 2 Dec 2026: shared with the status page)
-    el('p', { class: 'rv-filter-head' }, 'Owner'),
-    select('Owner', f.owner, [['', 'Anyone'], ...ownerChoices().map((o) => [o.value, o.label])], (v) => set({ owner: v })),
+    multi('Owner', 'owners', ownerChoices()),
     // (colour tags, 7 Dec 2026: shared with the status page)
-    el('p', { class: 'rv-filter-head' }, 'Tag'),
-    select('Tag', f.tag, [['', 'Any tag'], ...TAG_COLOURS.map((c) => [c, `${tagLabel(c)} (${allPages.filter((p) => orgOf.get(p.path)?.tags?.includes(c)).length})`]), ['none', 'No tag']], (v) => set({ tag: v })),
+    multi('Tag', 'tags', [
+      ...TAG_COLOURS.map((c) => ({ value: c, label: `${tagLabel(c)} (${n((p, o) => o.tags?.includes(c))})`, short: tagLabel(c) })),
+      { value: 'none', label: `No tag (${n((p, o) => !o.tags?.length)})`, short: 'no tag' },
+    ]),
     // (the QA checklist, 14 Dec 2026: shared with the status page; none ticked: all)
     el('p', { class: 'rv-filter-head' }, 'QA checklist (none ticked: all)'),
     checkFilter(f, (change) => {
@@ -3162,14 +3340,16 @@ function setUpShell() {
   if (!REVIEW.compare.includes('live') || HAS_REAL) panes.live.remove();
   else renderWarning();
   if (!HAS_REAL) panes.real.remove();
+  // (Live takes notes with an extension that captures the window: outlined in note mode)
+  else if (HAS_CAPTURE) panes.real.classList.add('rv-notable');
   panes.std.querySelector('.rv-tag').textContent = BASE_LABEL;
   panes.std.querySelector('iframe').title = `${BASE_LABEL} page`;
   document.querySelectorAll('[data-mode]').forEach((b) => {
     b.title = b.title.replace(/the standard page/g, `the ${BASE_WORD} page`);
   });
   $('[data-action="note"]').title = REVIEW.compare.includes('src')
-    ? `Then click the spot on the ${BASE_WORD} page or on the source screenshot (N; Esc to stop)`
-    : `Then click the spot on the ${BASE_WORD} page (N; Esc to stop)`;
+    ? `Then drag a box around what the note is about, on the ${BASE_WORD} page or the source: the screenshot, Render or Live (N; Esc to stop)`
+    : `Then drag a box around what the note is about, on the ${BASE_WORD} page (N; Esc to stop)`;
   // the source shot box (its history, Refresh): a dropdown from the chevron after Screenshot
   setUpShotMenu();
   if (!PANEL) $('.rv-panel-left').remove();
@@ -3320,6 +3500,11 @@ async function start() {
 
   document.querySelectorAll('[data-action="prev"], [data-action="next"]').forEach((b) => b.addEventListener('click', () => step(b.dataset.action === 'prev' ? -1 : 1)));
   $('[data-action="note"]').addEventListener('click', () => setNoteMode(!notes.adding));
+  // (the outlines' toggle: also in note mode; that choice stays afterwards)
+  $('.rv-notes-toggle')?.addEventListener('click', () => {
+    outlines.chosen = !outlines.shown;
+    showOutlines(outlines.chosen);
+  });
   document.querySelectorAll('[data-vp]').forEach((b) => b.addEventListener('click', () => {
     if (state.vp === Number(b.dataset.vp)) return;
     state.vp = Number(b.dataset.vp);
@@ -3331,6 +3516,8 @@ async function start() {
   document.querySelectorAll('[data-cmp]').forEach((b) => b.addEventListener('click', () => {
     state.cmp = b.dataset.cmp;
     layout();
+    // (the source's notes on the view shown: the screenshot, or the layer over Live / Render)
+    notes.render();
     rebuildAnchors();
     syncFrom('std');
     loadLive();
@@ -3342,8 +3529,15 @@ async function start() {
     if (!HAS_REAL || e.origin !== REAL_ORIGIN || !e.data?.reviewLive) return;
     if (e.source !== frames.real.contentWindow) return;
     const m = e.data;
-    real.y = Number(m.y) || 0;
-    real.h = Number(m.h) || real.h;
+    // (where it is scrolled to: its scroll and description messages only. A pointer message's y
+    // is the pointer's place in the window, not the scroll: read as the scroll, the notes' layer
+    // moved against the pointer and a Live note's area was measured from it, 16 Dec 2026)
+    if (m.type === 'scroll' || m.type === 'leaves') {
+      real.y = Number(m.y) || 0;
+      real.h = Number(m.h) || real.h;
+      placeOverlay('real');
+    }
+    if (m.type === 'leaves' && state.cmp === 'real') window.requestAnimationFrame(() => notes.render());
     // (its whole height: for Scroll Sync's ends)
     if (m.height) real.height = Number(m.height);
     if (m.type === 'leaves') {
