@@ -1287,6 +1287,33 @@ function reviewRichTextNodes(component, doc) {
   nodes.forEach((node) => {
     if (node.copyStyle === null) node.copyStyle = first ? first.copyStyle : (size || '');
   });
+  // standardised pages build, product pages: each paragraph carries its own copy size and
+  // serif as Text style markers (as the column rows' do, reviewRowCopyStyle), not as a section
+  // style: a section style is lost wherever the text doesn't make a section of its own (a rich
+  // text beside a table, AXS Vecta's 21px "Specifications"); headings keep their own handling
+  if (STD_PAGES_IMPORT && stdProductPage(doc)) {
+    const wrap = (el, tag) => {
+      if (!el.firstChild || el.textContent.trimStart().startsWith(`[[${tag}]`)) return;
+      el.prepend(doc.createTextNode(`[[${tag}]`));
+      el.append(doc.createTextNode(']'));
+    };
+    nodes.filter((node) => node.nodeType === 1 && !/^H\d$/.test(node.tagName)
+      && typeof node.copyStyle === 'string' && node.copyStyle).forEach((node) => {
+      const own = node.copyStyle.split(',').map((v) => v.trim()).filter(Boolean);
+      const copySize = own.find((v) => /^p-\d/.test(v));
+      const tag = [copySize ? `text-${copySize.slice(2)}` : '', own.includes('serif') ? 'serif' : ''].filter(Boolean).join(',');
+      if (!tag || !text(node)) return;
+      if (node.matches('ul, ol')) {
+        node.querySelectorAll('li').forEach((li) => {
+          const ps = li.querySelectorAll(':scope > p');
+          if (ps.length) ps.forEach((p) => wrap(p, tag));
+          else if (!li.querySelector('ul, ol')) wrap(li, tag);
+        });
+      } else if (node.matches('p, li, div')) wrap(node, tag);
+      else return;
+      node.copyStyle = own.filter((v) => v !== copySize && v !== 'serif').join(', ');
+    });
+  }
   return { nodes, centred, size };
 }
 
