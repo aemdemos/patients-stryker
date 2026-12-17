@@ -1088,7 +1088,12 @@ function sectionTitles(main, doc) {
       // review build: its title (data-title) is the jump bar target, the section's `anchor`
       // (blocks/sticky-nav reads .section[data-anchor]); the id the jump bar links to
       const label = STD_DRAFT_IMPORT && (title.getAttribute('data-title') || '').trim();
-      if (label) spacer.setAttribute('data-anchor', label.toLowerCase().replace(/[^0-9a-z]/gi, '-').replace(/-+/g, '-').replace(/^-|-$/g, ''));
+      const slug = (s) => s.toLowerCase().replace(/[^0-9a-z]/gi, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
+      // standardised pages build: the title's id too, where stryker.com's #links point when it
+      // differs from the title (Oculan's "Contact us" is id="contact": "Contact us" buttons
+      // link to #contact)
+      const id = STD_PAGES_IMPORT && label ? slug(title.id || '') : '';
+      if (label) spacer.setAttribute('data-anchor', [...new Set([slug(label), id].filter(Boolean))].join(', '));
       // standardised pages build: a jump bar target inside a column row (Invision's "about",
       // "specification") would be lost in the row's cell: it goes before the row, a section
       // anchor of its own
