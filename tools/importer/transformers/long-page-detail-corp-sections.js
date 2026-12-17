@@ -300,6 +300,18 @@ export function blankLineSpacers(document, url) {
  * @param {Element} main
  */
 export function edsLinkPaths(main) {
+  // every link to a www.stryker.com page is root-relative, migrated or not (one not migrated
+  // yet 404s until it is): with or without .html (/productexperience/Legal/Agreement, the
+  // country index /index.html, a folder). Only other sites stay absolute, and so do assets
+  // (/content/dam/…, files), which are not pages of this site
+  main.querySelectorAll('a[href]').forEach((a) => {
+    const m = a.getAttribute('href').trim().match(/^https?:\/\/(?:www\.)?stryker\.com(?=[/?#]|$)\/*(.*)$/i);
+    if (!m) return;
+    const [, path, suffix = ''] = `/${m[1]}`.match(/^([^?#]*)([?#].*)?$/);
+    if (path.startsWith('/content/dam/') || /\.(?!html?$)[a-z0-9]{2,5}$/i.test(path)) return;
+    const page = path.replace(/^\/content\/stryker(?=\/)/, '').replace(/(^|\/)index\.html?$/i, '$1').replace(/\.html?$/i, '');
+    a.setAttribute('href', `${page || '/'}${suffix}`);
+  });
   main.querySelectorAll('a[href^="/"]').forEach((a) => {
     const href = a.getAttribute('href');
     if (href.startsWith('//') || href.startsWith('/content/')) return;
