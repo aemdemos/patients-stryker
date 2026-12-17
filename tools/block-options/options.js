@@ -803,6 +803,7 @@ export const BLOCK_OPTIONS = {
         when: 'teaser',
         flags: [
           ['no-description', 'No description', { hint: 'Image, title and Learn more only' }],
+          ['read-more', 'Read More link', { needs: ['links'], hint: 'Cards filled from a page link say Read More instead of Learn more (stryker.com article teasers)' }],
         ],
       },
     ],
