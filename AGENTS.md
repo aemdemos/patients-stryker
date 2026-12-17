@@ -363,15 +363,6 @@ Copy alt text from the source exactly. If a Dynamic Media image on the source pa
 - **Do not write alt text yourself** — no generated, guessed or filename-derived alt. Import the image link as is, with an empty alt.
 - **Flag it to the user**: after the import, list every such image (page path + image URL) so authors can add the alt text in DA.
 
-**Keep Dynamic Media images as links in DA (#623).** Our import scripts write a DM image as a link (`<a href="DM-URL">alt</a>`, or the URL as the text when there is no alt). After our script has run, the platform's import program (`run-bulk-import.js`) adds `data-edit-as="image"` to every DM link whose text is its own URL, so DA would show the images without alt as images and the others as links. It has no setting to turn this off, so **after every import** (before checking and uploading the pages) run:
-
-```bash
-node tools/importer/remove-dm-link-image-marker.mjs <the imported page paths, or a file listing them>
-# candidate run: add --content-dir <output-dir>/content
-```
-
-It removes only that attribute from DM image links and moves the import baseline of each page still as imported to the cleaned page, so a re-import still replaces it. Check: `grep -l 'data-edit-as="image"' content/<path>.plain.html` prints nothing.
-
 ### Style variation within a template (templates, section styles, variants, themes)
 
 Source pages that share a template often differ in styles, layouts and fonts. **Do not reproduce every page's differences.** Most are legacy inconsistency, not design. Follow this process exactly.
