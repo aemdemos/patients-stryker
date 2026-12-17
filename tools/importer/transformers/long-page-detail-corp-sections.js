@@ -1013,7 +1013,19 @@ function relatedProducts(main, doc) {
  */
 function textOnlyRelated(main, doc) {
   main.querySelectorAll('.c-customizeable').forEach((grid) => {
-    if (grid.querySelector('.item img') || !grid.querySelector('.item')) return;
+    if (grid.querySelector('.item img')) return;
+    // a grid holding only its title (Power-LOAD's "Resources and downloads" above the downloads
+    // list): that title, an underlined Heading 2 as the section titles
+    if (!grid.querySelector('.item')) {
+      const only = grid.querySelector('h2');
+      if (!only || !text(only)) return;
+      const h2 = doc.createElement('h2');
+      const u = doc.createElement('u');
+      u.textContent = text(only);
+      h2.append(u);
+      (grid.closest('.customizable') || grid).replaceWith(richText(doc, [h2]));
+      return;
+    }
     const nodes = [];
     const clean = (href) => href.replace(/^https?:\/\/www\.stryker\.com/, '')
       .replace(/\/index\.html$/, '/').replace(/\.html(?=$|[?#])/, '');
