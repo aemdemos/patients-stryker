@@ -428,50 +428,36 @@ function contentImageLinks(element) {
 }
 
 /**
- * Text style markers that wrap a link's whole text (a bold link in body copy, the LATERA news
- * article's "new health economic study": `<a>:start-body:<strong>…</strong>:end:</a>`) go just
- * outside the link, and outside bold / italic / underline holding only it. Inside it, the
- * document stores the link per text run, so the markers became two more links (empty, the
- * marker icons only) on each side of it.
+ * Text style markers wrapping a link's whole text go just outside it (and outside bold /
+ * italic / underline holding only it): inside, DA splits them into empty links (LATERA news).
  * @param {Element} main The page content
  */
 export function markersOutsideLinks(main) {
-  const doc = main.ownerDocument;
   const MARK = /:start-[a-z0-9-]+:|:end:/g;
-  main.querySelectorAll('a[href]').forEach((a) => {
+  const moveOut = (a) => {
+    const w = a.ownerDocument.createTreeWalker(a, 4 /* NodeFilter.SHOW_TEXT */);
     const texts = [];
-    const tw = doc.createTreeWalker(a, 4 /* NodeFilter.SHOW_TEXT */);
-    for (let t = tw.nextNode(); t; t = tw.nextNode()) texts.push(t);
-    if (!texts.length) return;
-    const first = texts[0];
-    const last = texts[texts.length - 1];
-    const open = (first.nodeValue.match(/^((?::start-[a-z0-9-]+:)+)/) || [])[1];
-    const close = (last.nodeValue.match(/((?::end:)+)$/) || [])[1];
-    if (!open || !close) return;
-    const n = Math.min(open.match(/:start-/g).length, close.match(/:end:/g).length);
-    const opens = open.match(/:start-[a-z0-9-]+:/g).slice(0, n).join('');
-    const ends = ':end:'.repeat(n);
-    // the markers left inside must pair up among themselves
-    const whole = texts.map((t) => t.nodeValue).join('');
-    const inner = whole.slice(opens.length, whole.length - ends.length);
+    for (let t = w.nextNode(); t; t = w.nextNode()) texts.push(t);
+    const [first, last] = [texts[0], texts[texts.length - 1]];
+    const open = first && first.nodeValue.match(/^:start-[a-z0-9-]+:/)?.[0];
+    if (!open || !last.nodeValue.endsWith(':end:') || a.textContent.length < open.length + 5) return false;
+    // (only a pair around all of it: the markers between them pair up)
     let depth = 0;
-    const balanced = (inner.match(MARK) || []).every((tok) => {
-      depth += tok === ':end:' ? -1 : 1;
-      return depth >= 0;
-    }) && depth === 0;
-    const short = first === last && first.nodeValue.length < opens.length + ends.length;
-    if (!balanced || short) return;
-    first.nodeValue = first.nodeValue.slice(opens.length);
-    last.nodeValue = last.nodeValue.slice(0, last.nodeValue.length - ends.length);
-    // (out of bold / italic / underline that hold only the link)
-    const onlyChild = (el) => [...el.parentElement.childNodes]
-      .every((c) => c === el || (c.nodeType === 3 && !c.nodeValue.trim()));
+    const inner = a.textContent.slice(open.length, -5).match(MARK) || [];
+    const paired = inner.every((m) => { depth += m === ':end:' ? -1 : 1; return depth >= 0; });
+    if (!paired || depth) return false;
+    first.nodeValue = first.nodeValue.slice(open.length);
+    last.nodeValue = last.nodeValue.slice(0, -5);
     let outer = a;
-    while (outer.parentElement && outer.parentElement.matches('strong, em, b, i, u') && onlyChild(outer)) {
-      outer = outer.parentElement;
-    }
-    outer.before(doc.createTextNode(opens));
-    outer.after(doc.createTextNode(ends));
+    const only = (el) => el.parentElement.textContent.trim() === el.textContent.trim();
+    while (outer.parentElement.matches('strong, em, b, i, u') && only(outer)) outer = outer.parentElement;
+    outer.before(open);
+    outer.after(':end:');
+    return true;
+  };
+  main.querySelectorAll('a[href]').forEach((a) => {
+    let moved = true;
+    while (moved) moved = moveOut(a);
   });
 }
 
