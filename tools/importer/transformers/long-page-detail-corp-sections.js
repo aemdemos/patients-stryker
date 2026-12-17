@@ -1062,7 +1062,35 @@ function textOnlyRelated(main, doc) {
   });
 }
 
+const anchorSlug = (s) => s.toLowerCase().replace(/[^0-9a-z]/gi, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
+
+/**
+ * Standardised pages build: an empty Large Headline holding a section `anchor` before `el` (the
+ * article builder's spacer; its anchor goes to the section that follows). Inside a column row it
+ * goes before the row, which a spacer in a cell would not survive (Invision's "about").
+ */
+function anchorBefore(el, anchors, doc) {
+  const spacer = doc.createElement('div');
+  spacer.className = 'c-largeheadline';
+  spacer.setAttribute('data-anchor', anchors.join(', '));
+  let top = el.closest('.colctrl') || el;
+  while (top.parentElement && top.parentElement.closest('.colctrl')) top = top.parentElement.closest('.colctrl');
+  if (top !== el && top.parentElement.matches('.cols, .cols2, .cols3, .cols4') && top.parentElement.children.length === 1) top = top.parentElement;
+  top.before(spacer);
+}
+
 function sectionTitles(main, doc) {
+  // the page's in-page link targets (#about, …/claw-ii.html#resources)
+  const linked = new Set([...doc.querySelectorAll('a[href*="#"]')]
+    .map((a) => anchorSlug(a.getAttribute('href').split('#')[1] || '')).filter(Boolean));
+  // standardised pages build: an accordion that is a #link target (stryker.com .c-accordion
+  // id="resources", the foot-and-ankle "RESOURCES" jump links) is its section's anchor
+  if (STD_PAGES_IMPORT) {
+    main.querySelectorAll('.c-accordion[id]').forEach((acc) => {
+      const id = anchorSlug(acc.id);
+      if (linked.has(id)) anchorBefore(acc.closest('.accordion') || acc, [id], doc);
+    });
+  }
   main.querySelectorAll('.c-section-title, .c-title').forEach((title) => {
     const nodes = [];
     const heading = title.querySelector('h2');
@@ -1087,27 +1115,31 @@ function sectionTitles(main, doc) {
       spacer.className = 'c-largeheadline';
       // review build: its title (data-title) is the jump bar target, the section's `anchor`
       // (blocks/sticky-nav reads .section[data-anchor]); the id the jump bar links to
-      const label = STD_DRAFT_IMPORT && (title.getAttribute('data-title') || '').trim();
-      const slug = (s) => s.toLowerCase().replace(/[^0-9a-z]/gi, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
+      // (standardised pages build: or its id alone, Vocera's "connect", "marketo-form")
+      const label = STD_DRAFT_IMPORT && ((title.getAttribute('data-title') || '').trim()
+        || (STD_PAGES_IMPORT ? (title.id || '').trim() : ''));
       // standardised pages build: the title's id too, where stryker.com's #links point when it
       // differs from the title (Oculan's "Contact us" is id="contact": "Contact us" buttons
       // link to #contact)
-      const id = STD_PAGES_IMPORT && label ? slug(title.id || '') : '';
-      if (label) spacer.setAttribute('data-anchor', [...new Set([slug(label), id].filter(Boolean))].join(', '));
+      const id = STD_PAGES_IMPORT && label ? anchorSlug(title.id || '') : '';
+      const anchors = label ? [...new Set([anchorSlug(label), id].filter(Boolean))] : [];
+      if (anchors.length) spacer.setAttribute('data-anchor', anchors.join(', '));
       // standardised pages build: a jump bar target inside a column row (Invision's "about",
       // "specification") would be lost in the row's cell: it goes before the row, a section
       // anchor of its own
-      if (STD_PAGES_IMPORT && label && title.closest('.colctrl')) {
-        let top = title.closest('.colctrl');
-        while (top.parentElement.closest('.colctrl')) top = top.parentElement.closest('.colctrl');
-        if (top.parentElement.matches('.cols, .cols2, .cols3, .cols4') && top.parentElement.children.length === 1) top = top.parentElement;
+      if (STD_PAGES_IMPORT && anchors.length && title.closest('.colctrl')) {
+        anchorBefore(title, anchors, doc);
         title.remove();
-        top.before(spacer);
         return;
       }
       title.replaceWith(spacer);
       return;
     }
+    // standardised pages build: a titled section title that is a #link target (Triathlon TS
+    // "Request more info" is id="contact") is its section's anchor too
+    const named = STD_PAGES_IMPORT
+      && [(title.getAttribute('data-title') || '').trim(), (title.id || '').trim()].map(anchorSlug).filter(Boolean);
+    if (named && named.some((n) => linked.has(n))) anchorBefore(title, [...new Set(named)], doc);
     title.replaceWith(richText(doc, nodes));
   });
 }
