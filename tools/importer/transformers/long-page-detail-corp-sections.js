@@ -3234,7 +3234,9 @@ export default function transform(hookName, element, payload) {
     // below) is the page title too, so the first section title (Audion's "Features and
     // benefits") or Large Headline stays what it is on stryker.com, not a second H1
     || (STD_PAGES_IMPORT && [...main.querySelectorAll('.c-page-hero h1')].some((x) => text(x)))
-    || (STD_PAGES_IMPORT && doc.documentElement.hasAttribute('data-xf-title'));
+    || (STD_PAGES_IMPORT && doc.documentElement.hasAttribute('data-xf-title'))
+    // (or in its slides' fragments: the neurovascular heroes, InZone, Target)
+    || (STD_PAGES_IMPORT && stdProductPage(doc) && (stdPageList(doc, 'slides') || []).some((pair) => pair && pair[0]));
   main.removeAttribute('data-banner-title');
   // no title: the first non-empty Large Headline or rich-text heading (in source order) is
   // the page H1 (e.g. the Mako thank-you page's "Thank you for registering." H4); any other
