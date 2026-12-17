@@ -299,6 +299,10 @@
   --corp-home-hero-fade-solid: var(--color-white);
   --corp-home-hero-fade-middle: rgb(255 255 255 / 60%);
   --corp-home-hero-fade-end: rgb(255 255 255 / 20%);
+  --corp-home-stat-bar-height: 4px;
+  --corp-home-stat-bar-fill: var(--color-accent);
+  --corp-home-stat-bar-track: var(--color-secondary);
+  --corp-home-stat-font-size: 22cqi;
   --corp-home-nav-height: 70px;
   --corp-home-nav-gap: calc(2 * var(--space-inset-l));
 }

@@ -70,6 +70,9 @@ const BOX_BUNDLES = {
 // box-all says otherwise
 const BOX_COLOUR = /\bbox-(?:white|gray|gold|blue|purple|teal|dark|dark-blue-gradient|dark-purple-gradient)\b/;
 const MEDIA = '.columns-img-col, .columns-youtube, .dm-video-wrapper';
+const HOME_DIGITAL_STAT_COLOURS = new Set(['blue', 'purple', 'teal', 'orange', 'gray']);
+const HOME_DIGITAL_DEFAULT_STAT_COLOURS = ['teal', 'purple', 'gray'];
+const HOME_DIGITAL_STAT_CONFIG = /^(blue|purple|teal|orange|gray|grey)\s*\|\s*(\d+(?:\.\d+)?)%$/i;
 
 /**
  * Box variants: the boxed part of a cell, its text below any image or video it opens with
@@ -174,6 +177,43 @@ function equaliseLeadBoxes(block) {
   });
 }
 
+/**
+ * Consumes the optional italic "Color | 83%" line after each home-digital stat.
+ * Without a valid line, the stat keeps the legacy positional colour and a 100% fill.
+ * @param {Element} block The columns block
+ */
+function decorateHomeDigitalStats(block) {
+  if (!block.classList.contains('home-digital')) return;
+  const copy = block.querySelector(':scope > div > div:first-child');
+  if (!copy) return;
+  const stats = [...copy.children].filter((element) => {
+    const strong = element.matches('p') && element.querySelector(':scope > strong:first-child');
+    return strong && element.textContent.trim() !== strong.textContent.trim();
+  });
+
+  stats.forEach((stat, index) => {
+    const config = stat.nextElementSibling;
+    const italic = config?.matches('p') && config.querySelector(':scope > em:only-child');
+    const match = italic && italic.textContent.trim().match(HOME_DIGITAL_STAT_CONFIG);
+    let colour = HOME_DIGITAL_DEFAULT_STAT_COLOURS[index] || 'gray';
+    let fill = 100;
+
+    if (match) {
+      const authoredColour = match[1].toLowerCase().replace('grey', 'gray');
+      const authoredFill = Number.parseFloat(match[2]);
+      if (HOME_DIGITAL_STAT_COLOURS.has(authoredColour)
+        && Number.isFinite(authoredFill) && authoredFill >= 0 && authoredFill <= 100) {
+        colour = authoredColour;
+        fill = authoredFill;
+        config.remove();
+      }
+    }
+
+    stat.classList.add('columns-home-stat', `columns-home-stat-${colour}`);
+    stat.style.setProperty('--columns-home-stat-fill', `${fill}%`);
+  });
+}
+
 let accordionCount = 0;
 
 /**
@@ -230,6 +270,7 @@ export default async function decorate(block) {
   // convert DM links to <picture>/<video> before restructuring — the canvas
   // re-renders fields from source, so run here (idempotent), not just decorateMain
   decorateDMAssets(block);
+  decorateHomeDigitalStats(block);
   if (block.classList.contains('home-digital')) setupHoverVideoPlayback(block);
   decorateYouTube(block);
   // a lone Google Maps link (e.g. contact info | map) becomes an embedded map

@@ -6,7 +6,7 @@ body.corp main .columns.home-digital.block[data-block-name="columns"] > div {
 body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child {
   display: grid;
   min-width: 0;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 0 var(--space-block-l);
 }
 
@@ -26,32 +26,66 @@ body.corp main .columns.home-digital.block[data-block-name="columns"] > div > di
   color: var(--corp-text-charcoal);
 }
 
-body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child > p:has(> strong):not(.button-wrapper, :first-child) {
+body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child > p.columns-home-stat {
+  container-type: inline-size;
+  position: relative;
   display: flex;
   width: auto;
   flex-direction: column;
   box-sizing: border-box;
   margin: var(--space-block-l) 0 0;
-  padding-right: var(--space-block);
-  border-bottom: 1px solid currentcolor;
+  padding: 0 var(--space-block) calc(var(--corp-home-stat-bar-height) + var(--space-block-s)) 0;
+  border: 0;
   color: var(--color-primary);
   font-family: var(--heading-font-family);
   font-size: var(--body-font-size-m);
   line-height: var(--body-line-height);
 }
 
-body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child > p:has(> strong):not(.button-wrapper, :first-child) strong {
+body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child > p.columns-home-stat::before,
+body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child > p.columns-home-stat::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: var(--corp-home-stat-bar-height);
+}
+
+body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child > p.columns-home-stat::before {
+  width: 100%;
+  background: var(--corp-home-stat-bar-track);
+}
+
+body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child > p.columns-home-stat::after {
+  width: var(--columns-home-stat-fill, 100%);
+  max-width: 100%;
+  background: var(--corp-home-stat-bar-fill);
+}
+
+body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child > p.columns-home-stat strong {
   font-family: var(--display-font-family);
-  font-size: var(--heading-font-size-xxl);
+  font-size: min(var(--heading-font-size-xxxl-s), var(--corp-home-stat-font-size));
   font-weight: var(--font-weight-bold);
   line-height: var(--heading-line-height);
 }
 
-body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child > p:has(> strong):not(.button-wrapper):nth-of-type(4) {
+body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child > p.columns-home-stat-blue {
+  color: var(--color-navy-bright);
+}
+
+body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child > p.columns-home-stat-purple {
   color: var(--color-purple);
 }
 
-body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child > p:has(> strong):not(.button-wrapper):nth-of-type(5) {
+body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child > p.columns-home-stat-teal {
+  color: var(--color-primary);
+}
+
+body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child > p.columns-home-stat-orange {
+  color: var(--color-accent-link-hover);
+}
+
+body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child > p.columns-home-stat-gray {
   color: var(--color-secondary);
 }
 
@@ -66,6 +100,7 @@ body.corp main .columns.home-digital.block[data-block-name="columns"] > div > di
   font-size: var(--body-font-size-xs);
   font-weight: var(--font-weight-bold);
   line-height: 1;
+  text-transform: uppercase;
 }
 
 body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:last-child :is(.dm-video-wrapper, picture, video) {
@@ -91,11 +126,11 @@ body.corp main .columns.home-digital.block[data-block-name="columns"] > div > di
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child > h2 {
-    font-size: var(--heading-font-size-hero-xl);
+  body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child > p:has(> strong):not(.button-wrapper, :first-child) strong {
-    font-size: var(--heading-font-size-xxxl-s);
+  body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child > h2 {
+    font-size: var(--heading-font-size-hero-xl);
   }
 }
