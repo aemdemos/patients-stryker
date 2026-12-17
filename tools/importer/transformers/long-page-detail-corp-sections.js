@@ -3294,6 +3294,17 @@ export default function transform(hookName, element, payload) {
     textOnlyRelated(main, doc);
     productSummary(main, doc);
   }
+  // standardised pages build: a carousel whose slide is text only (no image or video: Copilot's
+  // "Introducing Copilot", once a slide XF stryker.com no longer serves) is that text, its
+  // Large Headlines where the carousel was
+  if (STD_PAGES_IMPORT && stdProductPage(doc)) {
+    main.querySelectorAll('.c-autocarousel').forEach((carousel) => {
+      if (carousel.closest('.slick-cloned') || carousel.querySelector('img, video, iframe, [data-asset-path]')) return;
+      const parts = [...carousel.querySelectorAll('.carouselslide:not(.slick-cloned) .overlayparsys > *')]
+        .filter((el) => text(el));
+      if (parts.length) (carousel.closest('.carouselslidegroup') || carousel).replaceWith(...parts);
+    });
+  }
   sectionTitles(main, doc);
   downloadTitles(main, doc);
   videoCaptions(main, doc);

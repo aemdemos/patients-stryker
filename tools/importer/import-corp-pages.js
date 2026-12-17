@@ -78,6 +78,13 @@ const parsers = {
 // run after everything else. The review build instead ends with the Text style markers (the
 // bracket tags → `:start-x:` … `:end:`), on its draft pages (no page corrections).
 const correctionTransformers = [pageCorrectionsTransformer];
+
+// slide XFs whose own URL stryker.com no longer serves (404, checked December 17, 2026): Copilot's
+// "Introducing Copilot" carousel, NPseal's "Portable healing" carousel
+const GONE_SLIDE_XFS = [
+  '/content/experience-fragments/stryker/neurosurgical/en/products/copilot/copilot-carousel/master',
+  '/content/experience-fragments/stryker/orthopaedic-instruments/en/products/npseal/portable-healing-carousel/master',
+];
 // standardised pages build: share images that aren't on Dynamic Media, as a web copy in the
 // document (stryker.com page path → the copy, in the page's media folder in DA, where it is
 // uploaded with the page; the local copy is content/<that path>)
@@ -163,7 +170,10 @@ export default {
       setStdPage(sourceTemplate);
       if (entry) {
         document.documentElement.setAttribute('data-std-page-xfs', JSON.stringify(entry.xfs));
-        document.documentElement.setAttribute('data-std-page-slides', JSON.stringify(entry.slides));
+        // (not the slide XFs stryker.com no longer serves: their URL answers 404, the content
+        // lives only in the page, whose carousel then imports as it is)
+        const slides = (entry.slides || []).filter((pair) => !pair || !GONE_SLIDE_XFS.includes(pair[0]));
+        document.documentElement.setAttribute('data-std-page-slides', JSON.stringify(slides));
       }
     }
     if (STD_PAGES_IMPORT || (STD_REVIEW_IMPORT && REVIEW_XFS[sourcePath])) {
