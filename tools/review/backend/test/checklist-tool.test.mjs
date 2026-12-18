@@ -67,9 +67,9 @@ try {
   // the status buttons in their statuses' colours
   const colours = await p.$$eval('.rv-status-actions .rv-page-state', (bs) => bs.map((b) => [b.textContent, getComputedStyle(b).backgroundColor]));
   const want = {
-    'In review': 'rgb(212, 167, 44)', 'Send to the AOE team': 'rgb(207, 34, 46)', Approve: 'rgb(143, 209, 158)', "Skip: don't migrate": 'rgb(31, 35, 40)',
+    'In review': 'rgb(212, 167, 44)', 'Send to the AOE team': 'rgb(207, 34, 46)', Approve: 'rgb(143, 209, 158)', 'Provisionally approve': 'rgb(195, 217, 176)', "Skip: don't migrate": 'rgb(31, 35, 40)',
   };
-  check('the status buttons: each in its status\'s colour', colours.length === 4 && colours.every(([t, c]) => want[t] === c), JSON.stringify(colours));
+  check('the status buttons: each in its status\'s colour', colours.length === 5 && colours.every(([t, c]) => want[t] === c), JSON.stringify(colours));
   // ticks
   await p.click('.rv-checklist > summary');
   await p.check('.rv-check-item:nth-child(1) input');

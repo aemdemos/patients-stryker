@@ -12,7 +12,7 @@ import { createStore, call } from './store.js';
 import { keysOfHtml, toPosition, toKey } from './blockkeys.js';
 import {
   threadState, roleOf, pageState, STATES_BY_ROLE, isWithdrawn, withdrawnOf, firstText,
-  approvedWithGroup, compareGroups,
+  approvedWithGroup, compareGroups, STATE_LABELS, isApprovedState,
 } from './threads.js';
 import { createNotes, CATEGORIES } from './notes.js';
 import { keepFresh } from './live.js';
@@ -2081,22 +2081,20 @@ noteHooks.select = (id) => {
 };
 
 /** this page: reviewed mark and page comment */
-const STATUS_LABELS = {
-  unreviewed: 'Not reviewed yet',
-  'in-review': 'In review',
-  'waiting-aoe': 'Assigned to AOE Team',
-  'waiting-customer': 'Assigned to Reviewers',
-  approved: 'Approved as is',
-  resolved: 'Resolved',
-  skipped: 'Skipped: not migrated',
-};
+// (the statuses' names: threads.js, the same on every page)
+const STATUS_LABELS = STATE_LABELS;
 const stateName = (st) => STATUS_LABELS[st] || st;
 const STATUS_BUTTONS = {
   'in-review': 'In review',
   'waiting-aoe': 'Send to the AOE team',
   'waiting-customer': 'Send back to the reviewer',
   approved: 'Approve',
+  // (18 Dec 2026: approved without a review; counts as approved, can be changed later)
+  provisional: 'Provisionally approve',
   skip: "Skip: don't migrate",
+};
+const STATUS_BUTTON_TIPS = {
+  provisional: 'Approve this page without reviewing it (e.g. a less important page). It counts as approved, and can be reviewed and changed later.',
 };
 
 /** the page's entries as rows, this reviewer's unsaved changes included (threads.js reads them) */
@@ -2154,7 +2152,7 @@ async function publishedForReviewer() {
   return false;
 }
 
-async function confirmGroupApproval() {
+async function confirmGroupApproval(provisional = false) {
   const own = orgOf.get(state.page);
   if (!own?.group || own.groupApproved) return true;
   // (only the representative, chosen ★ or the first page ☆, approves its group)
@@ -2167,19 +2165,19 @@ async function confirmGroupApproval() {
     return page ? page.title : `${p} (not published yet)`;
   };
   const counted = others.filter((m) => ['unreviewed', 'in-review'].includes(stateOf(m.path)));
-  const approved = others.filter((m) => ['approved', 'resolved'].includes(stateOf(m.path)));
+  const approved = others.filter((m) => isApprovedState(stateOf(m.path)));
   const kept = others.filter((m) => !counted.includes(m) && !approved.includes(m));
   const items = (list) => list.map((m) => `${name(m.path)} — ${stateName(stateOf(m.path))}`);
   const message = askMessage({
-    head: `This page is the representative of group ${groupName(own.group, groupInfo)}, with ${others.length} other page${others.length > 1 ? 's' : ''}. Approving it approves the whole group:`,
+    head: `This page is the representative of group ${groupName(own.group, groupInfo)}, with ${others.length} other page${others.length > 1 ? 's' : ''}. ${provisional ? 'Provisionally approving it provisionally approves' : 'Approving it approves'} the whole group:`,
     parts: [
-      counted.length && { title: `${counted.length} will count as approved (their status now: not reviewed yet or in review)`, items: items(counted) },
+      counted.length && { title: `${counted.length} will count as ${provisional ? 'provisionally ' : ''}approved (their status now: not reviewed or in review)`, items: items(counted) },
       kept.length && { title: `${kept.length} keep${kept.length > 1 ? '' : 's'} its status, shown with the group's approval`, items: items(kept) },
       approved.length && { title: `${approved.length} already approved`, items: items(approved) },
     ],
-    foot: 'Nothing is written on the other pages: taking this approval back (press Approve again), or moving a page out of the group, undoes it for them.',
+    foot: `Nothing is written on the other pages: taking this approval back (press ${provisional ? 'Provisionally approve' : 'Approve'} again), or moving a page out of the group, undoes it for them.`,
   });
-  return ask(message, [['Approve the group', true, 'primary'], ['Cancel', false]]);
+  return ask(message, [[provisional ? 'Provisionally approve the group' : 'Approve the group', true, 'primary'], ['Cancel', false]]);
 }
 
 /**
@@ -2306,7 +2304,7 @@ function renderPageStatus() {
   // approving the group's representative approves the group (threads.js withGroupApproval)
   const g = !own.approved ? orgOf.get(state.page)?.groupApproved : null;
   // (not a page set to In review by hand since the group's approval: that choice stands)
-  const st = approvedWithGroup(own, g) ? { ...own, state: 'approved' } : own;
+  const st = approvedWithGroup(own, g) ? { ...own, state: g.provisional ? 'provisional' : 'approved' } : own;
   const pending = drafts.has('page|state') || !!sendingOf('page', 'state');
   const by = st.set && !pending ? `set by ${st.set.by}${st.set.role === 'aoe' ? ' (AOE)' : ''} · ${when(st.set.at)}` : '';
   $('.rv-status-banner').className = `rv-status-banner st-${st.state}`;
@@ -2314,7 +2312,9 @@ function renderPageStatus() {
     el('span', { class: 'rv-status-kicker' }, 'Status of this page'),
     el('strong', {}, STATUS_LABELS[st.state]),
     el('span', { class: 'rv-status-by' }, pending ? 'saving…' : by),
-    g ? el('span', { class: 'rv-status-group' }, `Approved with its group: ${g.page} approved by ${g.by}, ${when(g.at)}`) : null,
+    g ? el('span', { class: 'rv-status-group' }, g.provisional
+      ? `Provisionally approved with its group: ${g.page} provisionally approved by ${g.by}, ${when(g.at)}`
+      : `Approved with its group: ${g.page} approved by ${g.by}, ${when(g.at)}`) : null,
     ownersLine(pageOwners()),
     tagsLine(),
   ].filter(Boolean));
@@ -2327,10 +2327,12 @@ function renderPageStatus() {
     type: 'button',
     class: `rv-page-state rv-page-state-${value} st-${value === 'skip' ? 'skipped' : value}`,
     'aria-pressed': String(st.pageState === value),
+    ...(STATUS_BUTTON_TIPS[value] ? { title: STATUS_BUTTON_TIPS[value] } : {}),
     onclick: async () => {
       const clearing = st.pageState === value;
       // (approving a page of a group: what happens to the others, OK or Cancel)
-      if (value === 'approved' && !clearing && !(await confirmGroupApproval())) return;
+      if (['approved', 'provisional'].includes(value) && !clearing
+        && !(await confirmGroupApproval(value === 'provisional'))) return;
       // (back to the reviewer: only once what they will see, the live page, is the newest)
       if (value === 'waiting-customer' && !clearing && !(await publishedForReviewer())) return;
       saveRow('page', 'state', clearing ? '' : value);

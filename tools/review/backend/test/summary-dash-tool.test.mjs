@@ -4,7 +4,7 @@
  * reviewer test person writes a comment on a published page nobody used; the AOE team's summary
  * and assigns the page to AOE Team; the AOE team's summary then shows it in "Since your last
  * visit" (a first visit: the last 24 hours), under General page comments and the page under
- * Assigned to AOE Team in Waiting longest; no "null"; the sections' bar; the QA notes' colours; the status tiles count what the status page counts
+ * Assigned to Adobe in Waiting longest; no "null"; the sections' bar; the QA notes' colours; the status tiles count what the status page counts
  * (group approvals included); a tile opens the status page on that status; the progress by batch
  * and template is there; the Design decisions section never shows. The test people and their
  * entries are removed after.
@@ -75,9 +75,9 @@ try {
         .map((t) => [t.querySelector('span').textContent, Number(t.querySelector('b').textContent)])),
       head: document.querySelector('#progress .rs-work-head')?.textContent || '',
       since: document.querySelector('#since .rs-since-head')?.textContent || '',
-      sinceRow: rowsOf('#since').find((r) => /1 new comment/.test(r) && /assigned to AOE Team by tool test dashboard reviewer/.test(r)) || '',
+      sinceRow: rowsOf('#since').find((r) => /1 new comment/.test(r) && /assigned to Adobe by tool test dashboard reviewer/.test(r)) || '',
       waiting: [...document.querySelectorAll('#waiting h3')].map((h) => h.textContent),
-      waitingRow: (() => { const h = [...document.querySelectorAll('#waiting h3')].find((x) => /AOE Team/.test(x.textContent)); return h ? h.nextElementSibling.textContent : ''; })(),
+      waitingRow: (() => { const h = [...document.querySelectorAll('#waiting h3')].find((x) => /^Assigned to Adobe/.test(x.textContent)); return h ? h.nextElementSibling.textContent : ''; })(),
       nulls: [...document.querySelectorAll('.rs-section')].filter((x) => /\bnull\b/.test(x.textContent)).map((x) => x.id),
       comments: { head: document.querySelector('#comments h2').textContent, blocks: /On blocks/.test(document.querySelector('#comments').textContent), mine: document.querySelector('#comments').textContent.includes(text) },
       noteTiles: ['.rs-tile-open', '.rs-tile-resolved'].map((c) => getComputedStyle(document.querySelector(`#notes ${c}`)).backgroundColor),
@@ -113,7 +113,7 @@ try {
   await p.waitForSelector('.st-tiles .st-tile', { timeout: 90000 });
   await p.waitForTimeout(1500);
   const picked = await p.evaluate(() => [...document.querySelectorAll('.st-tiles .st-tile.st-picked')].map((t) => t.querySelector('span').textContent));
-  check('a tile opens the status page on that status', picked.length === 1 && /AOE Team/.test(picked[0]), JSON.stringify(picked));
+  check('a tile opens the status page on that status', picked.length === 1 && picked[0] === 'Assigned to Adobe', JSON.stringify(picked));
   await p.evaluate(() => document.querySelector('.st-clear')?.click());
   // 4. the next visit: the comment is no news any more (this tab's visit kept until a new tab)
   const p2 = await ctx.newPage();

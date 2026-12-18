@@ -8,6 +8,7 @@
 import {
   pageState, threadState, stateAllowed, batchProblem, orgProblem, withdrawnOf, withdrawalProblem,
   withGroupApproval, approvedWithGroup, nextGroupId, compareGroups, groupOf, ORG_BY_ROLE,
+  STATE_LABELS, isApprovedState,
 } from '../../threads.js';
 
 let n = 0;
@@ -140,5 +141,22 @@ check('group / representative values: a group is an id (template-gN) or null', !
 check('group ids: the next of a template, in order', nextGroupId('Product detail', ['product-detail-g1', 'product-detail-g4', 'news-detail-g9']) === 'product-detail-g5' && nextGroupId('base', []) === 'base-g1'
   && ['news-detail-g10', 'base-g2', 'news-detail-g2'].sort(compareGroups).join() === 'base-g2,news-detail-g2,news-detail-g10' && groupOf(4) === 'g4' && groupOf('x') === null);
 check('who organises: batches the AOE team, groups and representatives both sides', ORG_BY_ROLE.batch.join() === 'aoe' && ORG_BY_ROLE.group.includes('reviewer') && ORG_BY_ROLE.representative.includes('reviewer'));
+
+// Provisionally Approved (18 Dec 2026): the reviewers only, counts as approved, changes later
+check('Provisionally approved: the reviewers may set it, the AOE team not', stateAllowed('provisional', 'reviewer') && !stateAllowed('provisional', 'aoe'));
+const prov = pageState([row('page', 'state', 'provisional')]);
+check('… its own state, counted as approved (provisional: true)', prov.state === 'provisional' && prov.approved?.by === 'Jane' && prov.approved.provisional === true && isApprovedState('provisional'), JSON.stringify(prov));
+const provFeedback = pageState([row(B, 'comment', 'too small'), row('page', 'state', 'provisional')]);
+check('… stays Provisionally Approved with feedback on the page (no Resolved & Approved)', provFeedback.state === 'provisional', provFeedback.state);
+const changed = pageState([row('page', 'state', 'provisional'), row('page', 'state', 'approved')]);
+check('… can be changed later: reviewed and approved', changed.state === 'approved' && !changed.approved.provisional, JSON.stringify(changed.approved));
+const repRows = (page, extra = []) => [aoe('page', 'group', 'news-detail-g3'), ...extra].map((r) => ({ ...r, page }));
+const groupStates = withGroupApproval([
+  { page: '/a', ...pageState(repRows('/a', [aoe('page', 'representative', true), row('page', 'state', 'provisional')])) },
+  { page: '/b', ...pageState(repRows('/b')) },
+]);
+check('… a provisionally approved representative: the group counts as provisionally approved', groupStates[1].state === 'provisional' && groupStates[1].groupApproved?.provisional === true && isApprovedState(groupStates[1].state), JSON.stringify(groupStates[1]));
+check('the names (18 Dec 2026)', STATE_LABELS['waiting-aoe'] === 'Assigned to Adobe' && STATE_LABELS['waiting-customer'] === 'Assigned to Stryker' && STATE_LABELS.resolved === 'Resolved & Approved' && STATE_LABELS.approved === 'Approved' && STATE_LABELS.provisional === 'Provisionally Approved' && STATE_LABELS.unreviewed === 'Not reviewed');
+check('approved: Resolved & Approved, Approved, Provisionally Approved only', ['resolved', 'approved', 'provisional'].every(isApprovedState) && !['in-review', 'unreviewed', 'skipped', 'waiting-aoe'].some(isApprovedState));
 console.log(failures ? `${failures} failures` : 'all passed');
 process.exit(failures ? 1 : 0);

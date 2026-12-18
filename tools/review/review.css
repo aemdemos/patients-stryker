@@ -353,6 +353,7 @@ body.mode-opacity .rv-rs { pointer-events: none; }
 .rv-page-state[aria-pressed="true"].rv-page-state-waiting-aoe { border-color: #cf222e; background: #cf222e; color: #fff; }
 .rv-page-state[aria-pressed="true"].rv-page-state-waiting-customer { border-color: #0969da; background: #0969da; color: #fff; }
 .rv-page-state[aria-pressed="true"].rv-page-state-approved { border-color: #1a7f37; background: #1a7f37; color: #fff; }
+.rv-status-actions .rv-page-state.rv-page-state-provisional { border: 1px dashed var(--st-edge); }
 .rv-page-state[aria-pressed="true"].rv-page-state-skip { border-color: #1f2328; background: #1f2328; color: #fff; }
 
 /* the status buttons (14 Dec 2026): each in its status's colour (ui.css .st-*), the chosen one

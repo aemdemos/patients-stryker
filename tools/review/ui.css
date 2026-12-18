@@ -79,6 +79,8 @@
   .st-waiting-customer { --st: #0969da; --st-ink: #fff; }
   .st-approved { --st: #8fd19e; --st-ink: #1f2328; }
   .st-resolved { --st: #1a7f37; --st-ink: #fff; }
+  /* approved without a review (18 Dec 2026): a faded sage green, with a dashed edge where it is a chip */
+  .st-provisional { --st: #c3d9b0; --st-ink: #2d4a1d; --st-edge: #5f8a42; }
   .st-skipped { --st: #1f2328; --st-ink: #fff; }
   .st-unpublished { --st: #fff; --st-ink: #57606a; }
 }
