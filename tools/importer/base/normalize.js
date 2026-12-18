@@ -174,6 +174,8 @@ function mergeBoldRuns(main, document) {
 // ":end:" directly followed by ":" ends a marker with its colon pulled into the text
 // (":end::") — the colon belongs inside the marker
 function strayMarkerColons(main, document) {
+  // the marker end and the colon can be separate adjacent text nodes
+  main.normalize();
   const walker = document.createTreeWalker(main, 4);
   const nodes = [];
   while (walker.nextNode()) nodes.push(walker.currentNode);
@@ -196,32 +198,60 @@ function placeholderSections(main, document) {
 
 const MARKER = /:(start-[a-z0-9-]+|end):/g;
 
-// Bold inside a serif Text style is the source's Futura bold: the bold run leaves the serif
-// marker (the same marker without `serif`) and the serif marker reopens after it.
-function boldOutOfSerif(main, document) {
-  main.querySelectorAll('p, li, h1, h2, h3, h4, h5, h6, td, th').forEach((el) => {
-    const stack = [];
-    [...el.childNodes].forEach((node) => {
+const BLOCKS = 'p, li, h1, h2, h3, h4, h5, h6, td, th';
+const SERIF = /-serif(?=-|$)/;
+
+// Bold inside a serif Text style is the source's Futura bold: every marker open around a bold run
+// closes before it and reopens after it, the serif ones without `serif` (the colour and size
+// markers stay). Markers can nest (":start-serif::start-xxxxl:") and the bold run can sit inside
+// other inline elements (<sub><strong>).
+export function boldOutOfSerif(main, document) {
+  const reopen = (names) => names.map((n) => `:${n}:`).join('');
+  const closeAll = (names) => ':end:'.repeat(names.length);
+  const track = (stack, value) => {
+    [...value.matchAll(MARKER)].forEach(([, name]) => {
+      if (name === 'end') stack.pop();
+      else stack.push(name);
+    });
+  };
+  const walk = (parent, stack) => {
+    [...parent.childNodes].forEach((node) => {
       if (node.nodeType === 3) {
-        [...node.nodeValue.matchAll(MARKER)].forEach(([, name]) => {
-          if (name === 'end') stack.pop();
-          else stack.push(name);
-        });
+        track(stack, node.nodeValue);
         return;
       }
-      const open = stack[stack.length - 1];
-      if (node.nodeType !== 1 || !/^(STRONG|B)$/.test(node.tagName) || !open || !/-serif(-|$)/.test(open)) return;
-      const bold = open.replace(/-serif(?=-|$)/, '');
-      const before = `:end:${bold === 'start' ? '' : `:${bold}:`}`;
-      const after = `${bold === 'start' ? '' : ':end:'}:${open}:`;
-      node.before(document.createTextNode(before));
-      node.after(document.createTextNode(after));
+      if (node.nodeType !== 1 || node.matches(BLOCKS)) return;
+      if (!/^(STRONG|B)$/.test(node.tagName)) {
+        walk(node, stack);
+        return;
+      }
+      const outer = [...stack];
+      const inner = [...stack];
+      const walker = document.createTreeWalker(node, 4);
+      while (walker.nextNode()) track(inner, walker.currentNode.nodeValue);
+      if (!outer.some((n) => SERIF.test(n)) || inner.length !== outer.length) {
+        stack.splice(0, stack.length, ...inner);
+        return;
+      }
+      const sans = outer.map((n) => n.replace(SERIF, '')).filter((n) => n !== 'start');
+      node.before(document.createTextNode(closeAll(outer) + reopen(sans)));
+      node.after(document.createTextNode(closeAll(sans) + reopen(outer)));
     });
+  };
+  main.querySelectorAll(BLOCKS).forEach((el) => {
+    walk(el, []);
     // a marker that opens and closes with nothing between (the bold run came first or last) goes
     el.normalize();
-    [...el.childNodes].filter((n) => n.nodeType === 3).forEach((n) => {
-      n.nodeValue = n.nodeValue.replace(/:start-[a-z0-9-]+::end:/g, '');
+    const empty = /:start-[a-z0-9-]+::end:/;
+    const clean = (parent) => [...parent.childNodes].forEach((n) => {
+      if (n.nodeType === 3) {
+        let value = n.nodeValue;
+        while (empty.test(value)) value = value.replace(empty, '');
+        n.nodeValue = value;
+      }
+      else if (n.nodeType === 1 && !n.matches(BLOCKS)) clean(n);
     });
+    clean(el);
   });
 }
 

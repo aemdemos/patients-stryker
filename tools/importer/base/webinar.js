@@ -11,7 +11,7 @@ import { videoLink } from '../parsers/video.js';
 const PAGE_TEMPLATE = {
   name: 'base',
   group: 'webinar',
-  description: 'www.stryker.com webinars and on-demand videos (#519). Webinar: H1 + speaker in a `serif` section, the description in a `p-1-25` section, then the Video block (`Video (border)` unless the source hides the border). Thank-you: gold H1 (bold + italic) + H2 in a `h1-1-5, h-serif` section, the paragraph in `p-1-25`, then the Video. Page hero: gold H1 (+ H2) in a `h-serif` section, `Video (border)` in a `separator` section, the speaker byline in a `serif` section (Text style `xl`), then the description as body copy. Index: Back link + linked FocusRN wordmark in a `back-link, image-link` section, H1 + intro + register link (a bold underlined link, the link-strong convention), then one `accordion-panel, image-link, large-labels` section per accordion panel (H2 label + one Columns 3-up row, Bold H3 webinar titles). The source document code closes the page as a `disclaimer` section; `published` and `last-updated: show` from the source date.',
+  description: 'www.stryker.com webinars and on-demand videos (#519). Webinar: H1 + speaker in a `serif` section, the description in a `p-1-25` section, then the Video block (`Video (border)` unless the source hides the border). Thank-you: gold H1 (bold + italic) + H2 in a `h1-1-5, h-serif` section, the paragraph in `p-1-25`, then the Video. Page hero: gold H1 (+ H2) in a `h-serif` section, `Video (border)` in a `divider` section, the speaker byline in a `serif` section (Text style `xl`), then the description as body copy. Index: Back link + linked FocusRN wordmark in a `back-link, image-link` section, H1 + intro + register link (a bold underlined link, the link-strong convention), then one `accordion-panel, image-link, large-labels` section per accordion panel (H2 label + one Columns 3-up row, Bold H3 webinar titles). The source document code closes the page as a `disclaimer` section; `published` and `last-updated: show` from the source date.',
   urls: [
     'https://www.stryker.com/us/en/emergency-care/webinars/ems1-webinar_with-or-without-capnography/webinar.html',
     'https://www.stryker.com/us/en/emergency-care/webinars/improving-cognitive-offloading-for-nurses/webinar.html',
@@ -170,7 +170,7 @@ function layoutA(document, src) {
   return out;
 }
 
-/** B: page hero (gold H1, H2) → `h-serif`; the hero rule → `separator` with the video, then the
+/** B: page hero (gold H1, H2) → `h-serif`; the hero rule → `divider` with the video, then the
  * speaker byline after the video → `serif` (Text style `xl`) and the description as body copy */
 function layoutB(document, src) {
   const hero = src.querySelector('.c-page-hero');
@@ -181,7 +181,7 @@ function layoutB(document, src) {
   out.push(sectionMetadata(document, 'h-serif'), el(document, 'hr'));
   const block = video(document, src);
   if (block) out.push(block);
-  if (hero.querySelector('.border-bottom-gold')) out.push(sectionMetadata(document, 'separator'));
+  if (hero.querySelector('.border-bottom-gold')) out.push(sectionMetadata(document, 'divider'));
   const desc = [...src.querySelectorAll('.c-standalone-video .desc-content :is(h1, h2, h3, h4, h5, h6, p)')]
     .filter((n) => text(n));
   // the speaker byline (an h3 on stryker.com) is a serif paragraph, the description body copy

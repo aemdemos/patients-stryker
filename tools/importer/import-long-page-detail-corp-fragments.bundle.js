@@ -6497,6 +6497,35 @@ var CustomImportScript = (() => {
     const filled = columns.filter((col) => text3(col));
     return columns.length === 4 && filled.length === 4 && filled.every((col) => !col.querySelector("img, iframe, video, [data-asset-path]") && col.querySelectorAll("a[href]").length >= 2);
   }
+  function linkLists(nodes, doc) {
+    const linkLine2 = (n) => {
+      if (n.nodeName !== "P" || !n.querySelector("a[href]")) return false;
+      const rest = n.cloneNode(true);
+      rest.querySelectorAll("a").forEach((a) => a.remove());
+      return !/[\p{L}\p{N}]/u.test(rest.textContent);
+    };
+    const out = [];
+    nodes.forEach((n) => {
+      if (!linkLine2(n)) {
+        out.push(n);
+        return;
+      }
+      n.querySelectorAll("a").forEach((a) => {
+        const label = text3(a);
+        a.textContent = label;
+        a.closest("strong, b, u")?.replaceWith(a);
+      });
+      let list = out[out.length - 1];
+      if (!list || list.nodeName !== "UL") {
+        list = doc.createElement("ul");
+        out.push(list);
+      }
+      const li = doc.createElement("li");
+      li.append(...n.childNodes);
+      list.append(li);
+    });
+    return out;
+  }
   function mediaTextRow(columns) {
     const media = "img, iframe, video, [data-asset-path]";
     const isMedia = (col) => !text3(col) && !!col.querySelector(media);
@@ -7280,10 +7309,12 @@ var CustomImportScript = (() => {
         const first = desktopWidth(columns[0]);
         layout = { 4: "columns-33-67", 6: "columns-50-50", 8: "columns-67-33" }[[4, 6, 8].reduce((x, y) => Math.abs(y - first) < Math.abs(x - first) ? y : x)];
       }
+      const directory = baseImportPage(doc) && stackRow(columns) && linkDirectory(columns);
       const variant = [
         layout,
         linked ? "media-pair" : "",
-        stackRow(columns) ? "stack" : "",
+        directory ? "link-groups" : "",
+        stackRow(columns) && !directory ? "stack" : "",
         boxes,
         imageBorder(columns) || (baseImportPage(doc) && baseDarkBorder(columns) ? "image-border" : ""),
         centred ? "text-center" : "",
@@ -7295,6 +7326,9 @@ var CustomImportScript = (() => {
         colctrl.getAttribute("data-columns") === "accordions" ? "accordions" : ""
       ].filter(Boolean).join(", ");
       const cells = columns.map((col) => cellNodes(col, doc));
+      if (directory) cells.forEach((nodes, i) => {
+        cells[i] = linkLists(nodes, doc);
+      });
       const style = rowCopyStyle(cells, doc);
       const colours = STD_DRAFT_IMPORT && !boxes ? columns.map((col) => {
         const box = cellBox(col);

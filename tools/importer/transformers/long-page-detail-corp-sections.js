@@ -992,6 +992,41 @@ function linkDirectory(columns) {
 }
 
 /**
+ * The link paragraphs of a link-directory cell as one bullet list (`link-groups` styles the
+ * list items); the bold and underline the paragraphs carry are the link style of the list.
+ */
+function linkLists(nodes, doc) {
+  // a paragraph of links and the separators between them
+  const linkLine = (n) => {
+    if (n.nodeName !== 'P' || !n.querySelector('a[href]')) return false;
+    const rest = n.cloneNode(true);
+    rest.querySelectorAll('a').forEach((a) => a.remove());
+    return !/[\p{L}\p{N}]/u.test(rest.textContent);
+  };
+  const out = [];
+  nodes.forEach((n) => {
+    if (!linkLine(n)) {
+      out.push(n);
+      return;
+    }
+    n.querySelectorAll('a').forEach((a) => {
+      const label = text(a);
+      a.textContent = label;
+      a.closest('strong, b, u')?.replaceWith(a);
+    });
+    let list = out[out.length - 1];
+    if (!list || list.nodeName !== 'UL') {
+      list = doc.createElement('ul');
+      out.push(list);
+    }
+    const li = doc.createElement('li');
+    li.append(...n.childNodes);
+    list.append(li);
+  });
+  return out;
+}
+
+/**
  * A `stack` row whose columns alternate media and text (TEACH talks chapters: video, text,
  * video, text): `Columns (stack, media-text)`, each cell its own height and no gap between a
  * video and its text (columns-corp). Empty columns (a last row of two) don't break it.
@@ -2216,7 +2251,10 @@ function reviewColumnRows(main, doc) {
       layout = { 4: 'columns-33-67', 6: 'columns-50-50', 8: 'columns-67-33' }[
         [4, 6, 8].reduce((x, y) => (Math.abs(y - first) < Math.abs(x - first) ? y : x))];
     }
-    const variant = [layout, linked ? 'media-pair' : '', stackRow(columns) ? 'stack' : '', boxes,
+    // base pages: a row of link directories (Select your location) is `link-groups`, each link line a list item
+    const directory = baseImportPage(doc) && stackRow(columns) && linkDirectory(columns);
+    const variant = [layout, linked ? 'media-pair' : '', directory ? 'link-groups' : '',
+      stackRow(columns) && !directory ? 'stack' : '', boxes,
       imageBorder(columns) || (baseImportPage(doc) && baseDarkBorder(columns) ? 'image-border' : ''),
       centred ? 'text-center' : '', firstRule ? 'left-border-bottom' : '',
       // (product pages: the row's image columns; an icon beside its text, Sage CHG cloths' 25+)
@@ -2227,6 +2265,7 @@ function reviewColumnRows(main, doc) {
       colctrl.getAttribute('data-columns') === 'accordions' ? 'accordions' : '']
       .filter(Boolean).join(', ');
     const cells = columns.map((col) => cellNodes(col, doc));
+    if (directory) cells.forEach((nodes, i) => { cells[i] = linkLists(nodes, doc); });
     const style = rowCopyStyle(cells, doc);
     // each column's own box colour (a colour per card), in review
     const colours = STD_DRAFT_IMPORT && !boxes ? columns.map((col) => {

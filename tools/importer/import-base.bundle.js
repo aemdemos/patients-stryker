@@ -17386,10 +17386,10 @@ var CustomImportScript = (() => {
   function reviewHeadlineNodes(component, doc) {
     const box = doc.createElement("div");
     box.innerHTML = component.innerHTML;
-    const BLOCKS = "h1, h2, h3, h4, h5, h6, p";
+    const BLOCKS2 = "h1, h2, h3, h4, h5, h6, p";
     const lines = [...box.querySelectorAll(".line")];
     const segments = (lines.length ? lines : [box]).flatMap((line) => {
-      const blocks = [...line.querySelectorAll(BLOCKS)].filter((block) => text(block) && !block.parentElement.closest(BLOCKS));
+      const blocks = [...line.querySelectorAll(BLOCKS2)].filter((block) => text(block) && !block.parentElement.closest(BLOCKS2));
       return blocks.length > 1 ? blocks : [line];
     });
     const tags = segments.map(headlineTag);
@@ -17408,7 +17408,7 @@ var CustomImportScript = (() => {
       }
       return !!last && last.nodeName === "BR";
     };
-    parts.forEach((part) => part.querySelectorAll(`${BLOCKS}, div`).forEach((block) => {
+    parts.forEach((part) => part.querySelectorAll(`${BLOCKS2}, div`).forEach((block) => {
       let prev = block.previousSibling;
       while (prev && prev.nodeType === 3 && !prev.textContent.trim()) prev = prev.previousSibling;
       const needsBreak = prev && !endsWithBreak(prev) && text(block);
@@ -17458,10 +17458,10 @@ var CustomImportScript = (() => {
     if (STD_DRAFT_IMPORT) return reviewHeadlineNodes(component, doc);
     const box = doc.createElement("div");
     box.innerHTML = component.innerHTML;
-    const BLOCKS = "h1, h2, h3, h4, h5, h6, p";
+    const BLOCKS2 = "h1, h2, h3, h4, h5, h6, p";
     const lines = [...box.querySelectorAll(".line")];
     const segments = (lines.length ? lines : [box]).flatMap((line) => {
-      const blocks = [...line.querySelectorAll(BLOCKS)].filter((block) => text(block) && !block.parentElement.closest(BLOCKS));
+      const blocks = [...line.querySelectorAll(BLOCKS2)].filter((block) => text(block) && !block.parentElement.closest(BLOCKS2));
       return blocks.length > 1 ? blocks : [line];
     });
     const tags = segments.map(headlineTag);
@@ -17494,7 +17494,7 @@ var CustomImportScript = (() => {
       }
       return !!last && last.nodeName === "BR";
     };
-    parts.forEach((part) => part.querySelectorAll(`${BLOCKS}, div`).forEach((block) => {
+    parts.forEach((part) => part.querySelectorAll(`${BLOCKS2}, div`).forEach((block) => {
       let prev = block.previousSibling;
       while (prev && prev.nodeType === 3 && !prev.textContent.trim()) prev = prev.previousSibling;
       const needsBreak = prev && !endsWithBreak(prev) && text(block);
@@ -22783,6 +22783,35 @@ var CustomImportScript = (() => {
     const filled = columns.filter((col) => text2(col));
     return columns.length === 4 && filled.length === 4 && filled.every((col) => !col.querySelector("img, iframe, video, [data-asset-path]") && col.querySelectorAll("a[href]").length >= 2);
   }
+  function linkLists(nodes, doc) {
+    const linkLine = (n) => {
+      if (n.nodeName !== "P" || !n.querySelector("a[href]")) return false;
+      const rest = n.cloneNode(true);
+      rest.querySelectorAll("a").forEach((a) => a.remove());
+      return !/[\p{L}\p{N}]/u.test(rest.textContent);
+    };
+    const out = [];
+    nodes.forEach((n) => {
+      if (!linkLine(n)) {
+        out.push(n);
+        return;
+      }
+      n.querySelectorAll("a").forEach((a) => {
+        const label = text2(a);
+        a.textContent = label;
+        a.closest("strong, b, u")?.replaceWith(a);
+      });
+      let list = out[out.length - 1];
+      if (!list || list.nodeName !== "UL") {
+        list = doc.createElement("ul");
+        out.push(list);
+      }
+      const li = doc.createElement("li");
+      li.append(...n.childNodes);
+      list.append(li);
+    });
+    return out;
+  }
   function mediaTextRow(columns) {
     const media = "img, iframe, video, [data-asset-path]";
     const isMedia = (col) => !text2(col) && !!col.querySelector(media);
@@ -23566,10 +23595,12 @@ var CustomImportScript = (() => {
         const first = desktopWidth(columns[0]);
         layout = { 4: "columns-33-67", 6: "columns-50-50", 8: "columns-67-33" }[[4, 6, 8].reduce((x, y) => Math.abs(y - first) < Math.abs(x - first) ? y : x)];
       }
+      const directory = baseImportPage(doc) && stackRow(columns) && linkDirectory(columns);
       const variant = [
         layout,
         linked ? "media-pair" : "",
-        stackRow(columns) ? "stack" : "",
+        directory ? "link-groups" : "",
+        stackRow(columns) && !directory ? "stack" : "",
         boxes,
         imageBorder(columns) || (baseImportPage(doc) && baseDarkBorder(columns) ? "image-border" : ""),
         centred ? "text-center" : "",
@@ -23581,6 +23612,9 @@ var CustomImportScript = (() => {
         colctrl.getAttribute("data-columns") === "accordions" ? "accordions" : ""
       ].filter(Boolean).join(", ");
       const cells = columns.map((col) => cellNodes(col, doc));
+      if (directory) cells.forEach((nodes, i) => {
+        cells[i] = linkLists(nodes, doc);
+      });
       const style = rowCopyStyle(cells, doc);
       const colours = STD_DRAFT_IMPORT && !boxes ? columns.map((col) => {
         const box = cellBox(col);
@@ -25244,7 +25278,7 @@ var CustomImportScript = (() => {
   var PAGE_TEMPLATE3 = {
     name: "base",
     group: "webinar",
-    description: "www.stryker.com webinars and on-demand videos (#519). Webinar: H1 + speaker in a `serif` section, the description in a `p-1-25` section, then the Video block (`Video (border)` unless the source hides the border). Thank-you: gold H1 (bold + italic) + H2 in a `h1-1-5, h-serif` section, the paragraph in `p-1-25`, then the Video. Page hero: gold H1 (+ H2) in a `h-serif` section, `Video (border)` in a `separator` section, the speaker byline in a `serif` section (Text style `xl`), then the description as body copy. Index: Back link + linked FocusRN wordmark in a `back-link, image-link` section, H1 + intro + register link (a bold underlined link, the link-strong convention), then one `accordion-panel, image-link, large-labels` section per accordion panel (H2 label + one Columns 3-up row, Bold H3 webinar titles). The source document code closes the page as a `disclaimer` section; `published` and `last-updated: show` from the source date.",
+    description: "www.stryker.com webinars and on-demand videos (#519). Webinar: H1 + speaker in a `serif` section, the description in a `p-1-25` section, then the Video block (`Video (border)` unless the source hides the border). Thank-you: gold H1 (bold + italic) + H2 in a `h1-1-5, h-serif` section, the paragraph in `p-1-25`, then the Video. Page hero: gold H1 (+ H2) in a `h-serif` section, `Video (border)` in a `divider` section, the speaker byline in a `serif` section (Text style `xl`), then the description as body copy. Index: Back link + linked FocusRN wordmark in a `back-link, image-link` section, H1 + intro + register link (a bold underlined link, the link-strong convention), then one `accordion-panel, image-link, large-labels` section per accordion panel (H2 label + one Columns 3-up row, Bold H3 webinar titles). The source document code closes the page as a `disclaimer` section; `published` and `last-updated: show` from the source date.",
     urls: [
       "https://www.stryker.com/us/en/emergency-care/webinars/ems1-webinar_with-or-without-capnography/webinar.html",
       "https://www.stryker.com/us/en/emergency-care/webinars/improving-cognitive-offloading-for-nurses/webinar.html",
@@ -25379,7 +25413,7 @@ var CustomImportScript = (() => {
     out.push(sectionMetadata2(document, "h-serif"), el2(document, "hr"));
     const block = video(document, src);
     if (block) out.push(block);
-    if (hero2.querySelector(".border-bottom-gold")) out.push(sectionMetadata2(document, "separator"));
+    if (hero2.querySelector(".border-bottom-gold")) out.push(sectionMetadata2(document, "divider"));
     const desc = [...src.querySelectorAll(".c-standalone-video .desc-content :is(h1, h2, h3, h4, h5, h6, p)")].filter((n) => text6(n));
     const speakers = desc.filter((n) => /^H/.test(n.tagName));
     const copy = desc.filter((n) => !/^H/.test(n.tagName));
@@ -27624,6 +27658,7 @@ var CustomImportScript = (() => {
     });
   }
   function strayMarkerColons(main, document) {
+    main.normalize();
     const walker = document.createTreeWalker(main, 4);
     const nodes = [];
     while (walker.nextNode()) nodes.push(walker.currentNode);
@@ -27642,29 +27677,53 @@ var CustomImportScript = (() => {
     });
   }
   var MARKER = /:(start-[a-z0-9-]+|end):/g;
+  var BLOCKS = "p, li, h1, h2, h3, h4, h5, h6, td, th";
+  var SERIF = /-serif(?=-|$)/;
   function boldOutOfSerif(main, document) {
-    main.querySelectorAll("p, li, h1, h2, h3, h4, h5, h6, td, th").forEach((el3) => {
-      const stack = [];
-      [...el3.childNodes].forEach((node) => {
+    const reopen = (names) => names.map((n) => `:${n}:`).join("");
+    const closeAll = (names) => ":end:".repeat(names.length);
+    const track = (stack, value) => {
+      [...value.matchAll(MARKER)].forEach(([, name]) => {
+        if (name === "end") stack.pop();
+        else stack.push(name);
+      });
+    };
+    const walk = (parent, stack) => {
+      [...parent.childNodes].forEach((node) => {
         if (node.nodeType === 3) {
-          [...node.nodeValue.matchAll(MARKER)].forEach(([, name]) => {
-            if (name === "end") stack.pop();
-            else stack.push(name);
-          });
+          track(stack, node.nodeValue);
           return;
         }
-        const open = stack[stack.length - 1];
-        if (node.nodeType !== 1 || !/^(STRONG|B)$/.test(node.tagName) || !open || !/-serif(-|$)/.test(open)) return;
-        const bold = open.replace(/-serif(?=-|$)/, "");
-        const before = `:end:${bold === "start" ? "" : `:${bold}:`}`;
-        const after = `${bold === "start" ? "" : ":end:"}:${open}:`;
-        node.before(document.createTextNode(before));
-        node.after(document.createTextNode(after));
+        if (node.nodeType !== 1 || node.matches(BLOCKS)) return;
+        if (!/^(STRONG|B)$/.test(node.tagName)) {
+          walk(node, stack);
+          return;
+        }
+        const outer = [...stack];
+        const inner = [...stack];
+        const walker = document.createTreeWalker(node, 4);
+        while (walker.nextNode()) track(inner, walker.currentNode.nodeValue);
+        if (!outer.some((n) => SERIF.test(n)) || inner.length !== outer.length) {
+          stack.splice(0, stack.length, ...inner);
+          return;
+        }
+        const sans = outer.map((n) => n.replace(SERIF, "")).filter((n) => n !== "start");
+        node.before(document.createTextNode(closeAll(outer) + reopen(sans)));
+        node.after(document.createTextNode(closeAll(sans) + reopen(outer)));
       });
+    };
+    main.querySelectorAll(BLOCKS).forEach((el3) => {
+      walk(el3, []);
       el3.normalize();
-      [...el3.childNodes].filter((n) => n.nodeType === 3).forEach((n) => {
-        n.nodeValue = n.nodeValue.replace(/:start-[a-z0-9-]+::end:/g, "");
+      const empty = /:start-[a-z0-9-]+::end:/;
+      const clean7 = (parent) => [...parent.childNodes].forEach((n) => {
+        if (n.nodeType === 3) {
+          let value = n.nodeValue;
+          while (empty.test(value)) value = value.replace(empty, "");
+          n.nodeValue = value;
+        } else if (n.nodeType === 1 && !n.matches(BLOCKS)) clean7(n);
       });
+      clean7(el3);
     });
   }
   function joinCardRows(main, document) {

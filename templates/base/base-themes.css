@@ -375,23 +375,18 @@ body.base.webinar main > .section > .default-content-wrapper h2 {
 }
 
 /* page hero: the gold title 10px above the subhead; the hero ends in a content-width rule one heading gap under its text
-   (`separator`), with the video 20px (30px from 600px) under the rule */
-body.base.webinar main > .section:first-child:has(+ .section.separator) {
+   (`divider`), with the video 20px (30px from 600px) under the rule */
+body.base.webinar main > .section:first-child:has(+ .section.divider) {
   margin-bottom: 0;
 }
 
-body.base.webinar main > .section:first-child:has(+ .section.separator) h1 {
+body.base.webinar main > .section:first-child:has(+ .section.divider) h1 {
   margin-bottom: var(--space-block-s);
   line-height: var(--webinar-hero-title-line-height-s);
 }
 
-body.base.webinar main > .section.separator {
-  border-top: 0;
-}
-
-body.base.webinar main > .section.separator > div:first-child {
+body.base.webinar main > .section.divider {
   padding-top: var(--space-block-l);
-  border-top: 1px solid var(--color-surface-muted);
 }
 
 /* index: the back link 11px under the header, the wordmark centred in its column and
@@ -417,11 +412,11 @@ body.base.webinar main > .section.back-link + .section > .default-content-wrappe
 
 /* …and under the video, the speaker byline (17.5px serif; 21px from 600px) one paragraph gap
    above the description */
-body.base.webinar main > .section.separator + .section.serif {
+body.base.webinar main > .section.divider + .section.serif {
   margin-bottom: 0;
 }
 
-body.base.webinar main > .section.separator + .section.serif p {
+body.base.webinar main > .section.divider + .section.serif p {
   line-height: var(--heading-line-height);
 }
 
@@ -438,18 +433,15 @@ body.base.webinar main > .section.separator + .section.serif p {
     margin-bottom: calc(var(--corp-large-headline-offset) + var(--webinar-index-title-gap));
   }
 
-  body.base.webinar main > .section.separator {
+  body.base.webinar main > .section.divider {
     margin-bottom: var(--space-section);
-  }
-
-  body.base.webinar main > .section.separator > div:first-child {
     padding-top: var(--space-section);
   }
 }
 
 @media (width >= 900px) {
   /* the hero text wraps in the left half (col-sm-6) */
-  body.base.webinar main > .section:first-child:has(+ .section.separator) :is(h1, h2) {
+  body.base.webinar main > .section:first-child:has(+ .section.divider) :is(h1, h2) {
     max-width: 50%;
     line-height: var(--heading-line-height);
   }
