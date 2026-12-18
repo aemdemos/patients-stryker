@@ -301,8 +301,10 @@ export default {
     // sibling pages
     // (other builds, main #575) an empty (or missing) stryker.com description stays empty: an
     // empty Description row publishes <meta name="description" content="">, as stryker.com's
-    // <meta name="description"/>, instead of the one EDS writes from the first paragraph
-    if (!meta.Description && !STD_DRAFT_IMPORT) {
+    // <meta name="description"/>, instead of the one EDS writes from the first paragraph; the
+    // standardised pages build too, for every page it imports whatever its template (not the
+    // review build)
+    if (!meta.Description && (!STD_DRAFT_IMPORT || STD_PAGES_IMPORT)) {
       const { Title, ...rest } = meta;
       Object.keys(meta).forEach((key) => delete meta[key]);
       Object.assign(meta, Title === undefined ? {} : { Title }, { Description: '' }, rest);
