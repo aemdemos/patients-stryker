@@ -1398,7 +1398,12 @@ function spaceStep(boxes) {
 // a source image border colour (img.bor-*) → the Columns image border (the agreed colours:
 // blue goes to teal, white to none; other colours keep no border)
 const IMAGE_BORDERS = {
-  gray: 'image-border', teal: 'image-border-teal', black: 'image-border-black', blue: 'image-border-teal',
+  gray: 'image-border',
+  teal: 'image-border-teal',
+  black: 'image-border-black',
+  blue: 'image-border-teal',
+  // (bor-dark_gray_40T, #bbbcbc: environmental programs' location maps, a grey frame)
+  dark: 'image-border',
 };
 /**
  * Product pages (review build): whether every filled column's image shows narrower than its
