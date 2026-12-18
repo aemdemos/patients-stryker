@@ -15,7 +15,7 @@
 import { slidePosition } from './slide-position.js';
 import { STD_DRAFT_IMPORT, stdProductPage } from './transformers/corp-text-markers.js';
 
-const BOXES = {
+export const BOXES = {
   'bg-white': 'box-white',
   'bg-gold': 'box-gold',
   'bg-blue': 'box-blue',
@@ -209,9 +209,12 @@ export function takeStripe(element) {
   for (let i = 0; el && i < 6; i += 1) {
     let next = el.nextElementSibling;
     // (an empty component between them, e.g. an unset Full Width Image: ProCuity article)
-    while (next && !next.matches('.fullbleedpanel') && !next.textContent.trim()
+    // (or in a wrapper of its own: the instruments contact pages' gold band under the slide)
+    const band = (n) => (n.matches('.fullbleedpanel') ? n : n.querySelector(':scope > .fullbleedpanel'));
+    while (next && !band(next) && !next.textContent.trim()
       && !next.querySelector('img, iframe, [data-asset-path]')) next = next.nextElementSibling;
     if (next) {
+      if (band(next)) next = band(next);
       const panel = next.matches('.fullbleedpanel') ? next.querySelector('.c-full-bleed-panel') : null;
       if (!panel || panel.textContent.replace(/[\s\u00a0]+/g, '') || panel.querySelector('img, iframe')) return '';
       let stripe = '';

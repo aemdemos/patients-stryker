@@ -38,6 +38,7 @@ const LABELS = {
   'box-purple': 'Box: purple',
   'box-teal': 'Box: teal',
   'box-dark': 'Box: dark grey (news: dark quote box)',
+  'box-dark-blue-gradient': 'Box: dark slate gradient',
   'box-dark-purple-gradient': 'Box: dark purple gradient',
   'box-dark-gold': 'Box: dark gold',
   'box-gold-gradient': 'Box: gold gradient',
@@ -50,8 +51,9 @@ const LABELS = {
 };
 // words the site still reads (older content) but the panel doesn't offer: they style no text on
 // stryker.com (content export, styled runs): navy and capitals have no use, and no single line
-// sits in a white, light grey or dark blue gradient box (those are cell or card boxes)
-const NOT_OFFERED = new Set(['navy', 'upper', 'box-white', 'box-gray', 'box-dark-blue-gradient']);
+// sits in a white or light grey box (those are cell or card boxes). The dark blue gradient box
+// is offered: ASC "Build your ASC" puts it round its phase titles
+const NOT_OFFERED = new Set(['navy', 'upper', 'box-white', 'box-gray']);
 const offered = (words) => words.filter((w) => !NOT_OFFERED.has(w));
 
 // the choices per group: built in, or set by the library sheet (tools/library-options.js)

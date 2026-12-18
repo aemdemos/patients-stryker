@@ -98,6 +98,7 @@ export function sectionUnfit(needs, facts, draft = []) {
     'accordion-panel': draft.includes('accordion-panel') ? '' : 'make the section an accordion panel first',
     carousel: draft.includes('carousel') ? '' : 'make the section a carousel slide first',
     split: draft.includes('split') ? '' : 'turn on Split slide first',
+    disclaimer: draft.includes('disclaimer') ? '' : 'turn on Small print first',
     background: draft.some((o) => /^box-/.test(o)) ? '' : 'pick a background first',
     'background-or-divider': draft.some((o) => /^box-/.test(o) || o === 'divider') ? '' : 'pick a background or Line above first',
     gradient: draft.some((o) => /^box-.+-gradient$/.test(o)) ? '' : 'pick a gradient background first',

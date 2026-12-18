@@ -2313,6 +2313,12 @@ body.corp .columns.image-border { --columns-corp-image-border: var(--color-surfa
 body.corp .columns.image-border-teal { --columns-corp-image-border: var(--color-primary); }
 body.corp .columns.image-border-black { --columns-corp-image-border: var(--color-black); }
 
+/* `image-border-first`: only each cell's first image framed (stryker.com environmental programs:
+   the location maps, not the solar / renewable icons under them) */
+body.corp.standardised .columns.image-border-first :where(img):not(.columns-img-col img) {
+  border: 0;
+}
+
 body.corp .columns.text-center > div > :where(div) {
   text-align: center;
 }
@@ -2776,4 +2782,11 @@ body.corp .columns.footnote-last.block > div > div > p:not(.columns-img-col) + :
 body.corp .columns.footnote-last.block > div > div > .prosemirror-editor:has(p:not(.columns-img-col)) + .prosemirror-editor:last-child :is(p) {
   font-size: var(--body-font-size-m);
   line-height: var(--paragraph-line-height);
+}
+
+/* `video-border`: a 1px black frame around each video of the row (stryker.com standalone
+   videos: .c-standalone-video video / iframe, border 1px solid #000 unless hide-border) */
+body.corp.standardised .columns.video-border :is(.dm-video, .columns-youtube iframe) {
+  box-sizing: border-box;
+  border: 1px solid var(--color-black);
 }

@@ -89,6 +89,7 @@ export const BLOCK_OPTIONS = {
         options: [
           ['', 'Not set'],
           ['text-left', 'Left (about 45% wide)'],
+          ['text-narrow', 'Narrow left (about 35% wide)', { hint: 'A narrow headline column on the left (stryker.com Neptune S, brain tumors, workplace cardiac emergency)' }],
           ['text-right', 'Right (about 40% wide)'],
           ['text-wide', 'Wide (almost full width)'],
         ],
@@ -380,6 +381,7 @@ export const BLOCK_OPTIONS = {
         label: 'Options',
         flags: [
           ['top-line', 'Top line', { hint: 'A grey rule above the navigation' }],
+          ['border', 'Line under the links', { hint: 'A thin grey line under the navigation links from 900px (stryker.com instruments contact pages)' }],
         ],
       },
     ],
@@ -539,6 +541,20 @@ export const BLOCK_OPTIONS = {
           ['image-border', 'Grey'],
           ['image-border-teal', 'Teal'],
           ['image-border-black', 'Black'],
+        ],
+      },
+      {
+        id: 'image-border-first',
+        label: 'Image border scope',
+        flags: [
+          ['image-border-first', 'Only the first image in each cell', { needs: ['images'], hint: 'With an Image border: only each cell’s first image is framed, the small images under it (icons) are not (stryker.com environmental programs’ maps)' }],
+        ],
+      },
+      {
+        id: 'video-border',
+        label: 'Video frame',
+        flags: [
+          ['video-border', 'Black frame around videos', { needs: ['any-video'], hint: 'A 1px black line around each video in the row (stryker.com draws it around its videos unless they hide it)' }],
         ],
       },
       {
@@ -747,6 +763,13 @@ export const BLOCK_OPTIONS = {
         ],
       },
       {
+        id: 'video-border',
+        label: 'Video frame',
+        flags: [
+          ['video-border', 'Black frame around videos', { needs: ['any-video'], hint: 'A 1px black line around each card’s video (stryker.com draws it around its videos unless they hide it)' }],
+        ],
+      },
+      {
         id: 'box',
         label: 'Card box',
         needs: ['text'],
@@ -932,6 +955,24 @@ export const SECTION_OPTIONS = {
         ['text-center', 'Centred text', { hint: 'The section’s text centred' }],
         ['narrow', 'Narrow column', { hint: 'The content in the centred 8/12 column from 600px (full width on phones)' }],
         ['divider', 'Line above (divider)', { hint: 'A grey line above the section, as wide as the content; more space around it is a spacer section' }],
+      ],
+    },
+    {
+      id: 'small-print',
+      label: 'Small print',
+      flags: [
+        ['disclaimer', 'Small print', { hint: 'The section’s text at the footnote size (11.2px): disclaimers, references, legal lines under a page' }],
+        ['references-spaced', 'References set apart', { needs: ['disclaimer'], hint: 'With Small print: numbered references written as text (“1: Author…”), flush left, 15px apart, no list numbers added' }],
+      ],
+    },
+    {
+      // stryker.com bands the long page detail pages use (contact information fragments, OR staff)
+      id: 'band-look',
+      label: 'Stryker.com bands',
+      flags: [
+        ['connect-band', 'Heading in a gold band', { needs: ['heading-first'], hint: 'The section’s Heading 2 in a full gold band (stryker.com “Connect with us”)' }],
+        ['contact-aside', 'Contact links beside a form', { hint: 'Underlined links as uppercase standalone links, bold links as small teal buttons (stryker.com Sustainability, Sage contact boxes)' }],
+        ['gold-bar', 'Empty gold bar', { hint: 'An empty section drawn as a 34px gold bar the content width; right under a hero, the full window width (stryker.com OR staff, instruments contact pages)' }],
       ],
     },
     {

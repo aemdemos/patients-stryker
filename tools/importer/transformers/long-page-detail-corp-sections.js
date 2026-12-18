@@ -552,6 +552,17 @@ export function markPlainBoldCells(document) {
   const squash = (v) => (v || '').replace(/[\s\u00a0]+/g, '');
   document.querySelectorAll('.colctrl [class*="col-"] .c-rich-text-editor p').forEach((p) => {
     const bolds = [...p.querySelectorAll('b')].filter((b) => !b.parentElement.closest('b'));
+    // standardised pages: a plain bold beside a Futura bold run on its line keeps the body font
+    // (TEACH talks "Chapter 1: Patient selection": Futura "Chapter 1:", Humanist "Patient
+    // selection"; both Bold would draw it Futura)
+    if (STD_PAGES_IMPORT && p.querySelector('.futura-bold')) {
+      bolds.filter((b) => !b.closest('.futura-bold') && !b.querySelector('.futura-bold, a')
+        && squash(b.textContent) && !/\[\[/.test(b.textContent)).forEach((b) => {
+        b.before(document.createTextNode('[[body-font]'));
+        b.after(document.createTextNode(']'));
+      });
+      return;
+    }
     if (bolds.length !== 1 || !squash(p.textContent)) return;
     const [b] = bolds;
     if (squash(b.textContent) !== squash(p.textContent)) return;
@@ -1387,7 +1398,12 @@ function spaceStep(boxes) {
 // a source image border colour (img.bor-*) → the Columns image border (the agreed colours:
 // blue goes to teal, white to none; other colours keep no border)
 const IMAGE_BORDERS = {
-  gray: 'image-border', teal: 'image-border-teal', black: 'image-border-black', blue: 'image-border-teal',
+  gray: 'image-border',
+  teal: 'image-border-teal',
+  black: 'image-border-black',
+  blue: 'image-border-teal',
+  // (bor-dark_gray_40T, #bbbcbc: environmental programs' location maps, a grey frame)
+  dark: 'image-border',
 };
 /**
  * Product pages (review build): whether every filled column's image shows narrower than its
@@ -1470,6 +1486,19 @@ function imageBorder(columns) {
   colours.forEach((c) => { counts[c] = (counts[c] || 0) + 1; });
   const main = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0];
   return IMAGE_BORDERS[main] || '';
+}
+
+/**
+ * `image-border-first`: the row's bordered images are only each column's first image, and other
+ * images follow them unbordered (stryker.com environmental programs: the maps framed, the
+ * solar / renewable icons under them not).
+ */
+function imageBorderFirst(columns) {
+  const images = columns.map((col) => [...col.querySelectorAll('.c-standalone-image img')]);
+  const bordered = (img) => /\bbor-[a-z]/.test(img.className);
+  return images.some((imgs) => imgs.length > 1)
+    && images.every((imgs) => !imgs.length || (bordered(imgs[0]) && !imgs.slice(1).some(bordered)))
+    ? 'image-border-first' : '';
 }
 
 /**
@@ -1822,6 +1851,16 @@ function borderedImages(columns, colctrl) {
   return firsts.length > 0 && firsts.every((c) => c.hasAttribute('data-image-border'));
 }
 
+/**
+ * Standardised pages build: the row's standalone videos are framed on stryker.com (1px black,
+ * every .c-standalone-video unless hide-border): `video-border` (endoscopy resources videos).
+ */
+function framedVideos(columns, colctrl) {
+  const videos = columns.flatMap((col) => [...col.querySelectorAll('.c-standalone-video')])
+    .filter((v) => v.closest('.colctrl') === colctrl);
+  return STD_PAGES_IMPORT && videos.length > 0 && videos.every((v) => !v.matches('.hide-border'));
+}
+
 /** The size tag of a copy style: 'p-1-25' → 'text-1-25', '' when it sets no size. */
 function sizeTag(copyStyle) {
   const size = (copyStyle || '').split(',').map((s) => s.trim()).find((s) => /^p-\d/.test(s));
@@ -2066,7 +2105,7 @@ const hrefOf = (n) => {
   return a ? a.getAttribute('href').split('#')[0] : '';
 };
 const TILE_KEEP = new RegExp('^(box-(?!all$|first$|last$)[a-z-]+|shadow|space-[a-z]+'
-  + '|image-border(-[a-z]+)?|text-center|image-centre)$');
+  + '|image-border(-[a-z]+)?|video-border|text-center|image-centre)$');
 const TILE_NOT = /-lead$|^box-first$|^left-border-bottom$/;
 
 // a card colour as authors read it in its colour cell (cards-corp.js reads it back)
@@ -2496,16 +2535,35 @@ function reviewColumnRows(main, doc) {
     const key = columns.map(columnWidth).join(',');
     // linked images (the endoscopy resources specialty tiles): `media-pair`
     const linked = filled.some((col) => [...col.querySelectorAll('.c-standalone-image')].some(linkedImage));
-    const boxes = boxVariant(columns);
+    let boxes = boxVariant(columns);
+    let tailed = false;
+    // standardised pages: every cell a coloured title box over a box of one shared colour (CR
+    // commitments: purple / teal / blue titles over light grey lists): the shared colour is the
+    // cells' box (box-all), the titles Text style line boxes (below)
+    if (!boxes && STD_PAGES_IMPORT && filled.length > 1) {
+      const own = (col) => [...col.querySelectorAll('.has-background:not(.bg-white)')]
+        .filter((b) => b.closest('.colctrl') === colctrl && text(b)
+          && !b.parentElement.closest('.has-background:not(.bg-white), .dimensional-box'));
+      const pairs = filled.map(own);
+      const colourOf = (b) => boxColours()[(b.className.match(/\bbg-([a-z-]+)/) || [])[1]];
+      const tails = pairs.map((bs) => (bs.length === 2 && colourOf(bs[0]) !== colourOf(bs[1])
+        ? colourOf(bs[1]) : ''));
+      if (tails[0] && tails.every((t) => t === tails[0])) {
+        boxes = `box-${tails[0]}, box-all`;
+        tailed = true;
+        pairs.forEach((bs) => bs[1].setAttribute('data-std-cell-box', ''));
+      }
+    }
     // a coloured box the row's box options can't carry (around part of a cell, a colour per
     // cell): each of its lines in a Text style line box of its colour (`[[box-<colour>]…]`, the
     // Text style markers, corp-text-markers.js), its white text kept
     const lineBoxed = new Set();
-    if (!boxes && STD_DRAFT_IMPORT) {
+    if ((!boxes || tailed) && STD_DRAFT_IMPORT) {
       columns.flatMap((col) => [...col.querySelectorAll('.has-background:not(.bg-white)')])
         .filter((b) => b.closest('.colctrl') === colctrl && text(b)
           && !b.parentElement.closest('.has-background:not(.bg-white), .dimensional-box'))
         .forEach((b) => {
+          if (b.hasAttribute('data-std-cell-box')) return;
           const colour = boxColours()[(b.className.match(/\bbg-([a-z-]+)/) || [])[1]];
           if (!colour) return;
           // a Large Headline's lines are its span.line elements ("Build your ASC" phase cards)
@@ -2550,7 +2608,9 @@ function reviewColumnRows(main, doc) {
         [4, 6, 8].reduce((x, y) => (Math.abs(y - first) < Math.abs(x - first) ? y : x))];
     }
     const variant = [layout, linked ? 'media-pair' : '', stackRow(columns) ? 'stack' : '', boxes,
-      imageBorder(columns), centred ? 'text-center' : '', firstRule ? 'left-border-bottom' : '',
+      imageBorder(columns), imageBorder(columns) ? imageBorderFirst(columns) : '',
+      framedVideos(columns, colctrl) ? 'video-border' : '', centred ? 'text-center' : '',
+      firstRule ? 'left-border-bottom' : '',
       // (product pages: the row's image columns; an icon beside its text, Sage CHG cloths' 25+)
       stdProductPage(doc) && smallImages(filled.filter((col) => col.querySelector('.c-standalone-image img')))
         ? 'image-centre' : '',
@@ -2658,7 +2718,7 @@ function columnRows(main, doc) {
       stackRow(columns) && mediaTextRow(columns) ? 'media-text' : '', boxes,
       firstRule ? 'left-border-bottom' : '',
       filled.length > 1 && rightColumn(columns[columns.length - 1]) && !rightColumn(columns[0]) ? 'right-last' : '',
-      borderedImages(columns, colctrl) ? 'image-border' : '']
+      borderedImages(columns, colctrl) ? 'image-border' : '', framedVideos(columns, colctrl) ? 'video-border' : '']
       .filter(Boolean).join(', ');
     // captioned images (SKILL Assist MAX) keep their captions on the left, as on the source: the
     // row is not centred even though the source centres the image itself
@@ -3233,7 +3293,14 @@ export default function transform(hookName, element, payload) {
     element.querySelectorAll('.overlayparsys').forEach((overlay) => {
       const box = overlay.querySelector('.has-background[class*="bg-"]');
       const bg = box && [...box.classList].find((c) => /^bg-/.test(c));
-      if (bg) overlay.setAttribute('data-std-box', bg);
+      // standardised pages: a box on a later headline only is that headline's (Upper
+      // Extremities: "TEACH" on the image, the purple box round "Trauma & Extremities" under it)
+      const heads = [...overlay.querySelectorAll('.c-largeheadline')].filter((c) => text(c));
+      if (STD_PAGES_IMPORT && bg && heads.length > 1 && !heads[0].contains(box) && box.closest('.c-largeheadline')) {
+        // (as its Text style box name: box-dark-purple-gradient)
+        const colour = boxColours()[bg.replace(/^bg-/, '')];
+        if (colour) box.closest('.c-largeheadline').setAttribute('data-std-line-box', `box-${colour}`);
+      } else if (bg) overlay.setAttribute('data-std-box', bg);
     });
   }
   if (!payload || !payload.template || !TEMPLATES.includes(payload.template.name)) return;
@@ -3276,25 +3343,39 @@ export default function transform(hookName, element, payload) {
   // the banners as Hero Corp (the review build: the hero parsers, import-corp-pages.js)
   if (!STD_DRAFT_IMPORT) banners(main, doc);
   main.querySelectorAll('.fullWidthImageHero').forEach((el) => el.setAttribute('data-keep', 'section'));
-  // standardised pages build, product pages: a Full Width Image whose text box holds the page
-  // title (High Speed Drills: title, copy and "Contact us" over the shadowed image) is the page
-  // hero, as a Full Width Image Hero is (hero-full-width-image.js), not an image under loose text
-  if (STD_PAGES_IMPORT && stdProductPage(doc)) {
+  // standardised pages build: a Full Width Image whose text box holds the page title (High Speed
+  // Drills: title, copy and "Contact us" over the shadowed image; SKILL Centers of Excellence) is
+  // the page hero, as a Full Width Image Hero is (hero-full-width-image.js), not an image under
+  // loose text
+  if (STD_PAGES_IMPORT) {
     main.querySelectorAll('.fullWidthImage').forEach((el) => {
       if (el.closest('.fullWidthImageHero') || !el.querySelector('.imgBoxId img')) return;
-      // (its text a Large Headline, which the parser reads; a Page Hero in the text box, Trevo NXT,
-      // stays the page hero it is)
-      const title = el.querySelector('.textBoxId .c-largeheadline h1');
-      if (el.querySelector('.textBoxId .c-page-hero')) return;
-      // (only a simple text box: one Large Headline without a coloured box, its curated CTAs; a
-      // richer one, Target Tetra's two boxed headlines or Q Guidance's button sets, stays the
-      // page's text with the image under it, as the hero would crop the image behind the text)
+      // (a simple text box only: one Large Headline or rich text holding the title, in a box of
+      // its colour or none (SKILL Centers of Excellence: gold), and its curated CTAs. A Page Hero
+      // in it (Trevo NXT) stays the page hero it is; a richer box, Target Tetra's two boxed
+      // headlines, Q Guidance's button sets or BACS's column row, stays the page's text with the
+      // image under it, as the hero would crop the image behind the text)
       const box = el.querySelector('.textBoxId');
-      if (box.querySelectorAll('.c-largeheadline').length !== 1 || box.querySelector('.buttonset')
-        || box.querySelector('.c-largeheadline .has-background')) return;
-      if (!title || !text(title)) return;
+      if (!box || box.querySelector('.c-page-hero, .buttonset')) return;
+      const parts = [...box.querySelectorAll('.c-largeheadline, .c-rich-text-editor')].filter((c) => text(c));
+      const h1 = box.querySelector('h1');
+      // (or a title bar: rich texts in one column, the first in a coloured box, BACS Accelerate's
+      // purple "BACS Accelerate" over its copy; the box goes on that text only, parser)
+      const filledCols = [...box.querySelectorAll('.colctrl [class*="col-sm-"]')].filter((c) => text(c));
+      const titleBar = parts.length > 1 && parts.every((c) => c.matches('.c-rich-text-editor'))
+        && parts[0].querySelector('.has-background:not(.bg-white)')
+        && !parts.slice(1).some((c) => c.querySelector('.has-background:not(.bg-white)'))
+        && filledCols.length <= 1;
+      const single = parts.length === 1 && h1 && text(h1) && !box.querySelector('.colctrl');
+      // (or a short label in a coloured box, not the page title: SKILL e-Lab's gold "e-Lab" over
+      // the shadowed image, its H1 further down)
+      const label = parts.length === 1 && !h1 && !box.querySelector('.colctrl')
+        && parts[0].querySelector('.has-background:not(.bg-white)') && text(parts[0]).length <= 60;
+      if (!single && !titleBar && !label) return;
       el.setAttribute('data-keep', 'section');
-      el.setAttribute('data-std-fw-hero', '');
+      // (its title text, for the parser: a later step makes a rich text's h1 an h2; none for a
+      // label)
+      el.setAttribute('data-std-fw-hero', label ? '' : text(single ? h1 : parts[0]));
     });
   }
   fullWidthImages(main, doc);
@@ -3340,7 +3421,7 @@ export default function transform(hookName, element, payload) {
   if (STD_DRAFT_IMPORT) dataTables(main, doc);
   const hasTitle = productXf
     || !!(main.querySelector('.h1-title h1') && text(main.querySelector('.h1-title h1')))
-    || !!main.querySelector('.fullWidthImageHero h1, .c-autocarousel h1, [data-std-fw-hero] h1')
+    || !!main.querySelector('.fullWidthImageHero h1, .c-autocarousel h1, [data-std-fw-hero]:not([data-std-fw-hero=""])')
     || main.hasAttribute('data-banner-title')
     // standardised pages build: a page hero's H1 (.c-page-hero .title, made the hero's title
     // below) is the page title too, so the first section title (Audion's "Features and
@@ -3377,9 +3458,15 @@ export default function transform(hookName, element, payload) {
     const serif = squash(bold.map((b) => b.textContent).join('')) !== squash(h.textContent);
     const big = [...h.querySelectorAll('.fontsize-1-75em')].filter((s) => !s.parentElement.closest('.fontsize-1-75em'));
     const statement = squash(big.map((s) => s.textContent).join('')) === squash(h.textContent);
-    const tag = [statement ? 'text-3-5' : 'text-2', serif ? 'serif' : ''].filter(Boolean).join(',');
+    // (standardised pages: a Text style size in a heading counts from the heading's own size, so
+    // the H2 keeps its 24.5px Heading 2 size, the nearest to the 28px; 2x would be 49px)
+    // (a hero's H1 keeps its 2x: the hero's H1 starts from the 14px copy)
+    const inHero = h.closest('.fullWidthImage, .fullwidthimage, .c-autocarousel, .overlayparsys');
+    const size = statement ? 'text-3-5' : ((!STD_PAGES_IMPORT || inHero) && 'text-2');
+    const tag = [size, serif ? 'serif' : ''].filter(Boolean).join(',');
     if (statement) big.forEach((span) => span.classList.remove('fontsize-1-75em'));
-    sizeTagged(renameTo(h, statement ? 'p' : 'h2', doc), tag, doc);
+    const renamed = renameTo(h, statement ? 'p' : 'h2', doc);
+    if (tag) sizeTagged(renamed, tag, doc);
   });
   if (firstHeadline) {
     firstHeadline.setAttribute('data-page-title', '');

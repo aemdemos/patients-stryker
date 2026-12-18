@@ -1,6 +1,6 @@
 /* eslint-disable */
 /* global WebImporter */
-import { STD_DRAFT_IMPORT } from '../transformers/corp-text-markers.js';
+import { STD_DRAFT_IMPORT, STD_PAGES_IMPORT } from '../transformers/corp-text-markers.js';
 
 /**
  * Parser: www.stryker.com `.c-standalone-video` → `Video` block.
@@ -64,7 +64,10 @@ export function videoLink(element, document) {
 export function videoOptions(element) {
   const box = element.closest('.c-standalone-video') || element.querySelector('.c-standalone-video') || element;
   const options = [];
-  if (box.matches('.black-border, .gray-border') && !box.matches('.hide-border')) options.push('border');
+  // (stryker.com frames every standalone video, 1px black, unless it has hide-border; the
+  // standardised build follows that; other builds as before: only black-border / gray-border)
+  const framed = STD_PAGES_IMPORT ? box.matches('.c-standalone-video') : box.matches('.black-border, .gray-border');
+  if (framed && !box.matches('.hide-border')) options.push('border');
   const modifiers = element.querySelector('[data-viewermodifiers]')?.getAttribute('data-viewermodifiers') || '';
   if (/(?:^|&)VideoPlayer\.autoplay=1/i.test(modifiers)) options.push('autoplay');
   if (/(?:^|&)VideoPlayer\.loop=1/i.test(modifiers)) options.push('loop');

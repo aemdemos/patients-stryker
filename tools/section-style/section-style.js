@@ -238,6 +238,16 @@ const TASKS = [
     groups: [{ id: 'text', values: ['text-center', 'narrow'] }],
   },
   {
+    title: 'Small print',
+    example: 'The section’s text at the footnote size, e.g. the disclaimers and references under a page.',
+    groups: ['small-print'],
+  },
+  {
+    title: 'A stryker.com band',
+    example: 'A heading in a gold band (“Connect with us”), contact links beside a form, or an empty gold bar under a title.',
+    groups: ['band-look'],
+  },
+  {
     title: 'Button colour',
     example: 'The section’s buttons (a link alone on its line) in another colour.',
     groups: ['buttons'],

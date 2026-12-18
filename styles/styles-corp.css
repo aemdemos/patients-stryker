@@ -1934,8 +1934,9 @@ body.corp.standardised main .section.flex.flex-row-mobile img {
 }
 
 /* video frames (in review, draft pages): a Dynamic Media video has no frame unless its Video
-   block has the Black border option (docs/standardisation/video.md) — also inside Columns cells
-   and cards, where the site-wide default would draw one */
-body.corp.standardised main .dm-video:not(.video.border .dm-video) {
+   block has the Black border option (docs/standardisation/video.md) or its Columns row the
+   Black frame around videos option (video-border) — also inside Columns cells and cards, where
+   the site-wide default would draw one */
+body.corp.standardised main .dm-video:not(.video.border .dm-video, .columns.video-border .dm-video, .cards-corp.video-border .dm-video) {
   border: 0;
 }

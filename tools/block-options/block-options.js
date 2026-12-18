@@ -210,6 +210,7 @@ function unfit(needs, facts) {
     'link-lists': facts.linkLists ? '' : 'needs a list of links',
     text: facts.text ? '' : 'needs text in the row',
     video: facts.video ? '' : 'needs a video link in the first row',
+    'any-video': facts.anyVideo ? '' : 'needs a video in the row',
     'rows-2+': facts.rows >= 2 ? '' : 'needs 2 or more numbers (rows)',
     'rows-4+': facts.rows >= 4 ? '' : `needs 4 or more numbers (this block has ${facts.rows})`,
     'rows-6+': facts.rows >= 6 ? '' : `needs 6 or more numbers (this block has ${facts.rows})`,
