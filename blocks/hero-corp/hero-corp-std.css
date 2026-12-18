@@ -539,7 +539,6 @@ body.corp.standardised .hero-corp.image-slide p.button-wrapper {
 
 /* stripe-gold / stripe-gradient: a 34px full-width band under the slide */
 body.corp.standardised .hero-corp.image-slide:is(.stripe-gold, .stripe-gradient) {
-  padding-bottom: var(--space-block-l);
   border-bottom: var(--corp-image-slide-stripe-height) solid var(--color-accent);
 }
 
@@ -708,10 +707,6 @@ body.corp.standardised .hero-corp.image-slide.headline-fit > div:first-child :is
   body.corp.standardised .hero-corp.image-slide .hero-corp-headline {
     margin-top: 0;
     margin-bottom: var(--space-inset-l);
-  }
-
-  body.corp.standardised .hero-corp.image-slide:is(.stripe-gold, .stripe-gradient) {
-    padding-bottom: 0;
   }
 
   /* from 900px mobile-text-black no longer applies: the lines, Text style colours, gold
