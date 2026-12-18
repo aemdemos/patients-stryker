@@ -2087,7 +2087,7 @@ const hrefOf = (n) => {
   return a ? a.getAttribute('href').split('#')[0] : '';
 };
 const TILE_KEEP = new RegExp('^(box-(?!all$|first$|last$)[a-z-]+|shadow|space-[a-z]+'
-  + '|image-border(-[a-z]+)?|text-center|image-centre)$');
+  + '|image-border(-[a-z]+)?|video-border|text-center|image-centre)$');
 const TILE_NOT = /-lead$|^box-first$|^left-border-bottom$/;
 
 // a card colour as authors read it in its colour cell (cards-corp.js reads it back)

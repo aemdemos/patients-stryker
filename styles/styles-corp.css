@@ -1937,6 +1937,6 @@ body.corp.standardised main .section.flex.flex-row-mobile img {
    block has the Black border option (docs/standardisation/video.md) or its Columns row the
    Black frame around videos option (video-border) — also inside Columns cells and cards, where
    the site-wide default would draw one */
-body.corp.standardised main .dm-video:not(.video.border .dm-video, .columns.video-border .dm-video) {
+body.corp.standardised main .dm-video:not(.video.border .dm-video, .columns.video-border .dm-video, .cards-corp.video-border .dm-video) {
   border: 0;
 }

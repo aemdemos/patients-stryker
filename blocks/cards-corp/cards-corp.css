@@ -794,3 +794,10 @@ body.corp.standardised .cards-corp.block .cards-corp-card-body p span.text-marke
 body.corp.standardised .cards-corp.block .cards-corp-card-body p span.text-marker.ts-xxl { font-size: min(var(--corp-font-scale-1-75), 14cqi); }
 body.corp.standardised .cards-corp.block .cards-corp-card-body p span.text-marker.ts-xxxl { font-size: min(var(--corp-font-scale-2), 14cqi); }
 body.corp.standardised .cards-corp.block .cards-corp-card-body p span.text-marker.ts-xxxxl { font-size: min(var(--corp-font-scale-2-5), 14cqi); }
+
+/* `video-border`: a 1px black frame around each card's video (stryker.com standalone videos:
+   border 1px solid #000 unless hide-border; jr45 episode videos) */
+body.corp.standardised .cards-corp.video-border :is(.dm-video, .video-embed) {
+  box-sizing: border-box;
+  border: 1px solid var(--color-black);
+}

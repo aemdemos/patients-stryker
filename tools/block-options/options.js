@@ -754,6 +754,13 @@ export const BLOCK_OPTIONS = {
         ],
       },
       {
+        id: 'video-border',
+        label: 'Video frame',
+        flags: [
+          ['video-border', 'Black frame around videos', { needs: ['any-video'], hint: 'A 1px black line around each card’s video (stryker.com draws it around its videos unless they hide it)' }],
+        ],
+      },
+      {
         id: 'box',
         label: 'Card box',
         needs: ['text'],
