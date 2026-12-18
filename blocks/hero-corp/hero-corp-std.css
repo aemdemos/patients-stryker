@@ -478,6 +478,25 @@ body.corp.standardised .hero-corp.image-slide.mobile-text-black .hero-corp-headl
   color: var(--color-black);
 }
 
+/* a headline whose Bold title and plain subline share one Text style size (`:start-hl2:<strong>
+   :start-l:…:end:</strong> :start-l:…:end::end:`, What everyone should know about arthritis, A
+   building WELL done): Futura and Egyptienne sit at different heights in a line, so a line
+   holding both came out about 4px taller than the others (30 vs 26px at 390). Every line now
+   takes the outer run's line height (a Futura box of the size's 1.35 lines), the runs inside
+   don't stretch it */
+body.corp.standardised .hero-corp.image-slide .hero-corp-headline :is(h1, h2, h3, p) > span.text-marker:only-child:has(> strong > .ts-l .hero-corp-title):has(> .ts-l > .hero-corp-subline) {
+  font-family: var(--display-font-family);
+  line-height: calc(var(--heading-line-height-hero) * 1.25em);
+}
+
+body.corp.standardised .hero-corp.image-slide .hero-corp-headline :is(h1, h2, h3, p) > span.text-marker:only-child:has(> strong > .ts-l .hero-corp-title):has(> .ts-l > .hero-corp-subline) > :not(strong) {
+  font-family: var(--heading-font-family);
+}
+
+body.corp.standardised .hero-corp.image-slide .hero-corp-headline :is(h1, h2, h3, p) > span.text-marker:only-child:has(> strong > .ts-l .hero-corp-title):has(> .ts-l > .hero-corp-subline) * {
+  line-height: 0;
+}
+
 body.corp.standardised .hero-corp.image-slide .hero-corp-headline :is(strong, b) {
   font-family: var(--display-font-family-bold);
   font-weight: var(--font-weight-bold);
