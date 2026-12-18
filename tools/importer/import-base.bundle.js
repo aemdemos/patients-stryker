@@ -27756,17 +27756,33 @@ var CustomImportScript = (() => {
     const { classes, spacing } = parseMarker(words.join("-"));
     return [...classes, ...spacing.map((pair) => pair.join(":"))].sort();
   };
-  function joinGroups(groups) {
-    const orders = (list) => list.length < 2 ? [list] : list.flatMap((g, i) => orders(
-      [...list.slice(0, i), ...list.slice(i + 1)]
-    ).map((rest) => [g, ...rest]));
-    const wanted = JSON.stringify(groups.flatMap(optionsOf).sort());
-    const first = [...groups.filter((g) => !g.includes("box")), ...groups.filter((g) => g.includes("box"))];
-    const flat = (order) => {
-      const words = order.flat();
-      return [...words.filter((w) => !/\d/.test(w)), ...words.filter((w) => /\d/.test(w))];
-    };
-    return orders(first).map(flat).find((words) => JSON.stringify(optionsOf(words)) === wanted) || null;
+  var sameList = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  var digitsLast = (words) => [...words.filter((w) => !/\d/.test(w)), ...words.filter((w) => /\d/.test(w))];
+  var permutations = (list) => list.length < 2 ? [list] : list.flatMap((item, i) => permutations(
+    [...list.slice(0, i), ...list.slice(i + 1)]
+  ).map((rest) => [item, ...rest]));
+  var MAX_GROUPS = 4;
+  var MAX_WORDS = 6;
+  function survivingMarkers(outer) {
+    const wanted = [];
+    const parts = [];
+    const ok = outer.every((name) => {
+      const words = name.split("-").slice(1);
+      const rest = words.filter((w) => w !== "serif");
+      const target = optionsOf(words).filter((o) => o !== "ts-serif");
+      wanted.push(...target);
+      if (!rest.length) return true;
+      const spellings = [rest, ...rest.length <= MAX_WORDS ? permutations(rest) : []].map(digitsLast);
+      const spelled = spellings.find((w) => sameList(optionsOf(w), target));
+      if (spelled) parts.push(spelled);
+      return !!spelled;
+    });
+    if (!ok) return null;
+    if (parts.length < 2) return parts;
+    const first = [...parts.filter((g) => !g.includes("box")), ...parts.filter((g) => g.includes("box"))];
+    const orders = [first, ...parts.length <= MAX_GROUPS ? permutations(parts) : []];
+    const joined = orders.map((order) => digitsLast(order.flat())).find((words) => sameList(optionsOf(words), wanted.sort()));
+    return joined ? [joined] : parts;
   }
   function boldOutOfSerif(main, document2) {
     const reopen = (names) => names.map((n) => `:${n}:`).join("");
@@ -27796,9 +27812,12 @@ var CustomImportScript = (() => {
           stack.splice(0, stack.length, ...inner);
           return;
         }
-        const groups = outer.map((n) => n.replace(SERIF, "").split("-").slice(1).filter(Boolean)).filter((w) => w.length);
-        const joined = groups.length > 1 ? joinGroups(groups) : groups[0];
-        const bold = joined ? [`start-${joined.join("-")}`] : groups.map((g) => `start-${g.join("-")}`);
+        const parts = survivingMarkers(outer);
+        if (!parts) {
+          stack.splice(0, stack.length, ...inner);
+          return;
+        }
+        const bold = parts.map((words) => `start-${words.join("-")}`);
         node.before(document2.createTextNode(closeAll(outer) + reopen(bold)));
         node.after(document2.createTextNode(closeAll(bold) + reopen(outer)));
       });

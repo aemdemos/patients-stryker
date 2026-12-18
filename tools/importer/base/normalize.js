@@ -207,23 +207,42 @@ const optionsOf = (words) => {
   const { classes, spacing } = parseMarker(words.join('-'));
   return [...classes, ...spacing.map((pair) => pair.join(':'))].sort();
 };
+const sameList = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+// EDS turns ":name:" into a marker only when its digits end the name
+const digitsLast = (words) => [...words.filter((w) => !/\d/.test(w)), ...words.filter((w) => /\d/.test(w))];
+const permutations = (list) => (list.length < 2 ? [list] : list.flatMap((item, i) => permutations(
+  [...list.slice(0, i), ...list.slice(i + 1)],
+).map((rest) => [item, ...rest])));
+const MAX_GROUPS = 4;
+const MAX_WORDS = 6;
 
-// Joins the words of several marker groups into one marker whose options, read with the runtime's
-// own grammar, are exactly the groups' options together (joined words can spell a different
-// option: "light" + "gray", "box-dark" + "gold", "pl" + "xl"). Orders of the groups are tried
-// in turn, words with digits last (EDS turns ":name:" into a marker only when its digits end the
-// name). Returns null when no order keeps the options, and the groups stay separate markers.
-function joinGroups(groups) {
-  const orders = (list) => (list.length < 2 ? [list] : list.flatMap((g, i) => orders(
-    [...list.slice(0, i), ...list.slice(i + 1)],
-  ).map((rest) => [g, ...rest])));
-  const wanted = JSON.stringify(groups.flatMap(optionsOf).sort());
-  const first = [...groups.filter((g) => !g.includes('box')), ...groups.filter((g) => g.includes('box'))];
-  const flat = (order) => {
-    const words = order.flat();
-    return [...words.filter((w) => !/\d/.test(w)), ...words.filter((w) => /\d/.test(w))];
-  };
-  return orders(first).map(flat).find((words) => JSON.stringify(optionsOf(words)) === wanted) || null;
+// The marker words that reopen around a bold run, as a list of markers (each a list of words), or
+// null when no spelling keeps the options. Each open marker loses its font word; the options the
+// runtime grammar reads from what is left must be exactly the options the marker had, minus the
+// font (joined words can spell another option: "light" + "gray", "box-dark" + "gold", "pl" + "xl").
+// The surviving markers join into one when the grammar reads the join as the same options (the
+// orders of up to four markers are tried), else each reopens on its own.
+function survivingMarkers(outer) {
+  const wanted = [];
+  const parts = [];
+  const ok = outer.every((name) => {
+    const words = name.split('-').slice(1);
+    const rest = words.filter((w) => w !== 'serif');
+    const target = optionsOf(words).filter((o) => o !== 'ts-serif');
+    wanted.push(...target);
+    if (!rest.length) return true;
+    const spellings = [rest, ...(rest.length <= MAX_WORDS ? permutations(rest) : [])].map(digitsLast);
+    const spelled = spellings.find((w) => sameList(optionsOf(w), target));
+    if (spelled) parts.push(spelled);
+    return !!spelled;
+  });
+  if (!ok) return null;
+  if (parts.length < 2) return parts;
+  const first = [...parts.filter((g) => !g.includes('box')), ...parts.filter((g) => g.includes('box'))];
+  const orders = [first, ...(parts.length <= MAX_GROUPS ? permutations(parts) : [])];
+  const joined = orders.map((order) => digitsLast(order.flat()))
+    .find((words) => sameList(optionsOf(words), wanted.sort()));
+  return joined ? [joined] : parts;
 }
 
 // Bold inside a serif Text style is the source's Futura bold: every marker open around a bold run
@@ -258,12 +277,14 @@ export function boldOutOfSerif(main, document) {
         stack.splice(0, stack.length, ...inner);
         return;
       }
-      // the surviving size / colour words reopen as one marker when the runtime reads it as the
-      // same options; the bold run itself brings Futura. Otherwise each marker reopens on its own.
-      const groups = outer.map((n) => n.replace(SERIF, '').split('-').slice(1).filter(Boolean))
-        .filter((w) => w.length);
-      const joined = groups.length > 1 ? joinGroups(groups) : groups[0];
-      const bold = joined ? [`start-${joined.join('-')}`] : groups.map((g) => `start-${g.join('-')}`);
+      // the surviving size / colour words reopen as the options they stood for; the bold run itself
+      // brings Futura. When no spelling keeps the options the bold run stays as it is.
+      const parts = survivingMarkers(outer);
+      if (!parts) {
+        stack.splice(0, stack.length, ...inner);
+        return;
+      }
+      const bold = parts.map((words) => `start-${words.join('-')}`);
       node.before(document.createTextNode(closeAll(outer) + reopen(bold)));
       node.after(document.createTextNode(closeAll(bold) + reopen(outer)));
     });

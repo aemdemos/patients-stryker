@@ -20,7 +20,7 @@ let pw;
 try { pw = await import('@playwright/test'); } catch { pw = await import('playwright-core'); }
 const browser = await pw.chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
 const page = await browser.newPage();
-await page.setContent('<body></body>');
+await page.setContent('<body class="corp"></body>');
 await page.addScriptTag({ content: script });
 await page.addScriptTag({ content: readFileSync(markers, 'utf8') });
 const run = (html) => page.evaluate((h) => {
@@ -49,11 +49,16 @@ const decorated = (html) => page.evaluate((h) => {
     for (let el = node.parentElement; el && el !== document.body; el = el.parentElement) {
       el.classList.forEach((c) => { if (/^(color|ts)-|^box-/.test(c)) classes.add(c); });
     }
-    runs.push([node.nodeValue, [...classes].sort()]);
+    const styles = [];
+    for (let el = node.parentElement; el && el !== document.body; el = el.parentElement) {
+      if (el.getAttribute('style')) styles.push(el.getAttribute('style'));
+    }
+    runs.push([node.nodeValue, [...classes].sort(), styles]);
   }
   return runs;
 }, html);
 const classesOf = (runs, text) => runs.find(([t]) => t === text)?.[1];
+const stylesOf = (runs, text) => runs.find(([t]) => t === text)?.[2];
 
 // the size survives on the bold run, no font class is added, and the tail renders as the
 // text before the bold run does (stacked markers keep only the inner style in the runtime)
@@ -72,36 +77,83 @@ runs = await decorated('<p>:start-light::start-serif-gray-xl:<strong>Bold</stron
 assert.deepStrictEqual(classesOf(runs, 'Bold'), ['color-grey', 'ts-light', 'ts-xl']);
 runs = await decorated('<p>:start-serif-light-gray-xl:<strong>Bold</strong> tail:end:</p>');
 assert.deepStrictEqual(classesOf(runs, 'Bold'), ['color-light-gray', 'ts-xl']);
-// the other collisions of joined words: padding and margin steps ("pl" + "xl" is a different
-// option), and genuine compound options that stay one
-runs = await decorated('<p>:start-serif-pl::start-xl:<strong>Bold</strong> tail:end::end:</p>');
+// the other collisions of joined words: padding and margin steps ("pl" + "xl", "m" + "xl" are
+// different options when joined), and genuine compound options that stay one
+runs = await decorated('<p>:start-pl::start-serif-xl:<strong>Bold</strong> tail:end::end:</p>');
 assert.deepStrictEqual(classesOf(runs, 'Bold'), ['ts-pl', 'ts-xl']);
+assert.deepStrictEqual(stylesOf(runs, 'Bold'), []);
+runs = await decorated('<p>:start-m::start-serif-xl:<strong>Bold</strong> tail:end::end:</p>');
+assert.deepStrictEqual(classesOf(runs, 'Bold'), ['ts-m', 'ts-xl']);
+assert.deepStrictEqual(stylesOf(runs, 'Bold'), []);
+runs = await decorated('<p>:start-serif-pl-xl:<strong>Bold</strong> tail:end:</p>');
+assert.deepStrictEqual(classesOf(runs, 'Bold'), []);
+assert.deepStrictEqual(stylesOf(runs, 'Bold'), ['padding-left: var(--space-section);']);
 runs = await decorated('<p>:start-serif-box-dark-gold-xl:<strong>Bold</strong> tail:end:</p>');
 assert.deepStrictEqual(classesOf(runs, 'Bold'), ['box-dark-gold', 'ts-xl']);
-// every ordered pair of option words: the markers before the bold run read, with the runtime
-// grammar, as exactly the options of the two original markers
-const bad = await page.evaluate(() => {
-  const { parseMarker, COLOURS, SIZES, BOXES, SPACING, STEPS } = window.Markers;
+// within one marker the removed serif can join its neighbours into another option: the words
+// reopen in an order that reads as the same options (a single marker is checked too) ...
+runs = await decorated('<p>:start-light-serif-gray:<strong>Bold</strong> tail:end:</p>');
+assert.deepStrictEqual(classesOf(runs, 'Bold'), ['color-grey', 'ts-light']);
+runs = await decorated('<p>:start-pl-serif-xl:<strong>Bold</strong> tail:end:</p>');
+assert.deepStrictEqual(classesOf(runs, 'Bold'), ['ts-pl', 'ts-xl']);
+assert.deepStrictEqual(stylesOf(runs, 'Bold'), []);
+// ... and the digit word goes last
+assert.ok((await run('<p>:start-serif-hl45-gold:<strong>Bold</strong> tail:end:</p>')).includes(':start-gold-hl45:<strong>'));
+// more open markers than the join tries: no unbounded work, options still kept
+const deep = Array.from({ length: 12 }, (_, i) => `:start-${i ? 'xl' : 'serif'}-gold:`).join('');
+assert.ok((await run(`<p>${deep}<strong>Bold</strong> tail${':end:'.repeat(12)}</p>`)).includes('<strong>'));
+// every pair of option words, in two markers (serif in either) and in one marker (serif first or
+// between): the markers reopened around the bold run read, with the runtime grammar, as exactly
+// the original options without the font, with digit words last; when none does the bold run stays
+const result = await page.evaluate(() => {
+  const {
+    parseMarker, COLOURS, FONTS, SIZES, DECORATIONS, SPACING, STEPS,
+  } = window.Markers;
   const spacing = Object.keys(SPACING).flatMap((w) => Object.keys(STEPS).map((s) => `${w}-${s}`));
-  const tokens = [...COLOURS, 'gray', ...SIZES, 'rule-gold', ...BOXES, ...spacing, 'hl45'];
+  const tokens = [...COLOURS, 'gray', ...FONTS.filter((f) => f !== 'serif'), ...SIZES,
+    'xxxl', 'xxxxl', 'hl15', 'hl2', 'hl3', 'hl45', ...DECORATIONS, ...spacing,
+    ...Object.keys(SPACING), ...Object.keys(STEPS)];
   const options = (name) => {
     const { classes, spacing: sp } = parseMarker(name);
-    return JSON.stringify([...classes, ...sp.map((x) => x.join(':'))].sort());
+    return [...classes, ...sp.map((x) => x.join(':'))].sort();
+  };
+  const counts = {
+    joined: 0, separate: 0, untouched: 0, total: 0,
   };
   const failures = [];
-  tokens.forEach((a) => tokens.forEach((b) => {
-    document.body.innerHTML = `<p>:start-serif-${a}::start-${b}:x <strong>y</strong> z:end::end:</p>`;
+  const forms = [
+    (a, b) => [`:start-serif-${a}:`, `:start-${b}:`],
+    (a, b) => [`:start-${a}:`, `:start-serif-${b}:`],
+    (a, b) => [`:start-serif-${a}-${b}:`],
+    (a, b) => [`:start-${a}-serif-${b}:`],
+  ];
+  forms.forEach((form) => tokens.forEach((a) => tokens.forEach((b) => {
+    const open = form(a, b);
+    const input = `<p>${open.join('')}x <strong>y</strong> z${':end:'.repeat(open.length)}</p>`;
+    document.body.innerHTML = input;
     window.Normalize.boldOutOfSerif(document.body, document);
     const html = document.body.innerHTML;
-    const open = html.match(/((?::start-[a-z0-9-]+:)+)<strong>/);
-    const names = open ? [...open[1].matchAll(/:start-([a-z0-9-]+):/g)].map((m) => m[1]) : [];
-    const all = JSON.stringify([...JSON.parse(options(a)), ...JSON.parse(options(b))].sort());
-    const got = JSON.stringify(names.flatMap((n) => JSON.parse(options(n))).sort());
-    if (got !== all) failures.push([a, b, html]);
-  }));
-  return failures;
+    counts.total += 1;
+    if (html === input) {
+      counts.untouched += 1;
+      return;
+    }
+    const run = html.match(/((?::start-[a-z0-9-]+:)*)<strong>/)[1];
+    const names = [...run.matchAll(/:start-([a-z0-9-]+):/g)].map((m) => m[1]);
+    if (names.length === 1) counts.joined += 1; else counts.separate += 1;
+    const want = open.flatMap((m) => options(m.slice(7, -1)).filter((o) => o !== 'ts-serif')).sort();
+    const got = names.flatMap(options).sort();
+    const digitsLast = names.every((n) => {
+      const words = n.split('-');
+      return words.findLastIndex((w) => !/\d/.test(w)) < words.findIndex((w) => /\d/.test(w))
+        || !words.some((w) => /\d/.test(w));
+    });
+    if (JSON.stringify(got) !== JSON.stringify(want) || !digitsLast) failures.push([open.join(''), html]);
+  })));
+  return { counts, failures };
 });
-assert.deepStrictEqual(bad, [], `marker joins changed options: ${JSON.stringify(bad.slice(0, 3))}`);
+console.log('marker pairs:', JSON.stringify(result.counts));
+assert.deepStrictEqual(result.failures, [], `marker joins changed options: ${JSON.stringify(result.failures.slice(0, 3))}`);
 // bold nested in another inline element
 const nested = await run('<p>:start-serif:Water<sub><strong>2</strong></sub> end:end:</p>');
 assert.ok(!/:start-serif:(?:(?!:end:)[^])*<strong>/.test(nested), `bold left inside serif: ${nested}`);
