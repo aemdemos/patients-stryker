@@ -27728,11 +27728,91 @@ var CustomImportScript = (() => {
     if (figure(el3) || figure(el3.previousElementSibling)) return null;
     return { size: simple.size, runs };
   }
+  function mixedHeading(el3, document2) {
+    const sizeOf = /* @__PURE__ */ new Map();
+    const italics = /* @__PURE__ */ new Set();
+    const texts = [];
+    const walker = document2.createTreeWalker(el3, 4);
+    while (walker.nextNode()) texts.push(walker.currentNode);
+    const stack = [];
+    let seen = false;
+    const parsed = [];
+    const ok = texts.every((node) => node.nodeValue.split(MARKER).every((part) => {
+      const open = part.match(START);
+      if (open) {
+        seen = true;
+        const words = wordsOf(open[1]);
+        if (!words.every((w) => FONTS.includes(w) || HEADING_SIZES2.includes(w))) return false;
+        stack.push(words);
+      } else if (part === ":end:") {
+        return !!stack.pop();
+      } else if (part) {
+        const words = stack.flat();
+        parsed.push({ node, text: part, serif: words.includes("serif"), size: words.find((w) => HEADING_SIZES2.includes(w)) || "" });
+      }
+      return true;
+    }));
+    if (!ok || !seen || stack.length) return false;
+    const bySource = /* @__PURE__ */ new Map();
+    parsed.forEach((seg) => {
+      const plain = seg.serif && !BLANK.test(seg.text) && seg.node.parentElement === el3;
+      const made = plain ? italic(seg.text, document2) : [document2.createTextNode(seg.text)];
+      if (!bySource.has(seg.node)) bySource.set(seg.node, []);
+      bySource.get(seg.node).push(...made);
+      if (plain) made.forEach((n) => {
+        if (n.nodeName === "EM") italics.add(n);
+      });
+      made.forEach((n) => {
+        if (!BLANK.test(n.nodeValue)) sizeOf.set(n, seg.size);
+      });
+    });
+    texts.forEach((node) => {
+      const made = bySource.get(node) || [];
+      node.replaceWith(...made);
+    });
+    const sizeIn = (node) => {
+      if (sizeOf.has(node)) return sizeOf.get(node);
+      const w = document2.createTreeWalker(node, 4);
+      while (w.nextNode()) {
+        if (sizeOf.has(w.currentNode)) return sizeOf.get(w.currentNode);
+      }
+      return "";
+    };
+    const kids = [...el3.childNodes];
+    const title = kids.map(sizeIn).find(Boolean) || "";
+    let cut = kids.findIndex((n, i) => {
+      const size = sizeIn(n);
+      return size && size !== title && kids.slice(0, i).some((k) => k.nodeName === "BR");
+    });
+    if (cut < 0) cut = kids.length;
+    let moved = kids.slice(cut);
+    const copySize = moved.map(sizeIn).find(Boolean) || "";
+    const head = trimEnds(kids.slice(0, cut));
+    moved = trimEnds(moved).map((n) => italics.has(n) ? document2.createTextNode(n.textContent) : n);
+    el3.replaceChildren(...head);
+    if (moved.length) {
+      const p = document2.createElement("p");
+      p.append(...moved);
+      if (copySize) {
+        p.prepend(document2.createTextNode(`:start-${copySize}:`));
+        p.append(document2.createTextNode(":end:"));
+      }
+      el3.after(p);
+    }
+    if (title) {
+      el3.prepend(document2.createTextNode(`:start-${title}:`));
+      el3.append(document2.createTextNode(":end:"));
+    }
+    return true;
+  }
   function fixHeading(el3, document2) {
     const runs = runsOf(el3);
-    if (!runs?.some((run) => run.stack.flatMap(wordsOf).some((w) => FONTS.includes(w)))) return;
-    const simple = simpleSize(runs, HEADING_SIZES2, false);
-    if (!simple) return;
+    const simple = runs && simpleSize(runs, HEADING_SIZES2, false);
+    if (!simple) {
+      mixedHeading(el3, document2);
+      return;
+    }
+    if (!runs.some((run) => run.stack.flatMap(wordsOf).some((w) => FONTS.includes(w)))) return;
     el3.replaceChildren(...headingNodes(runs, simple.size, document2));
   }
   function makeHeading(el3, tag, banner, document2) {

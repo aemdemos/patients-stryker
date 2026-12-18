@@ -64,5 +64,39 @@ const classes = await page.evaluate((h) => {
 }, '<h1>T</h1><p>:start-serif-hl3:Your:end::start-hl3: <strong>way</strong>:end:</p>');
 assert.ok(!classes.includes('ts-serif'), classes.join());
 
+// the Code of Conduct pattern: the intro line is the H1, the source title the H2 under it
+out = clean(await run('<div><p>:start-serif-hl45:We do what\'s right:end:</p><h1>Code of Conduct</h1></div>'));
+assert.strictEqual((out.match(/<h1/g) || []).length, 1);
+assert.ok(out.includes('<h1>:start-hl45:<em>We do what\'s right</em>:end:</h1>'), out);
+assert.ok(out.includes('<h2>Code of Conduct</h2>'), out);
+
+// a heading with a marker inside its bold runs across a line break keeps one size marker
+out = clean(await run('<h1>:start-hl3:Meet Stryker at&nbsp;<br>:end:<strong>:start-hl3:Premier <br>Breakthroughs:end:</strong><br></h1>'));
+assert.strictEqual(out, '<h1>:start-hl3:Meet Stryker at&nbsp;<br><strong>Premier <br>Breakthroughs</strong>:end:</h1>', out);
+
+// a heading holding its intro copy at a second size: the copy moves to a paragraph under it
+out = clean(await run('<h1>:start-hl3:<strong><em>Let\'s get started.</em></strong> :end:<br>:start-hl15:Please fill out the form.:end:</h1>'));
+assert.strictEqual(
+  out,
+  '<h1>:start-hl3:<strong><em>Let\'s get started.</em></strong>:end:</h1><p>:start-hl15:Please fill out the form.:end:</p>',
+  out,
+);
+out = clean(await run('<h1>:start-hl3:Title:end:<br>:start-serif-hl2:More. <br>Even more.:end:</h1>'));
+assert.ok(out.includes('<p>:start-hl2:More. <br>Even more.:end:</p>') && !out.includes('<em>'), out);
+
+// real CSS, body.corp.standardised.base: serif words of a heading in a block are the Egyptienne face,
+// the gold bold + italic words keep Futura
+const css = ['styles/styles.css', 'styles/styles-corp.css', 'templates/base/base.css',
+  'blocks/cards-corp/cards-corp.css', 'blocks/columns/columns.css', 'blocks/columns/columns-corp.css']
+  .map((f) => readFileSync(join(here, '../..', f), 'utf8')).join('\n');
+await page.setContent('<body class="corp standardised base"><main><div class="section">'
+  + '<div class="cards-corp block"><ul><li><div><h3>A <em id="c">history of</em> <strong><em id="cg">innovation</em></strong></h3></div></li></ul></div>'
+  + '<div class="columns block"><div><div><h2><em id="k">control</em></h2></div></div></div>'
+  + '</div></main></body>');
+await page.addStyleTag({ content: css });
+const families = await page.evaluate(() => ['c', 'cg', 'k'].map((id) => getComputedStyle(document.getElementById(id)).fontFamily));
+assert.ok(/Egyptienne/.test(families[0]) && /Egyptienne/.test(families[2]), families.join(' | '));
+assert.ok(!/Egyptienne/.test(families[1]), families.join(' | '));
+
 await browser.close();
 console.log('banner-headings: ok');
