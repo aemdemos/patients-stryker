@@ -663,8 +663,8 @@ screen). After three rounds of mockups (`tools/review-mockups/`, local only) the
   block of what is positioned inside it (each row's hidden tag labels made the page as tall as
   the list before). Narrower, the page scrolls as before, the panel under the list.
 - **The panel's filters** (19 Dec 2026): Clear all filters on top (the same as the summary's),
-  then **Search for page(s)** as the first filter; Compact is one list in the order Batch, Tag,
-  Group, Owner, QA checklist, Template, Area, then the switches (only representative pages, new
+  then **Search for page(s)** as the first filter; both styles list the filters in the order Batch,
+  Tag, Group, Owner, QA checklist, Template, Area, then the switches (only representative pages, new
   since my last visit); FILTERS and MANAGE in capitals.
 - **The QA checklist filter** (here and in the review tool's Filter) asks plainly: Still to check
   (at least one of the ticked categories not checked yet) or All checked. Both are greyed out until a

@@ -941,18 +941,19 @@ function drawFacets(f = getFilters()) {
     }, (c) => all.filter((p) => !p.checks?.[c]).length, 'sp'),
   );
   const newCount = all.filter((p) => p.isNew).length;
+  // (19 Dec 2026: the same order as the Compact style, then the switches)
   box.replaceChildren(...[
+    list('batch', 'Batch'),
+    list('tag', 'Tag'),
+    list('group', 'Group'),
+    list('owner', 'Owner'),
+    checklist,
     list('template', 'Template'),
     list('area', 'Area'),
-    checklist,
-    list('tag', 'Tag'),
-    list('owner', 'Owner'),
-    list('group', 'Group'),
     toggle('Only representative pages', f.reps, (e) => {
       setFilters({ reps: e.target.checked });
       filtersChanged({ keep: 'lists' });
     }, 'one per group'),
-    list('batch', 'Batch'),
     toggle('New since my last visit', $('.st-new').checked, (e) => {
       $('.st-new').checked = e.target.checked;
       filtersChanged({ keep: 'lists' });
