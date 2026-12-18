@@ -762,7 +762,7 @@ function filtersChanged({ keep = null, fromElsewhere = false } = {}) {
  * checked): its summary says what it shows; a change filters at once
  */
 function drawCheckFilter(f = getFilters()) {
-  $('.st-checks-sum').textContent = f.checks.length ? `QA checklist: ${checkFilterWords(f)}` : 'QA checklist';
+  $('.st-checks-sum').textContent = f.checks.length ? `QA checklist: ${checkFilterWords(f)}` : 'QA checklist: All';
   $('.st-checks-sum').classList.toggle('st-checks-on', f.checks.length > 0);
   // (not while a tick in it is in use: it keeps its focus)
   if ($('.st-checks-body').contains(document.activeElement)) return;
@@ -1475,6 +1475,7 @@ function drawSummary(list) {
   )));
   $('.st-clear').hidden = !chips.length;
   $('.st-clear').disabled = !chips.length;
+  $('.sp-clear-all').disabled = !chips.length;
 }
 
 function draw() {
@@ -1765,11 +1766,12 @@ async function start() {
   $('.st-new').checked = !!view.onlyNew;
   mountMultis();
   showFilters();
-  $('.st-clear').addEventListener('click', () => {
+  // (Clear all: in the summary under the tabs, and on top of the panel's filters)
+  ['.st-clear', '.sp-clear-all'].forEach((sel) => $(sel).addEventListener('click', () => {
     clearFilters();
     $('.st-new').checked = false;
     filtersChanged();
-  });
+  }));
   // (the tool changed them, in another tab: they are the open view's)
   onFiltersChange(() => filtersChanged({ fromElsewhere: true }));
   setUpPanel();

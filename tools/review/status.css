@@ -421,3 +421,17 @@ body.sp-scrolled .st-tiles { max-block-size: 0; margin-block-end: 0; overflow: h
 /* (the list is the containing block of what is positioned inside it, e.g. each row's hidden tag
    labels: else they reach out of the list and make the page as tall as the list) */
 .sp-page .st-table { position: relative; }
+
+/* 19 Dec 2026: Clear all filters on top of the panel's filters; the search as their first
+   category; Compact as one list (Batch, Tag, Group, Owner, QA checklist, Template, Area), then
+   the switches; FILTERS and MANAGE in capitals */
+.sp-clear-all { box-sizing: border-box; inline-size: 100%; margin: 0 0 12px; }
+.sp-clear-all:disabled { opacity: 0.45; cursor: default; }
+.sp-search-head { margin: 0 0 6px; font-size: var(--fs-l); font-weight: 800; }
+.sp-search-head label { cursor: pointer; }
+.sp-body > .st-search { margin-block-end: 10px; }
+.sp-compact-list { display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-top: 1px solid var(--c-line); }
+.sp-compact-switches { display: grid; gap: 6px; padding: 10px 0; border-top: 1px solid var(--c-line); }
+.sp-body-head > b { letter-spacing: 0.04em; text-transform: uppercase; }
+.sp-vtab { letter-spacing: 0.06em; text-transform: uppercase; }
+.sp-compact .st-checks-sum::after { content: " \25BE"; opacity: 0.6; }

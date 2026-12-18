@@ -77,27 +77,40 @@ export const checkFilterWords = (f) => `${f.checks.map(checkLabel).join(', ')} $
 export function checkFilter(f, set, countLeft = null, prefix = 'rv') {
   const name = `${prefix}-checks-mode-${Math.random().toString(36).slice(2, 7)}`;
   const now = f.checkMode === 'done' ? 'done' : 'missing';
+  // (the categories ticked now: each tick adds to them, even before the list is drawn again)
+  let ticked = [...f.checks];
+  const hint = el('small', { class: `${prefix}-checks-hint` }, 'Tick one or more categories below first.');
+  const radios = [];
   const modes = el(
     'div',
     { class: `${prefix}-checks-mode`, role: 'radiogroup', 'aria-label': 'QA checklist: which pages' },
     el('p', { class: `${prefix}-checks-q` }, 'Show the pages where the categories ticked below are…'),
-    ...CHECK_MODES.map(([value, label, hint]) => el(
-      'label',
-      { class: `${prefix}-checks-way` },
-      el('input', {
+    ...CHECK_MODES.map(([value, label, help]) => {
+      const radio = el('input', {
         type: 'radio', name, value, checked: now === value, onchange: () => set({ checkMode: value }),
-      }),
-      el('span', {}, el('b', {}, label), el('small', {}, hint)),
-    )),
+      });
+      radios.push(radio);
+      return el('label', { class: `${prefix}-checks-way` }, radio, el('span', {}, el('b', {}, label), el('small', {}, help)));
+    }),
+    hint,
   );
+  // (19 Dec 2026: the two ways do nothing without a category: greyed out until one is ticked)
+  const sync = () => {
+    radios.forEach((r) => { r.disabled = !ticked.length; });
+    modes.classList.toggle(`${prefix}-checks-off`, !ticked.length);
+    hint.hidden = ticked.length > 0;
+  };
   const boxes = CHECK_CATEGORIES.map((c) => el('label', { class: `${prefix}-check ${prefix}-checks-cat` }, el('input', {
     type: 'checkbox',
     checked: f.checks.includes(c),
     'data-category': c,
     onchange: (e) => {
-      const kept = f.checks.filter((x) => x !== c);
-      set({ checks: e.target.checked ? [...kept, c] : kept });
+      ticked = ticked.filter((x) => x !== c);
+      if (e.target.checked) ticked.push(c);
+      sync();
+      set({ checks: [...ticked] });
     },
   }), `${checkLabel(c)}${countLeft ? ` (${countLeft(c)} to check)` : ''}`));
+  sync();
   return el('div', { class: `${prefix}-checks-filter` }, modes, el('div', { class: `${prefix}-checks-cats` }, ...boxes));
 }

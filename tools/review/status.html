@@ -44,25 +44,28 @@
             <button type="button" data-style="compact" aria-pressed="false">Compact</button>
           </span>
         </div>
-        <input type="search" class="st-search" placeholder="Search titles and paths" aria-label="Search the titles and paths">
+        <button type="button" class="rs-btn sp-clear-all" title="Every filter off (the sort stays); the review tool's filters are the same">Clear all filters</button>
+        <h3 class="sp-search-head"><label for="sp-search">Search for page(s)</label></h3>
+        <input type="search" id="sp-search" class="st-search" placeholder="Words of the title or path" aria-label="Search for pages: words of the title or path">
         <div class="sp-lists" data-style-body="lists"></div>
         <div class="sp-compact" data-style-body="compact" hidden>
-          <section><h3>Which pages</h3><div>
-            <span class="st-ms" data-for="template"></span>
-            <span class="st-ms" data-for="area"></span>
-            <span class="st-ms" data-for="group"></span>
+          <!-- (19 Dec 2026: one list, in this order) -->
+          <div class="sp-compact-list">
             <span class="st-ms" data-for="batch"></span>
-            <label class="st-check"><input type="checkbox" class="st-reps"> Only representative pages <small>(one per group)</small></label>
-          </div></section>
-          <section><h3>Who works on them</h3><div><span class="st-ms" data-for="owner"></span></div></section>
-          <section><h3>Your marks</h3><div>
             <span class="st-ms" data-for="tag"></span>
+            <span class="st-ms" data-for="group"></span>
+            <span class="st-ms" data-for="owner"></span>
             <details class="st-checks-box">
               <summary class="st-checks-sum">QA checklist</summary>
               <div class="st-checks-body"></div>
             </details>
-          </div></section>
-          <section><h3>Activity</h3><div><label class="st-check"><input type="checkbox" class="st-new"> New since my last visit</label></div></section>
+            <span class="st-ms" data-for="template"></span>
+            <span class="st-ms" data-for="area"></span>
+          </div>
+          <div class="sp-compact-switches">
+            <label class="st-check"><input type="checkbox" class="st-reps"> Only representative pages <small>(one per group)</small></label>
+            <label class="st-check"><input type="checkbox" class="st-new"> New since my last visit</label>
+          </div>
         </div>
       </div>
       <div class="sp-body" data-body="manage" hidden>
