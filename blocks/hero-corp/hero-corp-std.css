@@ -42,7 +42,7 @@ body.corp.standardised .hero-corp {
   --corp-image-slide-next-line-height-s: 1.4286; /* later lines below 900px */
   --corp-image-slide-line-height: 1.35;
 
-  /* the large headline sizes (Text style hl15, hl2, hl3, hl45) switch with the hero: 2vw a step
+  /* the large headline sizes (Text style hl15, hl2, hl25, hl3, hl45) switch with the hero: 2vw a step
      below 900px, as on stryker.com's phone hero up to 840px (Neptune S at 700px: the hl2 title
      28px, the hl15 subline 21px), a hundredth of the content width from 900px (styles-corp.css
      switches it at 600px for the rest of the page) */
@@ -342,16 +342,30 @@ body.corp.standardised .hero-corp.image-slide:has(.hero-corp-image-mobile):not(.
   padding: var(--hero-box-pad) var(--corp-slide-phone-inset, 5%) var(--hero-box-pad) var(--hero-box-pad);
 }
 
+/* …a boxed headline (box-*) over the mobile image starts at the 5% itself, with its own padding
+   inside (stryker.com mobile_Overlay: the box 20px in at 390px, A building WELL done, Why AEDs
+   belong on back-to-school checklists); from 900px the rule below sets the box's place again */
+body.corp.standardised .hero-corp.image-slide:has(.hero-corp-image-mobile):not(.mobile-below, .mobile-above):where(:has(.hero-corp-headline:is(.box-white, .box-gold, .box-blue, .box-gray, .box-dark, .box-gold-gradient, .box-purple-gradient, .box-blue-gradient, .box-purple, .box-teal, .box-black, .box-pale-gray, .box-mid-gray, .box-dark-gold, .box-gray-gradient, .box-teal-gradient, .box-orange-gradient))) > div:last-child {
+  --hero-box-pad: var(--corp-slide-phone-inset, 5%);
+}
+
 /* framed: in the page width with a soft shadow (stryker.com fullWidthImageHero / fullWidthImage
    with the dimensional box) */
 body.corp.standardised .hero-corp.image-slide.framed {
   box-shadow: var(--shadow-soft);
 }
 
-/* the headline box keeps its lines' margins inside, as the source lines do */
+/* the headline box keeps its lines' margins inside, as the source lines do; on phones below the
+   image, the space above it too (stryker.com: the box 28px under the image at 390px, What
+   everyone should know about arthritis) */
 body.corp.standardised .hero-corp.image-slide .hero-corp-headline {
   display: flow-root;
-  margin-bottom: var(--space-block-l);
+  margin-block: var(--space-block-l);
+}
+
+/* …not over the image or above it (the space above would push the box down / sit at the top) */
+body.corp.standardised .hero-corp.image-slide:where(.mobile-above, :has(.hero-corp-image-mobile):not(.mobile-below)) .hero-corp-headline {
+  margin-top: 0;
 }
 
 /* the headline box: transparent, or coloured by box-* with a 20px inset */
@@ -464,6 +478,50 @@ body.corp.standardised .hero-corp.image-slide.mobile-text-black .hero-corp-headl
   color: var(--color-black);
 }
 
+/* a headline that is one Text style size with Bold and plain words in it (`:start-hl45:<strong>
+   Making a difference</strong> through mentorship:end:`): Futura sits higher in a line than
+   Egyptienne, so a line holding a Futura and an Egyptienne box came out taller than the others
+   (Making a difference 57 vs 47px at 390, Going the distance 105 vs 86px at 1440, Neurotech 47 vs
+   37px). Every line now takes the outer run's line height alone: a Futura box when the headline
+   opens with the Bold words (their first line stays where it was), its own Egyptienne box when
+   it opens with plain words; the runs inside don't stretch it. Not for all-Bold headlines or a
+   size inside the run (their lines are even) */
+body.corp.standardised .hero-corp.image-slide .hero-corp-headline :is(h1, h2, h3, p) > span.text-marker:only-child:not(.ts-serif, .ts-sans, .ts-body, :has(.text-marker)):has(> .hero-corp-subline):has(> strong:first-child) {
+  font-family: var(--display-font-family);
+}
+
+body.corp.standardised .hero-corp.image-slide .hero-corp-headline :is(h1, h2, h3, p) > span.text-marker:only-child:not(.ts-serif, .ts-sans, .ts-body, :has(.text-marker)):has(> .hero-corp-subline):has(> strong:first-child) > :not(strong) {
+  font-family: var(--heading-font-family);
+}
+
+body.corp.standardised .hero-corp.image-slide .hero-corp-headline :is(h1, h2, h3, p) > span.text-marker:only-child:not(.ts-serif, .ts-sans, .ts-body, :has(.text-marker)):has(> .hero-corp-subline):has(> strong:first-child) * {
+  line-height: 0;
+}
+
+body.corp.standardised .hero-corp.image-slide .hero-corp-headline :is(h1, h2, h3, p) > span.text-marker:only-child:not(.ts-serif, .ts-sans, .ts-body, :has(.text-marker)):has(> .hero-corp-subline):not(:has(> strong:first-child)) > strong,
+body.corp.standardised .hero-corp.image-slide .hero-corp-headline :is(h1, h2, h3, p) > span.text-marker:only-child:not(.ts-serif, .ts-sans, .ts-body, :has(.text-marker)):has(> .hero-corp-subline):not(:has(> strong:first-child)) > strong * {
+  line-height: 0;
+}
+
+/* a headline whose Bold title and plain subline share one Text style size (`:start-hl2:<strong>
+   :start-l:…:end:</strong> :start-l:…:end::end:`, What everyone should know about arthritis, A
+   building WELL done): Futura and Egyptienne sit at different heights in a line, so a line
+   holding both came out about 4px taller than the others (30 vs 26px at 390). Every line now
+   takes the outer run's line height (a Futura box of the size's 1.35 lines), the runs inside
+   don't stretch it */
+body.corp.standardised .hero-corp.image-slide .hero-corp-headline :is(h1, h2, h3, p) > span.text-marker:only-child:has(> strong > .ts-l .hero-corp-title):has(> .ts-l > .hero-corp-subline) {
+  font-family: var(--display-font-family);
+  line-height: calc(var(--heading-line-height-hero) * 1.25em);
+}
+
+body.corp.standardised .hero-corp.image-slide .hero-corp-headline :is(h1, h2, h3, p) > span.text-marker:only-child:has(> strong > .ts-l .hero-corp-title):has(> .ts-l > .hero-corp-subline) > :not(strong) {
+  font-family: var(--heading-font-family);
+}
+
+body.corp.standardised .hero-corp.image-slide .hero-corp-headline :is(h1, h2, h3, p) > span.text-marker:only-child:has(> strong > .ts-l .hero-corp-title):has(> .ts-l > .hero-corp-subline) * {
+  line-height: 0;
+}
+
 body.corp.standardised .hero-corp.image-slide .hero-corp-headline :is(strong, b) {
   font-family: var(--display-font-family-bold);
   font-weight: var(--font-weight-bold);
@@ -481,7 +539,6 @@ body.corp.standardised .hero-corp.image-slide p.button-wrapper {
 
 /* stripe-gold / stripe-gradient: a 34px full-width band under the slide */
 body.corp.standardised .hero-corp.image-slide:is(.stripe-gold, .stripe-gradient) {
-  padding-bottom: var(--space-block-l);
   border-bottom: var(--corp-image-slide-stripe-height) solid var(--color-accent);
 }
 
@@ -648,11 +705,8 @@ body.corp.standardised .hero-corp.image-slide.headline-fit > div:first-child :is
   }
 
   body.corp.standardised .hero-corp.image-slide .hero-corp-headline {
+    margin-top: 0;
     margin-bottom: var(--space-inset-l);
-  }
-
-  body.corp.standardised .hero-corp.image-slide:is(.stripe-gold, .stripe-gradient) {
-    padding-bottom: 0;
   }
 
   /* from 900px mobile-text-black no longer applies: the lines, Text style colours, gold

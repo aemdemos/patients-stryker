@@ -85,8 +85,8 @@ export const areaLabel = (area) => {
 // (7 Dec 2026: by the page path, as the customer reads the pages; it was the title)
 export const ORDERS = { waiting: 'Assigned to me first', recent: 'Latest activity first', path: 'Page path (A–Z)' };
 export const STATE_ORDER = {
-  reviewer: ['waiting-customer', 'waiting-aoe', 'in-review', 'resolved', 'approved', 'unreviewed', 'skipped', 'unpublished'],
-  aoe: ['waiting-aoe', 'waiting-customer', 'in-review', 'resolved', 'approved', 'unreviewed', 'skipped', 'unpublished'],
+  reviewer: ['waiting-customer', 'waiting-aoe', 'in-review', 'resolved', 'approved', 'provisional', 'unreviewed', 'skipped', 'unpublished'],
+  aoe: ['waiting-aoe', 'waiting-customer', 'in-review', 'resolved', 'approved', 'provisional', 'unreviewed', 'skipped', 'unpublished'],
 };
 
 /**

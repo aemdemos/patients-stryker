@@ -117,7 +117,7 @@ try {
   await open(A);
   await p.click(approveBtn);
   const asked = await p.waitForSelector('dialog.ui-dialog[open] .ui-ask', { timeout: 2500 }).then(() => true).catch(() => false);
-  const alone = await p.waitForFunction(() => document.querySelector('.rv-status-banner strong').textContent === 'Approved as is', null, { timeout: 15000 }).then(() => true).catch(() => false);
+  const alone = await p.waitForFunction(() => document.querySelector('.rv-status-banner strong').textContent === 'Approved', null, { timeout: 15000 }).then(() => true).catch(() => false);
   await p.waitForTimeout(2500);
   const ov1 = await (await fetch(`${webBase(TEST.ns)}/overview`, { headers: { 'x-review-invite': rev.token, origin: 'http://localhost:3220' } })).json();
   const repAfter = ov1.pages?.find((x) => x.page === B);
@@ -134,11 +134,11 @@ try {
   await p.click('dialog.ui-dialog button:has-text("Cancel")');
   await p.waitForTimeout(1500);
   const cancelled = await p.evaluate(() => document.querySelector('.rv-status-banner strong').textContent);
-  check('… Cancel: nothing approved', cancelled !== 'Approved as is', cancelled);
+  check('… Cancel: nothing approved', cancelled !== 'Approved', cancelled);
   await p.click(approveBtn);
   await p.waitForSelector('dialog.ui-dialog[open] .ui-ask', { timeout: 10000 });
   await p.click('dialog.ui-dialog button:has-text("Approve the group")');
-  const approved = await p.waitForFunction(() => document.querySelector('.rv-status-banner strong').textContent === 'Approved as is', null, { timeout: 15000 }).then(() => true).catch(() => false);
+  const approved = await p.waitForFunction(() => document.querySelector('.rv-status-banner strong').textContent === 'Approved', null, { timeout: 15000 }).then(() => true).catch(() => false);
   await p.waitForTimeout(2500);
   const ov2 = await (await fetch(`${webBase(TEST.ns)}/overview`, { headers: { 'x-review-invite': rev.token, origin: 'http://localhost:3220' } })).json();
   const other = ov2.pages?.find((x) => x.page === A);

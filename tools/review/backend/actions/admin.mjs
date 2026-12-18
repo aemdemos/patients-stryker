@@ -314,6 +314,13 @@ async function run(params) {
         approved: 'approved',
         'approved as is': 'approved',
         resolved: 'approved',
+        // (the names since 18 Dec 2026)
+        'resolved approved': 'approved',
+        'provisionally approved': 'provisional',
+        'provisionally approve': 'provisional',
+        provisional: 'provisional',
+        'assigned to adobe': 'waiting-aoe',
+        'assigned to stryker': 'waiting-customer',
         skip: 'skip',
         skipped: 'skip',
         'skip don t migrate': 'skip',
@@ -325,6 +332,7 @@ async function run(params) {
         'waiting for the customer': 'waiting-customer',
         'waiting customer': 'waiting-customer',
         'not reviewed yet': '',
+        'not reviewed': '',
         clear: '',
       };
       const stateOf = (t) => {

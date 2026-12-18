@@ -566,6 +566,28 @@ name; without one it is just its colour.
   popover: a colour or No tag).
 - **Review page:** the page's tags under its owners in the status panel, to tick the same way.
 
+## Status names and Provisionally Approved (18 Dec 2026)
+
+The page statuses were renamed with the client (the stored values stay): **Assigned to Adobe**
+(waiting-aoe), **Assigned to Stryker** (waiting-customer), In review, **Resolved & Approved**
+(resolved), **Approved** (approved), **Not reviewed** (unreviewed), Skipped: not migrated, and
+Not published yet. The names live in one place, `threads.js` `STATE_LABELS`, used by every page.
+The teams keep their names elsewhere (AOE Team, Reviewers) for now.
+
+**Provisionally Approved** is new: a page the client approves without reviewing it (a less
+important one), so they can tell those apart from the pages reviewed and approved.
+- Set by the reviewers only (`provisional` in `STATES_BY_ROLE.reviewer`), with the review page's
+  **Provisionally approve** button or the Status page's selection bar; pressing it again clears it,
+  and it can be changed to any other status later.
+- It **counts as approved** everywhere (`APPROVED_STATES`, `isApprovedState`: Resolved & Approved,
+  Approved, Provisionally Approved): the Summary's "approved" figures, the start page's tiles, the
+  approved list. A group's representative provisionally approved approves its group the same way;
+  the other pages count as provisionally approved (`groupApproved.provisional`).
+- Colour: a faded sage green, with a dashed edge on chips and buttons, so it doesn't read as
+  Approved's brighter green.
+- The admin's bulk status import also takes the new names (Assigned to Adobe, Provisionally
+  approved, …).
+
 ## The QA checklist (14 Dec 2026)
 
 The customer's request: per page, which of the QA notes' categories the team has checked, so their

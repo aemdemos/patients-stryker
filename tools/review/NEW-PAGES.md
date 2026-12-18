@@ -24,7 +24,7 @@ that day), then the design, then what is still to decide.
    (status page and Invitations), not only on the published pages.
 3. **The review tool shows the published pages only**, by itself, from the live query index.
    The batch, group, template and area filters show how many of them are published. **A page
-   published later joins the review** with the status "Not reviewed yet".
+   published later joins the review** with the status "Not reviewed".
 4. **The first shot is taken when the page joins**, by a **browser inside the backend**.
 5. No "no source page" case: a source that doesn't answer is a wrong pair, to correct in the
    table.
@@ -57,7 +57,7 @@ that day), then the design, then what is still to decide.
 - The review tool, the status page and the results for reviewers show the pages that are **in
   the scope table and published** (in the live index). Counts in the filters (batch, group,
   template, area) are counts of those pages.
-- A page that becomes published **joins by itself** as "Not reviewed yet"; its review data
+- A page that becomes published **joins by itself** as "Not reviewed"; its review data
   stays when it is unpublished and comes back with it.
 
 ### 4. First shots, taken by the backend

@@ -107,8 +107,8 @@ function markerWords() {
   const digits = /\d/.test(state.size || '');
   if (state.size && !digits) words.push(state.size);
   if (state.look) words.push(state.look);
-  // a word with digits (the headline sizes hl15, hl2, hl3, hl45) goes last: EDS reads `:name:` as a
-  // marker only when its digits end the name
+  // a word with digits (the headline sizes hl15, hl2, hl25, hl3, hl45) goes last: EDS reads
+  // `:name:` as a marker only when its digits end the name
   if (state.size && digits) words.push(state.size);
   return words;
 }

@@ -4,7 +4,8 @@
  * No DOM, no imports: runs in the browser and in App Builder actions.
  *
  * Page status (entry `state` on item `page`): whose turn it is is a property of the page.
- *   reviewers set  in-review, waiting-aoe ("Send to the AOE team"), approved, skip
+ *   reviewers set  in-review, waiting-aoe ("Send to the AOE team"), approved, provisional
+ *                  ("Provisionally approve": approved without a review, 18 Dec 2026), skip
  *   the AOE team   waiting-customer ("Send back to the customer")
  *   '' clears it. The older reviewed mark (`reviewed: true`) counts as approved.
  * Threads: every comment (on a block, a text section or the page) and every QA note opens one; its
@@ -25,7 +26,26 @@
 
 export const ROLES = ['reviewer', 'aoe'];
 export const ANSWER_STATES = ['progress', 'done', 'wontdo', 'open'];
-export const PAGE_STATES = ['in-review', 'waiting-aoe', 'waiting-customer', 'approved', 'skip'];
+export const PAGE_STATES = ['in-review', 'waiting-aoe', 'waiting-customer', 'approved', 'provisional', 'skip'];
+/**
+ * A page status's name, the same on every page of the tool (18 Dec 2026: renamed with the client;
+ * Provisionally Approved new). The teams keep their names elsewhere (AOE Team, Reviewers).
+ */
+export const STATE_LABELS = {
+  'waiting-aoe': 'Assigned to Adobe',
+  'waiting-customer': 'Assigned to Stryker',
+  'in-review': 'In review',
+  resolved: 'Resolved & Approved',
+  approved: 'Approved',
+  provisional: 'Provisionally Approved',
+  unreviewed: 'Not reviewed',
+  skipped: 'Skipped: not migrated',
+  // (in the migration scope, not published yet: the AOE team's lists only)
+  unpublished: 'Not published yet',
+};
+/** the states that count as approved (Resolved & Approved, Approved, Provisionally Approved) */
+export const APPROVED_STATES = ['resolved', 'approved', 'provisional'];
+export const isApprovedState = (state) => APPROVED_STATES.includes(state);
 // how the AOE team organises the pages (kind on item `page`): not review activity, so they never
 // change a page's state, its threads or its latest activity. batch: the review batch (a number);
 // group: the pages of exactly the same structure (an id, below); representative: the group's page
@@ -150,7 +170,7 @@ export const orgProblem = (kind, value) => {
 };
 /** the page statuses each side may set */
 export const STATES_BY_ROLE = {
-  reviewer: ['in-review', 'waiting-aoe', 'approved', 'skip'],
+  reviewer: ['in-review', 'waiting-aoe', 'approved', 'provisional', 'skip'],
   aoe: ['waiting-customer'],
 };
 
@@ -283,6 +303,7 @@ export function threadState(rows) {
  *   waiting-customer  sent back to the customer                                  (blue)
  *   resolved          approved, after feedback (threads or design choices)       (green)
  *   approved          approved, never any feedback                               (light green)
+ *   provisional       approved without a review (set as such; counts as approved)  (sage green)
  *   in-review         marked in review, or any activity                          (yellow)
  *   unreviewed        nothing yet                                                (gray)
  * → { state, pageState, set: { by, role, at } | null, threads: { open, done }, choices, approved,
@@ -334,6 +355,7 @@ export function pageState(allRows) {
   if (setting === 'skip') state = 'skipped';
   else if (setting === 'waiting-aoe' || setting === 'waiting-customer') state = setting;
   else if (setting === 'approved') state = threads.open + threads.done || choices ? 'resolved' : 'approved';
+  else if (setting === 'provisional') state = 'provisional';
   else if (setting === 'in-review' || rows.length) state = 'in-review';
   return {
     state,
@@ -341,7 +363,8 @@ export function pageState(allRows) {
     set,
     threads,
     choices,
-    approved: setting === 'approved' ? set : null,
+    // (provisionally approved counts as approved: provisional true says which)
+    approved: (setting === 'approved' && set) || (setting === 'provisional' && set && { ...set, provisional: true }) || null,
     reviewers: [...new Set(rows.filter((r) => roleOf(r) === 'reviewer').map((r) => r.reviewer))],
     last: lastAny ? { by: lastAny.reviewer, role: roleOf(lastAny), at: lastAny.time } : null,
     lastAoe: lastAoe ? { by: lastAoe.reviewer, at: lastAoe.time } : null,
@@ -380,7 +403,8 @@ export function approvedWithGroup(s, approval) {
  * one, then approves the representative). The representative: the chosen one (representative),
  * else the group's first page by path among the published ones (published: a Set of paths; none
  * given: every page counts as published), as the status page marks it (☆). Derived: nothing is
- * written on the other pages, so a page moved out of the group leaves the approval.
+ * written on the other pages, so a page moved out of the group leaves the approval. A
+ * representative provisionally approved (18 Dec 2026) makes the others provisionally approved.
  */
 export function withGroupApproval(states, { published = null } = {}) {
   const groups = new Map();
@@ -394,10 +418,12 @@ export function withGroupApproval(states, { published = null } = {}) {
     const rep = members.find((m) => m.representative)
       || [...(live.length ? live : members)].sort((a, b) => (a.page < b.page ? -1 : 1))[0];
     if (!rep?.approved) return;
-    const { by, at } = rep.approved;
+    const { by, at, provisional } = rep.approved;
     members.filter((m) => m !== rep && !m.approved).forEach((m) => {
-      Object.assign(m, { groupApproved: { page: rep.page, by, at } });
-      if (approvedWithGroup(m, rep.approved)) Object.assign(m, { state: 'approved' });
+      const groupApproved = { page: rep.page, by, at };
+      if (provisional) groupApproved.provisional = true;
+      Object.assign(m, { groupApproved });
+      if (approvedWithGroup(m, rep.approved)) Object.assign(m, { state: provisional ? 'provisional' : 'approved' });
     });
   });
   return states;
