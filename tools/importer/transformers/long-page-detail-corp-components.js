@@ -31,7 +31,9 @@
  *   - event calendars (.c-event): dropped (the events load in the browser on stryker.com)
  */
 
-import { STD_DRAFT_IMPORT, stdProductPage, stdReviewPage } from './corp-text-markers.js';
+import {
+  STD_DRAFT_IMPORT, baseImportPage, stdProductPage, stdReviewPage,
+} from './corp-text-markers.js';
 import { eventCalendarBlocks } from '../event-calendar-std-import.js';
 import { SECTION_OPTIONS } from '../../block-options/options.js';
 
@@ -320,7 +322,11 @@ function accordions(main, doc, h) {
       block.setAttribute('data-keep', 'join');
       return [title, block];
     };
-    const nested = !divided && items.some(({ body }) => body.some((n) => n.nodeType === 1 && (n.matches('table') || n.querySelector('table'))));
+    // base pages: a panel's downloads become a Cards block, which a cell cannot hold (blocks are
+    // decorated at the top level of a section), so the panels are sections like a panel with a table
+    const downloads = baseImportPage(doc) && !target.closest('.tab-content');
+    const nested = !divided && items.some(({ body }) => body.some((n) => n.nodeType === 1
+      && (n.matches('table') || n.querySelector('table') || (downloads && n.matches('.c-resourcesanddownload')))));
     // in a tab, panels can't be sections: the blocks in a panel (Columns rows, e.g. the Mako
     // surgeon campaign clinical studies: image | text) give their cells' content, so the
     // panels stay an Accordion (closed, as on the source)

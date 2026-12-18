@@ -18678,7 +18678,8 @@ var CustomImportScript = (() => {
         block2.setAttribute("data-keep", "join");
         return [title, block2];
       };
-      const nested = !divided && items.some(({ body }) => body.some((n) => n.nodeType === 1 && (n.matches("table") || n.querySelector("table"))));
+      const downloads2 = baseImportPage(doc) && !target.closest(".tab-content");
+      const nested = !divided && items.some(({ body }) => body.some((n) => n.nodeType === 1 && (n.matches("table") || n.querySelector("table") || downloads2 && n.matches(".c-resourcesanddownload"))));
       if (nested && target.closest(".tab-content")) {
         items.forEach((item) => {
           item.body = item.body.flatMap((n) => n.nodeType === 1 && n.matches("table") ? blockCells(n) : [n]);
@@ -27716,7 +27717,7 @@ var CustomImportScript = (() => {
           return;
         }
         const sans = outer.map((n) => n.replace(SERIF, "")).filter((n) => n !== "start");
-        if (!sans.length) sans.push("start-sans");
+        if (!sans.some((n) => /(^|-)sans(-|$)/.test(n))) sans.push("start-sans");
         node.before(document.createTextNode(closeAll(outer) + reopen(sans)));
         node.after(document.createTextNode(closeAll(sans) + reopen(outer)));
       });

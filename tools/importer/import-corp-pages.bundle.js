@@ -3788,7 +3788,8 @@ var CustomImportScript = (() => {
         block2.setAttribute("data-keep", "join");
         return [title, block2];
       };
-      const nested = !divided && items.some(({ body }) => body.some((n) => n.nodeType === 1 && (n.matches("table") || n.querySelector("table"))));
+      const downloads = baseImportPage(doc) && !target.closest(".tab-content");
+      const nested = !divided && items.some(({ body }) => body.some((n) => n.nodeType === 1 && (n.matches("table") || n.querySelector("table") || downloads && n.matches(".c-resourcesanddownload"))));
       if (nested && target.closest(".tab-content")) {
         items.forEach((item) => {
           item.body = item.body.flatMap((n) => n.nodeType === 1 && n.matches("table") ? blockCells(n) : [n]);

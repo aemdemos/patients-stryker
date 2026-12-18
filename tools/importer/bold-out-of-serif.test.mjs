@@ -26,10 +26,15 @@ const run = (html) => page.evaluate((h) => {
 }, html);
 
 // nested markers: every open marker closes before the bold run, reopens without `serif`, and the
-// original markers come back after it
+// original markers come back after it; the bold run gets an explicit sans face
 assert.strictEqual(
   await run('<p>:start-serif::start-xl:Lead <strong>bold</strong> tail:end::end:</p>'),
-  '<p>:start-serif::start-xl:Lead :end::end::start-xl:<strong>bold</strong>:end::start-serif::start-xl: tail:end::end:</p>',
+  '<p>:start-serif::start-xl:Lead :end::end::start-xl::start-sans:<strong>bold</strong>:end::end::start-serif::start-xl: tail:end::end:</p>',
+);
+// a surviving size option still gets an explicit sans face
+assert.strictEqual(
+  await run('<p>:start-serif::start-hl45:<strong>ACFAS</strong> tail:end::end:</p>'),
+  '<p>:start-hl45::start-sans:<strong>ACFAS</strong>:end::end::start-serif::start-hl45: tail:end::end:</p>',
 );
 // bold nested in another inline element
 const nested = await run('<p>:start-serif:Water<sub><strong>2</strong></sub> end:end:</p>');

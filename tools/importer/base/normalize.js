@@ -244,8 +244,8 @@ export function boldOutOfSerif(main, document) {
         return;
       }
       const sans = outer.map((n) => n.replace(SERIF, '')).filter((n) => n !== 'start');
-      // nothing but the serif marker was open: the bold run still needs the sans face
-      if (!sans.length) sans.push('start-sans');
+      // the bold run needs an explicit sans face, whatever other options (size, colour) stay open
+      if (!sans.some((n) => /(^|-)sans(-|$)/.test(n))) sans.push('start-sans');
       node.before(document.createTextNode(closeAll(outer) + reopen(sans)));
       node.after(document.createTextNode(closeAll(sans) + reopen(outer)));
     });
