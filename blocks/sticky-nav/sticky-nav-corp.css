@@ -103,3 +103,57 @@ body.corp.standardised .sticky-nav .sticky-nav-list {
     padding-inline: var(--space-block-xs);
   }
 }
+
+/* The homepage's white jump bar is an explicit block variant; it never opts the page into the
+   broader standardised runtime. */
+@media (width >= 600px) {
+  body.corp .sticky-nav.home-section-nav {
+    background: var(--color-white);
+    box-shadow: var(--shadow-soft);
+  }
+
+  body.corp .sticky-nav.home-section-nav .sticky-nav-list {
+    max-width: none;
+    padding-inline: var(--corp-home-page-inset);
+  }
+
+  body.corp .sticky-nav.home-section-nav .sticky-nav-item {
+    max-width: none;
+    min-height: var(--corp-home-nav-height);
+    padding: 0;
+    border: 0;
+    color: var(--color-text-muted);
+  }
+
+  body.corp .sticky-nav.home-section-nav .sticky-nav-item p {
+    min-height: var(--corp-home-nav-height);
+    padding-inline: var(--space-block-s);
+    border: 0;
+    color: inherit;
+    font-size: clamp(var(--body-font-size-xs), 1vw, var(--body-font-size-m));
+  }
+
+  body.corp .sticky-nav.home-section-nav .sticky-nav-item:first-child p::after {
+    content: "›";
+    margin-left: var(--space-block-s);
+  }
+
+  body.corp .sticky-nav.home-section-nav .sticky-nav-item.sticky-nav-item-current {
+    color: var(--color-black);
+  }
+
+  body.corp .sticky-nav.home-section-nav .sticky-nav-item-current p {
+    background: transparent;
+    font-weight: var(--font-weight-bold);
+  }
+
+  body.corp .sticky-nav.home-section-nav .sticky-nav-item:focus-visible {
+    outline-offset: calc(-1 * var(--corp-focus-ring));
+  }
+}
+
+@media (width >= 1200px) {
+  body.corp .sticky-nav.home-section-nav .sticky-nav-list {
+    gap: var(--corp-home-nav-gap);
+  }
+}

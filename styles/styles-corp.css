@@ -12,6 +12,7 @@
      (brand rule: never the nearest; Stryker's content export, 2026-12) */
   --corp-text-charcoal: #323232; /* 93 uses, 59 pages */
   --corp-text-jet: #212121;
+  --corp-text-boulder: #757575;
   --corp-text-black54: rgb(0 0 0 / 54%);
   --corp-text-dimgrey: #545454;
   --corp-text-steelgrey: #8b8b8b;
@@ -275,6 +276,105 @@
   --corp-color-load-more-hover-border: #355755; /* measured: Load More border on hover */
   --corp-font-weight-light: 300; /* source Load More weight (renders the Futura book face, as on stryker.com) */
   --corp-news-tile-image-ratio: 666 / 392; /* source tile image: the DM $preset_666_392$ rendition */
+  --corp-card-carousel-gap: var(--space-block);
+  --corp-card-carousel-control-size: 40px;
+  --corp-card-carousel-controls-offset: calc(-1 * var(--space-section-l));
+  --corp-card-carousel-dot-size: 8px;
+  --corp-home-card-image-rule: 4px;
+  --corp-home-card-label-size: 11px;
+  --corp-home-category-label-tracking: 1px;
+  --corp-home-career-label-tracking: 1.5px;
+  --corp-home-card-shadow: 0 0 10px rgb(0 0 0 / 25%);
+  --corp-home-carousel-control-size: 32px;
+  --corp-home-carousel-control-gap: 16px;
+  --corp-home-carousel-dot-gap: 8px;
+  --corp-home-news-header-gap: 16px;
+  --corp-home-news-header-height: 102px;
+  --corp-home-news-cta-height: 32px;
+  --corp-home-card-hover-scale: 1.03;
+  --corp-home-card-hover-transition: 200ms ease;
+}
+
+:where(body.corp.corp-home-redesign) {
+  --corp-home-page-inset: var(--container-gutter);
+  --corp-home-section-space: calc(2 * var(--space-section));
+  --corp-home-section-gap: calc(2 * var(--space-inset-l));
+  --corp-home-hero-height: 500px;
+  --corp-home-hero-inset-block: 54px;
+  --corp-home-hero-copy-width: 56%;
+  --corp-home-hero-copy-max: 500px;
+  --corp-home-hero-title-size: var(--heading-font-size-xxxl-s);
+  --corp-home-hero-title-line-height: 1.15;
+  --corp-home-hero-cta-width: 217px;
+  --corp-home-hero-cta-height: 47px;
+  --corp-home-hero-cta-gap: 8px;
+  --corp-home-hero-cta-inline: 32px;
+  --corp-home-hero-arrow-box: 23px;
+  --corp-home-hero-arrow-visual: 14px;
+  --corp-home-hero-arrow-icon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='-1 -1 12 12'><path d='M0 4.667h9.334M4.667 0l4.667 4.667-4.667 4.667' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+  --corp-home-hero-fade-start: rgb(255 255 255 / 84%);
+  --corp-home-hero-fade-solid: var(--color-white);
+  --corp-home-hero-fade-middle: rgb(255 255 255 / 60%);
+  --corp-home-hero-fade-end: rgb(255 255 255 / 20%);
+  --corp-home-stat-bar-height: 4px;
+  --corp-home-stat-bar-fill: var(--color-accent);
+  --corp-home-stat-bar-track: var(--color-secondary);
+  --corp-home-stat-font-size: 22cqi;
+  --corp-home-digital-height: 640px;
+  --corp-home-digital-badge-size: 11px;
+  --corp-home-digital-badge-height: 29px;
+  --corp-home-digital-badge-tracking: 0;
+  --corp-home-digital-badge-line-height: 17px;
+  --corp-home-digital-badge-pad-block: 6px;
+  --corp-home-digital-badge-pad-inline: 16px;
+  --corp-home-digital-title-size: 48px;
+  --corp-home-digital-title-line-height: 1.583;
+  --corp-home-digital-copy-size: 18px;
+  --corp-home-digital-copy-line-height: 1.6;
+  --corp-home-digital-copy-gap: 30px;
+  --corp-home-digital-copy-inset: 40px;
+  --corp-home-digital-video-height: 400px;
+  --corp-home-digital-stat-gap: 24px;
+  --corp-home-digital-stat-top: 14px;
+  --corp-home-digital-stat-label-size: 16px;
+  --corp-home-digital-stat-height: 104px;
+  --corp-home-digital-stat-content-gap: 12px;
+  --corp-home-digital-stat-bottom: 16px;
+  --corp-home-digital-stat-number-size: 36px;
+  --corp-home-digital-cta-width: 313px;
+  --corp-home-digital-cta-height: 47px;
+  --corp-home-career-card-height: 360px;
+  --corp-home-career-card-gap: 32px;
+  --corp-home-career-content-inset: 40px;
+  --corp-home-career-label-gap: 18px;
+  --corp-home-career-title-gap: 12px;
+  --corp-home-career-title-size: 26px;
+  --corp-home-career-title-line-height: 1.58;
+  --corp-home-career-copy-size: 15px;
+  --corp-home-career-copy-line-height: 1.5;
+  --corp-home-career-cta-size: 14px;
+  --corp-home-nav-height: 70px;
+  --corp-home-nav-gap: calc(2 * var(--space-inset-l));
+}
+
+@media (width >= 600px) {
+  :where(body.corp.corp-home-redesign) {
+    --corp-home-page-inset: var(--space-inset-l);
+  }
+}
+
+@media (width >= 900px) {
+  :where(body.corp.corp-home-redesign) {
+    --corp-home-page-inset: calc(2 * var(--space-inset-l));
+  }
+}
+
+@media (width >= 1200px) {
+  :where(body.corp.corp-home-redesign) {
+    --corp-home-page-inset: calc(2 * var(--space-inset-l) + var(--space-block-l));
+    --corp-home-section-space: calc(4 * var(--space-inset-l));
+    --corp-home-hero-title-size: var(--heading-font-size-hero-xl);
+  }
 }
 
 /* the HCP notice band text fits on one line from 600px (stryker.com 95px band from 599px,

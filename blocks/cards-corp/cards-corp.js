@@ -1,10 +1,25 @@
-import { createOptimizedPicture } from '../../scripts/aem.js';
+import { createOptimizedPicture, loadCSS } from '../../scripts/aem.js';
 import decorateDMAssets, { isDMSrc } from '../../scripts/dm-support.js';
 import {
   fetchPlaceholders, fetchQueryIndex, getLocalePrefix, toIndexPath,
 } from '../../scripts/utils.js';
-import { isVideoUrl, videoPlayerFor } from '../video/video.js';
+import {
+  isVideoUrl,
+  resetVideoPlayback,
+  setupHoverVideoPlayback,
+  videoPlayerFor,
+} from '../video/video.js';
 import { rememberCardClick } from '../../scripts/corp.js';
+
+const HOME_VARIANTS = [
+  'home-categories',
+  'home-innovation',
+  'home-brands',
+  'home-news',
+  'home-careers',
+];
+const HOME_COLOUR_VARIANTS = ['home-categories', 'home-news', 'home-careers'];
+const HOME_CARD_COLOURS = new Set(['blue', 'purple', 'teal', 'orange']);
 
 /**
  * video variant: the player for a cell that holds only a video — a Dynamic Media player
@@ -70,12 +85,11 @@ function buildCardCells(entry, href, ctaLabel) {
    links to pages not (yet) published are dropped. In the video variant a lone
    video link is a video tile, not a page. */
 async function hydrateLinkRows(block) {
-  const isVideo = block.classList.contains('video');
   const linkRows = [...block.children].filter((row) => {
     const links = row.querySelectorAll('a[href]');
     return links.length === 1 && !row.querySelector('picture, img, h1, h2, h3, h4, h5, h6')
       && row.textContent.trim() === links[0].textContent.trim()
-      && !(isVideo && isVideoUrl(links[0].getAttribute('href')));
+      && !isVideoUrl(links[0].getAttribute('href'));
   });
   if (!linkRows.length) return;
 
@@ -130,21 +144,228 @@ const COLOUR_WORDS = {
 };
 
 /**
- * The colour of a card row's colour cell, or '' (draft pages only).
+ * The colour class of a card row's optional leading colour cell, or ''.
  * @param {Element} cell The row's first cell
  * @param {number} cells The number of cells in the row
+ * @param {Element} block The cards block
  * @returns {string} The box class (box-…), or ''
  */
-function cardColour(cell, cells) {
-  if (!document.body.classList.contains('standardised') || cells < 2 || !cell) return '';
+function cardColour(cell, cells, block) {
+  const homeColour = HOME_COLOUR_VARIANTS.some((name) => block.classList.contains(name));
+  if ((!homeColour && !document.body.classList.contains('standardised')) || cells < 2 || !cell) {
+    return '';
+  }
   if (cell.querySelector('picture, img, a, iframe, video')) return '';
   const word = cell.textContent.trim().toLowerCase().replace(/\s+/g, '-').replace(/grey/g, 'gray')
     .replace(/^box-/, '');
   const name = COLOUR_WORDS[word] || word;
-  return CARD_COLOURS.has(name) ? `box-${name}` : '';
+  const colours = homeColour ? HOME_CARD_COLOURS : CARD_COLOURS;
+  if (!colours.has(name)) return '';
+  return homeColour ? `cards-corp-label-${name}` : `box-${name}`;
+}
+
+let carouselId = 0;
+
+function readCarouselVisible(block) {
+  const desktop = [
+    ['one-up', 1],
+    ['two-up', 2],
+    ['three-up', 3],
+    ['four-up', 4],
+    ['five-up', 5],
+    ['six-up', 6],
+  ].find(([name]) => block.classList.contains(name))?.[1] || 4;
+  if (window.matchMedia('(width >= 1200px)').matches) return desktop;
+  if (window.matchMedia('(width >= 900px)').matches) return Math.min(desktop, 3);
+  if (window.matchMedia('(width >= 600px)').matches) return Math.min(desktop, 2);
+  return 1;
+}
+
+function cardCarouselButton(className, label) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = className;
+  button.setAttribute('aria-label', label);
+  return button;
+}
+
+function setupCardCarousel(block, list) {
+  if (!block.classList.contains('card-carousel')) return;
+
+  carouselId += 1;
+  list.id = `cards-corp-carousel-${carouselId}`;
+  const items = [...list.children];
+  const viewport = document.createElement('div');
+  viewport.className = 'cards-corp-carousel-viewport';
+  viewport.tabIndex = 0;
+  viewport.append(list);
+
+  const controls = document.createElement('div');
+  controls.className = 'cards-corp-carousel-controls';
+  controls.setAttribute('role', 'group');
+  controls.setAttribute('aria-label', 'Card carousel controls');
+  const previous = cardCarouselButton('cards-corp-carousel-prev', 'Previous cards');
+  const next = cardCarouselButton('cards-corp-carousel-next', 'Next cards');
+  previous.setAttribute('aria-controls', list.id);
+  next.setAttribute('aria-controls', list.id);
+  controls.append(previous, next);
+
+  const dots = document.createElement('div');
+  dots.className = 'cards-corp-carousel-dots';
+  dots.setAttribute('role', 'group');
+  dots.setAttribute('aria-label', 'Carousel pages');
+  const status = document.createElement('p');
+  status.className = 'cards-corp-carousel-status';
+  status.setAttribute('aria-live', 'polite');
+  status.setAttribute('aria-atomic', 'true');
+
+  const sectionTitle = block.closest('.section')?.querySelector('h2')?.textContent.trim();
+  block.setAttribute('role', 'region');
+  block.setAttribute('aria-roledescription', 'carousel');
+  block.setAttribute('aria-label', sectionTitle ? `${sectionTitle} cards` : 'Cards');
+  block.replaceChildren(viewport, controls, dots, status);
+  if (!items.length) {
+    viewport.tabIndex = -1;
+    controls.hidden = true;
+    dots.hidden = true;
+    status.textContent = 'No cards available';
+    return;
+  }
+
+  let page = 0;
+  let starts = [0];
+  let visible = Math.min(readCarouselVisible(block), items.length);
+  let cardStep = 0;
+  let scrollFrame = 0;
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  const update = () => {
+    const lastPage = starts.length - 1;
+    page = Math.max(0, Math.min(page, lastPage));
+    const start = starts[page] || 0;
+    const end = Math.min(start + visible, items.length);
+    items.forEach((item, index) => {
+      const shown = index >= start && index < end;
+      if (!shown && item.contains(document.activeElement)) viewport.focus({ preventScroll: true });
+      item.inert = !shown;
+      item.setAttribute('aria-hidden', String(!shown));
+      item.querySelectorAll('video').forEach((video) => {
+        if (!shown) resetVideoPlayback(video);
+      });
+    });
+    previous.disabled = page === 0;
+    next.disabled = page === lastPage;
+    controls.hidden = lastPage === 0;
+    dots.hidden = lastPage === 0;
+    viewport.tabIndex = lastPage === 0 ? -1 : 0;
+    dots.querySelectorAll('button').forEach((button, index) => {
+      button.setAttribute('aria-current', String(index === page));
+    });
+    status.textContent = `Showing cards ${start + 1} to ${end} of ${items.length}`;
+  };
+
+  const goTo = (nextPage, animate = true) => {
+    page = Math.max(0, Math.min(nextPage, starts.length - 1));
+    update();
+    viewport.scrollTo({
+      left: (starts[page] || 0) * cardStep,
+      behavior: animate && !reducedMotion.matches ? 'smooth' : 'auto',
+    });
+  };
+
+  const rebuildDots = () => {
+    dots.replaceChildren();
+    starts.forEach((_, index) => {
+      const button = cardCarouselButton('', `Show card group ${index + 1} of ${starts.length}`);
+      button.addEventListener('click', () => goTo(index));
+      dots.append(button);
+    });
+  };
+
+  const layout = () => {
+    if (!viewport.clientWidth || !items.length) return;
+    visible = Math.min(readCarouselVisible(block), items.length);
+    const styles = getComputedStyle(list);
+    const gap = Number.parseFloat(styles.columnGap) || 0;
+    const width = Math.max(0, (viewport.clientWidth - (gap * (visible - 1))) / visible);
+    const lastStart = Math.max(0, items.length - visible);
+    const count = Math.ceil(items.length / visible);
+    starts = Array.from({ length: count }, (_, index) => Math.min(index * visible, lastStart));
+    starts = starts.filter((start, index) => index === 0 || start !== starts[index - 1]);
+    cardStep = width + gap;
+    list.style.setProperty('--cards-corp-carousel-card-width', `${width}px`);
+    rebuildDots();
+    goTo(page, false);
+  };
+
+  previous.addEventListener('click', () => goTo(page - 1));
+  next.addEventListener('click', () => goTo(page + 1));
+  viewport.addEventListener('keydown', (event) => {
+    if (event.target !== viewport) return;
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      goTo(page - 1);
+    } else if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      goTo(page + 1);
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      goTo(0);
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      goTo(starts.length - 1);
+    }
+  });
+  viewport.addEventListener('scroll', () => {
+    if (scrollFrame) cancelAnimationFrame(scrollFrame);
+    scrollFrame = requestAnimationFrame(() => {
+      scrollFrame = 0;
+      if (!cardStep) return;
+      const current = starts.reduce((nearest, start, index) => {
+        const distance = Math.abs((start * cardStep) - viewport.scrollLeft);
+        const nearestDistance = Math.abs((starts[nearest] * cardStep) - viewport.scrollLeft);
+        return distance < nearestDistance ? index : nearest;
+      }, 0);
+      if (current !== page) {
+        page = current;
+        update();
+      }
+    });
+  }, { passive: true });
+
+  if ('ResizeObserver' in window) {
+    const observer = new ResizeObserver(layout);
+    observer.observe(viewport);
+  } else {
+    window.addEventListener('resize', layout);
+  }
+  requestAnimationFrame(layout);
+}
+
+function setupCardVideoPlayback(block) {
+  if (!block.classList.contains('card-carousel')) return;
+  block.querySelectorAll('.cards-corp-card-video').forEach((media) => {
+    const card = media.closest('li');
+    if (card) setupHoverVideoPlayback(card, media);
+  });
+}
+
+function decorateHomeCardLinks(list) {
+  list.querySelectorAll('li').forEach((li) => {
+    const cta = li.querySelector('.cards-corp-card-body > p:last-child > a[href]');
+    if (!cta || cta.textContent.trim() !== '→') return;
+    cta.classList.add('cards-corp-arrow-only');
+    const heading = li.querySelector('.cards-corp-card-body :is(h2, h3, h4, h5, h6)');
+    if (heading?.textContent.trim()) {
+      cta.setAttribute('aria-label', `Learn more about ${heading.textContent.trim()}`);
+    }
+  });
 }
 
 export default async function decorate(block) {
+  if (HOME_VARIANTS.some((name) => block.classList.contains(name))) {
+    await loadCSS(`${window.hlx.codeBasePath}/blocks/cards-corp/cards-corp-home.css`);
+  }
   await hydrateLinkRows(block);
 
   // convert DM links to <picture>; the canvas re-renders fields from source, so re-run here
@@ -157,14 +378,14 @@ export default async function decorate(block) {
   const ul = document.createElement('ul');
   [...block.children].forEach((row) => {
     const li = document.createElement('li');
-    const colour = cardColour(row.firstElementChild, row.children.length);
+    const colour = cardColour(row.firstElementChild, row.children.length, block);
     if (colour) {
       li.classList.add(colour);
       row.firstElementChild.remove();
     }
     while (row.firstElementChild) li.append(row.firstElementChild);
     [...li.children].forEach((div, i) => {
-      const video = isVideo && videoIn(div);
+      const video = (isVideo || i === 0) && videoIn(div);
       if (video) {
         // lift the player out of the editor wrapper so the canvas can't re-render over it
         div.className = 'cards-corp-card-video';
@@ -235,7 +456,10 @@ export default async function decorate(block) {
     });
   }
 
+  if (HOME_VARIANTS.some((name) => block.classList.contains(name))) decorateHomeCardLinks(ul);
   block.replaceChildren(ul);
+  setupCardCarousel(block, ul);
+  setupCardVideoPlayback(block);
 
   // a card link to a page on this site: the page it opens shows a back link to this one
   block.addEventListener('click', (e) => {

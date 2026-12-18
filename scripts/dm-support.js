@@ -457,9 +457,15 @@ export function renderVideo(src, label) {
   // and keep the decoded searchParams value.
   if (poster?.includes('?') && isCorpPage()) {
     const at = src.search(/[?&]poster=/);
-    poster = src.slice(src.indexOf('=', at) + 1);
-    const rest = new URL(src.slice(0, at), window.location.href);
-    url.search = rest.search;
+    const rawPoster = src.slice(src.indexOf('=', at) + 1);
+    // The source site authors poster URLs with a literal `?`; DA may percent-encode them.
+    // Keep URLSearchParams' decoded value for the latter instead of turning it into a
+    // relative asset path.
+    if (rawPoster.includes('?')) {
+      poster = rawPoster;
+      const rest = new URL(src.slice(0, at), window.location.href);
+      url.search = rest.search;
+    }
   }
   const mediaSrc = url.toString();
 

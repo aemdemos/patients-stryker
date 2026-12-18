@@ -20,7 +20,6 @@
   list-style: none;
 }
 
-
 .cards-corp .cards-corp-card-image {
   line-height: 0;
 }
@@ -804,3 +803,154 @@ body.corp.standardised .cards-corp.block .cards-corp-card-body p span.text-marke
 body.corp.standardised .cards-corp.block .cards-corp-card-body p span.text-marker.ts-xxl { font-size: min(var(--corp-font-scale-1-75), 14cqi); }
 body.corp.standardised .cards-corp.block .cards-corp-card-body p span.text-marker.ts-xxxl { font-size: min(var(--corp-font-scale-2), 14cqi); }
 body.corp.standardised .cards-corp.block .cards-corp-card-body p span.text-marker.ts-xxxxl { font-size: min(var(--corp-font-scale-2-5), 14cqi); }
+
+.cards-corp.card-carousel {
+  position: relative;
+}
+
+.cards-corp .cards-corp-carousel-viewport {
+  overflow: auto hidden;
+  margin-inline: calc(-1 * var(--space-block-xxs));
+  padding-inline: var(--space-block-xxs);
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  overscroll-behavior-inline: contain;
+}
+
+.cards-corp .cards-corp-carousel-viewport::-webkit-scrollbar {
+  display: none;
+}
+
+body.corp .cards-corp.card-carousel.block .cards-corp-carousel-viewport > ul {
+  display: grid;
+  width: max-content;
+  grid-auto-columns: var(--cards-corp-carousel-card-width, 100%);
+  grid-auto-flow: column;
+  grid-template-columns: none;
+  gap: 0 var(--corp-card-carousel-gap);
+}
+
+body.corp .cards-corp.card-carousel.block .cards-corp-carousel-viewport > ul > li {
+  width: var(--cards-corp-carousel-card-width, 100%);
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+.cards-corp.card-carousel .cards-corp-carousel-viewport:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: calc(-1 * var(--corp-focus-ring));
+}
+
+.cards-corp .cards-corp-carousel-controls {
+  position: absolute;
+  top: var(--corp-card-carousel-controls-offset);
+  right: 0;
+  display: flex;
+  gap: var(--space-block-s);
+}
+
+.cards-corp :is(.cards-corp-carousel-prev, .cards-corp-carousel-next) {
+  display: grid;
+  width: var(--corp-card-carousel-control-size);
+  height: var(--corp-card-carousel-control-size);
+  margin: 0;
+  border: 1px solid var(--color-secondary);
+  border-radius: 50%;
+  padding: 0;
+  place-items: center;
+  background: var(--color-white);
+  color: var(--color-secondary);
+  cursor: pointer;
+}
+
+.cards-corp .cards-corp-carousel-next {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+}
+
+.cards-corp :is(.cards-corp-carousel-prev, .cards-corp-carousel-next)::before {
+  content: "‹";
+  font-family: arial, sans-serif;
+  font-size: var(--heading-font-size-l);
+  line-height: 1;
+}
+
+.cards-corp .cards-corp-carousel-next::before {
+  content: "›";
+}
+
+.cards-corp :is(.cards-corp-carousel-prev, .cards-corp-carousel-next):disabled {
+  border-color: var(--color-surface-muted);
+  color: var(--color-surface-muted);
+  background: var(--color-white);
+  cursor: default;
+}
+
+.cards-corp :is(.cards-corp-carousel-prev, .cards-corp-carousel-next):focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.cards-corp .cards-corp-carousel-dots {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-block-s);
+  padding-top: var(--space-block-l);
+}
+
+.cards-corp .cards-corp-carousel-dots button {
+  display: grid;
+  width: var(--corp-card-carousel-control-size);
+  height: var(--corp-card-carousel-control-size);
+  margin: 0;
+  border: 0;
+  padding: 0;
+  place-items: center;
+  background: transparent;
+  cursor: pointer;
+}
+
+.cards-corp .cards-corp-carousel-dots button::before {
+  content: "";
+  width: var(--corp-card-carousel-dot-size);
+  height: var(--corp-card-carousel-dot-size);
+  border-radius: 50%;
+  background: var(--color-surface-muted);
+}
+
+.cards-corp .cards-corp-carousel-dots button[aria-current="true"]::before {
+  background: var(--color-accent);
+}
+
+.cards-corp .cards-corp-carousel-controls[hidden],
+.cards-corp .cards-corp-carousel-dots[hidden] {
+  display: none;
+}
+
+.cards-corp .cards-corp-carousel-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.cards-corp.block .cards-corp-card-video {
+  overflow: hidden;
+  line-height: 0;
+}
+
+.cards-corp .cards-corp-card-video :is(.dm-video-wrapper, .video-embed, video, iframe) {
+  display: block;
+  width: 100%;
+}
+
+.cards-corp .cards-corp-card-video :is(video, .video-embed, iframe) {
+  aspect-ratio: var(--corp-news-tile-image-ratio);
+  object-fit: cover;
+}
+
+.cards-corp.card-carousel .cards-corp-card-video .dm-video-controls {
+  bottom: var(--space-block-xxs);
+}

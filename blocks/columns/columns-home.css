@@ -1,0 +1,277 @@
+body.corp main .columns.home-digital.block[data-block-name="columns"] > div {
+  align-items: center;
+  gap: var(--corp-home-section-gap);
+}
+
+body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0 var(--space-block-l);
+}
+
+body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child > h2 {
+  grid-column: 1 / -1;
+  max-width: var(--container-narrow);
+  margin: 0 0 var(--space-block-l);
+  font-family: var(--display-font-family);
+  font-size: var(--heading-font-size-xxl);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--heading-line-height);
+}
+
+body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child > p:not(:has(strong)),
+body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child > p.button-wrapper {
+  grid-column: 1 / -1;
+  color: var(--corp-text-charcoal);
+}
+
+body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child > p.columns-home-stat {
+  container-type: inline-size;
+  position: relative;
+  display: flex;
+  width: auto;
+  flex-direction: column;
+  box-sizing: border-box;
+  margin: var(--space-block-l) 0 0;
+  padding: 0 var(--space-block) calc(var(--corp-home-stat-bar-height) + var(--space-block-s)) 0;
+  border: 0;
+  color: var(--color-black);
+  font-family: var(--body-font-family);
+  font-size: var(--body-font-size-m);
+  line-height: var(--body-line-height);
+}
+
+body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child > p.columns-home-stat::before,
+body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child > p.columns-home-stat::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: var(--corp-home-stat-bar-height);
+}
+
+body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child > p.columns-home-stat::before {
+  width: 100%;
+  background: var(--corp-home-stat-bar-track);
+}
+
+body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child > p.columns-home-stat::after {
+  width: var(--columns-home-stat-fill, 100%);
+  max-width: 100%;
+  background: var(--corp-home-stat-bar-fill);
+}
+
+body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child > p.columns-home-stat strong {
+  font-family: var(--display-font-family);
+  font-size: min(var(--heading-font-size-xxxl-s), var(--corp-home-stat-font-size));
+  font-weight: var(--font-weight-bold);
+  line-height: var(--heading-line-height);
+}
+
+body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child > p.columns-home-stat-blue {
+  color: var(--color-black);
+}
+
+body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child > p.columns-home-stat-purple {
+  color: var(--color-black);
+}
+
+body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child > p.columns-home-stat-teal {
+  color: var(--color-black);
+}
+
+body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child > p.columns-home-stat-orange {
+  color: var(--color-black);
+}
+
+body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child > p.columns-home-stat-gray {
+  color: var(--color-black);
+}
+
+body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child > p.columns-home-stat-blue strong {
+  color: var(--color-navy-bright);
+}
+
+body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child > p.columns-home-stat-purple strong {
+  color: var(--color-purple);
+}
+
+body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child > p.columns-home-stat-teal strong {
+  color: var(--color-primary);
+}
+
+body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child > p.columns-home-stat-orange strong {
+  color: var(--color-accent-link-hover);
+}
+
+body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child > p.columns-home-stat-gray strong {
+  color: var(--color-secondary);
+}
+
+body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child > p:first-child:has(> strong:only-child) {
+  grid-column: 1 / -1;
+  width: fit-content;
+  margin: 0 0 var(--space-block);
+  padding: var(--space-block-xs);
+  background: var(--color-accent);
+  color: var(--color-black);
+  font-family: var(--display-font-family);
+  font-size: var(--body-font-size-xs);
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:last-child :is(.dm-video-wrapper, picture, video) {
+  display: block;
+  width: 100%;
+}
+
+body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:last-child :is(.dm-video-wrapper, picture) {
+  box-shadow: calc(-1 * var(--space-block-l)) var(--space-block-l) 0 var(--color-accent);
+}
+
+body.corp main .columns.home-digital.block[data-block-name="columns"] .dm-video-wrapper :is(.dm-video-overlay, .dm-video-controls) {
+  display: none;
+}
+
+body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:last-child :is(img, video) {
+  width: 100%;
+  aspect-ratio: var(--corp-news-tile-image-ratio);
+  height: auto;
+  object-fit: cover;
+}
+
+@media (width >= 900px) {
+  body.corp main .columns.home-digital.block[data-block-name="columns"] > div {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child > h2 {
+    font-size: var(--heading-font-size-hero-xl);
+  }
+}
+
+@media (width >= 1200px) {
+  body.corp main .columns.home-digital.block[data-block-name="columns"] > div {
+    min-height: var(--corp-home-digital-height);
+    align-items: stretch;
+    gap: 0;
+    margin: 0;
+  }
+
+  body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div {
+    padding: 0;
+  }
+
+  body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child {
+    align-content: start;
+    gap: 0 var(--corp-home-digital-stat-gap);
+    padding: var(--corp-home-page-inset) var(--corp-home-digital-copy-inset) var(--corp-home-page-inset) var(--corp-home-page-inset);
+  }
+
+  body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child > h2 + p {
+    grid-column: 1 / -1;
+    margin: 0 0 var(--corp-home-digital-stat-top);
+    color: var(--color-black);
+    font-size: var(--corp-home-digital-copy-size);
+    line-height: var(--corp-home-digital-copy-line-height);
+  }
+
+  body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:last-child > p:first-child {
+    margin: 0;
+  }
+
+  body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child > p:first-child:has(> strong:only-child) {
+    display: flex;
+    box-sizing: border-box;
+    height: var(--corp-home-digital-badge-height);
+    align-items: center;
+    margin: 0 0 var(--corp-home-digital-copy-gap);
+    padding: var(--corp-home-digital-badge-pad-block) var(--corp-home-digital-badge-pad-inline);
+    font-size: var(--corp-home-digital-badge-size);
+    line-height: var(--corp-home-digital-badge-line-height);
+    letter-spacing: var(--corp-home-digital-badge-tracking);
+  }
+
+  body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child > p.columns-home-stat {
+    min-height: var(--corp-home-digital-stat-height);
+    gap: var(--corp-home-digital-stat-content-gap);
+    margin: 0;
+    padding: 0 0 var(--corp-home-digital-stat-bottom);
+    font-size: var(--corp-home-digital-stat-label-size);
+    line-height: 1;
+  }
+
+  body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child > p.columns-home-stat strong {
+    font-size: var(--corp-home-digital-stat-number-size);
+    line-height: 1;
+  }
+
+  body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child > p:first-child:has(> strong:only-child) > strong {
+    font: inherit;
+    letter-spacing: inherit;
+  }
+
+  body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:first-child > h2 {
+    max-width: none;
+    margin: 0 0 var(--corp-home-digital-copy-gap);
+    font-size: var(--corp-home-digital-title-size);
+    line-height: var(--corp-home-digital-title-line-height);
+  }
+
+  body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:last-child {
+    position: relative;
+    min-height: var(--corp-home-digital-height);
+    padding: calc(4 * var(--space-inset-l)) var(--corp-home-page-inset);
+  }
+
+  body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:last-child :is(.dm-video-wrapper, picture) {
+    height: var(--corp-home-digital-video-height);
+    box-shadow: calc(-1 * var(--space-inset-m)) var(--space-inset-m) 0 var(--color-accent);
+  }
+
+  body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:last-child :is(img, video) {
+    box-sizing: border-box;
+    height: 100%;
+    aspect-ratio: auto;
+  }
+
+  body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:last-child video {
+    border: 0;
+  }
+
+  body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:last-child > p.button-wrapper {
+    position: absolute;
+    right: auto;
+    bottom: calc(4 * var(--space-inset-l));
+    left: var(--corp-home-page-inset);
+    z-index: 2;
+    margin: 0;
+  }
+
+  body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:last-child > p.button-wrapper > a.button:any-link {
+    width: var(--corp-home-digital-cta-width);
+    height: var(--corp-home-digital-cta-height);
+    gap: var(--corp-home-hero-cta-gap);
+    padding-block: 0;
+    padding-inline: var(--corp-home-hero-cta-inline);
+    white-space: nowrap;
+  }
+
+  body.corp main .columns.home-digital.block[data-block-name="columns"] > div > div:last-child > p.button-wrapper > a.button:any-link::after {
+    content: "";
+    width: var(--corp-home-hero-arrow-box);
+    height: var(--corp-home-hero-arrow-box);
+    flex: 0 0 var(--corp-home-hero-arrow-box);
+    mask: var(--corp-home-hero-arrow-icon) center / var(--corp-home-hero-arrow-visual) var(--corp-home-hero-arrow-visual) no-repeat;
+    background: currentcolor;
+    transform: rotate(-45deg);
+  }
+}
