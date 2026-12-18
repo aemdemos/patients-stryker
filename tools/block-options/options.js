@@ -542,6 +542,13 @@ export const BLOCK_OPTIONS = {
         ],
       },
       {
+        id: 'image-border-first',
+        label: 'Image border scope',
+        flags: [
+          ['image-border-first', 'Only the first image in each cell', { needs: ['images'], hint: 'With an Image border: only each cell’s first image is framed, the small images under it (icons) are not (stryker.com environmental programs’ maps)' }],
+        ],
+      },
+      {
         id: 'video-border',
         label: 'Video frame',
         flags: [

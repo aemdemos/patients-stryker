@@ -99,7 +99,11 @@ function headline(overlay, document) {
       for (let t = walker.nextNode(); t; t = walker.nextNode()) {
         t.nodeValue = t.nodeValue.replace(/\[\[text-(\d+(?:-\d+)?)\]/g, (all, n) => {
           sized = true;
-          return `[[text-${step(2 * Number(n.replace('-', '.')))}]`;
+          // (4x and more, 56px+, is a headline size: CLOUT's 2.5em "CLOUT Registry" is 70px, the
+          // XL headline step; the vw at 1440px, 14.4px per vw)
+          const f = 2 * Number(n.replace('-', '.'));
+          if (f >= 4) return `[[size-${String(Math.round((f * 14) / 1.44) / 10).replace('.', '-')}-vw]`;
+          return `[[text-${step(f)}]`;
         });
       }
       if (!sized) {

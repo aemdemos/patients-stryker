@@ -1489,6 +1489,19 @@ function imageBorder(columns) {
 }
 
 /**
+ * `image-border-first`: the row's bordered images are only each column's first image, and other
+ * images follow them unbordered (stryker.com environmental programs: the maps framed, the
+ * solar / renewable icons under them not).
+ */
+function imageBorderFirst(columns) {
+  const images = columns.map((col) => [...col.querySelectorAll('.c-standalone-image img')]);
+  const bordered = (img) => /\bbor-[a-z]/.test(img.className);
+  return images.some((imgs) => imgs.length > 1)
+    && images.every((imgs) => !imgs.length || (bordered(imgs[0]) && !imgs.slice(1).some(bordered)))
+    ? 'image-border-first' : '';
+}
+
+/**
  * How a column's text sits in a coloured box (its own row's boxes, not a nested row's):
  * { colour, kind } with kind `whole` (all its text is in the box; an image above it stays
  * out) or `lead` (its first text is the box, more text follows), else null.
@@ -2595,7 +2608,8 @@ function reviewColumnRows(main, doc) {
         [4, 6, 8].reduce((x, y) => (Math.abs(y - first) < Math.abs(x - first) ? y : x))];
     }
     const variant = [layout, linked ? 'media-pair' : '', stackRow(columns) ? 'stack' : '', boxes,
-      imageBorder(columns), framedVideos(columns, colctrl) ? 'video-border' : '', centred ? 'text-center' : '',
+      imageBorder(columns), imageBorder(columns) ? imageBorderFirst(columns) : '',
+      framedVideos(columns, colctrl) ? 'video-border' : '', centred ? 'text-center' : '',
       firstRule ? 'left-border-bottom' : '',
       // (product pages: the row's image columns; an icon beside its text, Sage CHG cloths' 25+)
       stdProductPage(doc) && smallImages(filled.filter((col) => col.querySelector('.c-standalone-image img')))
@@ -3444,9 +3458,15 @@ export default function transform(hookName, element, payload) {
     const serif = squash(bold.map((b) => b.textContent).join('')) !== squash(h.textContent);
     const big = [...h.querySelectorAll('.fontsize-1-75em')].filter((s) => !s.parentElement.closest('.fontsize-1-75em'));
     const statement = squash(big.map((s) => s.textContent).join('')) === squash(h.textContent);
-    const tag = [statement ? 'text-3-5' : 'text-2', serif ? 'serif' : ''].filter(Boolean).join(',');
+    // (standardised pages: a Text style size in a heading counts from the heading's own size, so
+    // the H2 keeps its 24.5px Heading 2 size, the nearest to the 28px; 2x would be 49px)
+    // (a hero's H1 keeps its 2x: the hero's H1 starts from the 14px copy)
+    const inHero = h.closest('.fullWidthImage, .fullwidthimage, .c-autocarousel, .overlayparsys');
+    const size = statement ? 'text-3-5' : ((!STD_PAGES_IMPORT || inHero) && 'text-2');
+    const tag = [size, serif ? 'serif' : ''].filter(Boolean).join(',');
     if (statement) big.forEach((span) => span.classList.remove('fontsize-1-75em'));
-    sizeTagged(renameTo(h, statement ? 'p' : 'h2', doc), tag, doc);
+    const renamed = renameTo(h, statement ? 'p' : 'h2', doc);
+    if (tag) sizeTagged(renamed, tag, doc);
   });
   if (firstHeadline) {
     firstHeadline.setAttribute('data-page-title', '');
