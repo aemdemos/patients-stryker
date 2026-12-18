@@ -16029,7 +16029,7 @@ var CustomImportScript = (() => {
     });
     return tokens;
   }
-  function stripBracketTokens(parent, document) {
+  function stripBracketTokens(parent, document2) {
     const tokens = bracketTokens(parent);
     const removed = [];
     const isHeading = /^H[1-6]$/.test(parent.tagName);
@@ -16054,7 +16054,7 @@ var CustomImportScript = (() => {
                 return;
               }
               if (!run) {
-                run = document.createElement("em");
+                run = document2.createElement("em");
                 wrapped.push(run);
               }
               run.append(n);
@@ -16068,21 +16068,21 @@ var CustomImportScript = (() => {
               tail.unshift(content.pop());
             }
             if (content.some((n) => n.nodeType === 3 && n.nodeValue.trim())) {
-              const strong = document.createElement("strong");
+              const strong = document2.createElement("strong");
               strong.append(...content);
               content = [strong];
             }
-            const em = document.createElement("em");
+            const em = document2.createElement("em");
             em.append(...content);
             content = [em, ...tail];
           }
           nodes2.push(...content);
         } else if (t.close) {
           if (closes) return { nodes: nodes2, next: i + 1 };
-          nodes2.push(document.createTextNode("]"));
+          nodes2.push(document2.createTextNode("]"));
           i += 1;
         } else {
-          nodes2.push(t.node || document.createTextNode(t.text));
+          nodes2.push(t.node || document2.createTextNode(t.text));
           i += 1;
         }
       }
@@ -16092,7 +16092,7 @@ var CustomImportScript = (() => {
     parent.replaceChildren(...nodes);
     return removed;
   }
-  function stripBrackets(main, document) {
+  function stripBrackets(main, document2) {
     const styles = /* @__PURE__ */ new Map();
     if (STD_PAGES_IMPORT) {
       bracketsToMarkers(main);
@@ -16103,7 +16103,7 @@ var CustomImportScript = (() => {
     parents.forEach((parent) => {
       if (!parent.isConnected) return;
       const index = sectionIndex(main, parent);
-      stripBracketTokens(parent, document).forEach((tag) => {
+      stripBracketTokens(parent, document2).forEach((tag) => {
         const style = TAG_SECTION_STYLES[tag];
         if (!style) return;
         if (!styles.has(index)) styles.set(index, /* @__PURE__ */ new Set());
@@ -16136,8 +16136,8 @@ var CustomImportScript = (() => {
   function encodePath(path) {
     return path.split("/").map((part) => encodeURIComponent(part)).join("/");
   }
-  function videoLink(element, document) {
-    const a = document.createElement("a");
+  function videoLink(element, document2) {
+    const a = document2.createElement("a");
     const dm = element.querySelector("[data-asset-path]");
     if (dm) {
       const assetPath = dm.getAttribute("data-asset-path");
@@ -17051,9 +17051,9 @@ var CustomImportScript = (() => {
           const outer = span;
           span = [...outer.querySelectorAll('[class*="fontsize-"]')].find((inner) => /\bfontsize-\d+(?:-\d+)?em\b/.test(inner.className) && squash(footnoteFree(inner)) === squash(footnoteFree(h)) && inner.parentElement.closest('[class*="fontsize-"]') === outer);
         }
-        const STEPS = ["0-8", "1", "1-25", "1-5", "1-75", "2", "2-5"];
+        const STEPS2 = ["0-8", "1", "1-25", "1-5", "1-75", "2", "2-5"];
         const off = (step) => Math.abs(Math.log(Number(step.replace("-", ".")) / factor));
-        n = STEPS.reduce((x, y) => off(y) < off(x) ? y : x).replace("0-8", "8");
+        n = STEPS2.reduce((x, y) => off(y) < off(x) ? y : x).replace("0-8", "8");
         if (n === "1") return;
       }
       sizes.set(h, `text-${n === "8" ? "0-8" : n}`);
@@ -18902,12 +18902,12 @@ var CustomImportScript = (() => {
       last.append(n);
     });
     const sources = new Map([...component.querySelectorAll("p, h1, h2, h3, h4, h5, h6")].map((el3) => [squash(el3.textContent), el3]));
-    const STEPS = [[0.8, "text-0-8"], [1.25, "text-1-25"], [1.5, "text-1-5"], [1.75, "text-1-75"], [2, "text-2"], [2.5, "text-2-5"]];
+    const STEPS2 = [[0.8, "text-0-8"], [1.25, "text-1-25"], [1.5, "text-1-5"], [1.75, "text-1-75"], [2, "text-2"], [2.5, "text-2-5"]];
     const sizeOf = (el3) => {
       const factor = [...el3.querySelectorAll('[class*="fontsize-"]')].filter((span) => squash(span.textContent) === squash(el3.textContent)).map((span) => span.className.match(/fontsize-(\d+)(?:-(\d+))?em/) || []).filter((m) => m[1]).reduce((f, m) => f * (m[1] === "8" && !m[2] ? 0.8 : Number(`${m[1]}.${m[2] || 0}`)), 1);
       if (Math.abs(factor - 1) < 0.05) return "";
       const off = ([step]) => Math.abs(Math.log(step / factor));
-      return STEPS.reduce((a, b) => off(b) < off(a) ? b : a)[1];
+      return STEPS2.reduce((a, b) => off(b) < off(a) ? b : a)[1];
     };
     const serifPlain = (el3) => {
       const walker = el3.ownerDocument.createTreeWalker(el3, 4);
@@ -19413,9 +19413,9 @@ var CustomImportScript = (() => {
     const squash = (value) => value.replace(/[\s\u00a0]+/g, "");
     const whole = squash(source.textContent);
     const factor = [...source.querySelectorAll('[class*="fontsize-"]')].filter((span) => squash(span.textContent) === whole).map((span) => span.className.match(/\bfontsize-(\d+)(?:-(\d+))?em\b/) || []).filter((m) => m[1]).reduce((f, m) => f * (m[1] === "8" && !m[2] ? 0.8 : Number(`${m[1]}.${m[2] || 0}`)), 1);
-    const STEPS = [[0.8, "text-0-8"], [1, ""], [1.25, "text-1-25"], [1.5, "text-1-5"], [1.75, "text-1-75"], [2, "text-2"], [2.5, "text-2-5"]];
+    const STEPS2 = [[0.8, "text-0-8"], [1, ""], [1.25, "text-1-25"], [1.5, "text-1-5"], [1.75, "text-1-75"], [2, "text-2"], [2.5, "text-2-5"]];
     const off = ([step]) => Math.abs(Math.log(step / (factor / base)));
-    const size = STEPS.reduce((x, y) => off(y) < off(x) ? y : x)[1];
+    const size = STEPS2.reduce((x, y) => off(y) < off(x) ? y : x)[1];
     const serif = [...source.querySelectorAll(".urw-egyptienne")].some((span) => squash(span.textContent) === whole);
     const line = doc.createElement("p");
     line.append(...source.cloneNode(true).childNodes);
@@ -22402,7 +22402,7 @@ var CustomImportScript = (() => {
   function fragmentPath(xf) {
     return MAPPED_XFS.has(xf) && !UNPUBLISHED_XFS.has(xf) ? xfToFragmentPath(xf) : null;
   }
-  function keepHeadlineBlankLines(document) {
+  function keepHeadlineBlankLines(document2) {
     const blank = (node) => !(node.textContent || "").replace(/\u00a0/g, " ").trim() && !(node.nodeType === 1 && node.querySelector("img, picture, iframe"));
     const textBeside = (node, dir) => {
       for (let n = node[dir]; n; n = n[dir]) {
@@ -22410,10 +22410,10 @@ var CustomImportScript = (() => {
       }
       return false;
     };
-    document.querySelectorAll(".c-largeheadline .line p").forEach((p) => {
+    document2.querySelectorAll(".c-largeheadline .line p").forEach((p) => {
       if (!blank(p) || !textBeside(p, "nextSibling")) return;
       const breaks = textBeside(p, "previousSibling") ? 2 : 1;
-      p.replaceWith(...Array.from({ length: breaks }, () => document.createElement("br")));
+      p.replaceWith(...Array.from({ length: breaks }, () => document2.createElement("br")));
     });
   }
   function edsLinkPaths(main) {
@@ -24123,13 +24123,13 @@ var CustomImportScript = (() => {
       });
     }
     if (stdReviewPage(doc)) {
-      const STEPS = ["8", "1-25", "1-5", "1-75", "2", "2-5"];
+      const STEPS2 = ["8", "1-25", "1-5", "1-75", "2", "2-5"];
       main.querySelectorAll('span[style*="font-size"]').forEach((span) => {
         const m = (span.getAttribute("style") || "").match(/font-size:\s*(\d+(?:\.\d+)?)px/i);
         if (!m) return;
         const factor = Number(m[1]) / 14;
         const off = (n) => Math.abs(Math.log((n === "8" ? 0.8 : Number(n.replace("-", "."))) / factor));
-        const step = STEPS.reduce((x, y) => off(y) < off(x) ? y : x);
+        const step = STEPS2.reduce((x, y) => off(y) < off(x) ? y : x);
         if (Math.abs(factor - 1) > 0.1) span.classList.add(`fontsize-${step}em`);
       });
     }
@@ -24685,10 +24685,10 @@ var CustomImportScript = (() => {
       }
     });
   }
-  function splitStandaloneLinks(main, document) {
+  function splitStandaloneLinks(main, document2) {
     main.querySelectorAll(".standalone-link").forEach((span) => {
       [...span.querySelectorAll("a")].slice(1).forEach((a) => {
-        const own = document.createElement("span");
+        const own = document2.createElement("span");
         own.className = "standalone-link";
         a.replaceWith(own);
         own.append(a);
@@ -24696,7 +24696,7 @@ var CustomImportScript = (() => {
     });
   }
   var text4 = (el3) => (el3.textContent || "").replace(/[\s\u00a0]+/g, " ").trim();
-  function buildingBlocks(main, document) {
+  function buildingBlocks(main, document2) {
     const groups = [];
     main.querySelectorAll(".buildingblock").forEach((bb) => {
       const prev = bb.previousElementSibling;
@@ -24715,19 +24715,19 @@ var CustomImportScript = (() => {
           if (part.matches(".c-standalone-image")) {
             const source = part.querySelector("img[src]");
             if (!source) return;
-            const img = document.createElement("img");
+            const img = document2.createElement("img");
             img.setAttribute("src", source.getAttribute("src"));
             img.setAttribute("alt", source.getAttribute("alt") || "");
-            const p = document.createElement("p");
+            const p = document2.createElement("p");
             p.append(img);
             nodes.push(p);
           } else if (part.matches(".c-largeheadline")) {
             if (!heads) return;
-            const p = document.createElement("p");
+            const p = document2.createElement("p");
             if (boxed) {
               p.textContent = `[[box-${headBox(bb)},color-white,serif,text-1-5]${text4(part)}]`;
             } else {
-              const strong = document.createElement("strong");
+              const strong = document2.createElement("strong");
               strong.textContent = text4(part);
               p.append(strong);
             }
@@ -24735,7 +24735,7 @@ var CustomImportScript = (() => {
           } else if (part.matches(".c-rich-text-editor")) {
             part.querySelectorAll("p").forEach((src) => {
               if (!text4(src)) return;
-              const p = document.createElement("p");
+              const p = document2.createElement("p");
               p.append(...[...src.childNodes].map((n) => n.cloneNode(true)));
               cleanRichText(p);
               nodes.push(p);
@@ -24743,9 +24743,9 @@ var CustomImportScript = (() => {
           } else {
             const items = [...part.querySelectorAll("td")].filter((td) => text4(td));
             if (!items.length) return;
-            const ul = document.createElement("ul");
+            const ul = document2.createElement("ul");
             items.forEach((td) => {
-              const li = document.createElement("li");
+              const li = document2.createElement("li");
               li.append(...[...td.childNodes].map((n) => n.cloneNode(true)));
               cleanRichText(li);
               const trailing = (n) => n && (n.nodeName === "BR" || n.nodeType === 3 && !n.textContent.trim());
@@ -24758,7 +24758,7 @@ var CustomImportScript = (() => {
         return nodes;
       });
       const tiles = group.some((bb) => bb.querySelector(".c-standalone-image img[src]"));
-      const block = WebImporter.Blocks.createBlock(document, {
+      const block = WebImporter.Blocks.createBlock(document2, {
         name: boxed && "Columns (striped)" || (tiles || heads ? "Columns" : "Columns (striped)"),
         cells: [cells]
       });
@@ -24769,7 +24769,7 @@ var CustomImportScript = (() => {
     });
     return count;
   }
-  function tables(main, document) {
+  function tables(main, document2) {
     let count = 0;
     main.querySelectorAll(".c-table").forEach((component) => {
       const source = component.querySelector("table");
@@ -24778,7 +24778,7 @@ var CustomImportScript = (() => {
       const width = Math.max(0, ...rows.map((r) => r.length));
       const used = [...Array(width).keys()].filter((i) => rows.some((r) => r[i] && text4(r[i])));
       const cells = rows.filter((r) => r.some((td) => text4(td))).map((r) => used.map((i) => {
-        const box = document.createElement("div");
+        const box = document2.createElement("div");
         if (r[i]) box.append(...[...r[i].childNodes].map((n) => n.cloneNode(true)));
         cleanRichText(box);
         const trailing = (n) => n && (n.nodeName === "BR" || n.nodeType === 3 && !n.textContent.trim());
@@ -24786,7 +24786,7 @@ var CustomImportScript = (() => {
         return [...box.childNodes];
       }));
       if (!cells.length) return;
-      const block = WebImporter.Blocks.createBlock(document, {
+      const block = WebImporter.Blocks.createBlock(document2, {
         name: "Table (no-header)",
         cells
       });
@@ -24796,17 +24796,17 @@ var CustomImportScript = (() => {
     });
     return count;
   }
-  function contacts(main, document, report) {
+  function contacts(main, document2, report) {
     main.querySelectorAll(".c-contactus").forEach((component) => {
-      const nodes = contactUs(component, document, report);
-      const holder = document.createElement("div");
+      const nodes = contactUs(component, document2, report);
+      const holder = document2.createElement("div");
       holder.setAttribute("data-keep", "nodes");
       holder.append(...nodes);
       (component.closest(".contactus") || component).replaceWith(holder);
     });
   }
   var DROPPED_STYLES = ["headline-box", "blue", "purple", "separator"];
-  function underlineTitles(main, document) {
+  function underlineTitles(main, document2) {
     main.querySelectorAll("table").forEach((table) => {
       if (text4(table.querySelector("th, tr")) !== "Section Metadata") return;
       const styles = text4(table.querySelector("tr:nth-child(2) td:nth-child(2)")).split(",").map((v) => v.trim());
@@ -24816,7 +24816,7 @@ var CustomImportScript = (() => {
       let title = hr?.previousElementSibling;
       while (title?.tagName === "TABLE") title = title.previousElementSibling;
       if (title?.tagName !== "H1") return;
-      const u = document.createElement("u");
+      const u = document2.createElement("u");
       u.append(...title.childNodes);
       title.append(u);
     });
@@ -24875,18 +24875,18 @@ var CustomImportScript = (() => {
     ["legal/privacy/privacy-notice-for-california-residents", "width-67"],
     ["responsible-supply-chains/po-terms", "width-67"]
   ];
-  function poTermsIntro(main, document, url) {
+  function poTermsIntro(main, document2, url) {
     if (!url.includes("responsible-supply-chains/po-terms")) return;
     main.querySelectorAll("h4 + h4").forEach((h4) => {
-      h4.prepend(document.createTextNode(":start-s-serif:"));
-      h4.append(document.createTextNode(":end:"));
+      h4.prepend(document2.createTextNode(":start-s-serif:"));
+      h4.append(document2.createTextNode(":end:"));
     });
   }
-  function serifSubtitles(main, document, url) {
+  function serifSubtitles(main, document2, url) {
     if (!url.includes("governance/bylaws")) return;
     main.querySelectorAll("h3").forEach((h3) => {
       if (!text4(h3) || h3.querySelector("em")) return;
-      const em = document.createElement("em");
+      const em = document2.createElement("em");
       em.append(...h3.childNodes);
       h3.append(em);
     });
@@ -24901,7 +24901,7 @@ var CustomImportScript = (() => {
     "privacy-notice-for-california-residents",
     "neurovascular/dfu"
   ];
-  function sectionStyles(main, document, url, extra) {
+  function sectionStyles(main, document2, url, extra) {
     const widths = WIDTH_STYLES.find(([key2]) => url.includes(key2))?.[1] || [];
     const hrs = [...main.children].filter((n) => n.tagName === "HR");
     const ends = [...hrs, null];
@@ -24935,7 +24935,7 @@ var CustomImportScript = (() => {
           value.textContent = [...have, ...added].join(", ");
           if (!value.textContent) table.remove();
         } else if (add.length) {
-          const block = WebImporter.Blocks.createBlock(document, { name: "Section Metadata", cells: { style: add.join(", ") } });
+          const block = WebImporter.Blocks.createBlock(document2, { name: "Section Metadata", cells: { style: add.join(", ") } });
           if (end) end.before(block);
           else main.append(block);
         }
@@ -24952,7 +24952,7 @@ var CustomImportScript = (() => {
       });
     });
   }
-  function indentedLists(main, document) {
+  function indentedLists(main, document2) {
     const indent = (p) => parseInt((p.getAttribute("style") || "").match(/margin-left:\s*(\d+)px/)?.[1] || "0", 10);
     main.querySelectorAll("p").forEach((first) => {
       const prev = first.previousElementSibling;
@@ -24960,22 +24960,22 @@ var CustomImportScript = (() => {
       const run = [];
       for (let n = first; n && n.matches("p") && indent(n); n = n.nextElementSibling) run.push(n);
       const steps = [...new Set(run.map(indent))].sort((a, b) => a - b);
-      const root = document.createElement("ul");
+      const root = document2.createElement("ul");
       const stack = [{ ul: root, li: null }];
       run.forEach((p) => {
         const level = steps.indexOf(indent(p));
         stack.length = Math.min(stack.length, level + 1);
         while (stack.length <= level) {
           const parent = stack[stack.length - 1];
-          const ul = document.createElement("ul");
+          const ul = document2.createElement("ul");
           if (!parent.li) {
-            parent.li = document.createElement("li");
+            parent.li = document2.createElement("li");
             parent.ul.append(parent.li);
           }
           parent.li.append(ul);
           stack.push({ ul, li: null });
         }
-        const li = document.createElement("li");
+        const li = document2.createElement("li");
         li.append(...p.childNodes);
         stack[level].ul.append(li);
         stack[level].li = li;
@@ -24984,13 +24984,13 @@ var CustomImportScript = (() => {
       run.forEach((p) => p.remove());
     });
   }
-  function publishedDate(document) {
-    const value = document.querySelector("#hiddenPublishedDate")?.getAttribute("value") || "";
+  function publishedDate(document2) {
+    const value = document2.querySelector("#hiddenPublishedDate")?.getAttribute("value") || "";
     const m = value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
     return m ? `${m[3]}-${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}` : "";
   }
   var HERO_OPTIONS = "image-slide, mobile-above, framed, text-upper, text-left";
-  function heroImage2(main, document, url) {
+  function heroImage2(main, document2, url) {
     if (!url.includes("legal/icrc")) return;
     const imgs = [...main.querySelectorAll('p > a[href*="media-assets.stryker.com"]')].filter((a) => text4(a) === a.getAttribute("href"));
     if (!imgs.length) return;
@@ -25002,10 +25002,10 @@ var CustomImportScript = (() => {
     const hrIdx = kids.findIndex((n) => n.tagName === "HR");
     const title = kids.filter((n, i) => n.matches("h1, p") && (hrIdx < 0 || i < hrIdx) && !n.contains(holder));
     const [heading2, second, ...rest] = title;
-    heading2.append(document.createElement("br"), ...second.childNodes);
+    heading2.append(document2.createElement("br"), ...second.childNodes);
     second.remove();
     cells.push([[heading2, ...rest]]);
-    const hero2 = WebImporter.Blocks.createBlock(document, { name: `Hero Corp (${HERO_OPTIONS})`, cells });
+    const hero2 = WebImporter.Blocks.createBlock(document2, { name: `Hero Corp (${HERO_OPTIONS})`, cells });
     holder.replaceWith(hero2);
     while (main.firstElementChild?.tagName === "HR") main.firstElementChild.remove();
     main.querySelectorAll("table").forEach((table) => {
@@ -25019,7 +25019,7 @@ var CustomImportScript = (() => {
       if (/^Columns \(columns[- ]50[- ]50\)$/.test(text4(head))) head.textContent = "Columns (columns-50-50, stack)";
     });
   }
-  function committeeColumns(main, document, url) {
+  function committeeColumns(main, document2, url) {
     if (!url.includes("governance/board-committees")) return;
     const hrs = [...main.children].filter((n) => n.tagName === "HR");
     if (hrs.length < 7) return;
@@ -25035,46 +25035,46 @@ var CustomImportScript = (() => {
       n.remove();
       n = next;
     }
-    hrs[0].after(WebImporter.Blocks.createBlock(document, { name: "Columns (no-stack, names)", cells: [cells] }));
+    hrs[0].after(WebImporter.Blocks.createBlock(document2, { name: "Columns (no-stack, names)", cells: [cells] }));
   }
-  function preprocess({ document }) {
-    keepHeadlineBlankLines(document);
-    if (document.querySelector("#publishedDate.hidden")) document.body.setAttribute("data-date-hidden", "");
+  function preprocess({ document: document2 }) {
+    keepHeadlineBlankLines(document2);
+    if (document2.querySelector("#publishedDate.hidden")) document2.body.setAttribute("data-date-hidden", "");
   }
   function transformPage(payload, group, built2) {
-    const { document, url, params } = payload;
-    const main = document.body;
-    const hcp = !!document.querySelector(".g-hcpbanner");
-    const published = publishedDate(document);
+    const { document: document2, url, params } = payload;
+    const main = document2.body;
+    const hcp = !!document2.querySelector(".g-hcpbanner");
+    const published = publishedDate(document2);
     if (url.includes("/hemorrhagic-stroke/mri") || url.includes("/sage/disclosure")) {
       main.querySelectorAll(".panel-group").forEach((panel) => panel.setAttribute("data-divided", ""));
     }
-    indentedLists(main, document);
-    const columnCount = buildingBlocks(main, document);
-    const tableCount = tables(main, document);
+    indentedLists(main, document2);
+    const columnCount = buildingBlocks(main, document2);
+    const tableCount = tables(main, document2);
     const contactReport = { phones: [] };
-    contacts(main, document, contactReport);
-    splitStandaloneLinks(main, document);
+    contacts(main, document2, contactReport);
+    splitStandaloneLinks(main, document2);
     executeTransformers("beforeTransform", main, payload);
-    built2?.(main, document);
+    built2?.(main, document2);
     executeTransformers("afterTransform", main, payload);
-    const bracketStyles = stripBrackets(main, document);
-    committeeColumns(main, document, url);
-    serifSubtitles(main, document, url);
-    poTermsIntro(main, document, url);
+    const bracketStyles = stripBrackets(main, document2);
+    committeeColumns(main, document2, url);
+    serifSubtitles(main, document2, url);
+    poTermsIntro(main, document2, url);
     stackContactMap(main, url);
-    heroImage2(main, document, url);
-    underlineTitles(main, document);
+    heroImage2(main, document2, url);
+    underlineTitles(main, document2);
     dropUnlistedStyles(main);
     blockVariants(main);
     trimEmptyCells(main);
-    sectionStyles(main, document, url, bracketStyles);
+    sectionStyles(main, document2, url, bracketStyles);
     boldBodyName(main);
     edsLinkPaths(main);
-    main.appendChild(document.createElement("hr"));
-    const meta = WebImporter.Blocks.getMetadata(document);
+    main.appendChild(document2.createElement("hr"));
+    const meta = WebImporter.Blocks.getMetadata(document2);
     if (meta.Title) meta.Title = meta.Title.replace(/\s*\|\s*Stryker\s*$/i, "");
-    const keywords = document.querySelector('meta[name="keywords" i]')?.getAttribute("content")?.trim();
+    const keywords = document2.querySelector('meta[name="keywords" i]')?.getAttribute("content")?.trim();
     if (keywords) meta.Keywords = keywords;
     meta.site = "corp";
     applyBaseMeta(meta, url, group);
@@ -25085,8 +25085,8 @@ var CustomImportScript = (() => {
     }
     main.removeAttribute("data-xf-unresolved");
     main.removeAttribute("data-date-hidden");
-    main.append(WebImporter.Blocks.getMetadataBlock(document, meta));
-    WebImporter.rules.transformBackgroundImages(main, document);
+    main.append(WebImporter.Blocks.getMetadataBlock(document2, meta));
+    WebImporter.rules.transformBackgroundImages(main, document2);
     WebImporter.rules.adjustImageUrls(main, url, params.originalURL);
     const rawPath = new URL(params.originalURL).pathname.replace(/\/$/, "").replace(/\.html?$/, "");
     const path = WebImporter.FileUtils.sanitizePath(rawPath === "" ? "/index" : rawPath);
@@ -25094,7 +25094,7 @@ var CustomImportScript = (() => {
       element: main,
       path,
       report: {
-        title: document.title,
+        title: document2.title,
         template: PAGE_TEMPLATE.name,
         blocks: [...Array(tableCount).fill("table"), ...Array(columnCount).fill("columns")],
         phones: contactReport.phones
@@ -25135,20 +25135,20 @@ var CustomImportScript = (() => {
   }
   var clean = (s) => (s || "").replace(/[\s\u00a0]+/g, " ").trim();
   var text5 = (el3) => el3 ? clean(el3.textContent) : "";
-  function sectionMetadata(document, style) {
-    return WebImporter.Blocks.createBlock(document, { name: "Section Metadata", cells: { style } });
+  function sectionMetadata(document2, style) {
+    return WebImporter.Blocks.createBlock(document2, { name: "Section Metadata", cells: { style } });
   }
-  function para(document, value) {
-    const p = document.createElement("p");
+  function para(document2, value) {
+    const p = document2.createElement("p");
     p.textContent = value;
     return p;
   }
-  function publishedDate2(document) {
-    const value = document.querySelector("#hiddenPublishedDate")?.getAttribute("value") || "";
+  function publishedDate2(document2) {
+    const value = document2.querySelector("#hiddenPublishedDate")?.getAttribute("value") || "";
     const m = value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
     return m ? `${m[3]}-${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}` : "";
   }
-  function pageHero(document, src) {
+  function pageHero(document2, src) {
     const component = src.querySelector(".c-page-hero");
     if (!component) return { nodes: [], rule: false };
     const heading2 = [];
@@ -25156,109 +25156,109 @@ var CustomImportScript = (() => {
     component.querySelectorAll("h1, p").forEach((el3) => {
       if (!text5(el3)) return;
       if (el3.matches("h1")) {
-        const h1 = document.createElement("h1");
-        const strong = document.createElement("strong");
+        const h1 = document2.createElement("h1");
+        const strong = document2.createElement("strong");
         strong.textContent = text5(el3);
         const gold = /255\s*,\s*181\s*,\s*0|#ffb500/i.test(el3.getAttribute("style") || "");
         if (gold) {
-          const em = document.createElement("em");
+          const em = document2.createElement("em");
           em.append(strong);
           h1.append(em);
         } else h1.append(strong);
         heading2.push(h1);
-      } else copy.push(para(document, text5(el3)));
+      } else copy.push(para(document2, text5(el3)));
     });
     const media = [];
     const img = component.querySelector("img");
     if (img) {
       const source = img.closest("picture")?.querySelector("source[srcset]");
-      const out = document.createElement("img");
+      const out = document2.createElement("img");
       out.src = source ? source.getAttribute("srcset").split(/\s+/)[0] : img.getAttribute("src");
       out.alt = img.getAttribute("alt") || "";
       media.push(out);
     }
-    const nodes = media.length ? [...heading2, WebImporter.Blocks.createBlock(document, { name: "Columns (columns-50-50, stack)", cells: [[copy, media]] })] : [...heading2, ...copy];
+    const nodes = media.length ? [...heading2, WebImporter.Blocks.createBlock(document2, { name: "Columns (columns-50-50, stack)", cells: [[copy, media]] })] : [...heading2, ...copy];
     return { nodes, rule: !!component.querySelector(".border-bottom-gold") };
   }
-  function linkList(document, src) {
+  function linkList(document2, src) {
     return [...src.querySelectorAll(".c-curated-link-list a[href]")].filter((a) => text5(a)).map((link4) => {
       const href = link4.getAttribute("href");
       const live = AUTHOR_LINKS.reduce((v, [re, to]) => v.replace(re, to), href);
-      const a = document.createElement("a");
+      const a = document2.createElement("a");
       a.href = href;
       if (live !== href) a.setAttribute("data-live", live);
       a.textContent = text5(link4);
-      const p = document.createElement("p");
+      const p = document2.createElement("p");
       p.append(a);
       return p;
     });
   }
-  function longTextHero(document, src) {
+  function longTextHero(document2, src) {
     const component = src.querySelector(".c-longtexthero");
     if (!component) return [];
     const title = component.querySelector("h1");
     const nodes = [];
     if (text5(title)) {
-      const h1 = document.createElement("h1");
-      const strong = document.createElement("strong");
+      const h1 = document2.createElement("h1");
+      const strong = document2.createElement("strong");
       strong.textContent = text5(title);
       h1.append(":start-s:", strong, ":end:");
       nodes.push(h1);
     }
     component.querySelectorAll(".description p").forEach((p) => {
-      if (text5(p)) nodes.push(para(document, `:start-xl-serif:${text5(p)}:end:`));
+      if (text5(p)) nodes.push(para(document2, `:start-xl-serif:${text5(p)}:end:`));
     });
     if (!nodes.length) return [];
-    return [...nodes, sectionMetadata(document, "width-50"), document.createElement("hr")];
+    return [...nodes, sectionMetadata(document2, "width-50"), document2.createElement("hr")];
   }
-  function tables2(document, src) {
+  function tables2(document2, src) {
     return [...src.querySelectorAll(".c-patenttables table")].map((table) => {
       const rows = [...table.querySelectorAll("tbody tr")].map((tr) => [...tr.children].map((td) => text5(td.querySelector(".cell-content") || td))).filter((r) => r.some(Boolean));
       const width = Math.max(0, ...rows.map((r) => r.length));
       const used = [...Array(width).keys()].filter((i) => rows.some((r) => r[i]));
       if (!rows.length || !used.length) return null;
-      return WebImporter.Blocks.createBlock(document, {
+      return WebImporter.Blocks.createBlock(document2, {
         name: "Table (no-header, mobile-stacked)",
         cells: rows.map((r) => used.map((i) => r[i] || ""))
       });
     }).filter(Boolean);
   }
-  function disclaimerSection(document, src) {
-    const paras = [...src.querySelectorAll(".c-disclaimer p:not(#publishedDate)")].filter((p) => text5(p)).map((p) => para(document, text5(p)));
+  function disclaimerSection(document2, src) {
+    const paras = [...src.querySelectorAll(".c-disclaimer p:not(#publishedDate)")].filter((p) => text5(p)).map((p) => para(document2, text5(p)));
     if (!paras.length) return [];
-    return [document.createElement("hr"), ...paras, sectionMetadata(document, "disclaimer")];
+    return [document2.createElement("hr"), ...paras, sectionMetadata(document2, "disclaimer")];
   }
   var patents_default = {
     transform: (payload) => {
-      const { document, url, params } = payload;
+      const { document: document2, url, params } = payload;
       const source = new URL(params.originalURL || url);
-      const published = publishedDate2(document);
-      const dateLine = document.querySelector("#publishedDate");
+      const published = publishedDate2(document2);
+      const dateLine = document2.querySelector("#publishedDate");
       const showDate = !!dateLine && !dateLine.classList.contains("hidden");
-      const meta = WebImporter.Blocks.getMetadata(document);
-      const src = document.querySelector('[role="main"]') || document.body;
-      const main = document.createElement("div");
-      const { nodes: hero2, rule } = pageHero(document, src);
-      const links = linkList(document, src);
-      const blocks = tables2(document, src);
-      if (hero2.length) main.append(...hero2, document.createElement("hr"));
+      const meta = WebImporter.Blocks.getMetadata(document2);
+      const src = document2.querySelector('[role="main"]') || document2.body;
+      const main = document2.createElement("div");
+      const { nodes: hero2, rule } = pageHero(document2, src);
+      const links = linkList(document2, src);
+      const blocks = tables2(document2, src);
+      if (hero2.length) main.append(...hero2, document2.createElement("hr"));
       if (links.length) main.append(...links);
-      if (rule && links.length) main.append(sectionMetadata(document, "divider"));
-      main.append(...longTextHero(document, src), ...blocks);
-      main.append(...disclaimerSection(document, document.body));
-      document.body.replaceChildren(main);
+      if (rule && links.length) main.append(sectionMetadata(document2, "divider"));
+      main.append(...longTextHero(document2, src), ...blocks);
+      main.append(...disclaimerSection(document2, document2.body));
+      document2.body.replaceChildren(main);
       executeTransformers2("afterTransform", main, payload);
       main.querySelectorAll("a[data-live]").forEach((a) => {
         a.setAttribute("href", a.getAttribute("data-live"));
         a.removeAttribute("data-live");
       });
-      main.appendChild(document.createElement("hr"));
+      main.appendChild(document2.createElement("hr"));
       if (meta.Title) meta.Title = meta.Title.replace(/\s*\|\s*Stryker\s*$/i, "");
       meta.site = "corp";
       applyBaseMeta(meta, url, PAGE_TEMPLATE2.group);
       if (published) meta.published = published;
       if (published && showDate) meta["last-updated"] = "show";
-      main.append(WebImporter.Blocks.getMetadataBlock(document, meta));
+      main.append(WebImporter.Blocks.getMetadataBlock(document2, meta));
       WebImporter.rules.adjustImageUrls(main, url, params.originalURL);
       const rawPath = source.pathname.replace(/\/$/, "").replace(/\.html?$/, "");
       const path = WebImporter.FileUtils.sanitizePath(rawPath === "" ? "/index" : rawPath);
@@ -25266,7 +25266,7 @@ var CustomImportScript = (() => {
         element: main,
         path,
         report: {
-          title: meta.Title || document.title,
+          title: meta.Title || document2.title,
           template: PAGE_TEMPLATE2.name,
           blocks: blocks.length ? Array(blocks.length).fill("table") : [],
           rows: blocks.map((b) => b.querySelectorAll("tr").length - 1)
@@ -25312,23 +25312,23 @@ var CustomImportScript = (() => {
   var clean2 = (s) => (s || "").replace(/[\s\u00a0]+/g, " ").trim();
   var text6 = (node) => node ? clean2(node.textContent) : "";
   var GOLD2 = /255\s*,\s*181\s*,\s*0|#ffb500/i;
-  function sectionMetadata2(document, style) {
-    return WebImporter.Blocks.createBlock(document, { name: "Section Metadata", cells: { style } });
+  function sectionMetadata2(document2, style) {
+    return WebImporter.Blocks.createBlock(document2, { name: "Section Metadata", cells: { style } });
   }
-  function el2(document, tag, value) {
-    const node = document.createElement(tag);
+  function el2(document2, tag, value) {
+    const node = document2.createElement(tag);
     if (value) node.textContent = value;
     return node;
   }
-  function wrap(document, node, ...tags) {
+  function wrap(document2, node, ...tags) {
     return tags.reduceRight((inner, tag) => {
-      const outer = document.createElement(tag);
+      const outer = document2.createElement(tag);
       outer.append(inner);
       return outer;
     }, node);
   }
-  function link2(document, source, label) {
-    const a = document.createElement("a");
+  function link2(document2, source, label) {
+    const a = document2.createElement("a");
     const href = source.getAttribute("href").trim();
     if (LIVE_PAGES.test(href)) a.setAttribute("data-live", `https://www.stryker.com${href}`);
     const newTab2 = (source.getAttribute("target") || "").toLowerCase() === "_blank";
@@ -25336,11 +25336,11 @@ var CustomImportScript = (() => {
     a.textContent = label ?? text6(source);
     return a;
   }
-  function inline(document, source, tag = "p") {
-    const out = document.createElement(tag);
+  function inline(document2, source, tag = "p") {
+    const out = document2.createElement(tag);
     const walk = (node, into) => node.childNodes.forEach((child) => {
       if (child.nodeType === 3) into.append(child.textContent.replace(/\u00a0/g, " "));
-      else if (child.nodeType === 1 && child.matches("a[href]")) into.append(link2(document, child));
+      else if (child.nodeType === 1 && child.matches("a[href]")) into.append(link2(document2, child));
       else if (child.nodeType === 1 && !child.matches("br")) walk(child, into);
     });
     walk(source, out);
@@ -25361,117 +25361,117 @@ var CustomImportScript = (() => {
   function isGold(source) {
     return GOLD2.test(source.getAttribute("style") || "") || [...source.querySelectorAll("[style]")].some((s) => GOLD2.test(s.getAttribute("style")));
   }
-  function heading(document, source, tag) {
+  function heading(document2, source, tag) {
     const value = text6(source);
-    if (isGold(source)) return wrap(document, el2(document, "strong", value), tag, "em");
-    return tag === "h1" ? wrap(document, el2(document, "strong", value), tag) : el2(document, tag, value);
+    if (isGold(source)) return wrap(document2, el2(document2, "strong", value), tag, "em");
+    return tag === "h1" ? wrap(document2, el2(document2, "strong", value), tag) : el2(document2, tag, value);
   }
-  function publishedDate3(document) {
-    const value = document.querySelector("#hiddenPublishedDate")?.getAttribute("value") || "";
+  function publishedDate3(document2) {
+    const value = document2.querySelector("#hiddenPublishedDate")?.getAttribute("value") || "";
     const m = value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
     return m ? `${m[3]}-${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}` : "";
   }
-  function video(document, src) {
+  function video(document2, src) {
     const component = src.querySelector(".c-standalone-video");
-    const a = component && videoLink(component, document);
+    const a = component && videoLink(component, document2);
     if (!a) return null;
     const name = component.classList.contains("hide-border") ? "Video" : "Video (border)";
-    return WebImporter.Blocks.createBlock(document, { name, cells: [[a]] });
+    return WebImporter.Blocks.createBlock(document2, { name, cells: [[a]] });
   }
   function richText2(src) {
     return [...src.querySelectorAll(".c-rich-text-editor")].filter((rte) => !rte.closest(".c-disclaimer, .c-accordion")).flatMap((rte) => [...rte.querySelectorAll("h1, h2, h3, h4, h5, h6, p")]).filter((node) => text6(node));
   }
-  function layoutA(document, src) {
+  function layoutA(document2, src) {
     const nodes = richText2(src);
     const h1 = nodes.find((n) => n.matches("h1"));
     const rest = nodes.filter((n) => n !== h1);
     const out = [];
     const thankYou = h1 && isGold(h1);
     if (thankYou) {
-      out.push(heading(document, h1, "h1"));
-      rest.filter((n) => /^H/.test(n.tagName)).forEach((n) => out.push(mark(el2(document, "h2", text6(n)), "l")));
-      out.push(sectionMetadata2(document, "h1-1-5, h-serif"), el2(document, "hr"));
-      rest.filter((n) => n.matches("p")).forEach((n) => out.push(inline(document, n)));
-      out.push(sectionMetadata2(document, "p-1-25"), el2(document, "hr"));
+      out.push(heading(document2, h1, "h1"));
+      rest.filter((n) => /^H/.test(n.tagName)).forEach((n) => out.push(mark(el2(document2, "h2", text6(n)), "l")));
+      out.push(sectionMetadata2(document2, "h1-1-5, h-serif"), el2(document2, "hr"));
+      rest.filter((n) => n.matches("p")).forEach((n) => out.push(inline(document2, n)));
+      out.push(sectionMetadata2(document2, "p-1-25"), el2(document2, "hr"));
     } else {
       const [speaker, ...copy] = rest;
-      if (h1) out.push(heading(document, h1, "h1"));
-      if (speaker) out.push(inline(document, speaker));
-      out.push(sectionMetadata2(document, "serif"), el2(document, "hr"));
-      copy.forEach((n) => out.push(inline(document, n)));
-      if (copy.length) out.push(sectionMetadata2(document, "p-1-25"), el2(document, "hr"));
+      if (h1) out.push(heading(document2, h1, "h1"));
+      if (speaker) out.push(inline(document2, speaker));
+      out.push(sectionMetadata2(document2, "serif"), el2(document2, "hr"));
+      copy.forEach((n) => out.push(inline(document2, n)));
+      if (copy.length) out.push(sectionMetadata2(document2, "p-1-25"), el2(document2, "hr"));
     }
-    const block = video(document, src);
+    const block = video(document2, src);
     if (block) out.push(block);
     return out;
   }
-  function layoutB(document, src) {
+  function layoutB(document2, src) {
     const hero2 = src.querySelector(".c-page-hero");
     const out = [];
     hero2.querySelectorAll("h1, h2").forEach((h) => {
-      if (text6(h)) out.push(heading(document, h, h.tagName.toLowerCase()));
+      if (text6(h)) out.push(heading(document2, h, h.tagName.toLowerCase()));
     });
-    out.push(sectionMetadata2(document, "h-serif"), el2(document, "hr"));
-    const block = video(document, src);
+    out.push(sectionMetadata2(document2, "h-serif"), el2(document2, "hr"));
+    const block = video(document2, src);
     if (block) out.push(block);
-    if (hero2.querySelector(".border-bottom-gold")) out.push(sectionMetadata2(document, "divider"));
+    if (hero2.querySelector(".border-bottom-gold")) out.push(sectionMetadata2(document2, "divider"));
     const desc = [...src.querySelectorAll(".c-standalone-video .desc-content :is(h1, h2, h3, h4, h5, h6, p)")].filter((n) => text6(n));
     const speakers = desc.filter((n) => /^H/.test(n.tagName));
     const copy = desc.filter((n) => !/^H/.test(n.tagName));
     if (speakers.length) {
-      out.push(el2(document, "hr"), ...speakers.map((n) => mark(inline(document, n), "xl")));
-      out.push(sectionMetadata2(document, "serif"));
+      out.push(el2(document2, "hr"), ...speakers.map((n) => mark(inline(document2, n), "xl")));
+      out.push(sectionMetadata2(document2, "serif"));
     }
-    if (copy.length) out.push(el2(document, "hr"), ...copy.map((n) => inline(document, n)));
+    if (copy.length) out.push(el2(document2, "hr"), ...copy.map((n) => inline(document2, n)));
     return out;
   }
-  function image(document, source) {
-    const img = document.createElement("img");
+  function image(document2, source) {
+    const img = document2.createElement("img");
     img.src = source.getAttribute("src");
     img.alt = clean2(source.getAttribute("alt"));
     return img;
   }
-  function imageTarget(document, source, label) {
+  function imageTarget(document2, source, label) {
     const anchor = source.closest("a[href]");
     if (!anchor) return null;
-    const p = document.createElement("p");
-    p.append(link2(document, anchor, label));
+    const p = document2.createElement("p");
+    p.append(link2(document2, anchor, label));
     return p;
   }
-  function layoutC(document, src) {
+  function layoutC(document2, src) {
     const out = [];
     const xf = src.querySelector(".experiencefragment");
     if (xf) {
       xf.querySelectorAll(".c-rich-text-editor p a[href]").forEach((a) => {
-        const p = document.createElement("p");
-        p.append(link2(document, a));
+        const p = document2.createElement("p");
+        p.append(link2(document2, a));
         out.push(p);
       });
       xf.querySelectorAll(".c-standalone-image img").forEach((img) => {
-        const p = document.createElement("p");
-        p.append(image(document, img));
+        const p = document2.createElement("p");
+        p.append(image(document2, img));
         out.push(p);
-        const target = imageTarget(document, img, clean2(img.getAttribute("alt")));
+        const target = imageTarget(document2, img, clean2(img.getAttribute("alt")));
         if (target) out.push(target);
       });
-      out.push(sectionMetadata2(document, "back-link, image-link"), el2(document, "hr"));
+      out.push(sectionMetadata2(document2, "back-link, image-link"), el2(document2, "hr"));
     }
     richText2(src).filter((n) => !n.closest(".experiencefragment")).forEach((n) => {
-      if (n.matches("h1")) out.push(heading(document, n, "h1"));
+      if (n.matches("h1")) out.push(heading(document2, n, "h1"));
       else if (n.querySelector(".standalone-link") && n.querySelectorAll("a[href]").length === 1) {
-        const p = document.createElement("p");
-        const a = link2(document, n.querySelector("a[href]"));
-        const u = document.createElement("u");
+        const p = document2.createElement("p");
+        const a = link2(document2, n.querySelector("a[href]"));
+        const u = document2.createElement("u");
         u.append(...a.childNodes);
         a.append(u);
-        const strong = document.createElement("strong");
+        const strong = document2.createElement("strong");
         strong.append(a);
         p.append(strong);
         out.push(mark(p, "l"));
-      } else if (/^H/.test(n.tagName)) out.push(el2(document, n.tagName.toLowerCase(), text6(n)));
-      else out.push(mark(inline(document, n), "l"));
+      } else if (/^H/.test(n.tagName)) out.push(el2(document2, n.tagName.toLowerCase(), text6(n)));
+      else out.push(mark(inline(document2, n), "l"));
     });
-    out.push(sectionMetadata2(document, "h1-1-5"));
+    out.push(sectionMetadata2(document2, "h1-1-5"));
     src.querySelectorAll(".c-accordion .panel").forEach((panel) => {
       const label = text6(panel.querySelector(".panel-title"));
       const cells = [...panel.querySelectorAll('.panel-body [class*="col-md-"]')].map((col) => {
@@ -25479,65 +25479,65 @@ var CustomImportScript = (() => {
         const img = col.querySelector(".c-standalone-image img");
         const title = text6(col.querySelector(".c-rich-text-editor h4"));
         if (img) {
-          const p = document.createElement("p");
-          p.append(image(document, img));
+          const p = document2.createElement("p");
+          p.append(image(document2, img));
           cell.push(p);
-          const target = imageTarget(document, img, title || clean2(img.getAttribute("alt")));
+          const target = imageTarget(document2, img, title || clean2(img.getAttribute("alt")));
           if (target) cell.push(target);
         }
         col.querySelectorAll(".c-rich-text-editor :is(h1, h2, h3, h4, h5, h6, p)").forEach((n) => {
           if (!text6(n)) return;
-          if (/^H/.test(n.tagName)) cell.push(wrap(document, el2(document, "strong", text6(n)), "h3"));
+          if (/^H/.test(n.tagName)) cell.push(wrap(document2, el2(document2, "strong", text6(n)), "h3"));
           else if (n.querySelector(".standalone-link") && n.querySelectorAll("a[href]").length === 1) {
-            const p = document.createElement("p");
-            p.append(wrap(document, link2(document, n.querySelector("a[href]")), "strong", "u"));
+            const p = document2.createElement("p");
+            p.append(wrap(document2, link2(document2, n.querySelector("a[href]")), "strong", "u"));
             cell.push(p);
-          } else cell.push(inline(document, n));
+          } else cell.push(inline(document2, n));
         });
         return cell;
       }).filter((cell) => cell.length);
-      out.push(el2(document, "hr"));
-      if (label) out.push(el2(document, "h2", label));
-      if (cells.length) out.push(WebImporter.Blocks.createBlock(document, { name: "Columns (thumb-list)", cells: [cells] }));
-      out.push(sectionMetadata2(document, "accordion-panel, image-link, large-labels"));
+      out.push(el2(document2, "hr"));
+      if (label) out.push(el2(document2, "h2", label));
+      if (cells.length) out.push(WebImporter.Blocks.createBlock(document2, { name: "Columns (thumb-list)", cells: [cells] }));
+      out.push(sectionMetadata2(document2, "accordion-panel, image-link, large-labels"));
     });
     return out;
   }
-  function disclaimerSection2(document, src) {
-    const paras = [...src.querySelectorAll(".c-disclaimer p:not(#publishedDate)")].filter((p) => text6(p)).map((p) => el2(document, "p", text6(p)));
+  function disclaimerSection2(document2, src) {
+    const paras = [...src.querySelectorAll(".c-disclaimer p:not(#publishedDate)")].filter((p) => text6(p)).map((p) => el2(document2, "p", text6(p)));
     if (!paras.length) return [];
-    return [el2(document, "hr"), ...paras, sectionMetadata2(document, "disclaimer")];
+    return [el2(document2, "hr"), ...paras, sectionMetadata2(document2, "disclaimer")];
   }
   var webinar_default = {
     transform: (payload) => {
-      const { document, url, params } = payload;
+      const { document: document2, url, params } = payload;
       const source = new URL(params.originalURL || url);
-      const published = publishedDate3(document);
-      const dateLine = document.querySelector("#publishedDate");
+      const published = publishedDate3(document2);
+      const dateLine = document2.querySelector("#publishedDate");
       const showDate = !!dateLine && !dateLine.classList.contains("hidden");
-      const meta = WebImporter.Blocks.getMetadata(document);
-      const src = document.querySelector('[role="main"]') || document.querySelector(".main.content") || document.body;
+      const meta = WebImporter.Blocks.getMetadata(document2);
+      const src = document2.querySelector('[role="main"]') || document2.querySelector(".main.content") || document2.body;
       let layout = "A";
       if (src.querySelector(".c-accordion")) layout = "C";
       else if (src.querySelector(".c-page-hero")) layout = "B";
-      const content = { A: layoutA, B: layoutB, C: layoutC }[layout](document, src);
-      const main = document.createElement("div");
-      main.append(...content, ...disclaimerSection2(document, document.body));
+      const content = { A: layoutA, B: layoutB, C: layoutC }[layout](document2, src);
+      const main = document2.createElement("div");
+      main.append(...content, ...disclaimerSection2(document2, document2.body));
       while (main.lastElementChild?.matches("hr")) main.lastElementChild.remove();
-      document.body.replaceChildren(main);
+      document2.body.replaceChildren(main);
       executeTransformers3("afterTransform", main, payload);
       main.querySelectorAll("a[data-live]").forEach((a) => {
         const hash = a.getAttribute("href").endsWith("#_blank") ? "#_blank" : "";
         a.setAttribute("href", `${a.getAttribute("data-live")}${hash}`);
         a.removeAttribute("data-live");
       });
-      main.appendChild(document.createElement("hr"));
+      main.appendChild(document2.createElement("hr"));
       if (meta.Title) meta.Title = meta.Title.replace(/\s*\|\s*Stryker\s*$/i, "");
       meta.site = "corp";
       applyBaseMeta(meta, url, PAGE_TEMPLATE3.group);
       if (published) meta.published = published;
       if (published && showDate) meta["last-updated"] = "show";
-      main.append(WebImporter.Blocks.getMetadataBlock(document, meta));
+      main.append(WebImporter.Blocks.getMetadataBlock(document2, meta));
       WebImporter.rules.adjustImageUrls(main, url, params.originalURL);
       const rawPath = source.pathname.replace(/\/$/, "").replace(/\.html?$/, "");
       const path = WebImporter.FileUtils.sanitizePath(rawPath === "" ? "/index" : rawPath);
@@ -25546,7 +25546,7 @@ var CustomImportScript = (() => {
         element: main,
         path,
         report: {
-          title: meta.Title || document.title,
+          title: meta.Title || document2.title,
           template: PAGE_TEMPLATE3.name,
           layout,
           blocks
@@ -25584,8 +25584,8 @@ var CustomImportScript = (() => {
   }
   var clean3 = (s) => (s || "").replace(/[\s\u00a0]+/g, " ").trim();
   var text7 = (el3) => el3 ? clean3(el3.textContent) : "";
-  function publishedDate4(document) {
-    const value = document.querySelector("#hiddenPublishedDate")?.getAttribute("value") || "";
+  function publishedDate4(document2) {
+    const value = document2.querySelector("#hiddenPublishedDate")?.getAttribute("value") || "";
     const m = value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
     return m ? `${m[3]}-${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}` : "";
   }
@@ -25599,32 +25599,32 @@ var CustomImportScript = (() => {
     if (!first || !full.startsWith(first)) return { first: "", last: full };
     return { first, last: clean3(full.slice(first.length)) };
   }
-  function appendName(document, parent, { first, last }) {
-    const strong = document.createElement("strong");
+  function appendName(document2, parent, { first, last }) {
+    const strong = document2.createElement("strong");
     if (first) {
-      const em = document.createElement("em");
+      const em = document2.createElement("em");
       em.textContent = first;
       strong.append(em, last ? " " : "");
     }
     strong.append(last);
     parent.append(strong);
   }
-  function sectionMetadata3(document, style) {
-    return WebImporter.Blocks.createBlock(document, { name: "Section Metadata", cells: { style } });
+  function sectionMetadata3(document2, style) {
+    return WebImporter.Blocks.createBlock(document2, { name: "Section Metadata", cells: { style } });
   }
-  function image2(document, img) {
-    const out = document.createElement("img");
+  function image2(document2, img) {
+    const out = document2.createElement("img");
     out.src = img.getAttribute("src");
     out.alt = img.getAttribute("alt") || "";
     return out;
   }
-  function bioParagraph(document, p) {
-    const out = document.createElement("p");
+  function bioParagraph(document2, p) {
+    const out = document2.createElement("p");
     const copy = (from, to) => from.childNodes.forEach((n) => {
-      if (n.nodeType === 3) to.append(document.createTextNode(n.textContent.replace(/\u00a0/g, " ")));
-      else if (n.nodeName === "BR") to.append(document.createElement("br"));
+      if (n.nodeType === 3) to.append(document2.createTextNode(n.textContent.replace(/\u00a0/g, " ")));
+      else if (n.nodeName === "BR") to.append(document2.createElement("br"));
       else if (["A", "STRONG", "B", "EM", "I", "SUP", "SUB"].includes(n.nodeName)) {
-        const el3 = document.createElement(n.nodeName === "B" ? "strong" : n.nodeName.toLowerCase());
+        const el3 = document2.createElement(n.nodeName === "B" ? "strong" : n.nodeName.toLowerCase());
         if (n.nodeName === "A") el3.href = n.getAttribute("href");
         copy(n, el3);
         to.append(el3);
@@ -25643,77 +25643,77 @@ var CustomImportScript = (() => {
     const span = p.querySelector(".fontsize-8em");
     return !!span && !!text7(p) && text7(span) === text7(p);
   }
-  function disclaimerSection3(document, src) {
+  function disclaimerSection3(document2, src) {
     const paras = [
       ...[...src.querySelectorAll(".c-rich-text-editor p")].filter(isDocCode),
       ...src.querySelectorAll(".c-disclaimer p:not(#publishedDate)")
-    ].map((p) => bioParagraph(document, p)).filter(Boolean);
+    ].map((p) => bioParagraph(document2, p)).filter(Boolean);
     if (!paras.length) return [];
-    return [document.createElement("hr"), ...paras, sectionMetadata3(document, "disclaimer")];
+    return [document2.createElement("hr"), ...paras, sectionMetadata3(document2, "disclaimer")];
   }
-  function buildBio(document, src, kind) {
+  function buildBio(document2, src, kind) {
     const nodes = [];
     const fragment = xfFragmentPath(BACK_XFS[kind]);
     if (fragment) {
-      const a = document.createElement("a");
+      const a = document2.createElement("a");
       a.href = fragment;
       a.textContent = fragment;
-      nodes.push(WebImporter.Blocks.createBlock(document, { name: "Fragment", cells: [[a]] }));
-      nodes.push(document.createElement("hr"));
+      nodes.push(WebImporter.Blocks.createBlock(document2, { name: "Fragment", cells: [[a]] }));
+      nodes.push(document2.createElement("hr"));
     }
     const h1Src = src.querySelector("h1");
     const rte = h1Src.closest(".c-rich-text-editor");
-    const h1 = document.createElement("h1");
-    appendName(document, h1, splitName(h1Src));
+    const h1 = document2.createElement("h1");
+    appendName(document2, h1, splitName(h1Src));
     nodes.push(h1);
     const paras = [...rte.querySelectorAll("p")];
     const roleP = paras.shift();
     const roleSpan = roleP && roleP.querySelector(".fontsize-1-75em");
     const bio = [];
     if (roleP) {
-      const role = document.createElement("p");
+      const role = document2.createElement("p");
       role.textContent = text7(roleSpan || roleP);
       nodes.push(role);
       if (roleSpan) {
         const rest = roleP.cloneNode(true);
         rest.querySelector(".fontsize-1-75em").remove();
-        const extra = bioParagraph(document, rest);
+        const extra = bioParagraph(document2, rest);
         if (extra) bio.push(extra);
       }
     }
-    nodes.push(sectionMetadata3(document, "serif, p-1-75, h1-1-25"));
-    nodes.push(document.createElement("hr"));
+    nodes.push(sectionMetadata3(document2, "serif, p-1-75, h1-1-25"));
+    nodes.push(document2.createElement("hr"));
     paras.filter((p) => !isDocCode(p)).forEach((p) => {
-      const out = bioParagraph(document, p);
+      const out = bioParagraph(document2, p);
       if (out) bio.push(out);
     });
     const imgSrc = rte.closest(".aem-Grid")?.querySelector(".c-standalone-image img") || src.querySelector(".c-standalone-image img");
-    const imgCell = imgSrc ? [image2(document, imgSrc)] : [];
-    nodes.push(WebImporter.Blocks.createBlock(document, { name: "Columns (columns-58-42)", cells: [[bio, imgCell]] }));
+    const imgCell = imgSrc ? [image2(document2, imgSrc)] : [];
+    nodes.push(WebImporter.Blocks.createBlock(document2, { name: "Columns (columns-58-42)", cells: [[bio, imgCell]] }));
     return nodes;
   }
-  function buildTile(document, tile) {
+  function buildTile(document2, tile) {
     const img = tile.querySelector(".c-standalone-image img");
     const link4 = tile.querySelector(".standalone-link a[href]") || [...tile.querySelectorAll(".c-rich-text-editor a[href]")].pop();
     const nameEl = tile.querySelector(".c-rich-text-editor .futura-bold");
     const nameP = nameEl && nameEl.closest("p");
     const body = [];
     if (nameEl) {
-      const p = document.createElement("p");
-      appendName(document, p, splitName(nameEl));
+      const p = document2.createElement("p");
+      appendName(document2, p, splitName(nameEl));
       body.push(p);
     }
     const role = nameP && nameP.querySelector(".urw-egyptienne");
     if (role && text7(role)) {
-      const p = document.createElement("p");
+      const p = document2.createElement("p");
       p.textContent = text7(role);
       body.push(p);
     }
     if (link4) {
-      const p = document.createElement("p");
-      const strong = document.createElement("strong");
-      const a = document.createElement("a");
-      const u = document.createElement("u");
+      const p = document2.createElement("p");
+      const strong = document2.createElement("strong");
+      const a = document2.createElement("a");
+      const u = document2.createElement("u");
       a.href = link4.getAttribute("href");
       u.textContent = text7(link4).replace(/^(\S+\s+)(\S)(\S*)/, (m, w, c, r) => `${w}${c.toUpperCase()}${r.toLowerCase()}`);
       a.append(u);
@@ -25721,23 +25721,23 @@ var CustomImportScript = (() => {
       p.append(strong);
       body.push(p);
     }
-    return [img ? [image2(document, img)] : [], body];
+    return [img ? [image2(document2, img)] : [], body];
   }
-  function buildIndex(document, src) {
+  function buildIndex(document2, src) {
     const nodes = [];
     const h1Src = src.querySelector("h1");
-    const h1 = document.createElement("h1");
-    const strong = document.createElement("strong");
+    const h1 = document2.createElement("h1");
+    const strong = document2.createElement("strong");
     strong.textContent = text7(h1Src);
     h1.append(strong);
     nodes.push(h1);
     h1Src.closest(".c-rich-text-editor").querySelectorAll("p").forEach((p) => {
       if (!text7(p)) return;
-      const out = document.createElement("p");
+      const out = document2.createElement("p");
       out.textContent = text7(p);
       nodes.push(out);
     });
-    nodes.push(sectionMetadata3(document, "serif, p-2"));
+    nodes.push(sectionMetadata3(document2, "serif, p-2"));
     const items = [...src.querySelectorAll(".c-section-title h2, .buildingblock")];
     const groups = [];
     items.forEach((el3) => {
@@ -25747,38 +25747,38 @@ var CustomImportScript = (() => {
       }
     });
     groups.forEach(({ title, tiles }, i) => {
-      if (i) nodes.push(document.createElement("hr"), sectionMetadata3(document, "spacer, xxlarge"));
-      nodes.push(document.createElement("hr"));
-      const h2 = document.createElement("h2");
+      if (i) nodes.push(document2.createElement("hr"), sectionMetadata3(document2, "spacer, xxlarge"));
+      nodes.push(document2.createElement("hr"));
+      const h2 = document2.createElement("h2");
       h2.textContent = title;
       nodes.push(h2);
-      nodes.push(WebImporter.Blocks.createBlock(document, {
+      nodes.push(WebImporter.Blocks.createBlock(document2, {
         name: "Cards Corp (people)",
-        cells: tiles.map((tile) => buildTile(document, tile))
+        cells: tiles.map((tile) => buildTile(document2, tile))
       }));
     });
     return nodes;
   }
   var people_default = {
     transform: (payload) => {
-      const { document, url, params } = payload;
+      const { document: document2, url, params } = payload;
       const source = new URL(params.originalURL || url);
-      const published = publishedDate4(document);
-      const dateLine = document.querySelector("#publishedDate");
+      const published = publishedDate4(document2);
+      const dateLine = document2.querySelector("#publishedDate");
       const showDate = !!dateLine && !dateLine.classList.contains("hidden");
-      const meta = WebImporter.Blocks.getMetadata(document);
+      const meta = WebImporter.Blocks.getMetadata(document2);
       const kind = (source.pathname.match(/\/(leaders|directors)\/[^/]+$/) || [])[1];
-      const main = document.createElement("div");
-      main.append(...kind ? buildBio(document, document.body, kind) : buildIndex(document, document.body), ...disclaimerSection3(document, document.body));
-      document.body.replaceChildren(main);
+      const main = document2.createElement("div");
+      main.append(...kind ? buildBio(document2, document2.body, kind) : buildIndex(document2, document2.body), ...disclaimerSection3(document2, document2.body));
+      document2.body.replaceChildren(main);
       executeTransformers4("afterTransform", main, payload);
-      main.appendChild(document.createElement("hr"));
+      main.appendChild(document2.createElement("hr"));
       if (meta.Title) meta.Title = meta.Title.replace(/\s*\|\s*Stryker\s*$/i, "");
       meta.site = "corp";
       applyBaseMeta(meta, url, PAGE_TEMPLATE4.group);
       if (published) meta.published = published;
       if (published && showDate) meta["last-updated"] = "show";
-      main.append(WebImporter.Blocks.getMetadataBlock(document, meta));
+      main.append(WebImporter.Blocks.getMetadataBlock(document2, meta));
       WebImporter.rules.adjustImageUrls(main, url, params.originalURL);
       const rawPath = source.pathname.replace(/\/$/, "").replace(/\.html?$/, "");
       const path = WebImporter.FileUtils.sanitizePath(rawPath === "" ? "/index" : rawPath);
@@ -25786,7 +25786,7 @@ var CustomImportScript = (() => {
         element: main,
         path,
         report: {
-          title: meta.Title || document.title,
+          title: meta.Title || document2.title,
           template: PAGE_TEMPLATE4.name,
           kind: kind || "index",
           "last-updated": published && showDate ? "show" : ""
@@ -25796,7 +25796,7 @@ var CustomImportScript = (() => {
   };
 
   // tools/importer/parsers/accordion.js
-  function parse2(element, { document, name = "Accordion" }) {
+  function parse2(element, { document: document2, name = "Accordion" }) {
     const group = element.matches(".panel-group") ? element : element.querySelector(".panel-group");
     if (!group) return;
     const rows = [];
@@ -25804,9 +25804,9 @@ var CustomImportScript = (() => {
       const titleEl = panel.querySelector(".panel-title a, .panel-title");
       const body = panel.querySelector(".panel-body");
       if (!titleEl || !body) return;
-      const title = document.createElement("p");
+      const title = document2.createElement("p");
       title.textContent = titleEl.textContent.trim();
-      const content = document.createElement("div");
+      const content = document2.createElement("div");
       const pick = (node) => {
         [...node.childNodes].forEach((child) => {
           if (child.nodeType === 1) {
@@ -25825,7 +25825,7 @@ var CustomImportScript = (() => {
       rows.push([title, [...content.childNodes]]);
     });
     if (!rows.length) return;
-    const block = WebImporter.Blocks.createBlock(document, {
+    const block = WebImporter.Blocks.createBlock(document2, {
       name,
       cells: rows
     });
@@ -25859,21 +25859,21 @@ var CustomImportScript = (() => {
   }
   var clean4 = (s) => (s || "").replace(/[\s\u00a0]+/g, " ").trim();
   var text8 = (el3) => el3 ? clean4(el3.textContent) : "";
-  function publishedDate5(document) {
-    const value = document.querySelector("#hiddenPublishedDate")?.getAttribute("value") || "";
+  function publishedDate5(document2) {
+    const value = document2.querySelector("#hiddenPublishedDate")?.getAttribute("value") || "";
     const m = value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
     return m ? `${m[3]}-${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}` : "";
   }
-  function sectionMetadata4(document, style) {
-    return WebImporter.Blocks.createBlock(document, { name: "Section Metadata", cells: { style } });
+  function sectionMetadata4(document2, style) {
+    return WebImporter.Blocks.createBlock(document2, { name: "Section Metadata", cells: { style } });
   }
-  function inlineCopy(document, from, to) {
+  function inlineCopy(document2, from, to) {
     const copy = (src, dst) => src.childNodes.forEach((n) => {
-      if (n.nodeType === 3) dst.append(document.createTextNode(n.textContent.replace(/\u00a0/g, " ")));
-      else if (n.nodeName === "BR") dst.append(document.createElement("br"));
+      if (n.nodeType === 3) dst.append(document2.createTextNode(n.textContent.replace(/\u00a0/g, " ")));
+      else if (n.nodeName === "BR") dst.append(document2.createElement("br"));
       else if (["A", "STRONG", "B", "EM", "I", "SUP", "SUB"].includes(n.nodeName)) {
         const tag = { B: "strong", I: "em" }[n.nodeName] || n.nodeName.toLowerCase();
-        const el3 = document.createElement(tag);
+        const el3 = document2.createElement(tag);
         if (n.nodeName === "A") el3.href = n.getAttribute("href");
         copy(n, el3);
         dst.append(el3);
@@ -25892,36 +25892,36 @@ var CustomImportScript = (() => {
     const b = p.querySelector("b, strong");
     return !!b && !p.querySelector(".futura-bold") && text8(b) === text8(p);
   };
-  function footnoteNodes(document, container) {
+  function footnoteNodes(document2, container) {
     const out = [];
     container.querySelectorAll(":scope > p, :scope > ol, :scope > ul").forEach((src) => {
       if (!text8(src)) return;
       if (src.matches("ol, ul")) {
-        const list = document.createElement(src.tagName.toLowerCase());
+        const list = document2.createElement(src.tagName.toLowerCase());
         src.querySelectorAll(":scope > li").forEach((li) => {
-          if (text8(li)) list.append(inlineCopy(document, li, document.createElement("li")));
+          if (text8(li)) list.append(inlineCopy(document2, li, document2.createElement("li")));
         });
         out.push(list);
         return;
       }
-      const p = document.createElement("p");
+      const p = document2.createElement("p");
       const label = src.querySelector(".futura-bold");
       if (label && text8(label) === text8(src) || isBoldLine(src)) {
-        const strong = document.createElement("strong");
+        const strong = document2.createElement("strong");
         strong.textContent = text8(src);
         p.append(strong);
-      } else inlineCopy(document, src, p);
+      } else inlineCopy(document2, src, p);
       out.push(p);
     });
     return out;
   }
   var richTexts = (root) => [...root.querySelectorAll(".c-rich-text-editor")].map((rte) => rte.querySelector(":scope > div") || rte);
-  function hero(document, src) {
+  function hero(document2, src) {
     const component = src.querySelector(".c-page-hero");
     if (!component) return { nodes: [], rule: false };
-    const box = document.createElement("div");
+    const box = document2.createElement("div");
     box.append(component.cloneNode(true));
-    pageHeroes(box, document, {
+    pageHeroes(box, document2, {
       text: text8,
       richText: (doc, nodes) => {
         const wrap2 = doc.createElement("div");
@@ -25935,40 +25935,40 @@ var CustomImportScript = (() => {
     if (box.querySelector(".c-page-hero, .c-hero")) return { nodes: [], rule: false };
     return { nodes: [...box.children], rule: false };
   }
-  function buildDetail(document, src) {
+  function buildDetail(document2, src) {
     const nodes = [];
     const fragment = xfFragmentPath(BACK_XF);
     if (fragment && src.querySelector(".experiencefragment a[href]")) {
-      const a = document.createElement("a");
+      const a = document2.createElement("a");
       a.href = fragment;
       a.textContent = fragment;
-      nodes.push(WebImporter.Blocks.createBlock(document, { name: "Fragment", cells: [[a]] }));
-      nodes.push(document.createElement("hr"));
+      nodes.push(WebImporter.Blocks.createBlock(document2, { name: "Fragment", cells: [[a]] }));
+      nodes.push(document2.createElement("hr"));
     }
-    const { nodes: heroNodes, rule } = hero(document, src);
+    const { nodes: heroNodes, rule } = hero(document2, src);
     const hasSubhead = heroNodes.some((n) => n.nodeName === "H2");
     nodes.push(...heroNodes);
-    if (hasSubhead) nodes.push(sectionMetadata4(document, "h-serif"));
-    nodes.push(document.createElement("hr"));
-    richTexts(src).filter((box) => !box.closest(".experiencefragment, .c-page-hero")).forEach((box) => nodes.push(...footnoteNodes(document, box)));
-    if (rule && !hasSubhead) nodes.push(sectionMetadata4(document, "divider"));
+    if (hasSubhead) nodes.push(sectionMetadata4(document2, "h-serif"));
+    nodes.push(document2.createElement("hr"));
+    richTexts(src).filter((box) => !box.closest(".experiencefragment, .c-page-hero")).forEach((box) => nodes.push(...footnoteNodes(document2, box)));
+    if (rule && !hasSubhead) nodes.push(sectionMetadata4(document2, "divider"));
     return nodes;
   }
-  function buildIndex2(document, src) {
-    const { nodes: heroNodes, rule } = hero(document, src);
-    const nodes = [...heroNodes, document.createElement("hr")];
+  function buildIndex2(document2, src) {
+    const { nodes: heroNodes, rule } = hero(document2, src);
+    const nodes = [...heroNodes, document2.createElement("hr")];
     const group = src.querySelector(".panel-group");
     if (group) {
       group.querySelectorAll(":scope > .panel").forEach((panel) => {
         const body = panel.querySelector(".panel-body");
         if (!body) return;
-        const content = document.createElement("div");
-        richTexts(body).forEach((box) => content.append(...footnoteNodes(document, box)));
+        const content = document2.createElement("div");
+        richTexts(body).forEach((box) => content.append(...footnoteNodes(document2, box)));
         body.querySelectorAll("a.btn-gold[href]").forEach((btn) => {
-          const p = document.createElement("p");
-          const strong = document.createElement("strong");
-          const em = document.createElement("em");
-          const a = document.createElement("a");
+          const p = document2.createElement("p");
+          const strong = document2.createElement("strong");
+          const em = document2.createElement("em");
+          const a = document2.createElement("a");
           a.href = btn.getAttribute("href");
           a.textContent = text8(btn);
           em.append(a);
@@ -25978,44 +25978,44 @@ var CustomImportScript = (() => {
         });
         body.replaceChildren(content);
       });
-      const holder = document.createElement("div");
+      const holder = document2.createElement("div");
       holder.append(group);
-      parse2(group, { document, name: "Accordion" });
+      parse2(group, { document: document2, name: "Accordion" });
       nodes.push(...holder.childNodes);
     }
-    if (rule) nodes.push(sectionMetadata4(document, "divider"));
+    if (rule) nodes.push(sectionMetadata4(document2, "divider"));
     return nodes;
   }
-  function disclaimerSection4(document, src) {
-    const paras = [...src.querySelectorAll(".c-disclaimer p:not(#publishedDate)")].filter((p) => text8(p)).map((p) => inlineCopy(document, p, document.createElement("p")));
+  function disclaimerSection4(document2, src) {
+    const paras = [...src.querySelectorAll(".c-disclaimer p:not(#publishedDate)")].filter((p) => text8(p)).map((p) => inlineCopy(document2, p, document2.createElement("p")));
     if (!paras.length) return [];
-    return [document.createElement("hr"), ...paras, sectionMetadata4(document, "disclaimer")];
+    return [document2.createElement("hr"), ...paras, sectionMetadata4(document2, "disclaimer")];
   }
   var footnotes_default = {
     transform: (payload) => {
-      const { document, url, params } = payload;
+      const { document: document2, url, params } = payload;
       const source = new URL(params.originalURL || url);
-      const published = publishedDate5(document);
-      const dateLine = document.querySelector("#publishedDate");
+      const published = publishedDate5(document2);
+      const dateLine = document2.querySelector("#publishedDate");
       const showDate = !!dateLine && !dateLine.classList.contains("hidden");
-      const meta = WebImporter.Blocks.getMetadata(document);
-      const src = document.querySelector('[role="main"]') || document.body;
+      const meta = WebImporter.Blocks.getMetadata(document2);
+      const src = document2.querySelector('[role="main"]') || document2.body;
       const isIndex = !!src.querySelector(".c-accordion .panel-group");
-      const main = document.createElement("div");
+      const main = document2.createElement("div");
       main.append(
-        ...isIndex ? buildIndex2(document, src) : buildDetail(document, src),
-        ...disclaimerSection4(document, document.body)
+        ...isIndex ? buildIndex2(document2, src) : buildDetail(document2, src),
+        ...disclaimerSection4(document2, document2.body)
       );
-      document.body.replaceChildren(main);
+      document2.body.replaceChildren(main);
       executeTransformers5("afterTransform", main, payload);
-      stripBrackets(main, document);
-      main.appendChild(document.createElement("hr"));
+      stripBrackets(main, document2);
+      main.appendChild(document2.createElement("hr"));
       if (meta.Title) meta.Title = meta.Title.replace(/\s*\|\s*Stryker\s*$/i, "");
       meta.site = "corp";
       applyBaseMeta(meta, url, PAGE_TEMPLATE5.group);
       if (published) meta.published = published;
       if (published && showDate) meta["last-updated"] = "show";
-      main.append(WebImporter.Blocks.getMetadataBlock(document, meta));
+      main.append(WebImporter.Blocks.getMetadataBlock(document2, meta));
       WebImporter.rules.adjustImageUrls(main, url, params.originalURL);
       const rawPath = source.pathname.replace(/\/$/, "").replace(/\.html?$/, "");
       const path = WebImporter.FileUtils.sanitizePath(rawPath === "" ? "/index" : rawPath);
@@ -26023,7 +26023,7 @@ var CustomImportScript = (() => {
         element: main,
         path,
         report: {
-          title: meta.Title || document.title,
+          title: meta.Title || document2.title,
           template: PAGE_TEMPLATE5.name,
           kind: isIndex ? "index" : "detail",
           "last-updated": published && showDate ? "show" : ""
@@ -26034,13 +26034,13 @@ var CustomImportScript = (() => {
 
   // tools/importer/base/events.js
   var text9 = (el3) => (el3.textContent || "").replace(/[\s\u00a0]+/g, " ").trim();
-  function heroTitle(document) {
-    document.querySelectorAll(".c-hero-large-header").forEach((header) => {
+  function heroTitle(document2) {
+    document2.querySelectorAll(".c-hero-large-header").forEach((header) => {
       const h1 = header.querySelector("h1");
-      const title = document.createElement("div");
+      const title = document2.createElement("div");
       title.className = "h1-title";
       if (h1 && text9(h1)) {
-        const heading2 = document.createElement("h1");
+        const heading2 = document2.createElement("h1");
         heading2.textContent = text9(h1);
         title.append(heading2);
       }
@@ -26048,15 +26048,15 @@ var CustomImportScript = (() => {
       if (!header.closest(".hero-large-carousel")) header.remove();
     });
   }
-  function linkOf(source, document) {
-    const a = document.createElement("a");
+  function linkOf(source, document2) {
+    const a = document2.createElement("a");
     const href = source.getAttribute("href") || "";
     const newTab2 = (source.getAttribute("target") || "").toLowerCase() === "_blank";
     a.href = newTab2 && !href.includes("#") ? `${href}#_blank` : href;
     return a;
   }
-  function carousel(document) {
-    document.querySelectorAll(".c-hero-large-carousel").forEach((component) => {
+  function carousel(document2) {
+    document2.querySelectorAll(".c-hero-large-carousel").forEach((component) => {
       const slides = [...component.querySelectorAll(".slide-container")].map((slide) => {
         const image3 = slide.querySelector(".slide-image img");
         const imageLink = slide.querySelector(".slide-image a");
@@ -26065,35 +26065,35 @@ var CustomImportScript = (() => {
         const first = [];
         if (image3) {
           const img = image3.cloneNode(true);
-          const p = document.createElement("p");
+          const p = document2.createElement("p");
           p.append(img);
           first.push(p);
           if (imageLink) {
-            const a = linkOf(imageLink, document);
+            const a = linkOf(imageLink, document2);
             a.textContent = (img.getAttribute("alt") || "").trim() || text9(imageLink) || (title ? text9(title) : "") || a.getAttribute("href");
-            const line = document.createElement("p");
+            const line = document2.createElement("p");
             line.append(a);
             first.push(line);
           }
         }
         const second = [];
         if (title && text9(title)) {
-          const h2 = document.createElement("h2");
+          const h2 = document2.createElement("h2");
           h2.textContent = text9(title);
           second.push(h2);
         }
         if (link4 && text9(link4)) {
-          const a = linkOf(link4, document);
+          const a = linkOf(link4, document2);
           a.textContent = text9(link4);
-          const strong = document.createElement("strong");
-          const u = document.createElement("u");
+          const strong = document2.createElement("strong");
+          const u = document2.createElement("u");
           u.append(a);
           strong.append(u);
-          const p = document.createElement("p");
+          const p = document2.createElement("p");
           p.append(strong);
           second.push(p);
         }
-        const block = WebImporter.Blocks.createBlock(document, {
+        const block = WebImporter.Blocks.createBlock(document2, {
           name: `Columns (columns-50-50${first.length > 1 ? ", media-pair" : ""})`,
           cells: [[first, second]]
         });
@@ -26108,22 +26108,22 @@ var CustomImportScript = (() => {
     });
   }
   var TYPOS = [[/\bModerater\b/g, "Moderator"]];
-  function fixTypos(document) {
-    const walker = document.createTreeWalker(document.body, 4);
+  function fixTypos(document2) {
+    const walker = document2.createTreeWalker(document2.body, 4);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       TYPOS.forEach(([pattern, fix]) => {
         node.nodeValue = node.nodeValue.replace(pattern, fix);
       });
     }
   }
-  function decodeAlts(document) {
-    document.querySelectorAll('img[alt*="&nbsp;"]').forEach((img) => {
+  function decodeAlts(document2) {
+    document2.querySelectorAll('img[alt*="&nbsp;"]').forEach((img) => {
       img.setAttribute("alt", img.getAttribute("alt").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim());
     });
   }
   var assetOf = (url) => (url || "").split("?")[0];
-  function singleFullWidthImages(document) {
-    document.querySelectorAll(".imgBoxId.full-width-img").forEach((box) => {
+  function singleFullWidthImages(document2) {
+    document2.querySelectorAll(".imgBoxId.full-width-img").forEach((box) => {
       const source = box.querySelector("source[srcset]");
       const img = box.querySelector("img");
       if (!source || !img || assetOf(source.getAttribute("srcset")) !== assetOf(img.getAttribute("src"))) return;
@@ -26131,14 +26131,14 @@ var CustomImportScript = (() => {
       source.remove();
     });
   }
-  function relatedProducts(document) {
-    document.querySelectorAll(".c-customizeable").forEach((grid) => {
+  function relatedProducts(document2) {
+    document2.querySelectorAll(".c-customizeable").forEach((grid) => {
       const parts = [];
       const heading2 = grid.querySelector("h2");
       if (heading2 && text9(heading2)) {
-        const title = document.createElement("div");
+        const title = document2.createElement("div");
         title.className = "c-title";
-        const h2 = document.createElement("h2");
+        const h2 = document2.createElement("h2");
         h2.textContent = text9(heading2);
         title.append(h2);
         parts.push(title);
@@ -26148,23 +26148,23 @@ var CustomImportScript = (() => {
         const img = item.querySelector("img");
         const h3 = item.querySelector("h3");
         if (img) {
-          const p = document.createElement("p");
+          const p = document2.createElement("p");
           p.append(img.cloneNode(true));
           cell.push(p);
           const link4 = item.querySelector(".img-cont a[href]");
           if (link4) {
-            const a = linkOf(link4, document);
+            const a = linkOf(link4, document2);
             a.textContent = text9(h3 || link4) || (img.getAttribute("alt") || "").trim() || a.getAttribute("href");
-            const line = document.createElement("p");
+            const line = document2.createElement("p");
             line.append(a);
             cell.push(line);
           }
         }
         if (h3 && text9(h3)) {
-          const heading3 = document.createElement("h3");
+          const heading3 = document2.createElement("h3");
           const target = h3.querySelector("a[href]");
           if (target) {
-            const a = linkOf(target, document);
+            const a = linkOf(target, document2);
             a.textContent = text9(h3);
             heading3.append(a);
           } else {
@@ -26174,26 +26174,26 @@ var CustomImportScript = (() => {
         }
         item.querySelectorAll(".desc-container > p").forEach((source) => {
           if (!text9(source)) return;
-          const p = document.createElement("p");
+          const p = document2.createElement("p");
           p.textContent = text9(source);
           cell.push(p);
         });
         const cta = item.querySelector("a.action-link[href]");
         if (cta && text9(cta)) {
-          const a = linkOf(cta, document);
-          const u = document.createElement("u");
+          const a = linkOf(cta, document2);
+          const u = document2.createElement("u");
           u.textContent = text9(cta);
           a.append(u);
-          const strong = document.createElement("strong");
+          const strong = document2.createElement("strong");
           strong.append(a);
-          const p = document.createElement("p");
+          const p = document2.createElement("p");
           p.append(strong);
           cell.push(p);
         }
         return cell;
       });
       if (cells.length) {
-        const block = WebImporter.Blocks.createBlock(document, {
+        const block = WebImporter.Blocks.createBlock(document2, {
           name: "Columns (media-pair)",
           cells: [cells]
         });
@@ -26246,14 +26246,14 @@ var CustomImportScript = (() => {
     });
   }
   function transformEventPage(payload, group, before, built2) {
-    const { document } = payload;
-    decodeAlts(document);
-    fixTypos(document);
-    singleFullWidthImages(document);
-    relatedProducts(document);
-    heroTitle(document);
-    carousel(document);
-    before?.(document);
+    const { document: document2 } = payload;
+    decodeAlts(document2);
+    fixTypos(document2);
+    singleFullWidthImages(document2);
+    relatedProducts(document2);
+    heroTitle(document2);
+    carousel(document2);
+    before?.(document2);
     const result = transformPage(payload, group, built2);
     placeTitle(result[0].element);
     hoistNestedBlocks(result[0].element);
@@ -26576,8 +26576,8 @@ var CustomImportScript = (() => {
   }
 
   // tools/importer/parsers/hero-image-slide.js
-  function copyImage(source, document) {
-    const img = document.createElement("img");
+  function copyImage(source, document2) {
+    const img = document2.createElement("img");
     img.setAttribute("src", source.getAttribute("src"));
     img.setAttribute("alt", source.getAttribute("alt") || "");
     return img;
@@ -26585,19 +26585,19 @@ var CustomImportScript = (() => {
   function clean5(text11) {
     return (text11 || "").replace(/ /g, " ").replace(/\s+/g, " ").trim();
   }
-  function headline(overlay, document) {
+  function headline(overlay, document2) {
     const out = [];
     const headings = [...overlay.querySelectorAll("h1, h2, h3, h4, h5, h6")];
     const lineEls = [...overlay.querySelectorAll(".line")];
     let lines = headings.length ? headings : [...overlay.querySelectorAll(".line, p")];
-    const product = STD_DRAFT_IMPORT && stdProductPage(document);
-    const keepCopy = STD_DRAFT_IMPORT && document.body.hasAttribute("data-keep-hero-copy");
+    const product = STD_DRAFT_IMPORT && stdProductPage(document2);
+    const keepCopy = STD_DRAFT_IMPORT && document2.body.hasAttribute("data-keep-hero-copy");
     if (headings.length && lineEls.length && (product || keepCopy)) {
       lines = lineEls.flatMap((line) => {
         const parts = [...line.querySelectorAll("h1, h2, h3, h4, h5, h6, p")].filter((el3) => !el3.parentElement.closest("h1, h2, h3, h4, h5, h6, p"));
         return parts.length ? parts : [line];
       });
-    } else if (!headings.length && lineEls.length && product && stdReviewPage(document)) {
+    } else if (!headings.length && lineEls.length && product && stdReviewPage(document2)) {
       lines = lineEls.flatMap((line) => {
         const parts = [...line.querySelectorAll("p")].filter((el3) => !el3.parentElement.closest("p"));
         return parts.length ? parts : [line];
@@ -26609,17 +26609,17 @@ var CustomImportScript = (() => {
     }
     lines.forEach((line) => {
       if (!clean5(line.textContent)) return;
-      const el3 = document.createElement(/^H[1-6]$/.test(line.tagName) ? line.tagName.toLowerCase() : "p");
-      const box = document.createElement("div");
+      const el3 = document2.createElement(/^H[1-6]$/.test(line.tagName) ? line.tagName.toLowerCase() : "p");
+      const box = document2.createElement("div");
       box.innerHTML = line.innerHTML;
       if (STD_DRAFT_IMPORT) sizeBrackets(box);
       if (product) tagStdColours(box, { gold: true });
       if (product && el3.tagName === "H1") {
-        const STEPS = ["1-25", "1-5", "1-75", "2", "2-5"];
+        const STEPS2 = ["1-25", "1-5", "1-75", "2", "2-5"];
         const off = (step2, f) => Math.abs(Math.log(Number(step2.replace("-", ".")) / f));
-        const step = (f) => STEPS.reduce((x, y) => off(y, f) < off(x, f) ? y : x);
+        const step = (f) => STEPS2.reduce((x, y) => off(y, f) < off(x, f) ? y : x);
         let sized = /\[\[size-/.test(box.textContent);
-        const walker = document.createTreeWalker(box, 4);
+        const walker = document2.createTreeWalker(box, 4);
         for (let t = walker.nextNode(); t; t = walker.nextNode()) {
           t.nodeValue = t.nodeValue.replace(/\[\[text-(\d+(?:-\d+)?)\]/g, (all, n) => {
             sized = true;
@@ -26627,20 +26627,20 @@ var CustomImportScript = (() => {
           });
         }
         if (!sized) {
-          box.prepend(document.createTextNode("[[text-2]"));
-          box.append(document.createTextNode("]"));
+          box.prepend(document2.createTextNode("[[text-2]"));
+          box.append(document2.createTextNode("]"));
         }
       }
       if (product && el3.tagName === "P" && !box.querySelector(".urw-egyptienne") && !line.closest(".largeheadline, .c-largeheadline")) {
         const squash = (v) => v.replace(/\[\[[^\][]*\]|\]/g, "").replace(/[\s\u00a0]+/g, "");
         const bold = [...box.querySelectorAll("span.futura-bold, b")].filter((b) => !b.parentElement.closest("span.futura-bold, b"));
         if (squash(bold.map((b) => b.textContent).join("")) !== squash(box.textContent)) {
-          box.prepend(document.createTextNode("[[body-font]"));
-          box.append(document.createTextNode("]"));
+          box.prepend(document2.createTextNode("[[body-font]"));
+          box.append(document2.createTextNode("]"));
         }
       }
       box.querySelectorAll("span.futura-bold, b").forEach((span) => {
-        const strong = document.createElement("strong");
+        const strong = document2.createElement("strong");
         while (span.firstChild) strong.append(span.firstChild);
         span.replaceWith(strong);
       });
@@ -26661,7 +26661,7 @@ var CustomImportScript = (() => {
     });
     return out;
   }
-  function xfSlideCopy(slide, overlay, document) {
+  function xfSlideCopy(slide, overlay, document2) {
     if (overlay && clean5(overlay.textContent)) return [];
     const xf = slide.querySelector(".experienceFragment-ef") || slide.querySelector(".experienceFragment-ef-mobile");
     const texts = xf ? [...xf.querySelectorAll(".c-rich-text-editor")] : [];
@@ -26671,11 +26671,11 @@ var CustomImportScript = (() => {
       H3: 1.5,
       H4: 1.25
     };
-    const STEPS = ["1-25", "1-5", "1-75", "2", "2-5"];
-    const step = (factor) => STEPS.reduce((x, y) => Math.abs(Math.log(Number(y.replace("-", ".")) / factor)) < Math.abs(Math.log(Number(x.replace("-", ".")) / factor)) ? y : x);
+    const STEPS2 = ["1-25", "1-5", "1-75", "2", "2-5"];
+    const step = (factor) => STEPS2.reduce((x, y) => Math.abs(Math.log(Number(y.replace("-", ".")) / factor)) < Math.abs(Math.log(Number(x.replace("-", ".")) / factor)) ? y : x);
     const sized = (line) => {
       if (!LEVEL[line.tagName]) return;
-      const walker = document.createTreeWalker(line, 4);
+      const walker = document2.createTreeWalker(line, 4);
       for (let t = walker.nextNode(); t; t = walker.nextNode()) {
         const m = t.nodeValue.match(/\[\[text-(\d+(?:-\d+)?)\]/);
         if (m) {
@@ -26683,21 +26683,21 @@ var CustomImportScript = (() => {
           return;
         }
       }
-      line.prepend(document.createTextNode(`[[text-${step(LEVEL[line.tagName])}]`));
-      line.append(document.createTextNode("]"));
+      line.prepend(document2.createTextNode(`[[text-${step(LEVEL[line.tagName])}]`));
+      line.append(document2.createTextNode("]"));
     };
-    return texts.flatMap((rich) => headline(rich, document)).map((line) => {
+    return texts.flatMap((rich) => headline(rich, document2)).map((line) => {
       sized(line);
       if (!/^H[23]$/.test(line.tagName)) return line;
       const bold = [...line.querySelectorAll("strong")].map((b) => b.textContent).join("");
       const plain = clean5(line.textContent.replace(/\[\[[^\][]+\]|\]/g, ""));
       if (clean5(bold.replace(/\[\[[^\][]+\]|\]/g, "")) === plain) return line;
       line.querySelectorAll("strong").forEach((b) => {
-        b.prepend(document.createTextNode("[[std-sans]"));
-        b.append(document.createTextNode("]"));
+        b.prepend(document2.createTextNode("[[std-sans]"));
+        b.append(document2.createTextNode("]"));
       });
-      line.prepend(document.createTextNode("[[serif]"));
-      line.append(document.createTextNode("]"));
+      line.prepend(document2.createTextNode("[[serif]"));
+      line.append(document2.createTextNode("]"));
       return line;
     });
   }
@@ -26730,27 +26730,27 @@ var CustomImportScript = (() => {
     return m ? String(parseFloat(m[1])).replace(".", "-") : null;
   }
   function parse3(element, context) {
-    const { document } = context;
+    const { document: document2 } = context;
     const slides = [...element.querySelectorAll(".carouselslide:not(.slick-cloned)")];
     if (STD_DRAFT_IMPORT && slides.length > 1 && !element.hasAttribute("data-std-slide")) {
       const settings = element.querySelector(".slider-wrapper") || element;
       const styles = ["carousel"];
       if (settings.getAttribute("data-autoplay") === "true") styles.push("autoplay");
       if (settings.getAttribute("data-transition") === "true") styles.push("fade");
-      const out = [document.createElement("hr")];
+      const out = [document2.createElement("hr")];
       slides.forEach((one) => {
-        const holder = document.createElement("div");
-        const single = document.createElement("div");
+        const holder = document2.createElement("div");
+        const single = document2.createElement("div");
         single.setAttribute("data-std-slide", "");
         single.append(one.cloneNode(true));
         holder.append(single);
         parse3(single, context);
         const colour = ["btn-gray", "btn-blue", "btn-purple"].find((c) => one.querySelector(`.curatedcta a.${c}`));
         const own = colour ? [...styles, colour] : styles;
-        out.push(...holder.childNodes, WebImporter.Blocks.createBlock(document, {
+        out.push(...holder.childNodes, WebImporter.Blocks.createBlock(document2, {
           name: "Section Metadata",
           cells: { style: own.join(", ") }
-        }), document.createElement("hr"));
+        }), document2.createElement("hr"));
       });
       element.replaceWith(...out);
       return;
@@ -26761,53 +26761,53 @@ var CustomImportScript = (() => {
     const overlay = slide.querySelector(".overlayparsys");
     let first = desktop || mobile || slide.querySelector("img");
     let ambient = "";
-    if (!first && (stdReviewPage(document) || baseImportPage(document))) {
+    if (!first && (stdReviewPage(document2) || baseImportPage(document2))) {
       const link4 = [...slide.querySelectorAll('table a[href*=".m3u8"]')].map((a) => a.getAttribute("href").match(/\/is\/content\/(.+?)\.m3u8/)).find(Boolean);
       const path = slide.querySelector("[data-asset-path]")?.getAttribute("data-asset-path") || (link4 ? decodeURIComponent(link4[1]) : "");
       if (path && !path.startsWith("/content/dam/")) {
         const base = "https://media-assets.stryker.com/is";
         ambient = `${base}/content/${path}.m3u8?poster=${base}/image/${path}?fit=constrain,1&wid=909&hei=511`;
-        first = document.createElement("img");
+        first = document2.createElement("img");
         first.setAttribute("src", `${base}/image/${path}?$max_width_1440$`);
         first.setAttribute("alt", "");
       }
     }
     if (!first) return;
-    if (stdProductPage(document) && productSlide(slide, overlay)) {
+    if (stdProductPage(document2) && productSlide(slide, overlay)) {
       const copy = introCopy(overlay);
       overlay.querySelectorAll(".curatedcta a.btn[href]").forEach((btn) => {
-        const p = document.createElement("p");
-        const strong = document.createElement("strong");
-        const a = document.createElement("a");
+        const p = document2.createElement("p");
+        const strong = document2.createElement("strong");
+        const a = document2.createElement("a");
         a.setAttribute("href", btn.getAttribute("href"));
         a.textContent = clean5(btn.textContent);
         if (btn.classList.contains("btn-gold")) {
-          const em = document.createElement("em");
+          const em = document2.createElement("em");
           em.append(a);
           strong.append(em);
         } else strong.append(a);
         p.append(strong);
         copy.push(p);
       });
-      element.replaceWith(WebImporter.Blocks.createBlock(document, {
+      element.replaceWith(WebImporter.Blocks.createBlock(document2, {
         name: "Hero Corp (page-hero, no-rule, mobile-below)",
-        cells: [[copy], [copyImage(desktop || first, document)]]
+        cells: [[copy], [copyImage(desktop || first, document2)]]
       }));
       return;
     }
     const variants = ["image-slide"];
-    const cells = [[copyImage(first, document)]];
-    if (desktop && mobile) cells.push([copyImage(mobile, document)]);
+    const cells = [[copyImage(first, document2)]];
+    if (desktop && mobile) cells.push([copyImage(mobile, document2)]);
     if (overlay) {
-      const lines = headline(overlay, document);
+      const lines = headline(overlay, document2);
       overlay.querySelectorAll(".curatedcta a.btn[href]").forEach((btn) => {
-        const p = document.createElement("p");
-        const strong = document.createElement("strong");
-        const a = document.createElement("a");
+        const p = document2.createElement("p");
+        const strong = document2.createElement("strong");
+        const a = document2.createElement("a");
         a.setAttribute("href", btn.getAttribute("href"));
         a.textContent = clean5(btn.textContent);
         if (STD_DRAFT_IMPORT && btn.classList.contains("btn-gold")) {
-          const em = document.createElement("em");
+          const em = document2.createElement("em");
           em.append(a);
           strong.append(em);
         } else strong.append(a);
@@ -26849,14 +26849,14 @@ var CustomImportScript = (() => {
         const m = style.match(re);
         return m ? parseFloat(m[1]) : null;
       };
-      const padded = stdProductPage(document) && overlay.querySelector('.largeheadline[style*="padding-left"]');
+      const padded = stdProductPage(document2) && overlay.querySelector('.largeheadline[style*="padding-left"]');
       const inset = padded ? parseFloat(((padded.getAttribute("style") || "").match(/padding-left:\s*(\d+(?:\.\d+)?)%/i) || [])[1] || "0") : 0;
-      const paddedTop = stdProductPage(document) && overlay.querySelector('.largeheadline[style*="padding-top"]');
+      const paddedTop = stdProductPage(document2) && overlay.querySelector('.largeheadline[style*="padding-top"]');
       const padTop = paddedTop ? parseFloat(((paddedTop.getAttribute("style") || "").match(/padding-top:\s*(\d+(?:\.\d+)?)%/i) || [])[1] || "0") : 0;
       const top = num(/top:\s*(\d+(?:\.\d+)?)%/i);
       const left = num(/margin-left:\s*(\d+(?:\.\d+)?)%/i);
       const right = num(/width:\s*calc\(\s*100%\s*-\s*[\d.]+%\s*-\s*(\d+(?:\.\d+)?)%\s*\)/i);
-      const buttonTop = stdProductPage(document) && overlay.hasAttribute("data-std-text-top") ? Number(overlay.getAttribute("data-std-text-top")) : null;
+      const buttonTop = stdProductPage(document2) && overlay.hasAttribute("data-std-text-top") ? Number(overlay.getAttribute("data-std-text-top")) : null;
       let textTop = padTop > 0 ? measuredTextTop(slide, overlay, {
         top,
         left,
@@ -26876,7 +26876,7 @@ var CustomImportScript = (() => {
       if (options.some((o) => /^box-(blue|dark|purple-gradient|blue-gradient)$/.test(o))) colours.add("white");
       const copy = cells[cells.length - 1];
       if (copy && Array.isArray(copy[0])) dropColourTags(copy[0], colours);
-      const lead = stdReviewPage(document) ? xfSlideCopy(slide, overlay, document) : [];
+      const lead = stdReviewPage(document2) ? xfSlideCopy(slide, overlay, document2) : [];
       if (lead.length) {
         cells.push([lead]);
         const placed = [
@@ -26894,14 +26894,14 @@ var CustomImportScript = (() => {
         options.splice(0, options.length, ...options.filter((o) => !placed.includes(o)), "text-right", "text-top", "mobile-above");
       }
       let held = "";
-      if (baseImportPage(document)) {
+      if (baseImportPage(document2)) {
         const block = [...slide.querySelectorAll("table")].find((t) => t.querySelector('a[href*=".m3u8"]'));
         held = block ? block.querySelector('a[href*=".m3u8"]').getAttribute("href") : "";
         block?.remove();
       }
       const video2 = slideVideo(slide) || ambient || held;
       if (video2) {
-        const a = document.createElement("a");
+        const a = document2.createElement("a");
         a.setAttribute("href", video2);
         a.textContent = video2;
         cells.unshift([a]);
@@ -26911,7 +26911,7 @@ var CustomImportScript = (() => {
       if (stripe) options.push(stripe);
       variants.splice(1, variants.length - 1, ...options);
     }
-    element.replaceWith(WebImporter.Blocks.createBlock(document, {
+    element.replaceWith(WebImporter.Blocks.createBlock(document2, {
       name: `Hero Corp (${variants.join(", ")})`,
       cells
     }));
@@ -26920,33 +26920,33 @@ var CustomImportScript = (() => {
   // tools/importer/base/forms.js
   var WIDTH = /\bcol-sm-(\d+)\b/;
   var lineText = (el3) => (el3.textContent || "").replace(/[\s\u00a0]+/g, " ").trim();
-  function formLayouts(document) {
-    document.querySelectorAll(".c-marketo-form").forEach((component) => {
+  function formLayouts(document2) {
+    document2.querySelectorAll(".c-marketo-form").forEach((component) => {
       const col = component.closest('[class*="col-sm-"]');
       const cols = col ? [...col.parentElement.children].filter((c) => WIDTH.test(c.className)) : [];
       if (cols.length !== 2 || Number(col.className.match(WIDTH)[1]) !== 8) return;
       component.setAttribute("data-form-style", cols[0] === col ? "flex, flex-67-33" : "flex, flex-33-67");
     });
   }
-  function formWidths(document) {
-    document.querySelectorAll(".c-marketo-form").forEach((component) => {
+  function formWidths(document2) {
+    document2.querySelectorAll(".c-marketo-form").forEach((component) => {
       const form = component.querySelector("form[data-marketo-form-id]");
       if (!form) return;
       let share = 1;
-      for (let el3 = component; el3 && el3 !== document.body; el3 = el3.parentElement) {
+      for (let el3 = component; el3 && el3 !== document2.body; el3 = el3.parentElement) {
         const n = Number((el3.className.match(/\bcol-sm-(\d+)\b/) || el3.className.match(/\baem-GridColumn--default--(\d+)\b/) || [])[1]);
         if (n && n < 12) share *= n / 12;
       }
       if (share <= 0.55) component.setAttribute("data-form-variants", "two-thirds, stacked");
     });
   }
-  function captchas(document) {
-    document.querySelectorAll(".c-marketo-form").forEach((component) => {
+  function captchas(document2) {
+    document2.querySelectorAll(".c-marketo-form").forEach((component) => {
       component.setAttribute("data-captcha", "");
     });
   }
-  function formCopy(document) {
-    document.querySelectorAll(".c-marketo-form").forEach((component) => {
+  function formCopy(document2) {
+    document2.querySelectorAll(".c-marketo-form").forEach((component) => {
       const col = component.closest('[class*="col-sm-"]');
       const colctrl = col && col.closest(".colctrl");
       if (!colctrl) return;
@@ -26961,13 +26961,13 @@ var CustomImportScript = (() => {
       siblings.slice(at + 1).filter(filled).reverse().forEach((el3) => wrapper.after(el3));
     });
   }
-  function jumpTargets(document) {
-    document.querySelectorAll(".c-section-title[id]").forEach((title) => {
+  function jumpTargets(document2) {
+    document2.querySelectorAll(".c-section-title[id]").forEach((title) => {
       if (!lineText(title)) title.setAttribute("data-section-id", title.id);
     });
   }
-  function mergeLists(document) {
-    document.querySelectorAll(".colctrl .c-rich-text-editor").forEach((editor) => {
+  function mergeLists(document2) {
+    document2.querySelectorAll(".colctrl .c-rich-text-editor").forEach((editor) => {
       const holders = /* @__PURE__ */ new Set([editor, ...editor.querySelectorAll("div")]);
       holders.forEach((holder) => {
         let list = null;
@@ -26984,27 +26984,27 @@ var CustomImportScript = (() => {
       });
     });
   }
-  function latestNews(document) {
-    document.querySelectorAll(".c-latestnews").forEach((news) => {
+  function latestNews(document2) {
+    document2.querySelectorAll(".c-latestnews").forEach((news) => {
       if (news.querySelector(".item img[src]")) return;
       const cells = [...news.querySelectorAll(".item")].map((item) => {
         const cell = [];
         const h3 = item.querySelector("h3");
         if (h3 && lineText(h3)) {
-          const heading2 = document.createElement("h3");
+          const heading2 = document2.createElement("h3");
           heading2.textContent = lineText(h3);
           cell.push(heading2);
         }
         const link4 = item.querySelector("a[href]");
         if (link4 && lineText(link4)) {
-          const a = document.createElement("a");
+          const a = document2.createElement("a");
           a.href = link4.getAttribute("href");
-          const u = document.createElement("u");
+          const u = document2.createElement("u");
           u.textContent = lineText(link4);
           a.append(u);
-          const strong = document.createElement("strong");
+          const strong = document2.createElement("strong");
           strong.append(a);
-          const p = document.createElement("p");
+          const p = document2.createElement("p");
           p.append(strong);
           cell.push(p);
         }
@@ -27012,20 +27012,20 @@ var CustomImportScript = (() => {
       }).filter((cell) => cell.length);
       const parts = [];
       if (cells.length) {
-        const block = WebImporter.Blocks.createBlock(document, { name: "Columns", cells: [cells] });
+        const block = WebImporter.Blocks.createBlock(document2, { name: "Columns", cells: [cells] });
         block.setAttribute("data-keep", "flow");
         parts.push(block);
       }
       const all = news.querySelector(".c-latestnews-btn a[href]");
       if (all && lineText(all)) {
-        const holder = document.createElement("div");
+        const holder = document2.createElement("div");
         holder.className = "c-rich-text-editor";
-        const a = document.createElement("a");
+        const a = document2.createElement("a");
         a.href = all.getAttribute("href");
         a.textContent = lineText(all);
-        const strong = document.createElement("strong");
+        const strong = document2.createElement("strong");
         strong.append(a);
-        const p = document.createElement("p");
+        const p = document2.createElement("p");
         p.append(strong);
         holder.append(p);
         parts.push(holder);
@@ -27033,14 +27033,14 @@ var CustomImportScript = (() => {
       (news.closest(".latestnews") || news).replaceWith(...parts);
     });
   }
-  function heroContent(document) {
-    document.querySelectorAll(".c-hero-content").forEach((hero2) => {
+  function heroContent(document2) {
+    document2.querySelectorAll(".c-hero-content").forEach((hero2) => {
       const h1 = hero2.querySelector("h1");
       const hold = hero2.closest(".hero") || hero2;
       if (h1 && lineText(h1)) {
-        const title = document.createElement("div");
+        const title = document2.createElement("div");
         title.className = "h1-title";
-        const heading2 = document.createElement("h1");
+        const heading2 = document2.createElement("h1");
         heading2.textContent = lineText(h1);
         title.append(heading2);
         hold.before(title);
@@ -27048,13 +27048,13 @@ var CustomImportScript = (() => {
       const first = [];
       const subhead = hero2.querySelector(".subhead");
       if (subhead && lineText(subhead)) {
-        const h2 = document.createElement("h2");
+        const h2 = document2.createElement("h2");
         h2.textContent = lineText(subhead);
         first.push(h2);
       }
       const content = hero2.querySelector("p.content");
       if (content && lineText(content)) {
-        const p = document.createElement("p");
+        const p = document2.createElement("p");
         p.textContent = lineText(content);
         first.push(p);
       }
@@ -27062,15 +27062,15 @@ var CustomImportScript = (() => {
       const img = hero2.querySelector("picture img, img");
       if (img) {
         const source = hero2.querySelector("picture source[srcset]");
-        const copy = document.createElement("img");
+        const copy = document2.createElement("img");
         copy.setAttribute("src", (source || img).getAttribute(source ? "srcset" : "src"));
         copy.setAttribute("alt", (img.getAttribute("alt") || "").trim());
-        const p = document.createElement("p");
+        const p = document2.createElement("p");
         p.append(copy);
         second.push(p);
       }
       if (first.length && second.length) {
-        const block = WebImporter.Blocks.createBlock(document, {
+        const block = WebImporter.Blocks.createBlock(document2, {
           name: "Columns (columns-50-50)",
           cells: [[first, second]]
         });
@@ -27081,15 +27081,15 @@ var CustomImportScript = (() => {
       }
     });
   }
-  function placeholder(document, type, name, href) {
-    const holder = document.createElement("div");
+  function placeholder(document2, type, name, href) {
+    const holder = document2.createElement("div");
     holder.className = "c-rich-text-editor";
-    const p = document.createElement("p");
-    const label = document.createElement("strong");
+    const p = document2.createElement("p");
+    const label = document2.createElement("strong");
     label.textContent = "Embedded form placeholder:";
     p.append(label, ` ${type}${name ? ` (${name})` : ""} is not migrated.`);
     if (href) {
-      const a = document.createElement("a");
+      const a = document2.createElement("a");
       a.href = href;
       a.textContent = "Source embed";
       p.append(" ", a);
@@ -27098,34 +27098,34 @@ var CustomImportScript = (() => {
     return holder;
   }
   var outermost = (el3, selector) => !el3.parentElement.closest(selector);
-  function embeds(document) {
-    document.querySelectorAll(".adobesignwebform").forEach((el3) => {
+  function embeds(document2) {
+    document2.querySelectorAll(".adobesignwebform").forEach((el3) => {
       if (!outermost(el3, ".adobesignwebform")) return;
       const href = el3.querySelector("iframe[src]")?.getAttribute("src");
-      if (href) el3.replaceWith(placeholder(document, "Adobe Sign form", "", href));
+      if (href) el3.replaceWith(placeholder(document2, "Adobe Sign form", "", href));
     });
-    document.querySelectorAll(".remotecomponent").forEach((el3) => {
+    document2.querySelectorAll(".remotecomponent").forEach((el3) => {
       const [name, href] = (el3.querySelector("input.hdnSelComp")?.getAttribute("value") || "").split("|");
-      el3.replaceWith(placeholder(document, "Stryker remote component", name, href));
+      el3.replaceWith(placeholder(document2, "Stryker remote component", name, href));
     });
-    document.querySelectorAll(".cventcomponent").forEach((el3) => {
-      el3.replaceWith(placeholder(document, "Cvent calendar widget", "", ""));
+    document2.querySelectorAll(".cventcomponent").forEach((el3) => {
+      el3.replaceWith(placeholder(document2, "Cvent calendar widget", "", ""));
     });
   }
-  function videos(document) {
-    document.querySelectorAll(".c-standalone-video").forEach((component) => {
-      const a = videoLink(component, document);
+  function videos(document2) {
+    document2.querySelectorAll(".c-standalone-video").forEach((component) => {
+      const a = videoLink(component, document2);
       if (!a) return;
       const name = component.classList.contains("hide-border") ? "Video" : "Video (border)";
-      const block = WebImporter.Blocks.createBlock(document, { name, cells: [[a]] });
+      const block = WebImporter.Blocks.createBlock(document2, { name, cells: [[a]] });
       block.setAttribute("data-keep", "section");
       const caption = component.querySelector(".desc-content");
       (component.closest(".standalonevideo") || component).replaceWith(block);
       if (caption && caption.textContent.trim()) {
-        const holder = document.createElement("div");
+        const holder = document2.createElement("div");
         holder.className = "c-rich-text-editor";
         holder.append(...[...caption.querySelectorAll("p")].map((p) => {
-          const copy = document.createElement("p");
+          const copy = document2.createElement("p");
           copy.textContent = p.textContent.trim();
           return copy;
         }));
@@ -27133,9 +27133,9 @@ var CustomImportScript = (() => {
       }
     });
   }
-  function heroSlides(main, document) {
-    document.body.setAttribute("data-keep-hero-copy", "");
-    main.querySelectorAll(".c-autocarousel").forEach((el3) => parse3(el3, { document }));
+  function heroSlides(main, document2) {
+    document2.body.setAttribute("data-keep-hero-copy", "");
+    main.querySelectorAll(".c-autocarousel").forEach((el3) => parse3(el3, { document: document2 }));
   }
   var MIN_COPY = 120;
   function copyOutOfHero(main) {
@@ -27177,17 +27177,17 @@ var CustomImportScript = (() => {
       table.after(...headline2);
     });
   }
-  function prepareForms(document) {
-    videos(document);
-    formLayouts(document);
-    formCopy(document);
-    captchas(document);
-    formWidths(document);
-    jumpTargets(document);
-    mergeLists(document);
-    latestNews(document);
-    heroContent(document);
-    embeds(document);
+  function prepareForms(document2) {
+    videos(document2);
+    formLayouts(document2);
+    formCopy(document2);
+    captchas(document2);
+    formWidths(document2);
+    jumpTargets(document2);
+    mergeLists(document2);
+    latestNews(document2);
+    heroContent(document2);
+    embeds(document2);
   }
   var forms_default = {
     preprocess,
@@ -27213,7 +27213,7 @@ var CustomImportScript = (() => {
     const blank = (source.getAttribute("target") || "").toLowerCase() === "_blank";
     return isPdf || blank ? `${href}#_blank` : href;
   }
-  function parse4(element, { document }) {
+  function parse4(element, { document: document2 }) {
     const items = [...element.querySelectorAll(".item")];
     const rows = items.map((item) => {
       const title = item.querySelector(".title, h5, h4");
@@ -27221,16 +27221,16 @@ var CustomImportScript = (() => {
       const img = item.querySelector("img");
       if (!img || !link4 && !text10(title)) return null;
       const src = absolute(img.getAttribute("src"));
-      const cover = document.createElement("a");
+      const cover = document2.createElement("a");
       cover.href = src;
       const alt = img.getAttribute("alt") || "";
       cover.textContent = alt.trim() ? alt : src;
-      const h5 = document.createElement("h5");
+      const h5 = document2.createElement("h5");
       if (!link4) {
         h5.textContent = text10(title);
         return [cover, h5];
       }
-      const a = document.createElement("a");
+      const a = document2.createElement("a");
       a.href = newTab(link4, absolute(link4.getAttribute("href")));
       a.textContent = text10(title) || text10(link4);
       h5.append(a);
@@ -27242,7 +27242,7 @@ var CustomImportScript = (() => {
     }
     const sixUp = items.some((item) => /\bcol-md-2\b/.test(item.className));
     const name = sixUp ? "Cards Corp (resources, six-up)" : "Cards Corp (resources)";
-    element.replaceWith(WebImporter.Blocks.createBlock(document, { name, cells: rows }));
+    element.replaceWith(WebImporter.Blocks.createBlock(document2, { name, cells: rows }));
   }
 
   // tools/importer/parsers/cards-corp-teaser.js
@@ -27264,70 +27264,70 @@ var CustomImportScript = (() => {
   function clean6(text11) {
     return (text11 || "").replace(/ /g, " ").replace(/\s+/g, " ").trim();
   }
-  function link3(document, source, text11) {
-    const a = document.createElement("a");
+  function link3(document2, source, text11) {
+    const a = document2.createElement("a");
     a.setAttribute("href", source.getAttribute("href"));
     a.textContent = text11;
     return a;
   }
-  function imageCell(item, document) {
+  function imageCell(item, document2) {
     const source = item.querySelector(".img-cont img, img");
     if (!source) return "";
-    const img = document.createElement("img");
+    const img = document2.createElement("img");
     img.setAttribute("src", source.getAttribute("src"));
     img.setAttribute("alt", source.getAttribute("alt") || "");
     return [img];
   }
-  function textCell(item, document) {
+  function textCell(item, document2) {
     const body = [];
     const title = item.querySelector("h3");
     if (title && clean6(title.textContent)) {
-      const h3 = document.createElement("h3");
+      const h3 = document2.createElement("h3");
       const titleLink = title.querySelector("a[href]");
-      const sans = stdProductPage(document) && title.classList.contains("futura-bold");
+      const sans = stdProductPage(document2) && title.classList.contains("futura-bold");
       const words = (t) => sans ? `[[futura-bold]${t}]` : t;
-      if (titleLink) h3.append(link3(document, titleLink, words(clean6(titleLink.textContent))));
+      if (titleLink) h3.append(link3(document2, titleLink, words(clean6(titleLink.textContent))));
       else h3.textContent = words(clean6(title.textContent));
       body.push(h3);
     }
     item.querySelectorAll(".desc-container > p, :scope > p.description").forEach((source) => {
       if (!clean6(source.textContent)) return;
-      const p = document.createElement("p");
+      const p = document2.createElement("p");
       p.textContent = clean6(source.textContent);
       body.push(p);
     });
     const cta = item.querySelector("a.action-link[href]");
     if (cta && clean6(cta.textContent)) {
-      const a = link3(document, cta, "");
-      const u = document.createElement("u");
+      const a = link3(document2, cta, "");
+      const u = document2.createElement("u");
       u.textContent = clean6(cta.textContent);
       a.append(u);
-      const strong = document.createElement("strong");
+      const strong = document2.createElement("strong");
       strong.append(a);
-      const p = document.createElement("p");
+      const p = document2.createElement("p");
       p.append(strong);
       body.push(p);
     }
     return body;
   }
-  function parse5(element, { document, linkOnly = false }) {
+  function parse5(element, { document: document2, linkOnly = false }) {
     const items = [...element.querySelectorAll(".item")].filter((item) => item.querySelector("img, h3"));
     if (!items.length) return;
     const cells = items.map((item) => {
       const path = linkOnly && pagePath(item);
       if (path) {
-        const a = document.createElement("a");
+        const a = document2.createElement("a");
         a.setAttribute("href", path);
         a.textContent = path;
         return [a];
       }
-      return [imageCell(item, document), textCell(item, document)];
+      return [imageCell(item, document2), textCell(item, document2)];
     });
     const cols = items[0].className;
     let variant = "";
     if (/\bcol-sm-4\b/.test(cols)) variant = ", three-up";
     else if (/\bcol-sm-6\b/.test(cols)) variant = ", two-up";
-    element.replaceWith(WebImporter.Blocks.createBlock(document, { name: `Cards Corp (teaser${variant})`, cells }));
+    element.replaceWith(WebImporter.Blocks.createBlock(document2, { name: `Cards Corp (teaser${variant})`, cells }));
   }
 
   // tools/importer/base/landing.js
@@ -27336,18 +27336,18 @@ var CustomImportScript = (() => {
     "stryker/safe": ["pic_4", "pic_1", "pic_2", "pic_3"],
     "stryker/saan_2018": ["JVB_2031", "39847828304_ec62829212_k", "SVA-SAAN%20Event", "Howard%20Event%2027-Feb-2018", "JVB_2030"]
   };
-  function sectionMetadata5(document, style) {
-    return WebImporter.Blocks.createBlock(document, { name: "Section Metadata", cells: { style } });
+  function sectionMetadata5(document2, style) {
+    return WebImporter.Blocks.createBlock(document2, { name: "Section Metadata", cells: { style } });
   }
   var textOf = (el3) => (el3?.textContent || "").replace(/\s+/g, " ").trim();
-  function holderOf(document, ...nodes) {
-    const holder = document.createElement("div");
+  function holderOf(document2, ...nodes) {
+    const holder = document2.createElement("div");
     holder.className = "c-rich-text-editor";
     holder.append(...nodes);
     return holder;
   }
-  function galleries(document) {
-    document.querySelectorAll(".mixedmediagallery").forEach((el3) => {
+  function galleries(document2) {
+    document2.querySelectorAll(".mixedmediagallery").forEach((el3) => {
       const viewer = el3.querySelector("[data-asset-path]");
       const path = viewer?.getAttribute("data-asset-path") || "";
       if (!path) {
@@ -27357,12 +27357,12 @@ var CustomImportScript = (() => {
       const spin = (viewer.getAttribute("data-asset-type") || "").toLowerCase() === "spinset";
       const names = SETS[path] || [path.replace(/^stryker\//, "")];
       const rows = names.map((name) => {
-        const a = document.createElement("a");
+        const a = document2.createElement("a");
         a.href = `${DM}stryker/${name}`;
         a.textContent = a.href;
         return [a];
       });
-      el3.replaceWith(holderOf(document, WebImporter.Blocks.createBlock(document, {
+      el3.replaceWith(holderOf(document2, WebImporter.Blocks.createBlock(document2, {
         name: spin ? "Media Gallery (spin-set)" : "Media Gallery",
         cells: rows
       })));
@@ -27372,11 +27372,11 @@ var CustomImportScript = (() => {
     const m = String(rgba).match(/(\d+)\D+(\d+)\D+(\d+)/);
     return m ? `#${m.slice(1, 4).map((c) => Number(c).toString(16).padStart(2, "0")).join("")}` : "";
   };
-  function chartBlock2(document, el3, pie) {
+  function chartBlock2(document2, el3, pie) {
     const rows = [];
     const title = [...el3.querySelectorAll(".defaultTitle, .defaultSubtitle, .defaultTitle p")].map((t) => textOf(t)).filter(Boolean);
     [...new Set(title)].forEach((t) => {
-      const p = document.createElement("p");
+      const p = document2.createElement("p");
       p.textContent = t;
       rows.push([p]);
     });
@@ -27389,77 +27389,77 @@ var CustomImportScript = (() => {
       rows.push([label.trim(), o.getAttribute("value") || "", hexOf3(pie ? parts[2] : parts[0])]);
     });
     if (!options.length) return;
-    el3.replaceWith(holderOf(document, WebImporter.Blocks.createBlock(document, {
+    el3.replaceWith(holderOf(document2, WebImporter.Blocks.createBlock(document2, {
       name: pie ? "Chart (pie)" : "Chart (column)",
       cells: rows
     })));
   }
-  function charts2(document) {
-    document.querySelectorAll(".animatedbarchart").forEach((el3) => chartBlock2(document, el3, false));
+  function charts2(document2) {
+    document2.querySelectorAll(".animatedbarchart").forEach((el3) => chartBlock2(document2, el3, false));
   }
-  function pieCharts(document) {
-    document.querySelectorAll(".pieChart").forEach((el3) => chartBlock2(document, el3, true));
+  function pieCharts(document2) {
+    document2.querySelectorAll(".pieChart").forEach((el3) => chartBlock2(document2, el3, true));
   }
-  function newsWidgets(document) {
-    document.querySelectorAll(".newsandannouncements").forEach((el3) => {
+  function newsWidgets(document2) {
+    document2.querySelectorAll(".newsandannouncements").forEach((el3) => {
       const items = [...el3.querySelectorAll(".content-news .news")];
       if (items.length > 50 || !items.length) {
-        el3.replaceWith(placeholder(document, "News list widget", "", ""));
+        el3.replaceWith(placeholder(document2, "News list widget", "", ""));
         return;
       }
       const nodes = [];
       items.forEach((item) => {
         const src = item.querySelector("img")?.getAttribute("src");
         if (src) {
-          const img = document.createElement("img");
+          const img = document2.createElement("img");
           img.src = src;
           img.alt = item.querySelector("img").getAttribute("alt") || "";
-          const p = document.createElement("p");
+          const p = document2.createElement("p");
           p.append(img);
           nodes.push(p);
         }
-        const h2 = document.createElement("h2");
+        const h2 = document2.createElement("h2");
         h2.textContent = textOf(item.querySelector("h2"));
         nodes.push(h2);
         const sub = textOf(item.querySelector("h3"));
         if (sub) {
-          const p = document.createElement("p");
+          const p = document2.createElement("p");
           p.textContent = sub;
           nodes.push(p);
         }
         const link4 = item.querySelector("a[href]");
         if (link4) {
-          const a = document.createElement("a");
+          const a = document2.createElement("a");
           a.href = link4.getAttribute("href");
-          const u = document.createElement("u");
+          const u = document2.createElement("u");
           u.textContent = textOf(link4);
           a.append(u);
-          const strong = document.createElement("strong");
+          const strong = document2.createElement("strong");
           strong.append(a);
-          const p = document.createElement("p");
+          const p = document2.createElement("p");
           p.append(strong);
           nodes.push(p);
         }
       });
-      el3.replaceWith(holderOf(document, ...nodes));
+      el3.replaceWith(holderOf(document2, ...nodes));
     });
   }
-  function downloads(document) {
-    document.querySelectorAll("a[href]").forEach((a) => {
+  function downloads(document2) {
+    document2.querySelectorAll("a[href]").forEach((a) => {
       const blank = (a.getAttribute("target") || "").toLowerCase() === "_blank";
       if (!blank && /\.pdf(\?|$)/i.test(a.getAttribute("href"))) a.setAttribute("data-same-tab", "");
     });
-    document.querySelectorAll('a[href^="/content/dam/"]').forEach((a) => {
+    document2.querySelectorAll('a[href^="/content/dam/"]').forEach((a) => {
       a.setAttribute("href", `https://www.stryker.com${a.getAttribute("href").replace(/ /g, "%20")}`);
     });
   }
-  function jumpBars(document) {
+  function jumpBars(document2) {
     const ids = /* @__PURE__ */ new Set();
-    document.querySelectorAll(".c-navigation-bar").forEach((bar) => {
+    document2.querySelectorAll(".c-navigation-bar").forEach((bar) => {
       bar.setAttribute("data-use-linking", "");
       bar.querySelectorAll(".nav-wrap a.anchor[data-linking]").forEach((a) => ids.add(a.getAttribute("data-linking")));
     });
-    document.querySelectorAll('a[href^="#"]').forEach((a) => {
+    document2.querySelectorAll('a[href^="#"]').forEach((a) => {
       let id = a.getAttribute("href").slice(1);
       try {
         id = decodeURIComponent(id);
@@ -27468,54 +27468,54 @@ var CustomImportScript = (() => {
       }
       if (id) ids.add(id);
     });
-    document.querySelectorAll(".c-section-title[id]").forEach((title) => {
+    document2.querySelectorAll(".c-section-title[id]").forEach((title) => {
       if (ids.has(title.id)) title.setAttribute("data-section-id", title.id);
     });
   }
-  function sourceHelpers(document) {
-    document.querySelectorAll('[style*="left: -10000px"], [style*="left:-10000px"]').forEach((el3) => el3.remove());
-    document.querySelectorAll(".geolocation").forEach((el3) => el3.classList.add("buttonset"));
+  function sourceHelpers(document2) {
+    document2.querySelectorAll('[style*="left: -10000px"], [style*="left:-10000px"]').forEach((el3) => el3.remove());
+    document2.querySelectorAll(".geolocation").forEach((el3) => el3.classList.add("buttonset"));
   }
-  function prepareLanding(document) {
-    sourceHelpers(document);
-    jumpBars(document);
-    document.querySelectorAll(".c-latestnews").forEach((el3) => {
+  function prepareLanding(document2) {
+    sourceHelpers(document2);
+    jumpBars(document2);
+    document2.querySelectorAll(".c-latestnews").forEach((el3) => {
       if (el3.querySelector(".item img[src]")) el3.setAttribute("data-keep", "");
     });
-    downloads(document);
-    galleries(document);
-    charts2(document);
-    pieCharts(document);
-    newsWidgets(document);
-    prepareForms(document);
+    downloads(document2);
+    galleries(document2);
+    charts2(document2);
+    pieCharts(document2);
+    newsWidgets(document2);
+    prepareForms(document2);
   }
-  function built(main, document) {
-    heroSlides(main, document);
-    main.querySelectorAll(".c-resourcesanddownload").forEach((el3) => parse4(el3, { document }));
+  function built(main, document2) {
+    heroSlides(main, document2);
+    main.querySelectorAll(".c-resourcesanddownload").forEach((el3) => parse4(el3, { document: document2 }));
     main.querySelectorAll(".c-latestnews").forEach((el3) => {
       const all = el3.querySelector(".c-latestnews-btn a[href]");
       let last = el3;
       if (all && textOf(all)) {
-        const a = document.createElement("a");
+        const a = document2.createElement("a");
         a.href = all.getAttribute("href");
         a.textContent = textOf(all);
-        const strong = document.createElement("strong");
+        const strong = document2.createElement("strong");
         strong.append(a);
-        const p = document.createElement("p");
+        const p = document2.createElement("p");
         p.append(strong);
         el3.after(p);
         last = p;
       }
       const title = textOf(el3.querySelector(".c-latestnews-content > h2"));
       if (title) {
-        const h2 = document.createElement("h2");
-        const u = document.createElement("u");
+        const h2 = document2.createElement("h2");
+        const u = document2.createElement("u");
         u.textContent = title;
         h2.append(u);
         el3.before(h2);
       }
-      last.after(document.createElement("hr"), sectionMetadata5(document, "divider"));
-      parse5(el3, { document });
+      last.after(document2.createElement("hr"), sectionMetadata5(document2, "divider"));
+      parse5(el3, { document: document2 });
     });
   }
   var landing_default = {
@@ -27528,14 +27528,86 @@ var CustomImportScript = (() => {
     }
   };
 
+  // scripts/span-markers.js
+  var COLOURS3 = ["blue", "gold", "purple", "teal", "navy", "grey", "white", "light-gray"];
+  var COLOUR_ALIASES = { gray: "grey" };
+  var BOXES2 = [
+    "box-white",
+    "box-gray",
+    "box-gold",
+    "box-blue",
+    "box-purple",
+    "box-teal",
+    "box-dark",
+    "box-dark-blue-gradient",
+    "box-dark-purple-gradient",
+    "box-dark-gold",
+    "box-gold-gradient",
+    "box-gray-gradient",
+    "box-teal-gradient",
+    "box-orange-gradient",
+    "box-mid-gray",
+    "box-pale-gray",
+    "box-black"
+  ];
+  var DECORATIONS = ["rule-gold", ...BOXES2];
+  var SPACING = {
+    p: ["padding"],
+    pt: ["paddingTop"],
+    pr: ["paddingRight"],
+    pb: ["paddingBottom"],
+    pl: ["paddingLeft"],
+    px: ["paddingLeft", "paddingRight"],
+    py: ["paddingTop", "paddingBottom"],
+    m: ["margin"],
+    mt: ["marginTop"],
+    mr: ["marginRight"],
+    mb: ["marginBottom"],
+    ml: ["marginLeft"],
+    mx: ["marginLeft", "marginRight"],
+    my: ["marginTop", "marginBottom"]
+  };
+  var STEPS = {
+    xs: "var(--space-block-xs)",
+    s: "var(--space-block-s)",
+    m: "var(--space-block)",
+    l: "var(--space-block-l)",
+    xl: "var(--space-section)"
+  };
+  function parseMarker(name) {
+    const words = name.toLowerCase().split("-").filter(Boolean);
+    const classes = [];
+    const spacing = [];
+    for (let i = 0; i < words.length; i += 1) {
+      const word = words[i];
+      const pair = `${word}-${words[i + 1]}`;
+      const look = [4, 3, 2].map((n) => words.slice(i, i + n).join("-")).find((joined) => DECORATIONS.includes(joined));
+      if (look) {
+        classes.push(look);
+        i += look.split("-").length - 1;
+      } else if (COLOURS3.includes(pair)) {
+        classes.push(`color-${pair}`);
+        i += 1;
+      } else if (SPACING[word] && STEPS[words[i + 1]]) {
+        SPACING[word].forEach((prop) => spacing.push([prop, STEPS[words[i + 1]]]));
+        i += 1;
+      } else if (COLOURS3.includes(COLOUR_ALIASES[word] || word)) {
+        classes.push(`color-${COLOUR_ALIASES[word] || word}`);
+      } else if (/^[a-z0-9]+$/.test(word)) {
+        classes.push(`ts-${word}`);
+      }
+    }
+    return { classes, spacing };
+  }
+
   // tools/importer/base/normalize.js
   var NBSP = "\xA0";
   var MAX_NBSP_RUN = 30;
   var HEADING = "h1, h2, h3, h4, h5, h6";
   var key = (s) => (s || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
   var inTable = (el3) => !!el3.closest("table");
-  function retag(el3, tag, document) {
-    const next = document.createElement(tag);
+  function retag(el3, tag, document2) {
+    const next = document2.createElement(tag);
     [...el3.attributes].forEach((a) => next.setAttribute(a.name, a.value));
     next.append(...el3.childNodes);
     el3.replaceWith(next);
@@ -27550,8 +27622,8 @@ var CustomImportScript = (() => {
       }
     });
   }
-  function breakableText(main, document) {
-    const walker = document.createTreeWalker(main, 4);
+  function breakableText(main, document2) {
+    const walker = document2.createTreeWalker(main, 4);
     const nodes = [];
     while (walker.nextNode()) nodes.push(walker.currentNode);
     nodes.forEach((node) => {
@@ -27559,12 +27631,12 @@ var CustomImportScript = (() => {
       node.nodeValue = node.nodeValue.replace(/[^ \t\r\n]+/g, (run) => run.length > MAX_NBSP_RUN ? run.replaceAll(NBSP, " ") : run);
     });
   }
-  function underscoreRules(main, document) {
+  function underscoreRules(main, document2) {
     main.querySelectorAll(`${HEADING}, p`).forEach((el3) => {
       if (inTable(el3) || !/^_{5,}$/.test(el3.textContent.replace(/\s/g, ""))) return;
       const title = el3.previousElementSibling;
       if (title?.matches(HEADING) && !title.querySelector("u")) {
-        const u = document.createElement("u");
+        const u = document2.createElement("u");
         u.append(...title.childNodes);
         title.append(u);
       }
@@ -27575,52 +27647,52 @@ var CustomImportScript = (() => {
     const hero2 = [...main.querySelectorAll("table")].find((t) => /^Hero Corp/i.test((t.querySelector("th") || t.querySelector("td"))?.textContent.trim()));
     return hero2 && [...hero2.querySelectorAll("p, li")].find((p) => p.textContent.trim());
   }
-  function asHeading(el3, document) {
+  function asHeading(el3, document2) {
     const list = el3.parentElement;
     if (el3.tagName === "LI" && list.children.length === 1 && /^[OU]L$/.test(list.tagName)) {
-      const h1 = document.createElement("h1");
+      const h1 = document2.createElement("h1");
       h1.append(...el3.childNodes);
       list.replaceWith(h1);
       return h1;
     }
-    return retag(el3, "h1", document);
+    return retag(el3, "h1", document2);
   }
   function topHeading(main) {
     const h2 = main.querySelector("h2");
     const before = h2 && [...main.querySelectorAll("p, li, h1, h3, h4, h5, h6")].some((n) => h2.compareDocumentPosition(n) === Node.DOCUMENT_POSITION_PRECEDING);
     return before ? null : h2;
   }
-  function openingTitle(main, document, title) {
+  function openingTitle(main, document2, title) {
     const first = [...main.querySelectorAll("p, li, h2, h3, h4, h5, h6")].find((el3) => el3.textContent.trim());
     if (first?.tagName !== "P") return null;
     if (key(first.textContent) === key(title)) return first;
     const bold = first.firstElementChild;
     if (bold?.tagName !== "STRONG" || bold.nextElementSibling?.tagName !== "BR") return null;
-    const h1 = document.createElement("h1");
+    const h1 = document2.createElement("h1");
     h1.append(...bold.childNodes);
     bold.nextElementSibling.remove();
     bold.remove();
     first.before(h1);
     return h1;
   }
-  function oneHeading(main, document, sourceH1, promote) {
+  function oneHeading(main, document2, sourceH1, promote) {
     let h1s = [...main.querySelectorAll("h1")];
     if (!h1s.length && (sourceH1.length || promote)) {
       const wanted = sourceH1.map(key).filter(Boolean);
       const matches = (el3) => wanted.includes(key(el3.textContent));
-      const title = document.title.replace(/\s*\|\s*Stryker\s*$/i, "");
-      const candidate = [...main.querySelectorAll("p, h2, h3, h4, h5, h6")].find(matches) || heroHeadline(main) || (sourceH1.length ? main.querySelector("h2") : topHeading(main)) || promote && openingTitle(main, document, title);
-      if (candidate) h1s = [candidate.tagName === "H1" ? candidate : asHeading(candidate, document)];
+      const title = document2.title.replace(/\s*\|\s*Stryker\s*$/i, "");
+      const candidate = [...main.querySelectorAll("p, h2, h3, h4, h5, h6")].find(matches) || heroHeadline(main) || (sourceH1.length ? main.querySelector("h2") : topHeading(main)) || promote && openingTitle(main, document2, title);
+      if (candidate) h1s = [candidate.tagName === "H1" ? candidate : asHeading(candidate, document2)];
     }
-    h1s.slice(1).forEach((h) => retag(h, "h2", document));
+    h1s.slice(1).forEach((h) => retag(h, "h2", document2));
     return { chosen: h1s[0]?.textContent.replace(/\s+/g, " ").trim() || "", count: sourceH1.length };
   }
-  function wholeWordLinks(main, document) {
+  function wholeWordLinks(main, document2) {
     main.querySelectorAll("a[href]").forEach((a) => {
       const next = a.nextSibling;
       if (!next || next.nodeType !== 3 || !/^[a-z]/i.test(next.nodeValue) || !/[a-z]$/i.test(a.textContent)) return;
       const rest = next.nodeValue.match(/^[a-z]+/i)[0];
-      const walker = document.createTreeWalker(a, 4);
+      const walker = document2.createTreeWalker(a, 4);
       let last = null;
       while (walker.nextNode()) last = walker.currentNode;
       if (!last) return;
@@ -27642,7 +27714,7 @@ var CustomImportScript = (() => {
       intro.forEach((p) => list.before(p));
     });
   }
-  function mergeBoldRuns(main, document) {
+  function mergeBoldRuns(main, document2) {
     main.querySelectorAll("strong").forEach((strong) => {
       if (!strong.isConnected) return;
       let gap = strong.nextSibling;
@@ -27650,7 +27722,7 @@ var CustomImportScript = (() => {
         const spacer = gap.nodeType === 3 && /^[\s\u00a0]+$/.test(gap.nodeValue);
         const next = spacer ? gap.nextSibling : gap;
         if (next?.nodeType !== 1 || next.tagName !== "STRONG" || !(strong.querySelector("a") || next.querySelector("a"))) break;
-        const text11 = document.createTextNode(spacer ? " " : "");
+        const text11 = document2.createTextNode(spacer ? " " : "");
         strong.append(text11, ...next.childNodes);
         if (spacer) gap.remove();
         next.remove();
@@ -27658,21 +27730,21 @@ var CustomImportScript = (() => {
       }
     });
   }
-  function strayMarkerColons(main, document) {
+  function strayMarkerColons(main, document2) {
     main.normalize();
-    const walker = document.createTreeWalker(main, 4);
+    const walker = document2.createTreeWalker(main, 4);
     const nodes = [];
     while (walker.nextNode()) nodes.push(walker.currentNode);
     nodes.forEach((node) => {
       node.nodeValue = node.nodeValue.replace(/:end::(?![a-z0-9-]+:)/g, "::end:");
     });
   }
-  function placeholderSections(main, document) {
+  function placeholderSections(main, document2) {
     [...main.children].forEach((p) => {
       if (p.tagName !== "P" || !/^Embedded form placeholder:/.test(p.textContent.trim())) return;
-      const hr = () => document.createElement("hr");
+      const hr = () => document2.createElement("hr");
       if (p.previousElementSibling && p.previousElementSibling.tagName !== "HR") p.before(hr());
-      const meta = WebImporter.Blocks.createBlock(document, { name: "Section Metadata", cells: { style: "box-gold" } });
+      const meta = WebImporter.Blocks.createBlock(document2, { name: "Section Metadata", cells: { style: "box-gold" } });
       p.after(meta);
       if (meta.nextElementSibling && meta.nextElementSibling.tagName !== "HR") meta.after(hr());
     });
@@ -27680,24 +27752,23 @@ var CustomImportScript = (() => {
   var MARKER = /:(start-[a-z0-9-]+|end):/g;
   var BLOCKS = "p, li, h1, h2, h3, h4, h5, h6, td, th";
   var SERIF = /-serif(?=-|$)/;
-  var COMPOUND = /^(light-gray|rule-gold|box-[a-z-]+)$/;
-  function orderGroups(groups) {
+  var optionsOf = (words) => {
+    const { classes, spacing } = parseMarker(words.join("-"));
+    return [...classes, ...spacing.map((pair) => pair.join(":"))].sort();
+  };
+  function joinGroups(groups) {
     const orders = (list) => list.length < 2 ? [list] : list.flatMap((g, i) => orders(
       [...list.slice(0, i), ...list.slice(i + 1)]
     ).map((rest) => [g, ...rest]));
-    const flat = (order2) => {
-      const tagged = order2.flatMap((g, i) => g.map((w) => [w, i]));
-      return [...tagged.filter(([w]) => !/\d/.test(w)), ...tagged.filter(([w]) => /\d/.test(w))];
-    };
-    const clean7 = (tagged) => tagged.every((_, i) => [2, 3, 4].every((n) => {
-      const win = tagged.slice(i, i + n);
-      return win.length < n || !COMPOUND.test(win.map(([w]) => w).join("-")) || win.every(([, g]) => g === win[0][1]);
-    }));
+    const wanted = JSON.stringify(groups.flatMap(optionsOf).sort());
     const first = [...groups.filter((g) => !g.includes("box")), ...groups.filter((g) => g.includes("box"))];
-    const order = orders(first).find((o) => clean7(flat(o))) || first;
-    return flat(order).map(([w]) => w);
+    const flat = (order) => {
+      const words = order.flat();
+      return [...words.filter((w) => !/\d/.test(w)), ...words.filter((w) => /\d/.test(w))];
+    };
+    return orders(first).map(flat).find((words) => JSON.stringify(optionsOf(words)) === wanted) || null;
   }
-  function boldOutOfSerif(main, document) {
+  function boldOutOfSerif(main, document2) {
     const reopen = (names) => names.map((n) => `:${n}:`).join("");
     const closeAll = (names) => ":end:".repeat(names.length);
     const track = (stack, value) => {
@@ -27719,17 +27790,17 @@ var CustomImportScript = (() => {
         }
         const outer = [...stack];
         const inner = [...stack];
-        const walker = document.createTreeWalker(node, 4);
+        const walker = document2.createTreeWalker(node, 4);
         while (walker.nextNode()) track(inner, walker.currentNode.nodeValue);
         if (!outer.some((n) => SERIF.test(n)) || inner.length !== outer.length) {
           stack.splice(0, stack.length, ...inner);
           return;
         }
         const groups = outer.map((n) => n.replace(SERIF, "").split("-").slice(1).filter(Boolean)).filter((w) => w.length);
-        const kept = orderGroups(groups);
-        const bold = kept.length ? [`start-${kept.join("-")}`] : [];
-        node.before(document.createTextNode(closeAll(outer) + reopen(bold)));
-        node.after(document.createTextNode(closeAll(bold) + reopen(outer)));
+        const joined = groups.length > 1 ? joinGroups(groups) : groups[0];
+        const bold = joined ? [`start-${joined.join("-")}`] : groups.map((g) => `start-${g.join("-")}`);
+        node.before(document2.createTextNode(closeAll(outer) + reopen(bold)));
+        node.after(document2.createTextNode(closeAll(bold) + reopen(outer)));
       });
     };
     main.querySelectorAll(BLOCKS).forEach((el3) => {
@@ -27746,7 +27817,7 @@ var CustomImportScript = (() => {
       clean7(el3);
     });
   }
-  function joinCardRows(main, document) {
+  function joinCardRows(main, document2) {
     const nameOf = (t) => (t.querySelector("th, tr > td")?.textContent || "").trim();
     const cards = [...main.querySelectorAll("table")].filter((t) => /^cards corp/i.test(nameOf(t)));
     cards.forEach((card, i) => {
@@ -27754,7 +27825,7 @@ var CustomImportScript = (() => {
       if (!next || !card.isConnected || !next.isConnected || nameOf(card) !== nameOf(next)) return;
       const rows = (t) => [...t.querySelectorAll(":scope > tbody > tr, :scope > tr")].slice(1);
       if (rows(card).length < 2 || rows(next).length !== 1) return;
-      const range = document.createRange();
+      const range = document2.createRange();
       range.setStartAfter(card);
       range.setEndBefore(next);
       const between = range.cloneContents();
@@ -27767,7 +27838,7 @@ var CustomImportScript = (() => {
       else next.remove();
     });
   }
-  function gatewayColumns(main, document) {
+  function gatewayColumns(main, document2) {
     const h1 = [...main.querySelectorAll("h1")].find((h) => /take me to our location/i.test(h.textContent));
     if (!h1) return;
     const first = h1;
@@ -27783,9 +27854,9 @@ var CustomImportScript = (() => {
     const picture = items.find(isPicture);
     const text11 = items.filter((el3) => el3 !== picture && !el3.matches(".section-metadata, table, hr"));
     if (!picture || !text11.length) return;
-    const anchor = document.createElement("span");
+    const anchor = document2.createElement("span");
     first.before(anchor);
-    const block = WebImporter.Blocks.createBlock(document, {
+    const block = WebImporter.Blocks.createBlock(document2, {
       name: "Columns (columns-33-67, box-white, shadow)",
       cells: [[text11, picture]]
     });
@@ -27793,21 +27864,21 @@ var CustomImportScript = (() => {
     run.forEach((el3) => {
       if (!block.contains(el3)) el3.remove();
     });
-    block.after(document.createElement("hr"));
+    block.after(document2.createElement("hr"));
   }
-  function normalizeBase(main, document, sourceH1, promote) {
+  function normalizeBase(main, document2, sourceH1, promote) {
     unwrapNested(main);
-    underscoreRules(main, document);
-    wholeWordLinks(main, document);
-    mergeBoldRuns(main, document);
-    strayMarkerColons(main, document);
-    boldOutOfSerif(main, document);
-    placeholderSections(main, document);
-    breakableText(main, document);
-    const h1 = oneHeading(main, document, sourceH1, promote);
-    gatewayColumns(main, document);
+    underscoreRules(main, document2);
+    wholeWordLinks(main, document2);
+    mergeBoldRuns(main, document2);
+    strayMarkerColons(main, document2);
+    boldOutOfSerif(main, document2);
+    placeholderSections(main, document2);
+    breakableText(main, document2);
+    const h1 = oneHeading(main, document2, sourceH1, promote);
+    gatewayColumns(main, document2);
     introToList(main);
-    joinCardRows(main, document);
+    joinCardRows(main, document2);
     return h1;
   }
 
@@ -27823,7 +27894,7 @@ var CustomImportScript = (() => {
     landing: landing_default
   };
   var PROMOTE = /* @__PURE__ */ new Set(["landing", "forms", "events"]);
-  var markBase = (document) => document.body?.setAttribute("data-import-template", "base");
+  var markBase = (document2) => document2.body?.setAttribute("data-import-template", "base");
   var import_base_default = {
     preprocess: (payload) => {
       markBase(payload.document);

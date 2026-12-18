@@ -72,6 +72,36 @@ runs = await decorated('<p>:start-light::start-serif-gray-xl:<strong>Bold</stron
 assert.deepStrictEqual(classesOf(runs, 'Bold'), ['color-grey', 'ts-light', 'ts-xl']);
 runs = await decorated('<p>:start-serif-light-gray-xl:<strong>Bold</strong> tail:end:</p>');
 assert.deepStrictEqual(classesOf(runs, 'Bold'), ['color-light-gray', 'ts-xl']);
+// the other collisions of joined words: padding and margin steps ("pl" + "xl" is a different
+// option), and genuine compound options that stay one
+runs = await decorated('<p>:start-serif-pl::start-xl:<strong>Bold</strong> tail:end::end:</p>');
+assert.deepStrictEqual(classesOf(runs, 'Bold'), ['ts-pl', 'ts-xl']);
+runs = await decorated('<p>:start-serif-box-dark-gold-xl:<strong>Bold</strong> tail:end:</p>');
+assert.deepStrictEqual(classesOf(runs, 'Bold'), ['box-dark-gold', 'ts-xl']);
+// every ordered pair of option words: the markers before the bold run read, with the runtime
+// grammar, as exactly the options of the two original markers
+const bad = await page.evaluate(() => {
+  const { parseMarker, COLOURS, SIZES, BOXES, SPACING, STEPS } = window.Markers;
+  const spacing = Object.keys(SPACING).flatMap((w) => Object.keys(STEPS).map((s) => `${w}-${s}`));
+  const tokens = [...COLOURS, 'gray', ...SIZES, 'rule-gold', ...BOXES, ...spacing, 'hl45'];
+  const options = (name) => {
+    const { classes, spacing: sp } = parseMarker(name);
+    return JSON.stringify([...classes, ...sp.map((x) => x.join(':'))].sort());
+  };
+  const failures = [];
+  tokens.forEach((a) => tokens.forEach((b) => {
+    document.body.innerHTML = `<p>:start-serif-${a}::start-${b}:x <strong>y</strong> z:end::end:</p>`;
+    window.Normalize.boldOutOfSerif(document.body, document);
+    const html = document.body.innerHTML;
+    const open = html.match(/((?::start-[a-z0-9-]+:)+)<strong>/);
+    const names = open ? [...open[1].matchAll(/:start-([a-z0-9-]+):/g)].map((m) => m[1]) : [];
+    const all = JSON.stringify([...JSON.parse(options(a)), ...JSON.parse(options(b))].sort());
+    const got = JSON.stringify(names.flatMap((n) => JSON.parse(options(n))).sort());
+    if (got !== all) failures.push([a, b, html]);
+  }));
+  return failures;
+});
+assert.deepStrictEqual(bad, [], `marker joins changed options: ${JSON.stringify(bad.slice(0, 3))}`);
 // bold nested in another inline element
 const nested = await run('<p>:start-serif:Water<sub><strong>2</strong></sub> end:end:</p>');
 assert.ok(!/:start-serif:(?:(?!:end:)[^])*<strong>/.test(nested), `bold left inside serif: ${nested}`);
