@@ -19,6 +19,11 @@ const { chromium } = createRequire(`${S}/package.json`)('playwright');
 const base = process.argv[2] || 'http://localhost:3223';
 const SPACE = REVIEW.space;
 const admin = async (p) => (await (await fetch(actionUrl(TEST.ns), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ space: SPACE, ...p }) })).json()).body;
+// (the Actions bar, 18 Dec 2026: an action's choices open above the bar)
+const openAction = async (pg, name) => {
+  const b = pg.locator(`.st-bulk .sp-action:has-text("${name}")`);
+  if ((await b.getAttribute('aria-expanded')) !== 'true') await b.click();
+};
 let failed = 0;
 const check = (label, ok, detail = '') => {
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${label}${ok ? '' : ` ${String(detail).slice(0, 300)}`}`);
@@ -65,6 +70,8 @@ try {
   const waiting = (await (await fetch(`https://${TEST.ns}.adobeioruntime.net/api/v1/web/std-review/pages`, { headers: { 'x-review-invite': rev.token } })).json()).notPublished || [];
   const later = waiting.find((w) => w.source);
   const list = [`https://www.stryker.com${PAGES[0]}.html`, `"https://www.stryker.com${PAGES[1]}.html"`, PAGES[2], 'https://www.stryker.com/us/en/no-such-page-at-all.html', later?.source].filter(Boolean).join('\n');
+  // (the panel's Manage tab, 18 Dec 2026)
+  if (await p.locator('.sp-vtab[data-tab="manage"]').getAttribute('aria-selected') !== 'true') await p.click('.sp-vtab[data-tab="manage"]');
   await p.click('.st-mark > summary');
   await p.fill('.st-mark-list', list);
   await p.click('.st-mark-select');
@@ -78,6 +85,7 @@ try {
   check('… a scope page not published yet said to be so', !!later && /Not published yet \(1\)/.test(sel.result) && sel.result.includes(later.path), JSON.stringify({ later, result: sel.result }));
 
   // Group → New group, with a description
+  await openAction(p, 'Move to a group');
   const pick = await p.$('.st-bulk .st-group-pick');
   newGroup = await pick.evaluate((s) => [...s.options].find((o) => o.value === '__new')?.textContent.replace(/^New group: /, '').replace(/ \(.*\)$/, '') || '');
   await pick.selectOption('__new');

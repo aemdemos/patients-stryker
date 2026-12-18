@@ -37,7 +37,7 @@ import {
   TAG_COLOURS, tagDots, tagLabel, openTagMenu,
 } from './tags.js';
 import {
-  CHECK_CATEGORIES, checkLabel, checkCount, checklistItems, checkFilter,
+  CHECK_CATEGORIES, checkCount, checklistItems, checkFilter, checkFilterWords,
 } from './checklist.js';
 import {
   ownerPicker, nameOf, myRef, candidates, ownerChoices, SIDES, OWNER_KINDS,
@@ -3073,7 +3073,7 @@ function filterWords(f = getFilters()) {
     f.areas.length ? f.areas.map(areaLabel).join(', ') : '',
     f.owners.length ? `owner ${f.owners.map((o) => ownerChoices().find((c) => c.value === o)?.label || o).join(', ')}` : '',
     f.tags.length ? `tag ${f.tags.map((t) => (t === 'none' ? 'none' : tagLabel(t))).join(', ')}` : '',
-    f.checks.length ? `${f.checkMode === 'done' ? 'checked' : 'not checked yet'}: ${f.checks.map(checkLabel).join(', ')}` : '',
+    f.checks.length ? `QA checklist: ${checkFilterWords(f)}` : '',
   ].filter(Boolean).join(' · ');
 }
 

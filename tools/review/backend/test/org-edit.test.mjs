@@ -78,6 +78,11 @@ if (!SEARCH) {
 }
 const PAGES = new Set(matches(SEARCH).map((x) => x.path));
 console.log(`test pages: the search "${SEARCH}" (${[...PAGES].join(', ')})`);
+// (the Actions bar, 18 Dec 2026: an action's choices open above the bar)
+const openAction = async (pg, name) => {
+  const b = pg.locator(`.st-bulk .sp-action:has-text("${name}")`);
+  if ((await b.getAttribute('aria-expanded')) !== 'true') await b.click();
+};
 let failed = 0;
 const check = (what, ok, detail = '') => {
   if (!ok) failed += 1;
@@ -142,16 +147,19 @@ try {
   await rowOf('three').locator('td input[type="checkbox"]').first().check();
   await rowOf('four').locator('td input[type="checkbox"]').first().check();
   check('selection: the bar for 2 pages', /2 pages selected/.test(await p.textContent('.st-bulk')));
+  await openAction(p, 'Move to a group');
   const listedGroup = await p.locator(`.st-bulk .st-group-pick option[value="${G}"]`).textContent();
   check('selection: the groups to choose show what they consist of', listedGroup.startsWith(`${G} · tool test: three pages`), listedGroup);
   await p.locator('.st-bulk .st-group-pick').selectOption(G);
-  await p.locator('.st-bulk .st-bulk-group', { hasText: 'Group' }).locator('button', { hasText: 'Move' }).click();
+  await p.locator('.st-bulk .st-bulk-group', { hasText: 'Move to a group' }).locator('button', { hasText: 'Move' }).click();
   await accept();
   await saved(`moved to ${G}`);
   await p.waitForTimeout(800);
   check('selection: moved to the group, the representative kept', await tag('three') === G && await tag('four') === G && await tag('two') === `${G} ★`, `${await tag('two')} / ${await tag('three')} / ${await tag('four')}`);
 
   // the groups: the representative chosen, then none (the first page stands in)
+  // (the panel's Manage tab, 18 Dec 2026)
+  if (await p.locator('.sp-vtab[data-tab="manage"]').getAttribute('aria-selected') !== 'true') await p.click('.sp-vtab[data-tab="manage"]');
   await p.click('.st-groups summary');
   const g902 = p.locator('.st-group-row', { has: p.locator(`b:text-is("${G}")`) });
   check('groups: the group with its description', await g902.locator('.st-group-about').inputValue() === 'tool test: three pages');
@@ -174,6 +182,7 @@ try {
   await p.locator('.st-bulk button', { hasText: 'Clear the selection' }).click();
   await rowOf('two').locator('td input[type="checkbox"]').first().check();
   await rowOf('three').locator('td input[type="checkbox"]').first().check();
+  await openAction(p, 'Move to a group');
   await p.locator('.st-bulk button', { hasText: 'Take out of their group' }).click();
   // (it removes what they are in: asked first, in the shared dialog)
   const asked = await p.waitForSelector('dialog.ui-dialog[open]', { timeout: 10000 }).then(() => p.textContent('dialog.ui-dialog')).catch(() => '');

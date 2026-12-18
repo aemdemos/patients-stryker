@@ -57,29 +57,47 @@ export function checklistItems(checks, onToggle, when, readOnly = false) {
   });
 }
 
+/** the QA checklist filter's two ways, said plainly (18 Dec 2026) */
+export const CHECK_MODES = [
+  ['missing', 'Still to check', 'at least one of them not checked yet'],
+  ['done', 'All checked', 'every one of them checked'],
+];
+/** the filter in words, for a summary or a chip: "Content still to check" */
+export const checkFilterWords = (f) => `${f.checks.map(checkLabel).join(', ')} ${f.checkMode === 'done' ? 'all checked' : 'still to check'}`;
+
 /**
- * The checklist filter's controls: which categories, and whether the pages shown are those not
- * checked yet for one of them or those checked for all of them.
+ * The checklist filter's controls (18 Dec 2026: a plain question, "Still to check" or "All
+ * checked", with what each means): which categories, and whether the pages shown are those with
+ * one of them not checked yet or those with all of them checked.
  * @param {object} f the filters (batches.js getFilters)
  * @param {Function} set (change) the filters to change
  * @param {Function} [countLeft] (category) how many pages are not checked yet for it
  * @param {string} [prefix] the class prefix of the page it is on ('rv' or 'st')
  */
 export function checkFilter(f, set, countLeft = null, prefix = 'rv') {
-  const mode = el('select', {
-    'aria-label': 'Checklist: which pages',
-    class: `${prefix}-checks-mode`,
-    onchange: (e) => set({ checkMode: e.target.value }),
-  }, el('option', { value: 'missing' }, 'Not checked yet for one of'), el('option', { value: 'done' }, 'Checked for all of'));
-  mode.value = f.checkMode === 'done' ? 'done' : 'missing';
+  const name = `${prefix}-checks-mode-${Math.random().toString(36).slice(2, 7)}`;
+  const now = f.checkMode === 'done' ? 'done' : 'missing';
+  const modes = el(
+    'div',
+    { class: `${prefix}-checks-mode`, role: 'radiogroup', 'aria-label': 'QA checklist: which pages' },
+    el('p', { class: `${prefix}-checks-q` }, 'Show the pages where the categories ticked below are…'),
+    ...CHECK_MODES.map(([value, label, hint]) => el(
+      'label',
+      { class: `${prefix}-checks-way` },
+      el('input', {
+        type: 'radio', name, value, checked: now === value, onchange: () => set({ checkMode: value }),
+      }),
+      el('span', {}, el('b', {}, label), el('small', {}, hint)),
+    )),
+  );
   const boxes = CHECK_CATEGORIES.map((c) => el('label', { class: `${prefix}-check ${prefix}-checks-cat` }, el('input', {
     type: 'checkbox',
     checked: f.checks.includes(c),
     'data-category': c,
     onchange: (e) => {
-      const now = f.checks.filter((x) => x !== c);
-      set({ checks: e.target.checked ? [...now, c] : now });
+      const kept = f.checks.filter((x) => x !== c);
+      set({ checks: e.target.checked ? [...kept, c] : kept });
     },
-  }), `${checkLabel(c)}${countLeft ? ` (${countLeft(c)} left)` : ''}`));
-  return el('div', { class: `${prefix}-checks-filter` }, mode, el('div', { class: `${prefix}-checks-cats` }, ...boxes));
+  }), `${checkLabel(c)}${countLeft ? ` (${countLeft(c)} to check)` : ''}`));
+  return el('div', { class: `${prefix}-checks-filter` }, modes, el('div', { class: `${prefix}-checks-cats` }, ...boxes));
 }

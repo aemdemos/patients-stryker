@@ -117,12 +117,14 @@ try {
   // 3. the order, from the tool to the status page
   await tool.click('.rv-filter summary');
   await tool.selectOption('.rv-filter-body select[aria-label="Order"]', 'path');
-  const order = await status.waitForFunction(() => document.querySelector('.st-order').value === 'path', null, { timeout: 10000 }).then(() => true).catch(() => false);
+  const order = await status.waitForFunction(() => document.querySelector('.sp-sort')?.dataset.order === 'path', null, { timeout: 10000 }).then(() => true).catch(() => false);
   check('the tool\'s order reaches the status page', order);
   // 4. several areas (15 Dec 2026: every filter of choices takes several, with a search box):
   // on the status page, two areas by their search; the tool shows the pages of either
   await tool.click('.rv-filter-clear');
   await status.waitForFunction(() => document.querySelector('.st-search').value === '', null, { timeout: 10000 });
+  // (the dropdowns: the panel's Compact style, 18 Dec 2026)
+  await status.click('.sp-style button[data-style="compact"]');
   const areas = await status.evaluate(() => [...document.querySelectorAll('.st-f-area .ui-ms-item')]
     .map((l) => ({ value: l.querySelector('input').value, text: l.textContent, n: Number((l.textContent.match(/\((\d+)\)$/) || [])[1] || 0) }))
     .filter((a) => a.n > 0).slice(0, 2));

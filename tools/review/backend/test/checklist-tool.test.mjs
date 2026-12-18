@@ -105,23 +105,25 @@ try {
   check('the Status page: a QA checklist column', heads.includes('QA checklist'), JSON.stringify(heads));
   check('… 2/7 for the page, 0/7 for the other', await cell(A) === '2/7' && await cell(B) === '0/7', `${await cell(A)} | ${await cell(B)}`);
   const listed = () => p.$$eval('.st-table tbody tr small.rs-muted', (s) => s.map((x) => x.textContent));
+  // (the panel's Compact style: the checklist filter as a dropdown, 18 Dec 2026)
+  await p.click('.sp-style button[data-style="compact"]');
   await p.click('.st-checks-sum');
   await p.check('.st-checks-cat:has(input[data-category="text"]) input');
   await p.waitForTimeout(800);
   const missing = await listed();
-  check('the filter, "Not checked yet for" Content: the other page, not the checked one', missing.includes(B) && !missing.includes(A), JSON.stringify(missing));
-  await p.selectOption('.st-checks-mode', 'done');
+  check('the filter, Content "Still to check": the other page, not the checked one', missing.includes(B) && !missing.includes(A), JSON.stringify(missing));
+  await p.check('.st-checks-mode input[value="done"]');
   await p.waitForTimeout(800);
   const done = await listed();
-  check('… "Checked for all of" Content: the checked page only', done.includes(A) && !done.includes(B), JSON.stringify(done));
-  check('… the filter\'s button says what it shows', /checked · Content/.test(await p.textContent('.st-checks-sum')), await p.textContent('.st-checks-sum'));
+  check('… Content "All checked": the checked page only', done.includes(A) && !done.includes(B), JSON.stringify(done));
+  check('… the filter\'s button says what it shows', /Content all checked/.test(await p.textContent('.st-checks-sum')), await p.textContent('.st-checks-sum'));
   // the tool's filter: the same filter
   await review(A);
   await p.waitForSelector('.rv-checklist .rv-check-item', { state: 'attached' });
   await p.click('.rv-filter summary');
   await p.waitForSelector('.rv-checks-mode', { state: 'attached' });
   const inTool = await p.evaluate(() => ({
-    mode: document.querySelector('.rv-checks-mode')?.value,
+    mode: document.querySelector('.rv-checks-mode input:checked')?.value,
     ticked: [...document.querySelectorAll('.rv-checks-cat input:checked')].map((x) => x.dataset.category),
   }));
   check('the tool\'s filter: the same (shared with the Status page)', inTool.mode === 'done' && inTool.ticked.join() === 'text', JSON.stringify(inTool));
