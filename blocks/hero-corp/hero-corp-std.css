@@ -478,6 +478,31 @@ body.corp.standardised .hero-corp.image-slide.mobile-text-black .hero-corp-headl
   color: var(--color-black);
 }
 
+/* a headline that is one Text style size with Bold and plain words in it (`:start-hl45:<strong>
+   Making a difference</strong> through mentorship:end:`): Futura sits higher in a line than
+   Egyptienne, so a line holding a Futura and an Egyptienne box came out taller than the others
+   (Making a difference 57 vs 47px at 390, Going the distance 105 vs 86px at 1440, Neurotech 47 vs
+   37px). Every line now takes the outer run's line height alone: a Futura box when the headline
+   opens with the Bold words (their first line stays where it was), its own Egyptienne box when
+   it opens with plain words; the runs inside don't stretch it. Not for all-Bold headlines or a
+   size inside the run (their lines are even) */
+body.corp.standardised .hero-corp.image-slide .hero-corp-headline :is(h1, h2, h3, p) > span.text-marker:only-child:not(.ts-serif, .ts-sans, .ts-body, :has(.text-marker)):has(> .hero-corp-subline):has(> strong:first-child) {
+  font-family: var(--display-font-family);
+}
+
+body.corp.standardised .hero-corp.image-slide .hero-corp-headline :is(h1, h2, h3, p) > span.text-marker:only-child:not(.ts-serif, .ts-sans, .ts-body, :has(.text-marker)):has(> .hero-corp-subline):has(> strong:first-child) > :not(strong) {
+  font-family: var(--heading-font-family);
+}
+
+body.corp.standardised .hero-corp.image-slide .hero-corp-headline :is(h1, h2, h3, p) > span.text-marker:only-child:not(.ts-serif, .ts-sans, .ts-body, :has(.text-marker)):has(> .hero-corp-subline):has(> strong:first-child) * {
+  line-height: 0;
+}
+
+body.corp.standardised .hero-corp.image-slide .hero-corp-headline :is(h1, h2, h3, p) > span.text-marker:only-child:not(.ts-serif, .ts-sans, .ts-body, :has(.text-marker)):has(> .hero-corp-subline):not(:has(> strong:first-child)) > strong,
+body.corp.standardised .hero-corp.image-slide .hero-corp-headline :is(h1, h2, h3, p) > span.text-marker:only-child:not(.ts-serif, .ts-sans, .ts-body, :has(.text-marker)):has(> .hero-corp-subline):not(:has(> strong:first-child)) > strong * {
+  line-height: 0;
+}
+
 /* a headline whose Bold title and plain subline share one Text style size (`:start-hl2:<strong>
    :start-l:…:end:</strong> :start-l:…:end::end:`, What everyone should know about arthritis, A
    building WELL done): Futura and Egyptienne sit at different heights in a line, so a line
