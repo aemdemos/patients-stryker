@@ -342,7 +342,11 @@ body.sp-scrolled .sp-desc { max-block-size: 0; padding-block-start: 0; opacity: 
 /* the filters compact: a dropdown each, grouped by question (they open in place, in the panel) */
 .sp-compact section { padding: 10px 0; border-top: 1px solid var(--c-line); }
 .sp-compact h3 { margin: 0 0 8px; color: var(--c-ink-3); font-size: var(--fs-2xs); font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
-.sp-compact section > div { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.sp-compact section > div { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+/* (19 Dec 2026: one filter per line, full width, so a choice made doesn't move the others) */
+.sp-compact :is(.ui-ms, .st-checks-box) { inline-size: 100%; }
+.sp-compact :is(.ui-ms-sum, .st-checks-sum) { display: block; box-sizing: border-box; inline-size: 100%; max-inline-size: none; }
+.sp-compact .ui-ms-item .ui-tag-dot { flex: none; }
 .sp-compact .ui-ms-body { position: static; inline-size: auto; margin-block-start: 4px; box-shadow: none; }
 .sp-compact .ui-ms-sum { max-inline-size: 100%; }
 .sp-compact .ui-ms-item { color: var(--c-ink); font-weight: 500; }
@@ -378,3 +382,5 @@ body.sp-scrolled .sp-desc { max-block-size: 0; padding-block-start: 0; opacity: 
   .sp-page .st-bulk { inset-inline-end: calc(var(--panel-w, 300px) + 60px); }
   body.sp-panel-folded .st-bulk { inset-inline-end: 60px; }
 }
+.sp-compact .st-check { display: block; }
+.sp-compact .st-check small { color: var(--c-muted); }

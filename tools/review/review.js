@@ -34,7 +34,7 @@ import {
 } from './batches.js';
 import { mountPicker } from './picker.js';
 import {
-  TAG_COLOURS, tagDots, tagLabel, openTagMenu,
+  TAG_COLOURS, TAG_HEX, tagDots, tagLabel, openTagMenu,
 } from './tags.js';
 import {
   CHECK_CATEGORIES, checkCount, checklistItems, checkFilter, checkFilterWords,
@@ -3184,7 +3184,9 @@ function filterPanel() {
     multi('Owner', 'owners', ownerChoices()),
     // (colour tags, 7 Dec 2026: shared with the status page)
     multi('Tag', 'tags', [
-      ...TAG_COLOURS.map((c) => ({ value: c, label: `${tagLabel(c)} (${n((p, o) => o.tags?.includes(c))})`, short: tagLabel(c) })),
+      ...TAG_COLOURS.map((c) => ({
+        value: c, label: `${tagLabel(c)} (${n((p, o) => o.tags?.includes(c))})`, short: tagLabel(c), dot: TAG_HEX[c],
+      })),
       { value: 'none', label: `No tag (${n((p, o) => !o.tags?.length)})`, short: 'no tag' },
     ]),
     // (the QA checklist, 14 Dec 2026: shared with the status page; none ticked: all)

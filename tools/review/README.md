@@ -629,7 +629,10 @@ screen). After three rounds of mockups (`tools/review-mockups/`, local only) the
   tab's **▾**: Save changes, Save as a new view, Discard changes, Duplicate (a copy, not saved),
   Rename, Edit description, Delete (asked first); the names in the shared dialog (ask.js). A view
   changed since it was saved gets a yellow dot. Every tab keeps its own filters, changes
-  included, in this browser until saved, discarded or closed (a refresh keeps them). The open
+  included, in this browser until saved, discarded or closed (a refresh keeps them). **Your views
+  are yours only** (19 Dec 2026): kept in this browser under your name (two people on one browser
+  each have their own), never sent to the backend, so they don't follow you to another browser;
+  the built-in views are everyone's. The open
   tab's filters are the shared filters (`batches.js`): **the review tool lists the pages of the
   view open on the Status page**, and a change made in the tool is the open view's change. A
   first visit opens All pages; filters set before the views become an unsaved "My filters" view.

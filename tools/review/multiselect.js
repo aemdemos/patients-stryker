@@ -35,9 +35,10 @@ function closeOnClickElsewhere() {
 }
 
 /**
- * name: what is filtered ("Template"); choices [{ value, label, short? }] (short: the name in the
- * button, without the counts); picked: the values chosen; onChange(values): after each tick, in
- * the choices' order; cls: an extra class (the field's own, e.g. st-f-template)
+ * name: what is filtered ("Template"); choices [{ value, label, short?, dot? }] (short: the name in
+ * the button, without the counts; dot: a colour shown before the name, a tag's); picked: the
+ * values chosen; onChange(values): after each tick, in the choices' order; cls: an extra
+ * class (the field's own, e.g. st-f-template)
  * → { el, update({ choices?, picked? }), picked }
  */
 export default function multiSelect({
@@ -90,7 +91,9 @@ export default function multiSelect({
         drawSummary();
         onChange(ordered());
       },
-    }), el('span', {}, c.label))));
+    }), c.dot ? el('span', {
+      class: 'ui-tag-dot', style: `--tag: ${c.dot}`, 'aria-hidden': 'true',
+    }) : null, el('span', {}, c.label))));
     if (focused !== null) items.querySelector(`input[value="${CSS.escape(focused)}"]`)?.focus();
     filterList();
   };

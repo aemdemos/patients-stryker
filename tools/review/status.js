@@ -21,7 +21,7 @@ import { mountBar } from './bar.js';
 import ask, { askMessage } from './ask.js';
 import { REVIEW, storageKey } from './config.js';
 import {
-  TAG_COLOURS, tagDots, tagDot, tagLabel, tagName, openTagMenu, setTagNames, saveTagName,
+  TAG_COLOURS, TAG_HEX, tagDots, tagDot, tagLabel, tagName, openTagMenu, setTagNames, saveTagName,
 } from './tags.js';
 import {
   CHECK_CATEGORIES, checkLabel, checkFilter, checkFilterWords,
@@ -850,7 +850,11 @@ function updateMultis() {
   Object.entries(MULTI).forEach(([key, [, list]]) => {
     const m = multis[key];
     if (!m) return;
-    m.update({ choices: (choices[key] || []).map((c) => ({ value: c.value, label: `${c.label} (${c.n})`, short: c.short || c.label })) });
+    m.update({
+      choices: (choices[key] || []).map((c) => ({
+        value: c.value, label: `${c.label} (${c.n})`, short: c.short || c.label, dot: c.dot ? TAG_HEX[c.dot] : undefined,
+      })),
+    });
     m.el.hidden = !(choices[key] || []).length;
     m.update({ picked: getFilters()[list].map(String) });
   });
@@ -1610,6 +1614,8 @@ async function load({ quick = false, rebuild = false, quiet = false } = {}) {
     views = mountViewTabs({ tabs: $('.sp-views'), desc: $('.sp-desc') }, {
       role: () => me.role,
       hasMe: () => !!myRef(),
+      // (each person's own views, also when two people use one browser)
+      person: () => myRef() || me.name || me.role,
       onlyNew: () => $('.st-new').checked,
       setOnlyNew: (v) => {
         $('.st-new').checked = v;
@@ -1673,6 +1679,18 @@ function setUpPanel() {
     savePanel({ style: which });
   };
   style(prefs.style === 'compact' ? 'compact' : 'lists');
+  // (Compact: one dropdown open at a time, the QA checklist's too; a click elsewhere closes it)
+  const compact = $('.sp-compact');
+  compact.addEventListener('toggle', (e) => {
+    if (!e.target.open) return;
+    compact.querySelectorAll('details[open]').forEach((d) => {
+      if (d !== e.target && !d.contains(e.target)) d.open = false;
+    });
+  }, true);
+  document.addEventListener('click', (e) => {
+    const box = $('.st-checks-box');
+    if (box.open && !box.contains(e.target)) box.open = false;
+  });
   document.querySelectorAll('.sp-style button').forEach((b) => b.addEventListener('click', () => style(b.dataset.style)));
   if (prefs.width) panel.style.setProperty('--panel-w', `${prefs.width}px`);
   const grip = $('.sp-resize');

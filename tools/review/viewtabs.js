@@ -6,9 +6,11 @@
  * gets a yellow dot, and its ▾ menu says Save changes / Discard changes. Its ▾ also has Save as a
  * new view, Duplicate (a copy, not saved yet), Rename, Edit description, Delete.
  * Every tab keeps its own filters, changes included, in this browser until they are saved,
- * discarded or the tab closed (they survive a refresh). The open tab's filters are the shared
- * filters (batches.js): the review tool lists the pages of the view open here. "New since my
- * last visit" (onlyNew) belongs to the Status page only.
+ * discarded or the tab closed (they survive a refresh). Your views are yours only: kept in this
+ * browser under your name (19 Dec 2026: per person, also when two people use one browser), never
+ * sent to the review backend; the built-in ones are everyone's (My team's turn for each team).
+ * The open tab's filters are the shared filters (batches.js): the review tool lists the pages of
+ * the view open here. "New since my last visit" (onlyNew) belongs to the Status page only.
  * The saved views of before (views.js, a select) become saved views here, once.
  * DOM only; mountViewTabs(boxes, hooks) → { draw, changed, active }.
  */
@@ -16,7 +18,9 @@ import { storageKey } from './config.js';
 import { getFilters, setFilters, clearFilters } from './batches.js';
 import ask from './ask.js';
 
-const KEY = storageKey('view-tabs');
+// (per person: hooks.person(); the browser's views of before the 19 Dec 2026 split taken over once)
+const keyOf = (person) => storageKey(`view-tabs-${person}`);
+const SHARED_KEY = storageKey('view-tabs');
 const OLD_KEY = storageKey('views');
 const MAX = 40;
 
@@ -71,13 +75,17 @@ function builtins(role, hasMe) {
   ].filter(Boolean).map((v) => ({ ...v, kind: 'builtin' }));
 }
 
-function read() {
-  try {
-    const v = JSON.parse(window.localStorage.getItem(KEY));
-    if (v && Array.isArray(v.views)) return v;
-  } catch (e) {
-    // (unreadable: start again)
-  }
+function read(key) {
+  const parse = (k) => {
+    try {
+      const v = JSON.parse(window.localStorage.getItem(k));
+      return v && Array.isArray(v.views) ? v : null;
+    } catch (e) {
+      return null;
+    }
+  };
+  const kept = parse(key) || parse(SHARED_KEY);
+  if (kept) return kept;
   // (the saved views of before: saved views here)
   let old = [];
   try {
@@ -93,11 +101,12 @@ function read() {
 }
 
 /**
- * boxes: { tabs, desc } (the tab row and the description line); hooks: { role(), hasMe(),
+ * boxes: { tabs, desc } (the tab row and the description line); hooks: { person(), role(), hasMe(),
  * onlyNew(), setOnlyNew(v), applied() (after a view's filters were set) }
  */
 export default function mountViewTabs(boxes, hooks) {
-  const state = read();
+  const KEY = keyOf(hooks.person());
+  const state = read(KEY);
   const save = () => window.localStorage.setItem(KEY, JSON.stringify({
     ...state, views: state.views.slice(0, MAX),
   }));
