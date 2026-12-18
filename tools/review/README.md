@@ -655,6 +655,12 @@ screen). After three rounds of mockups (`tools/review-mockups/`, local only) the
   ticked; each action named for what it does (Set status…, Assign owner…, Add or remove a tag…,
   Move to a group…, Move to a batch… for the AOE team, Representatives…), its choices in a small
   panel above the bar; Clear the selection. What a change did is said in the bar.
+- **No page scroll** (19 Dec 2026, from 900 px wide): the window holds the list and the panel,
+  each scrolling on its own (overscroll contained: the end of one never scrolls the other); the
+  list reaches the window's bottom edge (Show more at its end); the status tiles and the
+  description fold away while the list is scrolled, back at its top. The list is the containing
+  block of what is positioned inside it (each row's hidden tag labels made the page as tall as
+  the list before). Narrower, the page scrolls as before, the panel under the list.
 - **The QA checklist filter** (here and in the review tool's Filter) asks plainly: Still to check
   (at least one of the ticked categories not checked yet) or All checked.
 - Test: `status-views-tool.test.mjs`; the other Status page tests use the Compact style or open

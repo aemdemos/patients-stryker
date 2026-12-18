@@ -235,7 +235,7 @@
  */
 body.sp-page { background: var(--c-bg); }
 .sp-wrap { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
-.sp-main { min-inline-size: 0; padding: var(--sp-4) 20px 90px; }
+.sp-main { min-inline-size: 0; padding: var(--sp-4) 20px 24px; }
 
 /* the statuses: one row of tiles (they filter the list: one or several) */
 .sp-page .st-tiles { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: 0 0 var(--sp-4); }
@@ -384,3 +384,40 @@ body.sp-scrolled .sp-desc { max-block-size: 0; padding-block-start: 0; opacity: 
 }
 .sp-compact .st-check { display: block; }
 .sp-compact .st-check small { color: var(--c-muted); }
+
+/*
+ * 19 Dec 2026: no scrolling of the page itself (from 900 px): the window is the list and the
+ * panel, each with its own scroll that never moves the other (overscroll contained); the list
+ * reaches the window's bottom edge; the status tiles and the description fold away while the
+ * list is scrolled. Narrower, the page scrolls as before (the panel under the list).
+ */
+.sp-page .st-table { overscroll-behavior: contain; }
+.sp-page .sp-body { overscroll-behavior: contain; }
+.sp-page .st-more { display: block; margin: 12px auto 16px; }
+.sp-page .st-more[hidden] { display: none; }
+body.sp-selecting .sp-page .st-table, body.sp-page.sp-selecting .st-table { padding-block-end: 110px; }
+.sp-page .st-tiles { max-block-size: 160px; transition: max-block-size 0.2s var(--ease), margin 0.2s var(--ease), opacity 0.2s var(--ease); }
+body.sp-scrolled .st-tiles { max-block-size: 0; margin-block-end: 0; overflow: hidden; opacity: 0; }
+
+/* Manage's boxes: a round marker, its chevron in the middle, whatever the length of the text */
+.sp-body :is(.st-mark, .st-groups, .st-scope, .st-tags-box) > summary::before { flex: none; align-self: center; inline-size: 20px; block-size: 20px; padding: 0; line-height: 1; font-size: 15px; }
+
+@media (width >= 900px) {
+  body.sp-page { display: flex; flex-direction: column; block-size: 100vh; overflow: hidden; }
+  body.sp-page > .rs-bar, body.sp-page > .ui-bar { flex: none; }
+  .sp-wrap { flex: 1; min-block-size: 0; }
+  .sp-main { display: flex; flex-direction: column; block-size: 100%; min-block-size: 0; padding-block-end: 12px; overflow: hidden; }
+  .sp-main > * { flex: none; }
+  .sp-listhead { position: static; }
+  .sp-page .st-table { flex: 1 1 auto; min-block-size: 0; max-block-size: none; }
+  .sp-panel { position: static; block-size: 100%; min-block-size: 0; }
+  .sp-body { block-size: 100%; box-sizing: border-box; }
+}
+@media (width >= 900px) {
+  /* (the row is the window's height, never the list's: the page has nothing to scroll) */
+  html:has(body.sp-page) { overflow: hidden; }
+  .sp-wrap { grid-template-rows: minmax(0, 1fr); overflow: hidden; }
+}
+/* (the list is the containing block of what is positioned inside it, e.g. each row's hidden tag
+   labels: else they reach out of the list and make the page as tall as the list) */
+.sp-page .st-table { position: relative; }

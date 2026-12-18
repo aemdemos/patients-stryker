@@ -456,6 +456,7 @@ function drawBulk() {
   const bar = $('.st-bulk');
   const pages = [...selected].filter((path) => all.some((p) => p.path === path));
   bar.hidden = !pages.length;
+  document.body.classList.toggle('sp-selecting', !bar.hidden);
   if (bar.hidden) openAction = '';
   // (what is said about the organising: in the bar while it shows, which stays in view however
   // far down the list one is (1 Dec 2026); else in its place above the list)
@@ -1529,13 +1530,15 @@ function draw() {
     // (the scroll box keeps its place when the list is drawn again)
     const box = $('.st-table');
     const { scrollLeft, scrollTop } = box;
+    // (Show more: at the end of the list, in its scroll box)
+    const more = $('.st-more');
     box.replaceChildren(el(
       'table',
       { class: 'st-list', style: `width: ${total}px` },
       el('colgroup', {}, ...cols),
       el('thead', {}, el('tr', {}, el('th', { class: 'st-col-tick' }, el('span', { class: 'sp-headtools' }, columnsButton(every), tickAll, sortButton())), ...columns.map((c, i) => headCell(c, sort, cols[i + 1])))),
       el('tbody', {}, ...(rows.length ? rows : [el('tr', { class: 'st-none-row' }, el('td', { colspan: String(columns.length + 1), class: 'rs-none' }, 'No pages match.'))])),
-    ));
+    ), more);
     Object.assign(box, { scrollLeft, scrollTop });
   }
   $('.st-more').hidden = list.length <= shown;
@@ -1718,16 +1721,15 @@ function setUpPanel() {
     panel.style.removeProperty('--panel-w');
     savePanel({ width: null });
   });
-  // (the description folds away while the list is scrolled, back at the top)
+  // (19 Dec 2026: the status tiles and the description fold away while the list is scrolled,
+  // back at its top; the list alone: the page itself doesn't scroll, nor does the panel move it)
   const fold = () => {
-    const scrolled = window.scrollY > ($('.st-tiles').offsetTop + $('.st-tiles').offsetHeight) || $('.st-table').scrollTop > 8;
-    document.body.classList.toggle('sp-scrolled', scrolled);
+    const top = $('.st-table').scrollTop;
+    const on = document.body.classList.contains('sp-scrolled');
+    if (!on && top > 40) document.body.classList.add('sp-scrolled');
+    else if (on && top <= 0) document.body.classList.remove('sp-scrolled');
   };
-  window.addEventListener('scroll', fold, { passive: true });
   $('.st-table').addEventListener('scroll', fold, { passive: true });
-  // (the table's box fits under the list's head, however tall the head is now)
-  const head = () => document.documentElement.style.setProperty('--sp-head', `${$('.sp-listhead').offsetHeight + 12}px`);
-  new ResizeObserver(head).observe($('.sp-listhead'));
 }
 
 async function start() {
