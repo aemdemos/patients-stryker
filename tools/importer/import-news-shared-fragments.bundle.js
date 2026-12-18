@@ -275,7 +275,7 @@ var CustomImportScript = (() => {
     "box-pale-gray",
     "box-black"
   ];
-  var HEADLINE_STEPS = [1.5, 2, 3, 4.5];
+  var HEADLINE_STEPS = [1.5, 2, 2.5, 3, 4.5];
   var STEP_OF = {
     s: 0.8,
     l: 1.25,
@@ -329,7 +329,7 @@ var CustomImportScript = (() => {
     while (el && INLINE.has(el.tagName) && el.parentElement) el = el.parentElement;
     return el;
   };
-  var SIZE_SET = /* @__PURE__ */ new Set([...Object.values(SIZE_WORDS), "hl15", "hl2", "hl3", "hl45"]);
+  var SIZE_SET = /* @__PURE__ */ new Set([...Object.values(SIZE_WORDS), "hl15", "hl2", "hl25", "hl3", "hl45"]);
   var COLOUR_SET = /* @__PURE__ */ new Set([...COLOURS, ...Object.values(EXTRA_COLOURS)]);
   function kindOf(word) {
     if (SIZE_SET.has(word)) return "size";
@@ -523,9 +523,44 @@ var CustomImportScript = (() => {
       (img.closest("picture") || img).replaceWith(a);
     });
   }
+  function markersOutsideLinks(main) {
+    const MARK = /:start-[a-z0-9-]+:|:end:/g;
+    const moveOut = (a) => {
+      const w = a.ownerDocument.createTreeWalker(
+        a,
+        4
+        /* NodeFilter.SHOW_TEXT */
+      );
+      const texts = [];
+      for (let t = w.nextNode(); t; t = w.nextNode()) texts.push(t);
+      const [first, last] = [texts[0], texts[texts.length - 1]];
+      const open = first && first.nodeValue.match(/^:start-[a-z0-9-]+:/)?.[0];
+      if (!open || !last.nodeValue.endsWith(":end:") || a.textContent.length < open.length + 5) return false;
+      let depth = 0;
+      const inner = a.textContent.slice(open.length, -5).match(MARK) || [];
+      const paired = inner.every((m) => {
+        depth += m === ":end:" ? -1 : 1;
+        return depth >= 0;
+      });
+      if (!paired || depth) return false;
+      first.nodeValue = first.nodeValue.slice(open.length);
+      last.nodeValue = last.nodeValue.slice(0, -5);
+      let outer = a;
+      const only = (el) => el.parentElement.textContent.trim() === el.textContent.trim();
+      while (outer.parentElement.matches("strong, em, b, i, u") && only(outer)) outer = outer.parentElement;
+      outer.before(open);
+      outer.after(":end:");
+      return true;
+    };
+    main.querySelectorAll("a[href]").forEach((a) => {
+      let moved = true;
+      while (moved) moved = moveOut(a);
+    });
+  }
   function transform2(hookName, element, payload) {
     if (hookName !== "afterTransform" || !STD_DRAFT_IMPORT) return;
     const dropped = bracketsToMarkers(element);
+    markersOutsideLinks(element);
     keepMarkersReadable(element);
     if (stdProductPage(element.ownerDocument)) spacesOutsideFormatting(element);
     if (stdProductPage(element.ownerDocument)) contentImageLinks(element);

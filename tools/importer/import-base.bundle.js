@@ -15639,7 +15639,7 @@ var CustomImportScript = (() => {
     "box-pale-gray",
     "box-black"
   ];
-  var HEADLINE_STEPS = [1.5, 2, 3, 4.5];
+  var HEADLINE_STEPS = [1.5, 2, 2.5, 3, 4.5];
   var STEP_OF = {
     s: 0.8,
     l: 1.25,
@@ -15693,7 +15693,7 @@ var CustomImportScript = (() => {
     while (el3 && INLINE.has(el3.tagName) && el3.parentElement) el3 = el3.parentElement;
     return el3;
   };
-  var SIZE_SET = /* @__PURE__ */ new Set([...Object.values(SIZE_WORDS), "hl15", "hl2", "hl3", "hl45"]);
+  var SIZE_SET = /* @__PURE__ */ new Set([...Object.values(SIZE_WORDS), "hl15", "hl2", "hl25", "hl3", "hl45"]);
   var COLOUR_SET = /* @__PURE__ */ new Set([...COLOURS, ...Object.values(EXTRA_COLOURS)]);
   function kindOf(word) {
     if (SIZE_SET.has(word)) return "size";
@@ -26456,6 +26456,7 @@ var CustomImportScript = (() => {
       if (next) {
         const panel = next.matches(".fullbleedpanel") ? next.querySelector(".c-full-bleed-panel") : null;
         if (!panel || panel.textContent.replace(/[\s\u00a0]+/g, "") || panel.querySelector("img, iframe")) return "";
+        if (panel.getClientRects().length && panel.getBoundingClientRect().height < 1) return "";
         let stripe = "";
         if (panel.classList.contains("bg-gold")) stripe = "stripe-gold";
         else if (panel.classList.contains("bg-golden-gradient")) stripe = "stripe-gradient";

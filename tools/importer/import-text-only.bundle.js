@@ -63,7 +63,7 @@ var CustomImportScript = (() => {
     petrol: "petrol",
     ocean: "ocean"
   };
-  var SIZE_SET = /* @__PURE__ */ new Set([...Object.values(SIZE_WORDS), "hl15", "hl2", "hl3", "hl45"]);
+  var SIZE_SET = /* @__PURE__ */ new Set([...Object.values(SIZE_WORDS), "hl15", "hl2", "hl25", "hl3", "hl45"]);
   var COLOUR_SET = /* @__PURE__ */ new Set([...COLOURS, ...Object.values(EXTRA_COLOURS)]);
 
   // tools/importer/slide-position.js
@@ -258,6 +258,7 @@ var CustomImportScript = (() => {
       if (next) {
         const panel = next.matches(".fullbleedpanel") ? next.querySelector(".c-full-bleed-panel") : null;
         if (!panel || panel.textContent.replace(/[\s\u00a0]+/g, "") || panel.querySelector("img, iframe")) return "";
+        if (panel.getClientRects().length && panel.getBoundingClientRect().height < 1) return "";
         let stripe = "";
         if (panel.classList.contains("bg-gold")) stripe = "stripe-gold";
         else if (panel.classList.contains("bg-golden-gradient")) stripe = "stripe-gradient";
