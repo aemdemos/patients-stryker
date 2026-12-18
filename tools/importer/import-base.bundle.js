@@ -27680,7 +27680,6 @@ var CustomImportScript = (() => {
   var MARKER = /:(start-[a-z0-9-]+|end):/g;
   var BLOCKS = "p, li, h1, h2, h3, h4, h5, h6, td, th";
   var SERIF = /-serif(?=-|$)/;
-  var SERIF_START = /^\s*:start-[a-z0-9-]*serif(?=[a-z0-9-]*:)/;
   function boldOutOfSerif(main, document) {
     const reopen = (names) => names.map((n) => `:${n}:`).join("");
     const closeAll = (names) => ":end:".repeat(names.length);
@@ -27703,23 +27702,17 @@ var CustomImportScript = (() => {
         }
         const outer = [...stack];
         const inner = [...stack];
-        let next = node.nextSibling;
-        if (next?.nodeType === 3 && !next.nodeValue.trim()) next = next.nextSibling;
-        if (!outer.length && SERIF_START.test(next?.nodeValue || "")) {
-          node.before(document.createTextNode(":start-sans:"));
-          node.after(document.createTextNode(":end:"));
-          return;
-        }
         const walker = document.createTreeWalker(node, 4);
         while (walker.nextNode()) track(inner, walker.currentNode.nodeValue);
         if (!outer.some((n) => SERIF.test(n)) || inner.length !== outer.length) {
           stack.splice(0, stack.length, ...inner);
           return;
         }
-        const sans = outer.map((n) => n.replace(SERIF, "")).filter((n) => n !== "start");
-        if (!sans.some((n) => /(^|-)sans(-|$)/.test(n))) sans.push("start-sans");
-        node.before(document.createTextNode(closeAll(outer) + reopen(sans)));
-        node.after(document.createTextNode(closeAll(sans) + reopen(outer)));
+        const words = outer.flatMap((n) => n.replace(SERIF, "").split("-").slice(1)).filter(Boolean);
+        const kept = [...words.filter((w) => !/\d/.test(w)), ...words.filter((w) => /\d/.test(w))];
+        const bold = kept.length ? [`start-${kept.join("-")}`] : [];
+        node.before(document.createTextNode(closeAll(outer) + reopen(bold)));
+        node.after(document.createTextNode(closeAll(bold) + reopen(outer)));
       });
     };
     main.querySelectorAll(BLOCKS).forEach((el3) => {

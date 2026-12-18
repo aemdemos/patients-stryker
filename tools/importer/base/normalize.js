@@ -200,12 +200,11 @@ const MARKER = /:(start-[a-z0-9-]+|end):/g;
 
 const BLOCKS = 'p, li, h1, h2, h3, h4, h5, h6, td, th';
 const SERIF = /-serif(?=-|$)/;
-const SERIF_START = /^\s*:start-[a-z0-9-]*serif(?=[a-z0-9-]*:)/;
 
 // Bold inside a serif Text style is the source's Futura bold: every marker open around a bold run
-// closes before it and reopens after it, the serif ones without `serif` (the colour and size
-// markers stay). Markers can nest (":start-serif::start-xxxxl:") and the bold run can sit inside
-// other inline elements (<sub><strong>).
+// closes before it and reopens after it as one marker of the surviving colour and size
+// words. Markers can nest (":start-serif::start-xxxxl:") and the bold run can sit inside other
+// inline elements (<sub><strong>).
 export function boldOutOfSerif(main, document) {
   const reopen = (names) => names.map((n) => `:${n}:`).join('');
   const closeAll = (names) => ':end:'.repeat(names.length);
@@ -228,26 +227,18 @@ export function boldOutOfSerif(main, document) {
       }
       const outer = [...stack];
       const inner = [...stack];
-      // a bold lead-in right before a serif run ("<strong>The TARGET Registry</strong>:start-serif: is …")
-      // is the source's Futura bold, not the body face
-      let next = node.nextSibling;
-      if (next?.nodeType === 3 && !next.nodeValue.trim()) next = next.nextSibling;
-      if (!outer.length && SERIF_START.test(next?.nodeValue || '')) {
-        node.before(document.createTextNode(':start-sans:'));
-        node.after(document.createTextNode(':end:'));
-        return;
-      }
       const walker = document.createTreeWalker(node, 4);
       while (walker.nextNode()) track(inner, walker.currentNode.nodeValue);
       if (!outer.some((n) => SERIF.test(n)) || inner.length !== outer.length) {
         stack.splice(0, stack.length, ...inner);
         return;
       }
-      const sans = outer.map((n) => n.replace(SERIF, '')).filter((n) => n !== 'start');
-      // the bold run needs an explicit sans face, whatever other options (size, colour) stay open
-      if (!sans.some((n) => /(^|-)sans(-|$)/.test(n))) sans.push('start-sans');
-      node.before(document.createTextNode(closeAll(outer) + reopen(sans)));
-      node.after(document.createTextNode(closeAll(sans) + reopen(outer)));
+      // the surviving size / colour words reopen as one marker; the bold run itself brings Futura
+      const words = outer.flatMap((n) => n.replace(SERIF, '').split('-').slice(1)).filter(Boolean);
+      const kept = [...words.filter((w) => !/\d/.test(w)), ...words.filter((w) => /\d/.test(w))];
+      const bold = kept.length ? [`start-${kept.join('-')}`] : [];
+      node.before(document.createTextNode(closeAll(outer) + reopen(bold)));
+      node.after(document.createTextNode(closeAll(bold) + reopen(outer)));
     });
   };
   main.querySelectorAll(BLOCKS).forEach((el) => {
