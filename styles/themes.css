@@ -2421,20 +2421,20 @@ body:where(.corp).standardised.baseline-grid .hero-corp.image-slide {
 }
 
 /* line heights: the element's size times its multiplier, rounded up to the step */
-body:where(.corp).standardised.baseline-grid main :is(p, li):where(:not(.section.disclaimer *)) {
+body:where(.corp).standardised.baseline-grid main :is(p, li):where(:not(.section.disclaimer *, .grid-quote)) {
   line-height: round(up, 1.5em, var(--grid-step));
 }
 
 /* …and the smaller Text style sizes inside them (Small 0.8×, Large 1.25×): text × 1.5 on their own
    size, rounded up to the step (otherwise they take the paragraph's line height, e.g. 20px Large
    text on 24px instead of 32px) */
-body:where(.corp).standardised.baseline-grid main span.text-marker:is(.ts-s, .ts-l):where(:not(.section.disclaimer *)) {
+body:where(.corp).standardised.baseline-grid main span.text-marker:is(.ts-s, .ts-l):where(:not(.section.disclaimer *, .grid-quote *)) {
   line-height: round(up, 1.5em, var(--grid-step));
 }
 
 /* headings, large text, and Small or Large text inside a heading: × 1.125 */
 body:where(.corp).standardised.baseline-grid main :is(h1, h2, h3, h4, h5, h6),
-body:where(.corp).standardised.baseline-grid main span.text-marker:is(.ts-xl, .ts-xxl, .ts-xxxl, .ts-xxxxl, .ts-hl15, .ts-hl2, .ts-hl3, .ts-hl45),
+body:where(.corp).standardised.baseline-grid main span.text-marker:is(.ts-xl, .ts-xxl, .ts-xxxl, .ts-xxxxl, .ts-hl15, .ts-hl2, .ts-hl3, .ts-hl45):where(:not(.grid-quote *)),
 body:where(.corp).standardised.baseline-grid main :is(h1, h2, h3, h4, h5, h6) span.text-marker:is(.ts-s, .ts-l) {
   line-height: round(up, 1.125em, var(--grid-step));
 }
@@ -2484,17 +2484,37 @@ body:where(.corp).standardised.baseline-grid main > .section.disclaimer {
   --space-section: 30px;
 }
 
+/* quotes (`grid-quote`, scripts/corp.js) keep the size and line spacing they have without the
+   grid, as agreed with the customer: the grid's line-height rules skip them (above), and they take
+   the site's base size and line heights again, read on html (styles.css :root) before the theme
+   changes them on body. No specificity, so a block's own paragraph size still wins */
+html:has(> body.baseline-grid) {
+  --no-grid-body-font-size-m: var(--body-font-size-m);
+  --no-grid-paragraph-line-height: var(--paragraph-line-height);
+  --no-grid-heading-line-height: var(--heading-line-height);
+  --no-grid-heading-line-height-hero: var(--heading-line-height-hero);
+}
+
+:where(body.corp.standardised.baseline-grid main .grid-quote) {
+  --body-font-size-m: var(--no-grid-body-font-size-m);
+  --paragraph-line-height: var(--no-grid-paragraph-line-height);
+  --heading-line-height: var(--no-grid-heading-line-height);
+  --heading-line-height-hero: var(--no-grid-heading-line-height-hero);
+
+  font-size: var(--body-font-size-m);
+}
+
 /* inside blocks too (the customer's decision: vertical spacing and line heights in blocks on the
    grid as well), on baseline-grid pages only; horizontal spacing is unchanged */
 
 /* line heights: headings and text in a block take the formula over the block's own values */
 body:where(.corp).standardised.baseline-grid main .block :is(h1, h2, h3, h4, h5, h6),
-body:where(.corp).standardised.baseline-grid main .block span.text-marker:is(.ts-xl, .ts-xxl, .ts-xxxl, .ts-xxxxl, .ts-hl15, .ts-hl2, .ts-hl3, .ts-hl45) {
+body:where(.corp).standardised.baseline-grid main .block span.text-marker:is(.ts-xl, .ts-xxl, .ts-xxxl, .ts-xxxxl, .ts-hl15, .ts-hl2, .ts-hl3, .ts-hl45):where(:not(.grid-quote *)) {
   line-height: round(up, 1.125em, var(--grid-step));
 }
 
-body:where(.corp).standardised.baseline-grid main .block :is(p, li),
-body:where(.corp).standardised.baseline-grid main .block span.text-marker:is(.ts-s, .ts-l) {
+body:where(.corp).standardised.baseline-grid main .block :is(p, li):where(:not(.grid-quote)),
+body:where(.corp).standardised.baseline-grid main .block span.text-marker:is(.ts-s, .ts-l):where(:not(.grid-quote *)) {
   line-height: round(up, 1.5em, var(--grid-step));
 }
 
