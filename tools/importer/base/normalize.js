@@ -233,8 +233,12 @@ export function boldOutOfSerif(main, document) {
         stack.splice(0, stack.length, ...inner);
         return;
       }
-      // the surviving size / colour words reopen as one marker; the bold run itself brings Futura
-      const words = outer.flatMap((n) => n.replace(SERIF, '').split('-').slice(1)).filter(Boolean);
+      // the surviving size / colour words reopen as one marker; the bold run itself brings Futura.
+      // A box look goes after the colour words (":start-gold-box-dark:"): "box-dark-gold" would
+      // spell the distinct gold box.
+      const parts = outer.map((n) => n.replace(SERIF, '').split('-').slice(1).filter(Boolean))
+        .filter((w) => w.length);
+      const words = [...parts.filter((w) => !w.includes('box')), ...parts.filter((w) => w.includes('box'))].flat();
       const kept = [...words.filter((w) => !/\d/.test(w)), ...words.filter((w) => /\d/.test(w))];
       const bold = kept.length ? [`start-${kept.join('-')}`] : [];
       node.before(document.createTextNode(closeAll(outer) + reopen(bold)));

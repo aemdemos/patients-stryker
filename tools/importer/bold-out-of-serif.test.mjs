@@ -35,22 +35,37 @@ assert.strictEqual(
   await run('<p>:start-serif::start-xl:Lead <strong>bold</strong> tail:end::end:</p>'),
   '<p>:start-serif::start-xl:Lead :end::end::start-xl:<strong>bold</strong>:end::start-serif::start-xl: tail:end::end:</p>',
 );
-// the real decoration keeps a heading size and a colour on the bold run, and adds no font class
+// the real decoration (body.corp): the text runs with the classes of the marker span around them
 const decorated = (html) => page.evaluate((h) => {
   document.body.innerHTML = h;
   window.Normalize.boldOutOfSerif(document.body, document);
   document.body.innerHTML = document.body.innerHTML.replace(/:([a-z0-9-]+):/g, '<span class="icon icon-$1"></span>');
   window.Markers.default(document.body);
-  return [...document.querySelectorAll('strong')].map((el) => el.closest('span.text-marker')?.className || '');
+  const runs = [];
+  const walker = document.createTreeWalker(document.body, 4);
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    const classes = new Set();
+    for (let el = node.parentElement; el && el !== document.body; el = el.parentElement) {
+      el.classList.forEach((c) => { if (/^(color|ts)-|^box-/.test(c)) classes.add(c); });
+    }
+    runs.push([node.nodeValue, [...classes].sort()]);
+  }
+  return runs;
 }, html);
-assert.deepStrictEqual(
-  await decorated('<p>:start-serif::start-hl45:<strong>ACFAS</strong> tail:end::end:</p>'),
-  ['text-marker ts-hl45'],
-);
-assert.deepStrictEqual(
-  await decorated('<p>:start-gold-serif-xl:<strong><em>Bold</em></strong> tail:end:</p>'),
-  ['text-marker color-gold ts-xl'],
-);
+const classesOf = (runs, text) => runs.find(([t]) => t === text)?.[1];
+
+// the size survives on the bold run, no font class is added, and the tail renders as the
+// text before the bold run does (stacked markers keep only the inner style in the runtime)
+let runs = await decorated('<p>:start-serif::start-hl45:Lead <strong>ACFAS</strong> tail:end::end:</p>');
+assert.deepStrictEqual(classesOf(runs, 'ACFAS'), ['ts-hl45']);
+assert.deepStrictEqual(classesOf(runs, ' tail'), classesOf(runs, 'Lead '));
+runs = await decorated('<p>:start-gold-serif-xl:<strong><em>Bold</em></strong> tail:end:</p>');
+assert.deepStrictEqual(classesOf(runs, 'Bold'), ['color-gold', 'ts-xl']);
+assert.deepStrictEqual(classesOf(runs, ' tail'), ['color-gold', 'ts-serif', 'ts-xl']);
+// a colour and a box look stay two options, not the distinct "box-dark-gold" box
+runs = await decorated('<p>:start-box-dark::start-serif-gold:<strong>Bold</strong> tail:end::end:</p>');
+assert.deepStrictEqual(classesOf(runs, 'Bold'), ['box-dark', 'color-gold']);
 // bold nested in another inline element
 const nested = await run('<p>:start-serif:Water<sub><strong>2</strong></sub> end:end:</p>');
 assert.ok(!/:start-serif:(?:(?!:end:)[^])*<strong>/.test(nested), `bold left inside serif: ${nested}`);

@@ -27708,7 +27708,8 @@ var CustomImportScript = (() => {
           stack.splice(0, stack.length, ...inner);
           return;
         }
-        const words = outer.flatMap((n) => n.replace(SERIF, "").split("-").slice(1)).filter(Boolean);
+        const parts = outer.map((n) => n.replace(SERIF, "").split("-").slice(1).filter(Boolean)).filter((w) => w.length);
+        const words = [...parts.filter((w) => !w.includes("box")), ...parts.filter((w) => w.includes("box"))].flat();
         const kept = [...words.filter((w) => !/\d/.test(w)), ...words.filter((w) => /\d/.test(w))];
         const bold = kept.length ? [`start-${kept.join("-")}`] : [];
         node.before(document.createTextNode(closeAll(outer) + reopen(bold)));
