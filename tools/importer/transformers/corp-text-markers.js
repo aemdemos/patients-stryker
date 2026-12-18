@@ -385,9 +385,44 @@ function contentImageLinks(element) {
   });
 }
 
+/**
+ * Text style markers wrapping a link's whole text go just outside it (and outside bold /
+ * italic / underline holding only it): inside, DA splits them into empty links (LATERA news).
+ * @param {Element} main The page content
+ */
+export function markersOutsideLinks(main) {
+  const MARK = /:start-[a-z0-9-]+:|:end:/g;
+  const moveOut = (a) => {
+    const w = a.ownerDocument.createTreeWalker(a, 4 /* NodeFilter.SHOW_TEXT */);
+    const texts = [];
+    for (let t = w.nextNode(); t; t = w.nextNode()) texts.push(t);
+    const [first, last] = [texts[0], texts[texts.length - 1]];
+    const open = first && first.nodeValue.match(/^:start-[a-z0-9-]+:/)?.[0];
+    if (!open || !last.nodeValue.endsWith(':end:') || a.textContent.length < open.length + 5) return false;
+    // (only a pair around all of it: the markers between them pair up)
+    let depth = 0;
+    const inner = a.textContent.slice(open.length, -5).match(MARK) || [];
+    const paired = inner.every((m) => { depth += m === ':end:' ? -1 : 1; return depth >= 0; });
+    if (!paired || depth) return false;
+    first.nodeValue = first.nodeValue.slice(open.length);
+    last.nodeValue = last.nodeValue.slice(0, -5);
+    let outer = a;
+    const only = (el) => el.parentElement.textContent.trim() === el.textContent.trim();
+    while (outer.parentElement.matches('strong, em, b, i, u') && only(outer)) outer = outer.parentElement;
+    outer.before(open);
+    outer.after(':end:');
+    return true;
+  };
+  main.querySelectorAll('a[href]').forEach((a) => {
+    let moved = true;
+    while (moved) moved = moveOut(a);
+  });
+}
+
 export default function transform(hookName, element, payload) {
   if (hookName !== 'afterTransform' || !STD_DRAFT_IMPORT) return;
   const dropped = bracketsToMarkers(element);
+  markersOutsideLinks(element);
   keepMarkersReadable(element);
   if (stdProductPage(element.ownerDocument)) spacesOutsideFormatting(element);
   if (stdProductPage(element.ownerDocument)) contentImageLinks(element);
