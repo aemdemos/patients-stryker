@@ -42,7 +42,7 @@ body.corp.standardised .hero-corp {
   --corp-image-slide-next-line-height-s: 1.4286; /* later lines below 900px */
   --corp-image-slide-line-height: 1.35;
 
-  /* the large headline sizes (Text style hl15, hl2, hl3, hl45) switch with the hero: 2vw a step
+  /* the large headline sizes (Text style hl15, hl2, hl25, hl3, hl45) switch with the hero: 2vw a step
      below 900px, as on stryker.com's phone hero up to 840px (Neptune S at 700px: the hl2 title
      28px, the hl15 subline 21px), a hundredth of the content width from 900px (styles-corp.css
      switches it at 600px for the rest of the page) */
@@ -342,16 +342,30 @@ body.corp.standardised .hero-corp.image-slide:has(.hero-corp-image-mobile):not(.
   padding: var(--hero-box-pad) var(--corp-slide-phone-inset, 5%) var(--hero-box-pad) var(--hero-box-pad);
 }
 
+/* …a boxed headline (box-*) over the mobile image starts at the 5% itself, with its own padding
+   inside (stryker.com mobile_Overlay: the box 20px in at 390px, A building WELL done, Why AEDs
+   belong on back-to-school checklists); from 900px the rule below sets the box's place again */
+body.corp.standardised .hero-corp.image-slide:has(.hero-corp-image-mobile):not(.mobile-below, .mobile-above):where(:has(.hero-corp-headline:is(.box-white, .box-gold, .box-blue, .box-gray, .box-dark, .box-gold-gradient, .box-purple-gradient, .box-blue-gradient, .box-purple, .box-teal, .box-black, .box-pale-gray, .box-mid-gray, .box-dark-gold, .box-gray-gradient, .box-teal-gradient, .box-orange-gradient))) > div:last-child {
+  --hero-box-pad: var(--corp-slide-phone-inset, 5%);
+}
+
 /* framed: in the page width with a soft shadow (stryker.com fullWidthImageHero / fullWidthImage
    with the dimensional box) */
 body.corp.standardised .hero-corp.image-slide.framed {
   box-shadow: var(--shadow-soft);
 }
 
-/* the headline box keeps its lines' margins inside, as the source lines do */
+/* the headline box keeps its lines' margins inside, as the source lines do; on phones below the
+   image, the space above it too (stryker.com: the box 28px under the image at 390px, What
+   everyone should know about arthritis) */
 body.corp.standardised .hero-corp.image-slide .hero-corp-headline {
   display: flow-root;
-  margin-bottom: var(--space-block-l);
+  margin-block: var(--space-block-l);
+}
+
+/* …not over the image or above it (the space above would push the box down / sit at the top) */
+body.corp.standardised .hero-corp.image-slide:where(.mobile-above, :has(.hero-corp-image-mobile):not(.mobile-below)) .hero-corp-headline {
+  margin-top: 0;
 }
 
 /* the headline box: transparent, or coloured by box-* with a 20px inset */
@@ -648,6 +662,7 @@ body.corp.standardised .hero-corp.image-slide.headline-fit > div:first-child :is
   }
 
   body.corp.standardised .hero-corp.image-slide .hero-corp-headline {
+    margin-top: 0;
     margin-bottom: var(--space-inset-l);
   }
 

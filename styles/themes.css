@@ -2434,7 +2434,7 @@ body:where(.corp).standardised.baseline-grid main span.text-marker:is(.ts-s, .ts
 
 /* headings, large text, and Small or Large text inside a heading: × 1.125 */
 body:where(.corp).standardised.baseline-grid main :is(h1, h2, h3, h4, h5, h6),
-body:where(.corp).standardised.baseline-grid main span.text-marker:is(.ts-xl, .ts-xxl, .ts-xxxl, .ts-xxxxl, .ts-hl15, .ts-hl2, .ts-hl3, .ts-hl45),
+body:where(.corp).standardised.baseline-grid main span.text-marker:is(.ts-xl, .ts-xxl, .ts-xxxl, .ts-xxxxl, .ts-hl15, .ts-hl2, .ts-hl25, .ts-hl3, .ts-hl45),
 body:where(.corp).standardised.baseline-grid main :is(h1, h2, h3, h4, h5, h6) span.text-marker:is(.ts-s, .ts-l) {
   line-height: round(up, 1.125em, var(--grid-step));
 }
@@ -2489,7 +2489,7 @@ body:where(.corp).standardised.baseline-grid main > .section.disclaimer {
 
 /* line heights: headings and text in a block take the formula over the block's own values */
 body:where(.corp).standardised.baseline-grid main .block :is(h1, h2, h3, h4, h5, h6),
-body:where(.corp).standardised.baseline-grid main .block span.text-marker:is(.ts-xl, .ts-xxl, .ts-xxxl, .ts-xxxxl, .ts-hl15, .ts-hl2, .ts-hl3, .ts-hl45) {
+body:where(.corp).standardised.baseline-grid main .block span.text-marker:is(.ts-xl, .ts-xxl, .ts-xxxl, .ts-xxxxl, .ts-hl15, .ts-hl2, .ts-hl25, .ts-hl3, .ts-hl45) {
   line-height: round(up, 1.125em, var(--grid-step));
 }
 
