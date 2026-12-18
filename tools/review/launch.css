@@ -110,6 +110,7 @@ body { margin: 0; background: var(--ln-bg); color: var(--ln-ink); font: 1rem/1.5
 .ln-step-text { margin: 0 0 10px; color: var(--ln-ink-2); }
 .ln-step-states, .ln-legend { display: flex; flex-wrap: wrap; gap: 8px; }
 .ln-chip { display: inline-block; padding: 3px 12px; border-radius: 999px; background: var(--st); color: var(--st-ink); font-size: 13px; font-weight: 700; }
+.ln-chip.st-provisional { outline: 1px dashed var(--st-edge); outline-offset: -1px; }
 
 /* the foot */
 .ln-foot { display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: center; justify-content: space-between; margin-top: 40px; padding: 24px 28px; background: #1d1d1d; color: rgb(255 255 255 / 80%); font-size: 14px; }

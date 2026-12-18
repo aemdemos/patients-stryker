@@ -12,6 +12,7 @@ import { keepFresh } from './live.js';
 import { mountHelp } from './help.js';
 import mountOutage from './outage.js';
 import { clearFilters, setFilters } from './batches.js';
+import { STATE_LABELS, isApprovedState } from './threads.js';
 import {
   ABOUT, NOTE, installed, latest, stateText, steps, downloadButton,
 } from './pilot.js';
@@ -52,15 +53,8 @@ const ICONS = {
 const { hostname } = window.location;
 const PREVIEW = ['localhost', '127.0.0.1'].includes(hostname) || /\.aem\.(page|live)$/.test(hostname) || /^preview-aemcoder\.adobe\.io$/.test(hostname);
 
-const STATES = {
-  unreviewed: 'Not reviewed yet',
-  'in-review': 'In review',
-  'waiting-aoe': 'Assigned to AOE Team',
-  'waiting-customer': 'Assigned to Reviewers',
-  approved: 'Approved as is',
-  resolved: 'Resolved',
-  skipped: 'Skipped: not migrated',
-};
+// (the statuses' names: threads.js, the same on every page)
+const STATES = STATE_LABELS;
 const chip = (state) => el('span', { class: `ln-chip st-${state}` }, STATES[state]);
 
 const CARDS = [
@@ -111,8 +105,8 @@ const FLOW = [
   {
     who: 'reviewer',
     title: 'Approve it, or send it to the AOE team',
-    state: ['approved', 'waiting-aoe', 'skipped'],
-    text: 'Right as it is: Approve. Something to change: Send to the AOE team. Not to be migrated: Skip. Approving a group\'s representative approves the whole group.',
+    state: ['approved', 'provisional', 'waiting-aoe', 'skipped'],
+    text: 'Right as it is: Approve. Not worth a review (a less important page): Provisionally approve; it counts as approved and can be changed later. Something to change: Send to the AOE team. Not to be migrated: Skip. Approving a group\'s representative approves the whole group.',
   },
   {
     who: 'aoe',
@@ -124,7 +118,7 @@ const FLOW = [
     who: 'reviewer',
     title: 'Check and close',
     state: ['resolved'],
-    text: 'The reviewer checks the fix, ticks the chats Done and approves: the page is Resolved. Not quite there? Say why and send it to the AOE team again.',
+    text: 'The reviewer checks the fix, ticks the chats Done and approves: the page is Resolved & Approved. Not quite there? Say why and send it to the AOE team again.',
   },
 ];
 
@@ -189,7 +183,8 @@ function drawFlow() {
       el('div', { class: 'ln-step-states' }, ...s.state.map(chip)),
     ),
   )));
-  $('.ln-legend').replaceChildren(...Object.keys(STATES).map(chip));
+  // (every status a reviewer meets: not the AOE team's Not published yet)
+  $('.ln-legend').replaceChildren(...Object.keys(STATES).filter((s) => s !== 'unpublished').map(chip));
 }
 
 const TILES = ['Pages in the review', STATES['waiting-aoe'], STATES['waiting-customer'], 'In review', 'Approved'];
@@ -203,9 +198,9 @@ function drawStats(pages, states) {
     [TILES[1], count((s) => s === 'waiting-aoe'), 'ln-tile-aoe'],
     [TILES[2], count((s) => s === 'waiting-customer'), 'ln-tile-reviewer'],
     [TILES[3], count((s) => s === 'in-review'), 'ln-tile-review'],
-    [TILES[4], count((s) => s === 'approved' || s === 'resolved'), 'ln-tile-done'],
+    [TILES[4], count(isApprovedState), 'ln-tile-done'],
   ];
-  const done = pages.length ? Math.round((100 * count((s) => ['approved', 'resolved', 'skipped'].includes(s))) / pages.length) : 0;
+  const done = pages.length ? Math.round((100 * count((s) => isApprovedState(s) || s === 'skipped')) / pages.length) : 0;
   // (drawn again only when a number changes)
   const key = `${tiles.map((t) => t[1]).join()}|${done}`;
   if (key === statsKey) return;
