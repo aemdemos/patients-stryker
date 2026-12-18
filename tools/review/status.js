@@ -31,6 +31,7 @@ import {
 } from './batches.js';
 import {
   STATES_BY_ROLE, nextGroupId, compareGroups, groupTemplate, templateSlug, OWNER_KINDS,
+  STATE_LABELS,
 } from './threads.js';
 import {
   setPeople, ownerChoices, ownerPicker, nameOf, myRef, SIDES,
@@ -51,17 +52,9 @@ const PAGE_SIZE = 300;
 const $ = (sel) => document.querySelector(sel);
 
 /** the states, worded for the viewer's side */
-const STATES = {
-  'waiting-customer': { reviewer: 'Assigned to Reviewers', aoe: 'Assigned to Reviewers' },
-  'waiting-aoe': { reviewer: 'Assigned to AOE Team', aoe: 'Assigned to AOE Team' },
-  'in-review': { reviewer: 'In review', aoe: 'In review' },
-  resolved: { reviewer: 'Resolved', aoe: 'Resolved' },
-  approved: { reviewer: 'Approved as is', aoe: 'Approved as is' },
-  unreviewed: { reviewer: 'Not reviewed yet', aoe: 'Not reviewed yet' },
-  skipped: { reviewer: 'Skipped: not migrated', aoe: 'Skipped: not migrated' },
-  // (in the migration scope, not published yet: the AOE team's lists only)
-  unpublished: { reviewer: 'Not published yet', aoe: 'Not published yet' },
-};
+// (the names: threads.js STATE_LABELS, the same for both sides and on every page, 18 Dec 2026)
+const STATES = Object.fromEntries(Object.entries(STATE_LABELS)
+  .map(([state, name]) => [state, { reviewer: name, aoe: name }]));
 // (each side's "what waits for me first": batches.js, shared with the tool)
 const ORDER = STATE_ORDER;
 // the statuses as the review page's buttons name them (each side sets its own: threads.js)
@@ -70,6 +63,7 @@ const STATE_ACTIONS = {
   'waiting-aoe': 'Send to the AOE team',
   'waiting-customer': 'Send back to the reviewer',
   approved: 'Approve',
+  provisional: 'Provisionally approve',
   skip: 'Skip: don\'t migrate',
 };
 
@@ -404,13 +398,14 @@ async function setStatuses(paths, value) {
   const named = (st) => STATES[st]?.[me.role === 'aoe' ? 'aoe' : 'reviewer'] || st;
   targets.forEach((p) => counts.set(named(p.state), (counts.get(named(p.state)) || 0) + 1));
   const parts = [{ title: 'Their status now', items: [...counts].map(([l, c]) => `${l}: ${c} page${c === 1 ? '' : 's'}`) }, ...left];
-  if (value === 'approved') {
+  if (value === 'approved' || value === 'provisional') {
     // (3 Dec 2026: only a group's representative, chosen ★ or the first page ☆, approves it)
     const groups = new Set(targets.filter((p) => p.representative || p.representativeAuto)
       .map((p) => p.group).filter(Boolean));
     const withThem = all.filter((m) => groups.has(m.group) && !targets.includes(m)
       && !m.approved && !m.groupApproved && ['unreviewed', 'in-review'].includes(m.state));
-    if (withThem.length) parts.push({ title: `${withThem.length} other page${withThem.length === 1 ? '' : 's'} of their groups will count as approved with them (approving a group's representative approves the group)`, items: withThem.map((m) => `${m.title} (${m.group})`) });
+    const how = value === 'provisional' ? 'provisionally approved' : 'approved';
+    if (withThem.length) parts.push({ title: `${withThem.length} other page${withThem.length === 1 ? '' : 's'} of their groups will count as ${how} with them (approving a group's representative approves the group)`, items: withThem.map((m) => `${m.title} (${m.group})`) });
   }
   const n = `${targets.length} page${targets.length === 1 ? '' : 's'}`;
   const yes = await ask(askMessage({

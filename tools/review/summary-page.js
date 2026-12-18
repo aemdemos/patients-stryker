@@ -19,7 +19,7 @@ import {
 import { setPeople } from './owners.js';
 import { keysOfHtml, toPosition } from './blockkeys.js';
 import {
-  threadState, threadKindOf, roleOf, firstText, NOTE_CATEGORIES,
+  threadState, threadKindOf, roleOf, firstText, NOTE_CATEGORIES, isApprovedState,
 } from './threads.js';
 import { REVIEW } from './config.js';
 import loadPages from './pages.js';
@@ -202,7 +202,7 @@ async function render(savedRows, pages, {
   const statuses = pageStatuses(pages, overview);
   const work = el('div');
   drawWork(work, { list: statuses, role });
-  const approvedList = statuses.filter((p) => p.state === 'approved' || p.state === 'resolved')
+  const approvedList = statuses.filter((p) => isApprovedState(p.state))
     .map((p) => {
       const g = p.groupApproved;
       return {

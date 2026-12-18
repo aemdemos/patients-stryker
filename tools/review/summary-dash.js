@@ -8,29 +8,23 @@
  */
 import { STATE_ORDER, setFilters, clearFilters } from './batches.js';
 import { storageKey } from './config.js';
-import { opens, isWithdrawn, isOrg } from './threads.js';
+import {
+  opens, isWithdrawn, isOrg, STATE_LABELS as ALL_STATE_LABELS, isApprovedState,
+} from './threads.js';
 import { myRef, nameOf } from './owners.js';
 
-/** the statuses as the status page names them */
-export const STATE_LABELS = {
-  'waiting-aoe': 'Assigned to AOE Team',
-  'waiting-customer': 'Assigned to Reviewers',
-  'in-review': 'In review',
-  resolved: 'Resolved',
-  approved: 'Approved as is',
-  unreviewed: 'Not reviewed yet',
-  skipped: 'Skipped: not migrated',
-};
+/** the statuses as the status page names them (threads.js; not the AOE team's Not published yet) */
+export const STATE_LABELS = Object.fromEntries(Object.entries(ALL_STATE_LABELS).filter(([s]) => s !== 'unpublished'));
 // (what a status set in a page's banner did, for the news)
 const SET_LABELS = {
-  'waiting-aoe': 'assigned to AOE Team',
-  'waiting-customer': 'assigned to Reviewers',
+  'waiting-aoe': 'assigned to Adobe',
+  'waiting-customer': 'assigned to Stryker',
   'in-review': 'set to In review',
   approved: 'approved',
+  provisional: 'provisionally approved',
   skip: 'skipped',
   '': 'status cleared',
 };
-const SIDE = { aoe: 'AOE Team', reviewer: 'Reviewers' };
 const SHOW = 15;
 
 function el(tag, attrs = {}, ...children) {
@@ -228,7 +222,7 @@ export function pageStatuses(pages, overview) {
   const states = new Map((overview?.pages || []).map((p) => [p.page, p]));
   return pages.map((p) => ({ ...p, ...(states.get(p.path) || { state: 'unreviewed' }), path: p.path }));
 }
-const isApproved = (s) => s.state === 'approved' || s.state === 'resolved';
+const isApproved = (s) => isApprovedState(s.state);
 
 /** status tiles (each opens the status page on it) and the meter */
 export function drawWork(box, { list, role }) {
@@ -236,7 +230,7 @@ export function drawWork(box, { list, role }) {
   const count = (s) => list.filter((p) => p.state === s).length;
   const approved = list.filter(isApproved).length;
   const pct = list.length ? Math.round((approved / list.length) * 100) : 0;
-  const byGroup = list.filter((p) => p.groupApproved && p.state === 'approved').length;
+  const byGroup = list.filter((p) => p.groupApproved && ['approved', 'provisional'].includes(p.state)).length;
   box.replaceChildren(
     el(
       'p',
@@ -277,7 +271,7 @@ export function drawWaiting(box, { list, role, title }) {
     const pages = list.filter((p) => p.state === stateOf[side])
       .sort((a, b) => ((a.set?.at || '') < (b.set?.at || '') ? -1 : 1));
     return [
-      el('h3', {}, `Assigned to ${SIDE[side]} (${pages.length})`),
+      el('h3', {}, `${STATE_LABELS[side === 'aoe' ? 'waiting-aoe' : 'waiting-customer']} (${pages.length})`),
       shortTable(['Page', 'Owner', 'Assigned by', 'Since', 'Waiting'], pages.map((p) => [
         link(p.path), nameOf(p.owners?.[side]) || '—', p.set?.by || '', when(p.set?.at), p.set?.at ? age(p.set.at) : '',
       ]), 'None.'),
@@ -306,7 +300,7 @@ function progressRows(list, keyOf, labelOf, filtersOf) {
         String(ps.length),
         `${approved} (${Math.round((approved / ps.length) * 100)}%)`,
         ...cols.map((s) => String(count(s) || '')),
-        el('div', { class: 'rs-meter rs-meter-s' }, ...['approved', 'resolved', ...cols].filter(count).map((s) => el('div', {
+        el('div', { class: 'rs-meter rs-meter-s' }, ...['resolved', 'approved', 'provisional', ...cols].filter(count).map((s) => el('div', {
           class: `st-${s}`, style: `flex-grow: ${count(s)}`, title: `${STATE_LABELS[s]}: ${count(s)}`,
         }))),
       ];
@@ -314,7 +308,7 @@ function progressRows(list, keyOf, labelOf, filtersOf) {
 }
 
 export function drawBatches(box, { list }) {
-  const head = (what) => [what, 'Pages', 'Approved', 'AOE Team', 'Reviewers', 'In review', 'Not reviewed', 'Skipped', ''];
+  const head = (what) => [what, 'Pages', 'Approved', ...['waiting-aoe', 'waiting-customer', 'in-review', 'unreviewed', 'skipped'].map((st) => STATE_LABELS[st]), ''];
   box.replaceChildren(
     el('h3', {}, 'By batch'),
     shortTable(head('Batch'), progressRows(list, (p) => p.batch || 'none', (k) => (k === 'none' ? 'No batch' : `Batch ${k}`), (k) => ({ batches: [k === 'none' ? 'none' : Number(k)] })), 'No batches yet.'),
