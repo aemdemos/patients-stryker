@@ -2,8 +2,9 @@
  * The Status page's views as tabs (18 Dec 2026, the client's redesign): a view is a set of
  * filters with a name and a description. The built-in ones (My team's turn, Assigned to me, New
  * for me, All pages) can't be overwritten; your own (saved) ones can; + New view opens one with
- * no filters, not saved yet (in italics, with ×) until Save. A view changed since it was saved
- * gets a yellow dot, and its ▾ menu says Save changes / Discard changes. Its ▾ also has Save as a
+ * no filters, not saved yet (in italics) until Save; closed from its ▾ (Close tab). A view
+ * changed since it was saved gets a yellow dot before its name, and its ▾ menu says Save changes
+ * / Discard changes. Its ▾ also has Save as a
  * new view, Duplicate (a copy, not saved yet), Rename, Edit description, Delete.
  * Every tab keeps its own filters, changes included, in this browser until they are saved,
  * discarded or the tab closed (they survive a refresh). Your views are yours only: kept in this
@@ -321,13 +322,11 @@ export default function mountViewTabs(boxes, hooks) {
         },
         el('button', {
           type: 'button', role: 'tab', class: 'sp-tab-btn', 'aria-selected': String(isOn), onclick: () => { if (!isOn) open(v.id); },
-        }, v.name, changed(v) ? el('span', { class: 'sp-changed', title: 'Changed since it was saved' }) : null),
+        }, changed(v) ? el('span', { class: 'sp-changed', title: 'Changed since it was saved' }) : null, v.name),
         isOn ? el('button', {
           type: 'button', class: 'sp-tab-caret', 'aria-label': `Options of the view ${v.name}`, 'aria-haspopup': 'menu', 'aria-expanded': 'false', title: 'Save, duplicate, rename…', onclick: (e) => openMenu(v, e.currentTarget),
         }, '▾') : null,
-        v.kind === 'temp' ? el('button', {
-          type: 'button', class: 'sp-tab-x', 'aria-label': `Close the view ${v.name}`, title: 'Close (it was never saved)', onclick: () => actions.remove(v),
-        }, '×') : null,
+        // (19 Dec 2026: no × on the tab, so a view is never closed by accident: Close tab is in ▾)
       );
       return tab;
     }), el('button', {

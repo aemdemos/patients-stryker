@@ -625,10 +625,11 @@ screen). After three rounds of mockups (`tools/review-mockups/`, local only) the
   under the tabs, ✎ to edit it on your own views; it folds away while the list is scrolled). The
   built-in views can't be overwritten: My team's turn (the pages assigned to the viewer's team),
   Assigned to me, New for me (New since my last visit), All pages. Then your saved views, then
-  views not saved yet (in italics, × to close). **+ New view** opens one with no filters. The open
+  views not saved yet (in italics; closed from their ▾, no × on the tab so none is closed by
+  accident). **+ New view** opens one with no filters. The open
   tab's **▾**: Save changes, Save as a new view, Discard changes, Duplicate (a copy, not saved),
   Rename, Edit description, Delete (asked first); the names in the shared dialog (ask.js). A view
-  changed since it was saved gets a yellow dot. Every tab keeps its own filters, changes
+  changed since it was saved gets a yellow dot before its name. Every tab keeps its own filters, changes
   included, in this browser until saved, discarded or closed (a refresh keeps them). **Your views
   are yours only** (19 Dec 2026): kept in this browser under your name (two people on one browser
   each have their own), never sent to the backend, so they don't follow you to another browser;

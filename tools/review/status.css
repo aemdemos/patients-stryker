@@ -435,3 +435,7 @@ body.sp-scrolled .st-tiles { max-block-size: 0; margin-block-end: 0; overflow: h
 .sp-body-head > b { letter-spacing: 0.04em; text-transform: uppercase; }
 .sp-vtab { letter-spacing: 0.06em; text-transform: uppercase; }
 .sp-compact .st-checks-sum::after { content: " \25BE"; opacity: 0.6; }
+
+/* 19 Dec 2026: a larger chevron on the open tab (the view's menu); the changed dot before the name */
+.sp-tab-caret { display: inline-grid; place-items: center; min-inline-size: 26px; block-size: 26px; padding: 0 4px; font-size: 1.15rem; line-height: 1; }
+.sp-tab-btn .sp-changed { flex: none; }

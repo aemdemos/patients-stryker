@@ -6,7 +6,7 @@
  *   (the tile's count); a filter ticked in the lists marks the view changed (a dot), its ▾ menu
  *   offers Save as a new view / Discard changes; + New view (no filters, in italics); Save this
  *   view with a name and a description; kept after a reload; Duplicate (a copy, not saved),
- *   closed with ×; Delete (asked first);
+ *   closed from its ▾ (no × on the tab); Delete (asked first);
  * - the description folds away once the list scrolls;
  * - the panel: Filters (Lists, Compact) and Manage; a click on the open tab folds it; its width
  *   dragged at its left edge, kept after a reload;
@@ -104,9 +104,11 @@ try {
   await p.waitForTimeout(400);
   const copy = await onTab();
   check('Duplicate: a copy, not saved yet, with the same filters', copy.name === 'zz test area view (copy)' && copy.temp && await count() === area.n, JSON.stringify(copy));
-  await p.click('.sp-tab.sp-on .sp-tab-x');
+  // (no × on the tab: Close tab in its ▾, 19 Dec 2026)
+  check('… no × on the tab', !(await p.$('.sp-tab-x')));
+  await menu('Close tab');
   await p.waitForTimeout(400);
-  check('… closed with ×', !(await tabs()).some((t) => t.name === 'zz test area view (copy)'));
+  check('… closed from its ▾', !(await tabs()).some((t) => t.name === 'zz test area view (copy)'));
   await p.click('.sp-tab-btn:has-text("zz test area view")');
   await p.waitForTimeout(400);
   await menu('Delete view');
