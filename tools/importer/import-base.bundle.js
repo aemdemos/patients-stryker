@@ -27680,6 +27680,23 @@ var CustomImportScript = (() => {
   var MARKER = /:(start-[a-z0-9-]+|end):/g;
   var BLOCKS = "p, li, h1, h2, h3, h4, h5, h6, td, th";
   var SERIF = /-serif(?=-|$)/;
+  var COMPOUND = /^(light-gray|rule-gold|box-[a-z-]+)$/;
+  function orderGroups(groups) {
+    const orders = (list) => list.length < 2 ? [list] : list.flatMap((g, i) => orders(
+      [...list.slice(0, i), ...list.slice(i + 1)]
+    ).map((rest) => [g, ...rest]));
+    const flat = (order2) => {
+      const tagged = order2.flatMap((g, i) => g.map((w) => [w, i]));
+      return [...tagged.filter(([w]) => !/\d/.test(w)), ...tagged.filter(([w]) => /\d/.test(w))];
+    };
+    const clean7 = (tagged) => tagged.every((_, i) => [2, 3, 4].every((n) => {
+      const win = tagged.slice(i, i + n);
+      return win.length < n || !COMPOUND.test(win.map(([w]) => w).join("-")) || win.every(([, g]) => g === win[0][1]);
+    }));
+    const first = [...groups.filter((g) => !g.includes("box")), ...groups.filter((g) => g.includes("box"))];
+    const order = orders(first).find((o) => clean7(flat(o))) || first;
+    return flat(order).map(([w]) => w);
+  }
   function boldOutOfSerif(main, document) {
     const reopen = (names) => names.map((n) => `:${n}:`).join("");
     const closeAll = (names) => ":end:".repeat(names.length);
@@ -27708,9 +27725,8 @@ var CustomImportScript = (() => {
           stack.splice(0, stack.length, ...inner);
           return;
         }
-        const parts = outer.map((n) => n.replace(SERIF, "").split("-").slice(1).filter(Boolean)).filter((w) => w.length);
-        const words = [...parts.filter((w) => !w.includes("box")), ...parts.filter((w) => w.includes("box"))].flat();
-        const kept = [...words.filter((w) => !/\d/.test(w)), ...words.filter((w) => /\d/.test(w))];
+        const groups = outer.map((n) => n.replace(SERIF, "").split("-").slice(1).filter(Boolean)).filter((w) => w.length);
+        const kept = orderGroups(groups);
         const bold = kept.length ? [`start-${kept.join("-")}`] : [];
         node.before(document.createTextNode(closeAll(outer) + reopen(bold)));
         node.after(document.createTextNode(closeAll(bold) + reopen(outer)));

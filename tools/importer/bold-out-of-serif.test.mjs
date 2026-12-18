@@ -66,6 +66,12 @@ assert.deepStrictEqual(classesOf(runs, ' tail'), ['color-gold', 'ts-serif', 'ts-
 // a colour and a box look stay two options, not the distinct "box-dark-gold" box
 runs = await decorated('<p>:start-box-dark::start-serif-gold:<strong>Bold</strong> tail:end::end:</p>');
 assert.deepStrictEqual(classesOf(runs, 'Bold'), ['box-dark', 'color-gold']);
+// separate light and gray words stay two options, not the colour "light-gray"; a genuine
+// light-gray stays one colour
+runs = await decorated('<p>:start-light::start-serif-gray-xl:<strong>Bold</strong> tail:end::end:</p>');
+assert.deepStrictEqual(classesOf(runs, 'Bold'), ['color-grey', 'ts-light', 'ts-xl']);
+runs = await decorated('<p>:start-serif-light-gray-xl:<strong>Bold</strong> tail:end:</p>');
+assert.deepStrictEqual(classesOf(runs, 'Bold'), ['color-light-gray', 'ts-xl']);
 // bold nested in another inline element
 const nested = await run('<p>:start-serif:Water<sub><strong>2</strong></sub> end:end:</p>');
 assert.ok(!/:start-serif:(?:(?!:end:)[^])*<strong>/.test(nested), `bold left inside serif: ${nested}`);
