@@ -36,6 +36,13 @@ const nested = await run('<p>:start-serif:Water<sub><strong>2</strong></sub> end
 assert.ok(!/:start-serif:(?:(?!:end:)[^])*<strong>/.test(nested), `bold left inside serif: ${nested}`);
 // a bold run at the start leaves no empty marker pair
 assert.ok(!/:start-[a-z0-9-]+::end:/.test(await run('<p>:start-serif:<strong>Bold</strong> rest:end:</p>')));
+// a bold lead-in right before a serif run is Futura bold
+assert.strictEqual(
+  await run('<p><strong>The TARGET Registry</strong>:start-serif: is a study:end:</p>'),
+  '<p>:start-sans:<strong>The TARGET Registry</strong>:end::start-serif: is a study:end:</p>',
+);
+// a space between the lead-in and the serif run does not hide it
+assert.ok((await run('<p><strong>Lead</strong> :start-serif:is:end:</p>')).startsWith('<p>:start-sans:<strong>Lead</strong>:end:'));
 // no serif marker: untouched
 const plain = '<p>:start-xl:a <strong>b</strong>:end:</p>';
 assert.strictEqual(await run(plain), plain);

@@ -200,6 +200,7 @@ const MARKER = /:(start-[a-z0-9-]+|end):/g;
 
 const BLOCKS = 'p, li, h1, h2, h3, h4, h5, h6, td, th';
 const SERIF = /-serif(?=-|$)/;
+const SERIF_START = /^\s*:start-[a-z0-9-]*serif(?=[a-z0-9-]*:)/;
 
 // Bold inside a serif Text style is the source's Futura bold: every marker open around a bold run
 // closes before it and reopens after it, the serif ones without `serif` (the colour and size
@@ -227,6 +228,15 @@ export function boldOutOfSerif(main, document) {
       }
       const outer = [...stack];
       const inner = [...stack];
+      // a bold lead-in right before a serif run ("<strong>The TARGET Registry</strong>:start-serif: is …")
+      // is the source's Futura bold, not the body face
+      let next = node.nextSibling;
+      if (next?.nodeType === 3 && !next.nodeValue.trim()) next = next.nextSibling;
+      if (!outer.length && SERIF_START.test(next?.nodeValue || '')) {
+        node.before(document.createTextNode(':start-sans:'));
+        node.after(document.createTextNode(':end:'));
+        return;
+      }
       const walker = document.createTreeWalker(node, 4);
       while (walker.nextNode()) track(inner, walker.currentNode.nodeValue);
       if (!outer.some((n) => SERIF.test(n)) || inner.length !== outer.length) {
@@ -234,6 +244,8 @@ export function boldOutOfSerif(main, document) {
         return;
       }
       const sans = outer.map((n) => n.replace(SERIF, '')).filter((n) => n !== 'start');
+      // nothing but the serif marker was open: the bold run still needs the sans face
+      if (!sans.length) sans.push('start-sans');
       node.before(document.createTextNode(closeAll(outer) + reopen(sans)));
       node.after(document.createTextNode(closeAll(sans) + reopen(outer)));
     });

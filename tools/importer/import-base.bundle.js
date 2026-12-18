@@ -27679,6 +27679,7 @@ var CustomImportScript = (() => {
   var MARKER = /:(start-[a-z0-9-]+|end):/g;
   var BLOCKS = "p, li, h1, h2, h3, h4, h5, h6, td, th";
   var SERIF = /-serif(?=-|$)/;
+  var SERIF_START = /^\s*:start-[a-z0-9-]*serif(?=[a-z0-9-]*:)/;
   function boldOutOfSerif(main, document) {
     const reopen = (names) => names.map((n) => `:${n}:`).join("");
     const closeAll = (names) => ":end:".repeat(names.length);
@@ -27701,6 +27702,13 @@ var CustomImportScript = (() => {
         }
         const outer = [...stack];
         const inner = [...stack];
+        let next = node.nextSibling;
+        if (next?.nodeType === 3 && !next.nodeValue.trim()) next = next.nextSibling;
+        if (!outer.length && SERIF_START.test(next?.nodeValue || "")) {
+          node.before(document.createTextNode(":start-sans:"));
+          node.after(document.createTextNode(":end:"));
+          return;
+        }
         const walker = document.createTreeWalker(node, 4);
         while (walker.nextNode()) track(inner, walker.currentNode.nodeValue);
         if (!outer.some((n) => SERIF.test(n)) || inner.length !== outer.length) {
@@ -27708,6 +27716,7 @@ var CustomImportScript = (() => {
           return;
         }
         const sans = outer.map((n) => n.replace(SERIF, "")).filter((n) => n !== "start");
+        if (!sans.length) sans.push("start-sans");
         node.before(document.createTextNode(closeAll(outer) + reopen(sans)));
         node.after(document.createTextNode(closeAll(sans) + reopen(outer)));
       });
