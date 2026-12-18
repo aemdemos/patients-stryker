@@ -479,9 +479,75 @@ export function dropEmptyLinks(main) {
   });
 }
 
+// Page titles the formatting already draws (bold = Futura, Bold + Italic = gold, the H1's own
+// serif font and size): the jr45 episode pages and the TEACH landing page. Their codes come off,
+// so authors see only the formatting (checked against stryker.com at 1440 and 390). Each page
+// set lists the Text style words its H1 draws on its own: a jr45 H1 (in Columns) is serif at the
+// 4vw size by itself (jr45 November's title is 5vw, 70px: it keeps its headline size); the TEACH
+// H1 (in the hero) still needs its headline size
+const FORMATTING_TITLE_PAGES = [
+  [/\/joint-replacement\/jr45\/(?!november\.html)/i, ['serif', 'sans', 'hl45']],
+  [/\/te-virtual-learning-center\/upper-extremities\.html$/i, []],
+];
+
+/**
+ * In each H1, drops the code pairs whose words the H1 already draws (`ownWords`), and turns a
+ * gold code inside bold into italic (Bold + Italic = gold). Other codes stay.
+ * @param {Element} main The page content
+ * @param {string[]} ownWords The Text style words the H1 draws on its own
+ */
+export function formattingOnlyTitles(main, ownWords) {
+  const doc = main.ownerDocument;
+  const own = new Set(ownWords);
+  main.querySelectorAll('h1').forEach((h1) => {
+    h1.normalize();
+    // gold inside bold → <em>
+    [...h1.querySelectorAll('strong, b')].forEach((bold) => {
+      const tw = doc.createTreeWalker(bold, 4);
+      const texts = [];
+      for (let t = tw.nextNode(); t; t = tw.nextNode()) texts.push(t);
+      texts.forEach((t) => {
+        const m = /:start-gold:([^:]+?):end:/.exec(t.nodeValue);
+        if (!m || t.parentElement.closest('em, i')) return;
+        const after = t.splitText(m.index);
+        after.nodeValue = after.nodeValue.slice(m[0].length);
+        const em = doc.createElement('em');
+        em.textContent = m[1];
+        after.before(em);
+      });
+    });
+    // code pairs the H1 draws itself
+    const tw = doc.createTreeWalker(h1, 4);
+    const marks = [];
+    const stack = [];
+    for (let t = tw.nextNode(); t; t = tw.nextNode()) {
+      const re = /:(start-([a-z0-9-]+)|end):/g;
+      let m = re.exec(t.nodeValue);
+      while (m) {
+        const mark = { node: t, index: m.index, length: m[0].length };
+        if (m[2]) {
+          mark.drop = m[2].split('-').every((w) => own.has(w));
+          stack.push(mark);
+        } else {
+          const open = stack.pop();
+          mark.drop = Boolean(open && open.drop);
+        }
+        if (mark.drop) marks.push(mark);
+        m = re.exec(t.nodeValue);
+      }
+    }
+    marks.reverse().forEach(({ node, index, length }) => {
+      node.nodeValue = node.nodeValue.slice(0, index) + node.nodeValue.slice(index + length);
+    });
+  });
+}
+
 export default function transform(hookName, element, payload) {
   if (hookName !== 'afterTransform' || !STD_DRAFT_IMPORT) return;
   const dropped = bracketsToMarkers(element);
+  const source = payload?.params?.originalURL || '';
+  const titles = STD_PAGES_IMPORT && FORMATTING_TITLE_PAGES.find(([re]) => re.test(source));
+  if (titles) formattingOnlyTitles(element, titles[1]);
   markersOutsideLinks(element);
   dropEmptyLinks(element);
   keepMarkersReadable(element);
