@@ -214,6 +214,10 @@ export function takeStripe(element) {
     if (next) {
       const panel = next.matches('.fullbleedpanel') ? next.querySelector('.c-full-bleed-panel') : null;
       if (!panel || panel.textContent.replace(/[\s\u00a0]+/g, '') || panel.querySelector('img, iframe')) return '';
+      // a leftover empty panel stryker.com draws 0px tall is no stripe (A building WELL done: an
+      // empty bg-gold panel after the slide, nothing shows); measured only when the page is laid
+      // out (a copy that isn't has no client rects: keep the colour rule there)
+      if (panel.getClientRects().length && panel.getBoundingClientRect().height < 1) return '';
       let stripe = '';
       if (panel.classList.contains('bg-gold')) stripe = 'stripe-gold';
       else if (panel.classList.contains('bg-golden-gradient')) stripe = 'stripe-gradient';

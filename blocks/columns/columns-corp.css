@@ -2832,3 +2832,48 @@ body.corp .columns.footnote-last.block > div > div > .prosemirror-editor:has(p:n
   font-size: var(--body-font-size-m);
   line-height: var(--paragraph-line-height);
 }
+
+/* tablet-stack: from 600px to 900px the row stacks and the last cell's photo and quote sit side by
+   side under the copy, the photo 3/8 and the quote 4/8 of the column, 49px below the copy
+   (stryker.com From behind-the-scenes to the front line, tablet grid 8 / 3 + 4); from 900px
+   the row is the variant's usual split */
+@media (width >= 600px) {
+  body.corp .columns.tablet-stack > div {
+    flex-wrap: wrap;
+  }
+
+  body.corp .columns.tablet-stack > div > div:nth-child(n) {
+    flex: 0 0 100%;
+  }
+
+  body.corp .columns.tablet-stack > div > div:last-child:nth-child(n) {
+    display: grid;
+    grid-template-columns: 3fr 4fr 1fr;
+    align-items: start;
+    padding: calc(var(--space-section-l) - var(--space-block)) 0 0;
+  }
+
+  body.corp .columns.tablet-stack > div > div:last-child > * {
+    padding-inline: var(--space-block);
+  }
+}
+
+@media (width >= 900px) {
+  body.corp .columns.tablet-stack > div {
+    flex-wrap: nowrap;
+  }
+
+  body.corp .columns.tablet-stack.columns-67-33 > div > div:first-child:nth-child(n) {
+    flex: 0 0 66.666%;
+  }
+
+  body.corp .columns.tablet-stack.columns-67-33 > div > div:last-child:nth-child(n) {
+    display: block;
+    flex: 0 0 33.333%;
+    padding: 0 var(--space-block);
+  }
+
+  body.corp .columns.tablet-stack > div > div:last-child > * {
+    padding-inline: 0;
+  }
+}

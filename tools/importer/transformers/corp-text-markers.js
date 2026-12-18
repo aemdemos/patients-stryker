@@ -78,9 +78,10 @@ const EXTRA_COLOURS = {
 const LOOKS = ['rule-gold', 'box-gold', 'box-blue', 'box-purple', 'box-teal', 'box-dark',
   'box-dark-purple-gradient', 'box-dark-blue-gradient', 'box-dark-gold', 'box-gold-gradient', 'box-gray-gradient',
   'box-teal-gradient', 'box-orange-gradient', 'box-mid-gray', 'box-pale-gray', 'box-black'];
-// the package's four headline sizes (S, M, L, XL); every stryker.com size (17 values) takes the
-// nearest, by ratio: 1 → S, 2.5 → L, 3.5 → L, 4 → XL, 5 and up → XL
-const HEADLINE_STEPS = [1.5, 2, 3, 4.5];
+// the package's headline sizes (S, M, M+, L, XL); every stryker.com size (17 values) takes the
+// nearest, by ratio: 1 → S, 2.5 → M+ (exact: 450 stryker.com uses, 1.2× too large as L), 3.5 → L,
+// 4 → XL, 5 and up → XL
+const HEADLINE_STEPS = [1.5, 2, 2.5, 3, 4.5];
 // the text steps by word; two size tags right inside each other multiply on stryker.com (1.25em in
 // 1.5em = 1.875×), so one merged marker takes the step nearest to the product
 const STEP_OF = {
@@ -151,7 +152,7 @@ const containerOf = (node) => {
  * @param {Set<string>} dropped Collects the classes without a word
  */
 // the kind of a Text style word: one size, colour and font per marker
-const SIZE_SET = new Set([...Object.values(SIZE_WORDS), 'hl15', 'hl2', 'hl3', 'hl45']);
+const SIZE_SET = new Set([...Object.values(SIZE_WORDS), 'hl15', 'hl2', 'hl25', 'hl3', 'hl45']);
 const COLOUR_SET = new Set([...COLOURS, ...Object.values(EXTRA_COLOURS)]);
 function kindOf(word) {
   if (SIZE_SET.has(word)) return 'size';

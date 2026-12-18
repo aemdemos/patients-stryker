@@ -23,7 +23,7 @@
 
   /* header-corp: 90px chrome below 900px; 87px white row + 60px gold nav bar from 900px */
   --corp-chrome-height: 90px;
-  --corp-headline-unit: 2vw; /* 1 of a large headline size word (hl15, hl2, hl3, hl45) below 600px */
+  --corp-headline-unit: 2vw; /* 1 of a large headline size word (hl15, hl2, hl25, hl3, hl45) below 600px */
   --corp-header-gap: var(--space-block-s);
   --corp-back-link-top: 2%; /* measured: stryker.com footnote Back link sits 2% of the page width (+ the header gap) below the header (15px @375, 36px @1440) */
   --corp-back-link-bottom: 44px; /* measured: stryker.com footnote Back link → page title, 66-69px */
@@ -413,8 +413,8 @@ body:where(.corp):has(main .hero-carousel) header {
 }
 
 /* large headline sizes (stryker.com .c-largeheadline span.fontsize-Nvw, 17 values grouped into
-   the package's four steps, 96% of 3,584 uses within a quarter step): S hl15 = 1.5, M hl2 = 2,
-   L hl3 = 3, XL hl45 = 4.5 hundredths of the content width from 600px (source 840px), twice that
+   the package's steps, 96% of 3,584 uses within a quarter step): S hl15 = 1.5, M hl2 = 2,
+   M+ hl25 = 2.5 (stryker.com fontsize-2-5-vw, exact), L hl3 = 3, XL hl45 = 4.5 hundredths of the content width from 600px (source 840px), twice that
    below (--corp-headline-unit, 2vw below 600px); lines 1.35x */
 @media (width >= 600px) {
   :where(body.corp) {
@@ -424,10 +424,11 @@ body:where(.corp):has(main .hero-carousel) header {
 
 :where(body.corp) span.text-marker.ts-hl15 { --corp-headline-size: 1.5; }
 :where(body.corp) span.text-marker.ts-hl2 { --corp-headline-size: 2; }
+:where(body.corp) span.text-marker.ts-hl25 { --corp-headline-size: 2.5; }
 :where(body.corp) span.text-marker.ts-hl3 { --corp-headline-size: 3; }
 :where(body.corp) span.text-marker.ts-hl45 { --corp-headline-size: 4.5; }
 
-:where(body.corp) span.text-marker:is(.ts-hl15, .ts-hl2, .ts-hl3, .ts-hl45) {
+:where(body.corp) span.text-marker:is(.ts-hl15, .ts-hl2, .ts-hl25, .ts-hl3, .ts-hl45) {
   font-size: calc(var(--corp-headline-size) * var(--corp-headline-unit));
   line-height: var(--heading-line-height-hero);
 }
@@ -435,7 +436,7 @@ body:where(.corp):has(main .hero-carousel) header {
 /* in review (draft pages): a Text style size on a heading's words is their size, also for the
    Bold + Italic gold words in it (styles.css gives `h2 em strong` the compact label size; LUCAS 3
    "Product highlights", 36.75px on stryker.com) */
-body.corp.standardised main :is(h1, h2, h3, h4, h5, h6) span.text-marker:is(.ts-s, .ts-l, .ts-xl, .ts-xxl, .ts-xxxl, .ts-xxxxl, .ts-hl15, .ts-hl2, .ts-hl3, .ts-hl45) :is(em, strong) {
+body.corp.standardised main :is(h1, h2, h3, h4, h5, h6) span.text-marker:is(.ts-s, .ts-l, .ts-xl, .ts-xxl, .ts-xxxl, .ts-xxxxl, .ts-hl15, .ts-hl2, .ts-hl25, .ts-hl3, .ts-hl45) :is(em, strong) {
   font-size: inherit;
 }
 
