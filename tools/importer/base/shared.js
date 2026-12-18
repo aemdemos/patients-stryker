@@ -122,8 +122,46 @@ const LANDING_PAGES = new Set([
   '/us/en/training-and-education/medical-and-surgical-equipment--/ent/medical-education',
 ]);
 
+// The pages whose large-headline banners become headings (#637), scattered over the site, so listed
+// one by one (lower case: the EDS path)
+const BANNER_PAGES = new Set([
+  '/us/en/about/governance/code-of-conduct',
+  '/us/en/acute-care/tools/falls-reduction-tool-calculator',
+  '/us/en/acute-care/tools/pressure-injury-tool-calculator',
+  '/us/en/c/2018/acfas',
+  '/us/en/c/2018/aofas2018',
+  '/us/en/c/2019/acfas',
+  '/us/en/c/2019/global-power-tools',
+  '/us/en/care-settings/asc/events',
+  '/us/en/care-settings/asc/events/aahks-2025',
+  '/us/en/craniomaxillofacial/c/1000shapes',
+  '/us/en/ent/c/building-blocks',
+  '/us/en/ent/products/hydro-irrigation-system',
+  '/us/en/neurovascular/c/driven-by-evidence',
+  '/us/en/neurovascular/c/driven-by-evidence/atlas-ide-study',
+  '/us/en/neurovascular/c/linnc-paris',
+  '/us/en/neurovascular/products/target-tetra-detachable-coil-landing',
+  '/us/en/peripheral-vascular/c/upgrade-your-solutions',
+  '/us/en/portfolios/medical-surgical-equipment/advanced-digital-healthcare',
+  '/us/en/portfolios/medical-surgical-equipment/integration-and-connectivity/or-integration/rise',
+  '/us/en/services-and-solutions/hospital-supply-chain-solutions/events/ahrmm',
+  '/us/en/services-and-solutions/hospital-supply-chain-solutions/events/healthtrust-university',
+  '/us/en/services-and-solutions/hospital-supply-chain-solutions/events/premier-breakthroughs',
+  '/us/en/services-and-solutions/hospital-supply-chain-solutions/events/vizient-connections',
+  '/us/en/sports-medicine/c/biocomposite-rcr-anchors',
+  '/us/en/surgical-technologies/news',
+  '/us/en/sustainability/events',
+]);
+
 const pathOf = (url) => new URL(url, 'https://www.stryker.com').pathname
   .replace(/\/$/, '').replace(/\.html?$/, '');
+
+/**
+ * Whether the large-headline banners of a source URL become headings (see base/banners.js).
+ * @param {string} url source URL
+ * @returns {boolean} true for the pages of BANNER_PAGES
+ */
+export const hasBanners = (url) => BANNER_PAGES.has(pathOf(url).toLowerCase());
 
 /**
  * The group of a source URL, which picks the importer and the theme.

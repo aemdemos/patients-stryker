@@ -10,9 +10,9 @@ var CustomImportScript = (() => {
   };
   var __copyProps = (to, from, except, desc) => {
     if (from && typeof from === "object" || typeof from === "function") {
-      for (let key2 of __getOwnPropNames(from))
-        if (!__hasOwnProp.call(to, key2) && key2 !== except)
-          __defProp(to, key2, { get: () => from[key2], enumerable: !(desc = __getOwnPropDesc(from, key2)) || desc.enumerable });
+      for (let key3 of __getOwnPropNames(from))
+        if (!__hasOwnProp.call(to, key3) && key3 !== except)
+          __defProp(to, key3, { get: () => from[key3], enumerable: !(desc = __getOwnPropDesc(from, key3)) || desc.enumerable });
     }
     return to;
   };
@@ -15967,7 +15967,36 @@ var CustomImportScript = (() => {
     "/us/en/surgical-technologies/news",
     "/us/en/training-and-education/medical-and-surgical-equipment--/ent/medical-education"
   ]);
+  var BANNER_PAGES = /* @__PURE__ */ new Set([
+    "/us/en/about/governance/code-of-conduct",
+    "/us/en/acute-care/tools/falls-reduction-tool-calculator",
+    "/us/en/acute-care/tools/pressure-injury-tool-calculator",
+    "/us/en/c/2018/acfas",
+    "/us/en/c/2018/aofas2018",
+    "/us/en/c/2019/acfas",
+    "/us/en/c/2019/global-power-tools",
+    "/us/en/care-settings/asc/events",
+    "/us/en/care-settings/asc/events/aahks-2025",
+    "/us/en/craniomaxillofacial/c/1000shapes",
+    "/us/en/ent/c/building-blocks",
+    "/us/en/ent/products/hydro-irrigation-system",
+    "/us/en/neurovascular/c/driven-by-evidence",
+    "/us/en/neurovascular/c/driven-by-evidence/atlas-ide-study",
+    "/us/en/neurovascular/c/linnc-paris",
+    "/us/en/neurovascular/products/target-tetra-detachable-coil-landing",
+    "/us/en/peripheral-vascular/c/upgrade-your-solutions",
+    "/us/en/portfolios/medical-surgical-equipment/advanced-digital-healthcare",
+    "/us/en/portfolios/medical-surgical-equipment/integration-and-connectivity/or-integration/rise",
+    "/us/en/services-and-solutions/hospital-supply-chain-solutions/events/ahrmm",
+    "/us/en/services-and-solutions/hospital-supply-chain-solutions/events/healthtrust-university",
+    "/us/en/services-and-solutions/hospital-supply-chain-solutions/events/premier-breakthroughs",
+    "/us/en/services-and-solutions/hospital-supply-chain-solutions/events/vizient-connections",
+    "/us/en/sports-medicine/c/biocomposite-rcr-anchors",
+    "/us/en/surgical-technologies/news",
+    "/us/en/sustainability/events"
+  ]);
   var pathOf = (url) => new URL(url, "https://www.stryker.com").pathname.replace(/\/$/, "").replace(/\.html?$/, "");
+  var hasBanners = (url) => BANNER_PAGES.has(pathOf(url).toLowerCase());
   function groupOf(url) {
     const path = pathOf(url);
     if (/^\/us\/en\/about\/(patents|trademarks)(\/|$)/.test(path)) return "patents";
@@ -17386,10 +17415,10 @@ var CustomImportScript = (() => {
   function reviewHeadlineNodes(component, doc) {
     const box = doc.createElement("div");
     box.innerHTML = component.innerHTML;
-    const BLOCKS2 = "h1, h2, h3, h4, h5, h6, p";
+    const BLOCKS3 = "h1, h2, h3, h4, h5, h6, p";
     const lines = [...box.querySelectorAll(".line")];
     const segments = (lines.length ? lines : [box]).flatMap((line) => {
-      const blocks = [...line.querySelectorAll(BLOCKS2)].filter((block) => text(block) && !block.parentElement.closest(BLOCKS2));
+      const blocks = [...line.querySelectorAll(BLOCKS3)].filter((block) => text(block) && !block.parentElement.closest(BLOCKS3));
       return blocks.length > 1 ? blocks : [line];
     });
     const tags = segments.map(headlineTag);
@@ -17408,7 +17437,7 @@ var CustomImportScript = (() => {
       }
       return !!last && last.nodeName === "BR";
     };
-    parts.forEach((part) => part.querySelectorAll(`${BLOCKS2}, div`).forEach((block) => {
+    parts.forEach((part) => part.querySelectorAll(`${BLOCKS3}, div`).forEach((block) => {
       let prev = block.previousSibling;
       while (prev && prev.nodeType === 3 && !prev.textContent.trim()) prev = prev.previousSibling;
       const needsBreak = prev && !endsWithBreak(prev) && text(block);
@@ -17458,10 +17487,10 @@ var CustomImportScript = (() => {
     if (STD_DRAFT_IMPORT) return reviewHeadlineNodes(component, doc);
     const box = doc.createElement("div");
     box.innerHTML = component.innerHTML;
-    const BLOCKS2 = "h1, h2, h3, h4, h5, h6, p";
+    const BLOCKS3 = "h1, h2, h3, h4, h5, h6, p";
     const lines = [...box.querySelectorAll(".line")];
     const segments = (lines.length ? lines : [box]).flatMap((line) => {
-      const blocks = [...line.querySelectorAll(BLOCKS2)].filter((block) => text(block) && !block.parentElement.closest(BLOCKS2));
+      const blocks = [...line.querySelectorAll(BLOCKS3)].filter((block) => text(block) && !block.parentElement.closest(BLOCKS3));
       return blocks.length > 1 ? blocks : [line];
     });
     const tags = segments.map(headlineTag);
@@ -17494,7 +17523,7 @@ var CustomImportScript = (() => {
       }
       return !!last && last.nodeName === "BR";
     };
-    parts.forEach((part) => part.querySelectorAll(`${BLOCKS2}, div`).forEach((block) => {
+    parts.forEach((part) => part.querySelectorAll(`${BLOCKS3}, div`).forEach((block) => {
       let prev = block.previousSibling;
       while (prev && prev.nodeType === 3 && !prev.textContent.trim()) prev = prev.previousSibling;
       const needsBreak = prev && !endsWithBreak(prev) && text(block);
@@ -20213,9 +20242,9 @@ var CustomImportScript = (() => {
     return String(xf || "").replace(/^https?:\/\/[^/]+/i, "").replace(/[?#].*$/, "").replace(/\.html$/i, "");
   }
   function xfToFragmentPath(xf) {
-    const key2 = xfKey(xf);
-    if (!key2.startsWith(XF_ROOT)) return null;
-    const segments = key2.slice(XF_ROOT.length).split("/").map((s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "")).filter(Boolean);
+    const key3 = xfKey(xf);
+    if (!key3.startsWith(XF_ROOT)) return null;
+    const segments = key3.slice(XF_ROOT.length).split("/").map((s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "")).filter(Boolean);
     return segments.length ? `${FRAGMENTS_ROOT}${segments.join("/")}` : null;
   }
   function xfFragmentPath(xf) {
@@ -22602,7 +22631,7 @@ var CustomImportScript = (() => {
       let xf = xfs.length === 1 ? xfs[0] : null;
       if (!xf && slots) {
         const signature = slotSignature(slot);
-        xf = Object.keys(slots).find((key2) => slots[key2] === signature && !matched.has(key2)) || Object.keys(slots).find((key2) => slots[key2] === signature) || null;
+        xf = Object.keys(slots).find((key3) => slots[key3] === signature && !matched.has(key3)) || Object.keys(slots).find((key3) => slots[key3] === signature) || null;
       }
       if (xf) matched.add(xf);
       if (!xf) {
@@ -23560,7 +23589,7 @@ var CustomImportScript = (() => {
           return;
         }
       }
-      const key2 = columns.map(columnWidth).join(",");
+      const key3 = columns.map(columnWidth).join(",");
       const linked = filled.some((col) => [...col.querySelectorAll(".c-standalone-image")].some(linkedImage));
       const boxes = boxVariant(columns);
       const lineBoxed = /* @__PURE__ */ new Set();
@@ -23591,7 +23620,7 @@ var CustomImportScript = (() => {
       const parts = columns.length === 2 ? [...columns[0].querySelectorAll(`${CELL_COMPONENTS}, .sectionseparator`)].filter((c) => c.closest(".colctrl") === colctrl && (text2(c) || c.matches(".sectionseparator"))) : [];
       const firstRule = parts.length > 1 && parts[parts.length - 1].matches(".sectionseparator");
       const centred = filled.every(centredColumn);
-      let layout = COLUMN_VARIANTS[key2] || COLUMN_VARIANTS[columns.map(desktopWidth).join(",")];
+      let layout = COLUMN_VARIANTS[key3] || COLUMN_VARIANTS[columns.map(desktopWidth).join(",")];
       if (!layout && stdProductPage(doc) && columns.length === 2) {
         const first = desktopWidth(columns[0]);
         layout = { 4: "columns-33-67", 6: "columns-50-50", 8: "columns-67-33" }[[4, 6, 8].reduce((x, y) => Math.abs(y - first) < Math.abs(x - first) ? y : x)];
@@ -23662,7 +23691,7 @@ var CustomImportScript = (() => {
         wrapper.replaceWith(form, ...asides, ...others);
         return;
       }
-      const key2 = columns.map(columnWidth).join(",");
+      const key3 = columns.map(columnWidth).join(",");
       const linkedImages = filled.flatMap((col) => [...col.querySelectorAll(".c-standalone-image")].filter((c) => linkedImage(c)));
       const linked = linkedImages.length > 0;
       const captioned = linkedImages.some((c) => [...c.querySelectorAll(".c-standalone-image-content > p.u-white-space-pre")].some((caption) => text2(caption)));
@@ -23682,7 +23711,7 @@ var CustomImportScript = (() => {
       const parts = columns.length === 2 ? [...columns[0].querySelectorAll(`${CELL_COMPONENTS}, .sectionseparator`)].filter((c) => c.closest(".colctrl") === colctrl && (text2(c) || c.matches(".sectionseparator"))) : [];
       const firstRule = parts.length > 1 && parts[parts.length - 1].matches(".sectionseparator");
       const variant = [
-        COLUMN_VARIANTS[key2],
+        COLUMN_VARIANTS[key3],
         linked ? "media-pair" : "",
         captioned ? "image-captions" : "",
         stackRow(columns) && linkDirectory(columns) ? "link-groups" : "",
@@ -24825,8 +24854,8 @@ var CustomImportScript = (() => {
     main.querySelectorAll("table").forEach((table) => {
       if (text4(table.querySelector("th, tr")) !== "Section Metadata") return;
       [...table.querySelectorAll("tr")].slice(1).forEach((tr) => {
-        const [key2, value] = tr.children;
-        if (!key2 || !value || text4(key2).toLowerCase() !== "style") return;
+        const [key3, value] = tr.children;
+        if (!key3 || !value || text4(key3).toLowerCase() !== "style") return;
         const styles = text4(value).split(",").map((v) => v.trim()).filter((v) => v && !DROPPED_STYLES.includes(v));
         if (styles.length) value.textContent = styles.join(", ");
         else tr.remove();
@@ -24902,16 +24931,16 @@ var CustomImportScript = (() => {
     "neurovascular/dfu"
   ];
   function sectionStyles(main, document2, url, extra) {
-    const widths = WIDTH_STYLES.find(([key2]) => url.includes(key2))?.[1] || [];
+    const widths = WIDTH_STYLES.find(([key3]) => url.includes(key3))?.[1] || [];
     const hrs = [...main.children].filter((n) => n.tagName === "HR");
     const ends = [...hrs, null];
-    const drop = DROP_STYLES.find(([key2]) => url.includes(key2))?.[1] || [];
-    const copyWidth = COPY_WIDTH.find(([key2]) => url.includes(key2))?.[1];
+    const drop = DROP_STYLES.find(([key3]) => url.includes(key3))?.[1] || [];
+    const copyWidth = COPY_WIDTH.find(([key3]) => url.includes(key3))?.[1];
     const count = Math.max(widths.length, hrs.length + 1, ...[...extra.keys()].map((i) => i + 1));
     for (let i = 0; i < count; i += 1) {
       const add = [...extra.get(i) || []].filter((v) => !drop.includes(v));
       if (widths[i]) add.push(widths[i]);
-      if (BOLD_BODY.some((key2) => url.includes(key2)) && !add.includes("bold-body")) add.push("bold-body");
+      if (BOLD_BODY.some((key3) => url.includes(key3)) && !add.includes("bold-body")) add.push("bold-body");
       if (copyWidth && !widths[i] && !add.some((a) => a.startsWith("headline"))) {
         let titled = false;
         let n = i ? hrs[i - 1]?.nextElementSibling : main.firstElementChild;
@@ -24920,7 +24949,7 @@ var CustomImportScript = (() => {
         }
         if (!titled) add.push(copyWidth);
       }
-      if (WIDE_COPY.some((key2) => url.includes(key2)) && !add.some((a) => a.startsWith("headline")) && !add.includes("heading-space-l")) add.push("heading-space-l");
+      if (WIDE_COPY.some((key3) => url.includes(key3)) && !add.some((a) => a.startsWith("headline")) && !add.includes("heading-space-l")) add.push("heading-space-l");
       if (add.length || drop.length) {
         const end = ends[i];
         let table = null;
@@ -27601,13 +27630,243 @@ var CustomImportScript = (() => {
     return { classes, spacing };
   }
 
+  // tools/importer/base/banners.js
+  var BLOCKS = "p, li, h1, h2, h3, h4, h5, h6, td, th";
+  var HEADINGS = "h1, h2, h3, h4, h5, h6";
+  var FONTS = ["serif", "sans"];
+  var BANNER_SIZES = ["hl25", "hl3", "hl45", "xxxl", "xxxxl"];
+  var HEADING_SIZES2 = ["s", "l", "xl", "xxl", "xxxl", "xxxxl", "hl15", "hl2", "hl25", "hl3", "hl45"];
+  var MAX_BANNER = 140;
+  var MARKER = /(:(?:start-[a-z0-9-]+|end):)/;
+  var START = /^:start-([a-z0-9-]+):$/;
+  var BLANK = /^[\s\u00a0]*$/;
+  var key = (s) => (s || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+  var wordsOf = (name) => name.split("-");
+  function retag(el3, tag, document2) {
+    const next = document2.createElement(tag);
+    [...el3.attributes].forEach((a) => next.setAttribute(a.name, a.value));
+    next.append(...el3.childNodes);
+    el3.replaceWith(next);
+    return next;
+  }
+  function runsOf(el3) {
+    const runs = [];
+    const stack = [];
+    const ok = [...el3.childNodes].every((node) => {
+      if (node.nodeType === 3) {
+        return node.nodeValue.split(MARKER).every((part) => {
+          const open = part.match(START);
+          if (open) stack.push(open[1]);
+          else if (part === ":end:") return !!stack.pop();
+          else if (part) runs.push({ text: part, stack: [...stack] });
+          return true;
+        });
+      }
+      if (node.nodeType === 1 && /:(start-[a-z0-9-]+|end):/.test(node.textContent)) return false;
+      runs.push({ node, stack: [...stack] });
+      return true;
+    });
+    return ok && !stack.length ? runs : null;
+  }
+  var textOf2 = (run) => run.node ? run.node.textContent : run.text;
+  var isContent = (run) => !BLANK.test(textOf2(run)) || run.node && run.node.querySelector?.("img");
+  function simpleSize(runs, sizes, requireSize) {
+    const content = runs.filter(isContent);
+    if (!content.length) return null;
+    const found = /* @__PURE__ */ new Set();
+    const ok = content.every((run) => {
+      const words = run.stack.flatMap(wordsOf);
+      if (!words.every((w) => FONTS.includes(w) || sizes.includes(w))) return false;
+      const size2 = words.filter((w) => sizes.includes(w));
+      if (new Set(size2).size > 1 || requireSize && !size2.length) return false;
+      size2.forEach((w) => found.add(w));
+      return true;
+    });
+    if (!ok || found.size > 1) return null;
+    const size = [...found][0] || "";
+    if (size && content.some((run) => !run.stack.flatMap(wordsOf).includes(size))) return null;
+    return { size };
+  }
+  function trimEnds(nodes) {
+    const isEdge = (n) => n.nodeType === 3 && BLANK.test(n.nodeValue) || n.nodeName === "BR";
+    while (nodes.length && isEdge(nodes[0])) nodes.shift();
+    while (nodes.length && isEdge(nodes[nodes.length - 1])) nodes.pop();
+    const first = nodes[0];
+    if (first?.nodeType === 3) first.nodeValue = first.nodeValue.replace(/^[\s\u00a0]+/, "");
+    const last = nodes[nodes.length - 1];
+    if (last?.nodeType === 3) last.nodeValue = last.nodeValue.replace(/[\s\u00a0]+$/, "");
+    return nodes;
+  }
+  function italic(text11, document2) {
+    const [, lead, core, trail] = text11.match(/^([\s\u00a0]*)([\s\S]*?)([\s\u00a0]*)$/);
+    if (!core) return [document2.createTextNode(text11)];
+    const em = document2.createElement("em");
+    em.textContent = core;
+    return [document2.createTextNode(lead), em, document2.createTextNode(trail)].filter((n) => n.nodeValue !== "");
+  }
+  function headingNodes(runs, size, document2) {
+    const nodes = runs.flatMap((run) => {
+      const serif = run.stack.flatMap(wordsOf).includes("serif");
+      if (run.node) return [run.node];
+      return serif && !BLANK.test(run.text) ? italic(run.text, document2) : [document2.createTextNode(run.text)];
+    });
+    trimEnds(nodes);
+    if (size) {
+      nodes.unshift(document2.createTextNode(`:start-${size}:`));
+      nodes.push(document2.createTextNode(":end:"));
+    }
+    return nodes;
+  }
+  function bannerOf(el3) {
+    if (el3.closest("li") || !el3.matches("p, h1, h2, h3, h4, h5, h6")) return null;
+    const runs = runsOf(el3);
+    if (!runs) return null;
+    const simple = simpleSize(runs, BANNER_SIZES, true);
+    const length = runs.reduce((sum, run) => sum + textOf2(run).trim().length, 0);
+    if (!simple || length > MAX_BANNER) return null;
+    const figure = (n) => n && /^[\d.,+%\s]+$/.test(n.textContent.trim());
+    if (figure(el3) || figure(el3.previousElementSibling)) return null;
+    return { size: simple.size, runs };
+  }
+  function fixHeading(el3, document2) {
+    const runs = runsOf(el3);
+    if (!runs?.some((run) => run.stack.flatMap(wordsOf).some((w) => FONTS.includes(w)))) return;
+    const simple = simpleSize(runs, HEADING_SIZES2, false);
+    if (!simple) return;
+    el3.replaceChildren(...headingNodes(runs, simple.size, document2));
+  }
+  function makeHeading(el3, tag, banner, document2) {
+    const heading2 = document2.createElement(tag);
+    heading2.append(...headingNodes(banner.runs, banner.size, document2));
+    el3.replaceWith(heading2);
+    return heading2;
+  }
+  function heroBanner(el3, banner, h1, document2) {
+    const plain = (node) => key(node.textContent.replace(/:[a-z0-9-]+:/g, ""));
+    const adjacent = el3.nextElementSibling === h1;
+    const oldBanner = bannerOf(h1);
+    if (adjacent && oldBanner) {
+      const br = { node: document2.createElement("br"), stack: [] };
+      h1.remove();
+      makeHeading(el3, "h1", { size: oldBanner.size, runs: [...banner.runs, br, ...oldBanner.runs] }, document2);
+      return;
+    }
+    const repeated = plain(el3).includes(plain(h1));
+    const oldRuns = runsOf(h1);
+    makeHeading(el3, "h1", banner, document2);
+    if (adjacent) {
+      const sub = retag(h1, "h2", document2);
+      if (oldRuns) sub.replaceChildren(...headingNodes(oldRuns, "", document2));
+    } else if (repeated) h1.remove();
+    else retag(h1, oldBanner ? "h2" : "p", document2);
+  }
+  function bannerHeadings(main, document2) {
+    const h1 = main.querySelector("h1");
+    let hero2 = false;
+    [...main.querySelectorAll("p, h1, h2, h3, h4, h5, h6")].forEach((el3) => {
+      if (!el3.isConnected) return;
+      if (el3.matches(HEADINGS)) {
+        fixHeading(el3, document2);
+        return;
+      }
+      const banner = bannerOf(el3);
+      if (!banner) return;
+      const beforeH1 = h1?.isConnected && !!(h1.compareDocumentPosition(el3) & Node.DOCUMENT_POSITION_PRECEDING);
+      if (beforeH1) {
+        if (hero2) return;
+        hero2 = true;
+        heroBanner(el3, banner, h1, document2);
+        return;
+      }
+      const above = el3.previousElementSibling;
+      makeHeading(el3, above?.tagName === "H2" ? "h3" : "h2", banner, document2);
+    });
+  }
+  function dropFontWords(main, document2) {
+    const skipped = [];
+    const optionsOf2 = (words) => {
+      const { classes, spacing } = parseMarker(words.join("-"));
+      return [...classes, ...spacing.map((pair) => pair.join(":"))].sort();
+    };
+    const permutations2 = (list) => list.length < 2 ? [list] : list.flatMap((item, i) => permutations2(
+      [...list.slice(0, i), ...list.slice(i + 1)]
+    ).map((rest) => [item, ...rest]));
+    const digitsLast2 = (words) => [...words.filter((w) => !/\d/.test(w)), ...words.filter((w) => /\d/.test(w))];
+    const rename2 = (name) => {
+      const words = name.split("-");
+      const rest = words.filter((w) => !FONTS.includes(w));
+      if (rest.length === words.length) return name;
+      if (!rest.length) return "";
+      const target = optionsOf2(words).filter((o) => !/^ts-(serif|sans)$/.test(o));
+      const tries = [rest, ...rest.length <= 6 ? permutations2(rest) : []].map(digitsLast2);
+      const spelled = tries.find((w) => JSON.stringify(optionsOf2(w)) === JSON.stringify(target));
+      return spelled ? spelled.join("-") : null;
+    };
+    const groups = /* @__PURE__ */ new Map();
+    const walker = document2.createTreeWalker(main, 4);
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      if (node.nodeValue.includes(":")) {
+        const group = node.parentElement.closest(BLOCKS) || main;
+        if (!groups.has(group)) groups.set(group, []);
+        groups.get(group).push(node);
+      }
+    }
+    groups.forEach((nodes) => {
+      const tokens = [];
+      nodes.forEach((node) => {
+        node.nodeValue.split(MARKER).reduce((offset, part) => {
+          if (part === ":end:" || START.test(part)) tokens.push({ node, offset, part });
+          return offset + part.length;
+        }, 0);
+      });
+      const stack = [];
+      tokens.forEach((token) => {
+        if (token.part === ":end:") {
+          const open = stack.pop();
+          if (open) token.open = open;
+        } else {
+          stack.push(token);
+        }
+      });
+      const edits = /* @__PURE__ */ new Map();
+      const edit = (token, text11) => {
+        if (!edits.has(token.node)) edits.set(token.node, []);
+        edits.get(token.node).push({ offset: token.offset, length: token.part.length, text: text11 });
+      };
+      tokens.filter((t) => t.part !== ":end:").forEach((token) => {
+        const name = token.part.match(START)[1];
+        const next = rename2(name);
+        if (next === name) return;
+        const end = tokens.find((t) => t.open === token);
+        if (next === null) {
+          skipped.push(token.part);
+        } else if (next === "") {
+          if (!end) return;
+          edit(token, "");
+          edit(end, "");
+        } else {
+          edit(token, `:start-${next}:`);
+        }
+      });
+      edits.forEach((list, node) => {
+        let value = node.nodeValue;
+        list.sort((a, b) => b.offset - a.offset).forEach(({ offset, length, text: text11 }) => {
+          value = value.slice(0, offset) + text11 + value.slice(offset + length);
+        });
+        node.nodeValue = value;
+      });
+    });
+    return skipped;
+  }
+
   // tools/importer/base/normalize.js
   var NBSP = "\xA0";
   var MAX_NBSP_RUN = 30;
   var HEADING = "h1, h2, h3, h4, h5, h6";
-  var key = (s) => (s || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+  var key2 = (s) => (s || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
   var inTable = (el3) => !!el3.closest("table");
-  function retag(el3, tag, document2) {
+  function retag2(el3, tag, document2) {
     const next = document2.createElement(tag);
     [...el3.attributes].forEach((a) => next.setAttribute(a.name, a.value));
     next.append(...el3.childNodes);
@@ -27656,7 +27915,7 @@ var CustomImportScript = (() => {
       list.replaceWith(h1);
       return h1;
     }
-    return retag(el3, "h1", document2);
+    return retag2(el3, "h1", document2);
   }
   function topHeading(main) {
     const h2 = main.querySelector("h2");
@@ -27666,7 +27925,7 @@ var CustomImportScript = (() => {
   function openingTitle(main, document2, title) {
     const first = [...main.querySelectorAll("p, li, h2, h3, h4, h5, h6")].find((el3) => el3.textContent.trim());
     if (first?.tagName !== "P") return null;
-    if (key(first.textContent) === key(title)) return first;
+    if (key2(first.textContent) === key2(title)) return first;
     const bold = first.firstElementChild;
     if (bold?.tagName !== "STRONG" || bold.nextElementSibling?.tagName !== "BR") return null;
     const h1 = document2.createElement("h1");
@@ -27679,13 +27938,13 @@ var CustomImportScript = (() => {
   function oneHeading(main, document2, sourceH1, promote) {
     let h1s = [...main.querySelectorAll("h1")];
     if (!h1s.length && (sourceH1.length || promote)) {
-      const wanted = sourceH1.map(key).filter(Boolean);
-      const matches = (el3) => wanted.includes(key(el3.textContent));
+      const wanted = sourceH1.map(key2).filter(Boolean);
+      const matches = (el3) => wanted.includes(key2(el3.textContent));
       const title = document2.title.replace(/\s*\|\s*Stryker\s*$/i, "");
       const candidate = [...main.querySelectorAll("p, h2, h3, h4, h5, h6")].find(matches) || heroHeadline(main) || (sourceH1.length ? main.querySelector("h2") : topHeading(main)) || promote && openingTitle(main, document2, title);
       if (candidate) h1s = [candidate.tagName === "H1" ? candidate : asHeading(candidate, document2)];
     }
-    h1s.slice(1).forEach((h) => retag(h, "h2", document2));
+    h1s.slice(1).forEach((h) => retag2(h, "h2", document2));
     return { chosen: h1s[0]?.textContent.replace(/\s+/g, " ").trim() || "", count: sourceH1.length };
   }
   function wholeWordLinks(main, document2) {
@@ -27750,8 +28009,8 @@ var CustomImportScript = (() => {
       if (meta.nextElementSibling && meta.nextElementSibling.tagName !== "HR") meta.after(hr());
     });
   }
-  var MARKER = /:(start-[a-z0-9-]+|end):/g;
-  var BLOCKS = "p, li, h1, h2, h3, h4, h5, h6, td, th";
+  var MARKER2 = /:(start-[a-z0-9-]+|end):/g;
+  var BLOCKS2 = "p, li, h1, h2, h3, h4, h5, h6, td, th";
   var SERIF = /-serif(?=-|$)/;
   var optionsOf = (words) => {
     const { classes, spacing } = parseMarker(words.join("-"));
@@ -27789,7 +28048,7 @@ var CustomImportScript = (() => {
     const reopen = (names) => names.map((n) => `:${n}:`).join("");
     const closeAll = (names) => ":end:".repeat(names.length);
     const track = (stack, value) => {
-      [...value.matchAll(MARKER)].forEach(([, name]) => {
+      [...value.matchAll(MARKER2)].forEach(([, name]) => {
         if (name === "end") stack.pop();
         else stack.push(name);
       });
@@ -27800,7 +28059,7 @@ var CustomImportScript = (() => {
           track(stack, node.nodeValue);
           return;
         }
-        if (node.nodeType !== 1 || node.matches(BLOCKS)) return;
+        if (node.nodeType !== 1 || node.matches(BLOCKS2)) return;
         if (!/^(STRONG|B)$/.test(node.tagName)) {
           walk(node, stack);
           return;
@@ -27823,7 +28082,7 @@ var CustomImportScript = (() => {
         node.after(document2.createTextNode(closeAll(bold) + reopen(outer)));
       });
     };
-    main.querySelectorAll(BLOCKS).forEach((el3) => {
+    main.querySelectorAll(BLOCKS2).forEach((el3) => {
       walk(el3, []);
       el3.normalize();
       const empty = /:start-[a-z0-9-]+::end:/;
@@ -27832,7 +28091,7 @@ var CustomImportScript = (() => {
           let value = n.nodeValue;
           while (empty.test(value)) value = value.replace(empty, "");
           n.nodeValue = value;
-        } else if (n.nodeType === 1 && !n.matches(BLOCKS)) clean7(n);
+        } else if (n.nodeType === 1 && !n.matches(BLOCKS2)) clean7(n);
       });
       clean7(el3);
     });
@@ -27886,13 +28145,17 @@ var CustomImportScript = (() => {
     });
     block.after(document2.createElement("hr"));
   }
-  function normalizeBase(main, document2, sourceH1, promote) {
+  function normalizeBase(main, document2, sourceH1, promote, banners2 = false) {
     unwrapNested(main);
     underscoreRules(main, document2);
     wholeWordLinks(main, document2);
     mergeBoldRuns(main, document2);
     strayMarkerColons(main, document2);
     boldOutOfSerif(main, document2);
+    if (banners2) {
+      bannerHeadings(main, document2);
+      dropFontWords(main, document2);
+    }
     placeholderSections(main, document2);
     breakableText(main, document2);
     const h1 = oneHeading(main, document2, sourceH1, promote);
@@ -27926,7 +28189,13 @@ var CustomImportScript = (() => {
       const group = groupOf(payload.url);
       const result = BUILDERS[group].transform(payload);
       result.forEach((r) => {
-        r.report.h1 = normalizeBase(r.element, payload.document, sourceH1, PROMOTE.has(group));
+        r.report.h1 = normalizeBase(
+          r.element,
+          payload.document,
+          sourceH1,
+          PROMOTE.has(group),
+          hasBanners(payload.url)
+        );
       });
       return result;
     }

@@ -3,7 +3,7 @@
  * Interventional Spine footnotes and event pages. Each group has its own page builder in base/;
  * the group is picked from the source URL (see base/shared.js).
  */
-import { groupOf } from './base/shared.js';
+import { groupOf, hasBanners } from './base/shared.js';
 import legal from './base/legal.js';
 import patents from './base/patents.js';
 import webinar from './base/webinar.js';
@@ -36,7 +36,13 @@ export default {
     const group = groupOf(payload.url);
     const result = BUILDERS[group].transform(payload);
     result.forEach((r) => {
-      r.report.h1 = normalizeBase(r.element, payload.document, sourceH1, PROMOTE.has(group));
+      r.report.h1 = normalizeBase(
+        r.element,
+        payload.document,
+        sourceH1,
+        PROMOTE.has(group),
+        hasBanners(payload.url),
+      );
     });
     return result;
   },

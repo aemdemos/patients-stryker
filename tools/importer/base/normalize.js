@@ -5,6 +5,7 @@
  * non-breaking spaces), which scrolls the page sideways on phones.
  */
 import { parseMarker } from '../../../scripts/span-markers.js';
+import { bannerHeadings, dropFontWords } from './banners.js';
 
 const NBSP = '\u00a0';
 const MAX_NBSP_RUN = 30;
@@ -373,14 +374,19 @@ function gatewayColumns(main, document) {
  * @param {Document} document the page's document
  * @param {string[]} sourceH1 texts of the source's H1s, read before the page is built
  * @param {boolean} promote give a page whose source has no H1 one from its hero or first heading
+ * @param {boolean} banners turn the page's large-headline banners into headings (#637)
  */
-export default function normalizeBase(main, document, sourceH1, promote) {
+export default function normalizeBase(main, document, sourceH1, promote, banners = false) {
   unwrapNested(main);
   underscoreRules(main, document);
   wholeWordLinks(main, document);
   mergeBoldRuns(main, document);
   strayMarkerColons(main, document);
   boldOutOfSerif(main, document);
+  if (banners) {
+    bannerHeadings(main, document);
+    dropFontWords(main, document);
+  }
   placeholderSections(main, document);
   breakableText(main, document);
   const h1 = oneHeading(main, document, sourceH1, promote);
