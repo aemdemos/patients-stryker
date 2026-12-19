@@ -159,11 +159,13 @@ try {
   await p.goto(`${base}/tools/review/index.html?page=${encodeURIComponent(B)}&mode=side#session=${encodeURIComponent(rev.token)}`);
   await p.waitForSelector('.rv-tags-btn');
   await p.click('.rv-tags-btn');
+  // (the colour's name as the review shows it now: people name the colours on Stage too)
+  const picked = (await p.textContent('.ui-tag-menu .ui-tag-item:nth-child(6) .ui-tag-name')).trim();
   await p.click('.ui-tag-menu .ui-tag-item:nth-child(6)');
   await p.keyboard.press('Escape');
   await p.waitForTimeout(3000);
   const line = await p.textContent('.rv-status-tags');
-  check('the review page: the page\'s tag under its status', /Blue/.test(line), line);
+  check('the review page: the page\'s tag under its status', line.includes(picked), `${line} (wanted ${picked})`);
   const ov2 = await (await fetch(`${WEB}/overview`, { headers: { 'x-review-invite': rev.token } })).json();
   check('… saved', JSON.stringify(ov2.pages.find((pg) => pg.page === B)?.tags) === '["blue"]', JSON.stringify(ov2.pages.find((pg) => pg.page === B)?.tags));
   check('no page errors', errors.length === 0, errors.join(' | '));

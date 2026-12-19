@@ -666,6 +666,11 @@ screen). After three rounds of mockups (`tools/review-mockups/`, local only) the
   then **Search for page(s)** as the first filter; both styles list the filters in the order Batch,
   Tag, Group, Owner, QA checklist, Template, Area, then the switches (only representative pages, new
   since my last visit); FILTERS and MANAGE in capitals.
+- **The review tool's Filter** (19 Dec 2026) in the same order and words: Clear all filters,
+  Search for page(s), Status (its ticks stand for the Status page's tiles), Sort, then Batch (a
+  dropdown now), Tag, Group, Owner, QA checklist, Template, Area, Only representative pages. Its
+  line on top ("Filtered: n") follows every change. The sorts are named as on the Status page's ⇅
+  (My team's turn first, Latest activity first, Page path, A–Z).
 - **The QA checklist filter** (here and in the review tool's Filter) asks plainly: Still to check
   (at least one of the ticked categories not checked yet) or All checked. Both are greyed out until a
   category is ticked (they do nothing without one), and each tick adds to the ticked ones.

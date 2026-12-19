@@ -20,6 +20,8 @@ function el(tag, attrs = {}, ...children) {
 }
 
 const SHOW_NAMES = 2;
+/** batch → batches, tag → tags */
+export const plural = (w) => (/(s|x|ch|sh)$/.test(w) ? `${w}es` : `${w}s`);
 
 // (a click elsewhere closes every open one: one listener for all of them, however often a panel
 // draws them again)
@@ -48,7 +50,7 @@ export default function multiSelect({
   let chosen = new Set(picked);
   const summary = el('summary', { class: 'ui-ms-sum' });
   const search = el('input', {
-    type: 'search', class: 'ui-ms-search', placeholder: `Search ${name.toLowerCase()}s`, 'aria-label': `Search the ${name.toLowerCase()} choices`,
+    type: 'search', class: 'ui-ms-search', placeholder: `Search ${plural(name.toLowerCase())}`, 'aria-label': `Search the ${name.toLowerCase()} choices`,
   });
   const items = el('div', { class: 'ui-ms-list', role: 'group', 'aria-label': name });
   const none = el('p', { class: 'ui-ms-none', hidden: true }, 'Nothing matches.');

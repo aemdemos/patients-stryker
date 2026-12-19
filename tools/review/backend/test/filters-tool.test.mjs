@@ -116,7 +116,7 @@ try {
   await tool.click('.rv-pick-path');
   // 3. the order, from the tool to the status page
   await tool.click('.rv-filter summary');
-  await tool.selectOption('.rv-filter-body select[aria-label="Order"]', 'path');
+  await tool.selectOption('.rv-filter-body select[aria-label="Sort"]', 'path');
   const order = await status.waitForFunction(() => document.querySelector('.sp-sort')?.dataset.order === 'path', null, { timeout: 10000 }).then(() => true).catch(() => false);
   check('the tool\'s order reaches the status page', order);
   // 4. several areas (15 Dec 2026: every filter of choices takes several, with a search box):
@@ -129,6 +129,8 @@ try {
     .map((l) => ({ value: l.querySelector('input').value, text: l.textContent, n: Number((l.textContent.match(/\((\d+)\)$/) || [])[1] || 0) }))
     .filter((a) => a.n > 0).slice(0, 2));
   await status.click('.st-f-area summary');
+  // (the search box takes the focus once the dropdown has opened)
+  await status.waitForFunction(() => document.activeElement?.classList.contains('ui-ms-search'), null, { timeout: 3000 }).catch(() => null);
   const open = await status.evaluate(() => ({ focused: document.activeElement?.classList.contains('ui-ms-search'), items: document.querySelectorAll('.st-f-area .ui-ms-item').length }));
   check('a filter of choices opens with its search box focused', open.focused && open.items >= 2, JSON.stringify(open));
   // (the first area's name typed: only it left, Enter ticks it)
@@ -158,7 +160,7 @@ try {
   const after = await tool.evaluate(() => ({ count: document.querySelector('.rv-count').textContent, on: document.querySelector('.rv-filter summary').classList.contains('rv-filter-on') }));
   check('Clear all in the tool: no filter on the status page either, every page in the tool', cleared && after.count.endsWith(`/ ${total}`) && !after.on, JSON.stringify(after));
   // (the order stays: it is no filter; back to the default)
-  await tool.selectOption('.rv-filter-body select[aria-label="Order"]', 'waiting');
+  await tool.selectOption('.rv-filter-body select[aria-label="Sort"]', 'waiting');
   check('no page errors', errors.length === 0, errors.join(' | '));
   await ctx.close();
 } finally {

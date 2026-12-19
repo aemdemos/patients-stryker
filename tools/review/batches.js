@@ -83,7 +83,8 @@ export const areaLabel = (area) => {
 
 // the orders of the page list, and each side's "what waits for me first"
 // (7 Dec 2026: by the page path, as the customer reads the pages; it was the title)
-export const ORDERS = { waiting: 'Assigned to me first', recent: 'Latest activity first', path: 'Page path (A–Z)' };
+// (the sorts, named as on the Status page's ⇅, 19 Dec 2026)
+export const ORDERS = { waiting: 'My team\'s turn first', recent: 'Latest activity first', path: 'Page path, A–Z' };
 export const STATE_ORDER = {
   reviewer: ['waiting-customer', 'waiting-aoe', 'in-review', 'resolved', 'approved', 'provisional', 'unreviewed', 'skipped', 'unpublished'],
   aoe: ['waiting-aoe', 'waiting-customer', 'in-review', 'resolved', 'approved', 'provisional', 'unreviewed', 'skipped', 'unpublished'],

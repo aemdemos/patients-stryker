@@ -43,7 +43,7 @@ import {
   setPeople, ownerChoices, ownerPicker, nameOf, myRef, SIDES,
 } from './owners.js';
 import mountViewTabs from './viewtabs.js';
-import multiSelect from './multiselect.js';
+import multiSelect, { plural } from './multiselect.js';
 
 const { hostname } = window.location;
 const LOCAL = ['localhost', '127.0.0.1'].includes(hostname) || /^preview-aemcoder\.adobe\.io$/.test(hostname);
@@ -883,7 +883,7 @@ function drawFacets(f = getFilters()) {
     const shownItems = open
       ? found : found.filter((c, i) => i < SHOWN_CHOICES || ticked.has(c.value));
     const search = items.length > 8 ? el('input', {
-      type: 'search', class: 'sp-facet-search', placeholder: `Search ${title.toLowerCase()}s`, 'aria-label': `Search the ${title.toLowerCase()} choices`, value: facetSearch[key] || '',
+      type: 'search', class: 'sp-facet-search', placeholder: `Search ${plural(title.toLowerCase())}`, 'aria-label': `Search the ${title.toLowerCase()} choices`, value: facetSearch[key] || '',
     }) : null;
     search?.addEventListener('input', () => {
       facetSearch[key] = search.value;
