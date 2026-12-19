@@ -5,7 +5,7 @@
  * non-breaking spaces), which scrolls the page sideways on phones.
  */
 import { parseMarker } from '../../../scripts/span-markers.js';
-import { bannerHeadings, dropFontWords } from './banners.js';
+import { bannerHeadings, dropFontWords, serifFixes } from './banners.js';
 
 const NBSP = '\u00a0';
 const MAX_NBSP_RUN = 30;
@@ -390,6 +390,7 @@ export default function normalizeBase(main, document, sourceH1, promote, banners
   placeholderSections(main, document);
   breakableText(main, document);
   const h1 = oneHeading(main, document, sourceH1, promote);
+  if (!banners) serifFixes(main, document);
   gatewayColumns(main, document);
   introToList(main);
   joinCardRows(main, document);

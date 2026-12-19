@@ -27939,6 +27939,90 @@ var CustomImportScript = (() => {
     });
     return skipped;
   }
+  var FONT_MARKER = /:start-(?:[a-z0-9]+-)*(?:serif|sans)(?:-[a-z0-9]+)*:/;
+  var hasFont = (el3) => FONT_MARKER.test(el3.textContent);
+  var TITLE_SIZES2 = HEADING_SIZES2.slice(HEADING_SIZES2.indexOf("xl"));
+  var MAX_TITLE = 60;
+  function segmentsOf(el3, document2) {
+    const stack = [];
+    const segs = [];
+    const walker = document2.createTreeWalker(el3, 4);
+    while (walker.nextNode()) {
+      const ok = walker.currentNode.nodeValue.split(MARKER).every((part) => {
+        const open = part.match(START);
+        if (open) stack.push(wordsOf(open[1]));
+        else if (part === ":end:") return !!stack.pop();
+        else if (part && !BLANK.test(part)) segs.push({ text: part, words: stack.flat() });
+        return true;
+      });
+      if (!ok) return null;
+    }
+    return stack.length ? null : segs;
+  }
+  function titleSize(el3, document2, serif) {
+    if (el3.tagName !== "P" || el3.closest("li") || el3.querySelector("a, img")) return "";
+    const segs = segmentsOf(el3, document2);
+    if (!segs?.length) return "";
+    const sizes = /* @__PURE__ */ new Set();
+    const ok = segs.every(({ words }) => {
+      if (!words.every((w) => FONTS.includes(w) || HEADING_SIZES2.includes(w))) return false;
+      const size = words.filter((w) => HEADING_SIZES2.includes(w));
+      if (new Set(size).size !== 1) return false;
+      sizes.add(size[0]);
+      return true;
+    });
+    const hasSerif = segs.some(({ words }) => words.includes("serif"));
+    const text11 = segs.map((s) => s.text).join("").replace(/\s+/g, " ").trim();
+    if (!ok || sizes.size !== 1 || hasSerif !== serif || !TITLE_SIZES2.includes([...sizes][0])) return "";
+    if (text11.length > MAX_TITLE || /\d/.test(text11) || /^["“‘]/.test(text11)) return "";
+    return [...sizes][0];
+  }
+  var balanced = (nodes) => {
+    let depth = 0;
+    return nodes.every((node) => (node.nodeValue || node.textContent).split(MARKER).every((part) => {
+      if (START.test(part)) depth += 1;
+      else if (part === ":end:") depth -= 1;
+      return depth >= 0;
+    })) && depth === 0;
+  };
+  function splitCopy(el3, document2) {
+    const kids = [...el3.childNodes];
+    const at = kids.findIndex((n, i) => i > 0 && n.nodeName === "BR");
+    if (at < 0) return;
+    const head = kids.slice(0, at);
+    const tail = kids.slice(at);
+    const plain = (nodes) => nodes.map((n) => n.textContent).join("").replace(/:[a-z0-9-]+:/g, "").trim();
+    if (plain(tail).length <= MAX_TITLE || !plain(head) || !balanced(head) || !balanced(tail)) return;
+    const p = document2.createElement("p");
+    p.append(...trimEnds(tail));
+    trimEnds(head);
+    el3.after(p);
+  }
+  function promoteTitle(el3, main, document2) {
+    const size = titleSize(el3, document2, true);
+    if (!size) return;
+    const next = el3.nextElementSibling;
+    if (next && titleSize(next, document2, false) === size) el3.append(document2.createElement("br"), ...next.childNodes);
+    if (next && !next.childNodes.length) next.remove();
+    const before = [...main.querySelectorAll(HEADINGS)].filter((h) => h.compareDocumentPosition(el3) & Node.DOCUMENT_POSITION_FOLLOWING).pop();
+    const block = el3.closest("table, .columns, .panel");
+    const inColumns = block?.matches(".columns") || /^columns/i.test(block?.querySelector("th")?.textContent || "");
+    const cellTitle = !el3.previousElementSibling && inColumns;
+    if (!mixedHeading(el3, document2)) return;
+    retag(el3, cellTitle && /^H[23]$/.test(before?.tagName) ? "h3" : "h2", document2);
+  }
+  function serifFixes(main, document2) {
+    [...main.querySelectorAll("p, h1, h2, h3, h4, h5, h6")].forEach((el3) => {
+      if (!el3.isConnected || !hasFont(el3)) return;
+      if (!el3.matches(HEADINGS)) {
+        promoteTitle(el3, main, document2);
+        return;
+      }
+      splitCopy(el3, document2);
+      if (hasFont(el3) && el3.textContent.replace(/:[a-z0-9-]+:/g, "").trim().length <= MAX_BANNER) fixHeading(el3, document2);
+    });
+    return dropFontWords(main, document2);
+  }
 
   // tools/importer/base/normalize.js
   var NBSP = "\xA0";
@@ -28239,6 +28323,7 @@ var CustomImportScript = (() => {
     placeholderSections(main, document2);
     breakableText(main, document2);
     const h1 = oneHeading(main, document2, sourceH1, promote);
+    if (!banners2) serifFixes(main, document2);
     gatewayColumns(main, document2);
     introToList(main);
     joinCardRows(main, document2);

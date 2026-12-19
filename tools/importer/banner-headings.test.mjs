@@ -44,15 +44,32 @@ out = clean(await run('<h1>Title</h1><p>:start-serif-hl3:Your OR.:end::start-hl3
 assert.ok(out.includes('<h2>:start-hl3:<em>Your OR.</em><strong>Your way</strong>:end:</h2>'), out);
 assert.ok(out.includes('<p>Some text</p>'), out);
 
-// without the flag nothing changes
-assert.strictEqual(
-  await page.evaluate(() => {
-    document.body.innerHTML = '<h1>T</h1><p>:start-serif-hl3:Big:end:</p>';
-    window.Normalize.default(document.body, document, '', false);
-    return document.body.innerHTML;
-  }),
-  '<h1>T</h1><p>:start-serif-hl3:Big:end:</p>',
-);
+// without the flag (#638): a page without a font word does not change, not even a mixed-size heading
+const runPlain = (html) => page.evaluate((h) => {
+  document.body.innerHTML = h;
+  window.Normalize.default(document.body, document, '', false);
+  return document.body.innerHTML;
+}, html);
+const plainPage = '<h1>T</h1><p>:start-hl3:Big:end:</p><h2>:start-xl:One<br>:end::start-l:Two:end:</h2>';
+assert.strictEqual(await runPlain(plainPage), plainPage);
+
+// a title-like line with a serif word becomes a heading (H3 as a column title under an H2), the existing H1 stays
+out = clean(await runPlain('<h1>Title</h1><div><p>:start-serif-xxl:Program overview:end:</p></div>'
+  + '<div class="columns"><div><div><p>:start-xxl-serif:Application link:end:</p><p>Text</p></div></div></div>'));
+assert.ok(out.includes('<h1>Title</h1>') && (out.match(/<h1/g) || []).length === 1, out);
+assert.ok(out.includes('<h2>:start-xxl:<em>Program overview</em>:end:</h2>'), out);
+assert.ok(out.includes('<h3>:start-xxl:<em>Application link</em>:end:</h3>'), out);
+
+// a pull quote, a figure and a long line stay paragraphs, the font word goes, a box marker keeps its options
+out = clean(await runPlain('<h1>T</h1><p>:start-xxxxl-serif:“Easier to put on.”:end:</p><p>:start-xxxl-serif:80:end:</p>'
+  + `<p>:start-xl-serif:${'Long line of text. '.repeat(5)}:end:</p><p>:start-box-blue-white-serif-xl:Label:end:</p>`));
+assert.ok(!/serif|<h[2-6]/.test(out), out);
+assert.ok(out.includes('<p>:start-xxxxl:“Easier to put on.”:end:</p>') && out.includes('<p>:start-xxxl:80:end:</p>'), out);
+assert.ok(out.includes('<p>:start-box-blue-white-xl:Label:end:</p>'), out);
+
+// a heading with copy after its title: the copy moves to a paragraph, no italic
+out = clean(await runPlain(`<h1>T</h1><h2>:start-hl2:<strong>Advancing</strong>:end:<br>:start-serif-hl2:${'It improves results. '.repeat(4)}:end:</h2>`));
+assert.ok(out.includes('</h2><p>:start-hl2:It improves') && !out.includes('<em>'), out);
 
 // decorated, the heading carries no serif class
 const classes = await page.evaluate((h) => {

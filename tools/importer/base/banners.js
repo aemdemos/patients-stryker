@@ -379,3 +379,114 @@ export function dropFontWords(main, document) {
   });
   return skipped;
 }
+
+/*
+ * Pages outside BANNER_PAGES: only elements that hold a font word are touched. Their headings get
+ * the banner mapping, short title-like lines become headings, the font word goes everywhere else.
+ */
+const FONT_MARKER = /:start-(?:[a-z0-9]+-)*(?:serif|sans)(?:-[a-z0-9]+)*:/;
+const hasFont = (el) => FONT_MARKER.test(el.textContent);
+const TITLE_SIZES = HEADING_SIZES.slice(HEADING_SIZES.indexOf('xl'));
+const MAX_TITLE = 60;
+
+// the text of an element with its marker words: [{ text, words }], null when the markers do not pair up
+function segmentsOf(el, document) {
+  const stack = [];
+  const segs = [];
+  const walker = document.createTreeWalker(el, 4);
+  while (walker.nextNode()) {
+    const ok = walker.currentNode.nodeValue.split(MARKER).every((part) => {
+      const open = part.match(START);
+      if (open) stack.push(wordsOf(open[1]));
+      else if (part === ':end:') return !!stack.pop();
+      else if (part && !BLANK.test(part)) segs.push({ text: part, words: stack.flat() });
+      return true;
+    });
+    if (!ok) return null;
+  }
+  return stack.length ? null : segs;
+}
+
+/*
+ * The size of a one-line title: a paragraph (not in a list, no link) wholly inside markers of font
+ * and one size words (xl or larger), short, without digits (figures, dates) or a leading quotation
+ * mark (pull quote). With `serif` false the line must not hold a font word (a line joining a title).
+ */
+function titleSize(el, document, serif) {
+  if (el.tagName !== 'P' || el.closest('li') || el.querySelector('a, img')) return '';
+  const segs = segmentsOf(el, document);
+  if (!segs?.length) return '';
+  const sizes = new Set();
+  const ok = segs.every(({ words }) => {
+    if (!words.every((w) => FONTS.includes(w) || HEADING_SIZES.includes(w))) return false;
+    const size = words.filter((w) => HEADING_SIZES.includes(w));
+    if (new Set(size).size !== 1) return false;
+    sizes.add(size[0]);
+    return true;
+  });
+  const hasSerif = segs.some(({ words }) => words.includes('serif'));
+  const text = segs.map((s) => s.text).join('').replace(/\s+/g, ' ').trim();
+  if (!ok || sizes.size !== 1 || hasSerif !== serif || !TITLE_SIZES.includes([...sizes][0])) return '';
+  if (text.length > MAX_TITLE || /\d/.test(text) || /^["“‘]/.test(text)) return '';
+  return [...sizes][0];
+}
+
+const balanced = (nodes) => {
+  let depth = 0;
+  return nodes.every((node) => (node.nodeValue || node.textContent).split(MARKER).every((part) => {
+    if (START.test(part)) depth += 1;
+    else if (part === ':end:') depth -= 1;
+    return depth >= 0;
+  })) && depth === 0;
+};
+
+// the lines of a heading after a line break that are copy, not title, move to a paragraph under it
+function splitCopy(el, document) {
+  const kids = [...el.childNodes];
+  const at = kids.findIndex((n, i) => i > 0 && n.nodeName === 'BR');
+  if (at < 0) return;
+  const head = kids.slice(0, at);
+  const tail = kids.slice(at);
+  const plain = (nodes) => nodes.map((n) => n.textContent).join('').replace(/:[a-z0-9-]+:/g, '').trim();
+  if (plain(tail).length <= MAX_TITLE || !plain(head) || !balanced(head) || !balanced(tail)) return;
+  const p = document.createElement('p');
+  p.append(...trimEnds(tail));
+  trimEnds(head);
+  el.after(p);
+}
+
+function promoteTitle(el, main, document) {
+  const size = titleSize(el, document, true);
+  if (!size) return;
+  const next = el.nextElementSibling;
+  if (next && titleSize(next, document, false) === size) el.append(document.createElement('br'), ...next.childNodes);
+  if (next && !next.childNodes.length) next.remove();
+  const before = [...main.querySelectorAll(HEADINGS)]
+    .filter((h) => h.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING).pop();
+  // the title of a column cell under an H2 / H3 is an H3, any other title an H2
+  const block = el.closest('table, .columns, .panel');
+  const inColumns = block?.matches('.columns') || /^columns/i.test(block?.querySelector('th')?.textContent || '');
+  const cellTitle = !el.previousElementSibling && inColumns;
+  if (!mixedHeading(el, document)) return;
+  retag(el, cellTitle && /^H[23]$/.test(before?.tagName) ? 'h3' : 'h2', document);
+}
+
+/**
+ * Headings with a font word get the banner mapping, title-like lines become headings, and the font
+ * word goes from every other marker.
+ * @param {Element} main the built page
+ * @param {Document} document the page's document
+ * @returns {string[]} markers that could not lose their font word
+ */
+export function serifFixes(main, document) {
+  [...main.querySelectorAll('p, h1, h2, h3, h4, h5, h6')].forEach((el) => {
+    if (!el.isConnected || !hasFont(el)) return;
+    if (!el.matches(HEADINGS)) {
+      promoteTitle(el, main, document);
+      return;
+    }
+    splitCopy(el, document);
+    if (hasFont(el) && el.textContent.replace(/:[a-z0-9-]+:/g, '').trim().length <= MAX_BANNER) fixHeading(el, document);
+  });
+  return dropFontWords(main, document);
+}
