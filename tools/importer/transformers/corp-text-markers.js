@@ -41,6 +41,17 @@ export function stdProductPage(doc) {
 }
 
 /**
+ * Whether the page is imported by the base template's import script (import-base.js marks the
+ * document), in the staging build. Base pages take the product-page exceptions below that
+ * apply to standard blocks; no other template's output changes.
+ * @param {Document} doc The source document
+ * @returns {boolean}
+ */
+export function baseImportPage(doc) {
+  return STD_DRAFT_IMPORT && doc?.body?.getAttribute('data-import-template') === 'base';
+}
+
+/**
  * Whether the rules made for the review run of pages of other templates (STD_REVIEW_PAGES)
  * apply: those rules leave every other build's output as it was, product pages' too.
  * @param {Document} doc The source document

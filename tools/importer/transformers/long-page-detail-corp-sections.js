@@ -48,10 +48,12 @@ import PRODUCT_XFS from '../product-detail-xf.js';
 import REVIEW_XFS from '../review-pages-xf.js';
 import SLIDE_XFS from '../product-detail-slide-xf.js';
 import {
-  STD_DRAFT_IMPORT, STD_REVIEW_IMPORT, stdProductPage, stdReviewPage,
+  STD_DRAFT_IMPORT, STD_REVIEW_IMPORT, baseImportPage, stdProductPage, stdReviewPage,
 } from './corp-text-markers.js';
 
-const TEMPLATES = ['long-page-detail-corp', 'long-page-detail-corp-fragments'];
+const TEMPLATES = ['long-page-detail-corp', 'long-page-detail-corp-fragments', 'base'];
+// templates whose rich-text title is only a source H1 (a lower heading keeps its level)
+const H1_TITLE_ONLY = ['base'];
 
 // a source data table as a Table block (staging build only, dataTables)
 const STD_TABLE = 'table[data-std-table]';
@@ -797,10 +799,14 @@ function sectionTitles(main, doc) {
       // (blocks/sticky-nav reads .section[data-anchor]); the id the jump bar links to
       const label = STD_DRAFT_IMPORT && (title.getAttribute('data-title') || '').trim();
       if (label) spacer.setAttribute('data-anchor', label.toLowerCase().replace(/[^0-9a-z]/gi, '-').replace(/-+/g, '-').replace(/^-|-$/g, ''));
+      // a jump target (`data-section-id`, set by a page builder) stays the Section Metadata `Id`
+      if (title.hasAttribute('data-section-id')) spacer.setAttribute('data-section-id', title.getAttribute('data-section-id'));
       title.replaceWith(spacer);
       return;
     }
-    title.replaceWith(richText(doc, nodes));
+    const box = richText(doc, nodes);
+    if (title.hasAttribute('data-section-id')) box.setAttribute('data-section-id', title.getAttribute('data-section-id'));
+    title.replaceWith(box);
   });
 }
 
@@ -892,7 +898,24 @@ function marketoBlock(container, doc) {
     ['Munchkin ID', form.getAttribute('data-marketo-munchkin-id') || ''],
     ['Form ID', form.getAttribute('data-marketo-form-id') || ''],
   ];
-  return WebImporter.Blocks.createBlock(doc, { name: 'Marketo Form', cells });
+  // a page builder may ask for the Altcha captcha rows (`data-captcha`) the corp form pages carry
+  if (container.matches('[data-captcha]') || container.querySelector('[data-captcha]')) {
+    cells.push(
+      ['Captcha Script', 'https://www.stryker.com/etc.clientlibs/stryker/components/content/altcha/altcha.js'],
+      ['Captcha Challenge URL', 'https://www.stryker.com/bin/stryker/captcha/challenge'],
+    );
+  }
+  const variants = (container.matches('[data-form-variants]') ? container : container.querySelector('[data-form-variants]'))
+    ?.getAttribute('data-form-variants');
+  const block = WebImporter.Blocks.createBlock(doc, {
+    name: variants ? `Marketo Form (${variants})` : 'Marketo Form',
+    cells,
+  });
+  // a page builder may ask for the section style of the form (`data-form-style`)
+  const style = (container.matches('[data-form-style]') ? container : container.querySelector('[data-form-style]'))
+    ?.getAttribute('data-form-style');
+  if (style) block.setAttribute('data-section-style', style);
+  return block;
 }
 
 const CELL_COMPONENTS = [
@@ -954,6 +977,53 @@ function linkedImage(component) {
  */
 function stackRow(columns) {
   return columns.length === 4 && columns.every((col) => !/\bcol-xs-([1-9]|1[01])\b/.test(col.className));
+}
+
+/**
+ * A four-column row of link directories (the country lists of Select your location): no
+ * media, at least two links in every filled column. It is `link-groups` (normal flow), not a
+ * `stack` of image / name tiles whose cells have three rows.
+ */
+function linkDirectory(columns) {
+  const filled = columns.filter((col) => text(col));
+  return columns.length === 4 && filled.length === 4
+    && filled.every((col) => !col.querySelector('img, iframe, video, [data-asset-path]')
+      && col.querySelectorAll('a[href]').length >= 2);
+}
+
+/**
+ * The link paragraphs of a link-directory cell as one bullet list (`link-groups` styles the
+ * list items); the bold and underline the paragraphs carry are the link style of the list.
+ */
+function linkLists(nodes, doc) {
+  // a paragraph of links and the separators between them
+  const linkLine = (n) => {
+    if (n.nodeName !== 'P' || !n.querySelector('a[href]')) return false;
+    const rest = n.cloneNode(true);
+    rest.querySelectorAll('a').forEach((a) => a.remove());
+    return !/[\p{L}\p{N}]/u.test(rest.textContent);
+  };
+  const out = [];
+  nodes.forEach((n) => {
+    if (!linkLine(n)) {
+      out.push(n);
+      return;
+    }
+    n.querySelectorAll('a').forEach((a) => {
+      const label = text(a);
+      a.textContent = label;
+      a.closest('strong, b, u')?.replaceWith(a);
+    });
+    let list = out[out.length - 1];
+    if (!list || list.nodeName !== 'UL') {
+      list = doc.createElement('ul');
+      out.push(list);
+    }
+    const li = doc.createElement('li');
+    li.append(...n.childNodes);
+    list.append(li);
+  });
+  return out;
 }
 
 /**
@@ -1103,6 +1173,9 @@ export function markCentredRows(document) {
     if (valignMiddle(filled)) colctrl.setAttribute('data-std-valign', 'middle');
   });
 }
+
+// base pages: the dark grey 40% image border (img.bor-dark_gray_40T) is the standard image border
+const baseDarkBorder = (columns) => columns.some((col) => col.querySelector('.c-standalone-image img[class*="bor-dark_gray"]'));
 
 function imageBorder(columns) {
   const colours = columns.flatMap((col) => [...col.querySelectorAll('.c-standalone-image img[class*="bor-"]')]
@@ -1740,12 +1813,16 @@ function tileCards(cells, variant, doc, colours = []) {
   const boxed = names.some((v) => v.startsWith('box-') && v !== 'box-first')
     && (cells.length !== 2 || names.includes('box-all'));
   const same = units.length > 0 && units.every((u) => u === units[0]);
-  if (!same || (filled.length < 3 && !(filled.length === 2 && boxed))) return null;
+  // base pages: a lone bordered image-and-text card (the evidence studies) is a one-card block
+  const lone = baseImportPage(doc) && filled.length === 1 && names.includes('image-border') && units[0] === 'tmt';
+  if (!same || (filled.length < 3 && !(filled.length === 2 && boxed) && !lone)) return null;
   if (!/^t?m?t?$/.test(units[0]) || names.some((v) => TILE_NOT.test(v))) return null;
   // product pages: four text columns (stryker.com LIFEPAK 35 "Explore / Learn / Support /
   // More" link lists, col-sm-3: 4 per row, 2 on phones) stay Columns, whose four cells give
   // that layout (Cards text has no four per row)
-  if (stdProductPage(doc) && units[0] === 't' && cells.length === 4) return null;
+  if ((stdProductPage(doc) || baseImportPage(doc)) && units[0] === 't' && cells.length === 4) return null;
+  // base pages: a box on one cell (not every cell) stays that cell's Columns box, not a box on every card
+  if (baseImportPage(doc) && boxed && !names.includes('box-all')) return null;
   // a colour per card (a different box colour in each cell): each card row opens with its
   // colour cell (cards-corp.js), when every card has one
   const filledColours = cells.map((c, i) => (tileParts(c).length ? colours[i] || '' : null))
@@ -2174,8 +2251,12 @@ function reviewColumnRows(main, doc) {
       layout = { 4: 'columns-33-67', 6: 'columns-50-50', 8: 'columns-67-33' }[
         [4, 6, 8].reduce((x, y) => (Math.abs(y - first) < Math.abs(x - first) ? y : x))];
     }
-    const variant = [layout, linked ? 'media-pair' : '', stackRow(columns) ? 'stack' : '', boxes,
-      imageBorder(columns), centred ? 'text-center' : '', firstRule ? 'left-border-bottom' : '',
+    // base pages: a row of link directories (Select your location) is `link-groups`, each link line a list item
+    const directory = baseImportPage(doc) && stackRow(columns) && linkDirectory(columns);
+    const variant = [layout, linked ? 'media-pair' : '', directory ? 'link-groups' : '',
+      stackRow(columns) && !directory ? 'stack' : '', boxes,
+      imageBorder(columns) || (baseImportPage(doc) && baseDarkBorder(columns) ? 'image-border' : ''),
+      centred ? 'text-center' : '', firstRule ? 'left-border-bottom' : '',
       // (product pages: the row's image columns; an icon beside its text, Sage CHG cloths' 25+)
       stdProductPage(doc) && smallImages(filled.filter((col) => col.querySelector('.c-standalone-image img')))
         ? 'image-centre' : '',
@@ -2184,6 +2265,7 @@ function reviewColumnRows(main, doc) {
       colctrl.getAttribute('data-columns') === 'accordions' ? 'accordions' : '']
       .filter(Boolean).join(', ');
     const cells = columns.map((col) => cellNodes(col, doc));
+    if (directory) cells.forEach((nodes, i) => { cells[i] = linkLists(nodes, doc); });
     const style = rowCopyStyle(cells, doc);
     // each column's own box colour (a colour per card), in review
     const colours = STD_DRAFT_IMPORT && !boxes ? columns.map((col) => {
@@ -2279,7 +2361,8 @@ function columnRows(main, doc) {
       .filter((c) => c.closest('.colctrl') === colctrl && (text(c) || c.matches('.sectionseparator'))) : [];
     const firstRule = parts.length > 1 && parts[parts.length - 1].matches('.sectionseparator');
     const variant = [COLUMN_VARIANTS[key], linked ? 'media-pair' : '', captioned ? 'image-captions' : '',
-      stackRow(columns) ? 'stack' : '',
+      stackRow(columns) && linkDirectory(columns) ? 'link-groups' : '',
+      stackRow(columns) && !linkDirectory(columns) ? 'stack' : '',
       stackRow(columns) && mediaTextRow(columns) ? 'media-text' : '', boxes,
       firstRule ? 'left-border-bottom' : '',
       filled.length > 1 && rightColumn(columns[columns.length - 1]) && !rightColumn(columns[0]) ? 'right-last' : '',
@@ -2412,7 +2495,8 @@ const isMediaCell = (td) => !td.textContent.trim() || (td.querySelector(MEDIA)
  * (on phones each image then its own name). The rows also share the section style.
  */
 function gridRows(main) {
-  const isColumns = (el) => el && el.matches('table[data-keep="section"]')
+  // `data-no-merge`: a block that stays on its own (one hero carousel slide per section)
+  const isColumns = (el) => el && el.matches('table[data-keep="section"]:not([data-no-merge])')
     && /^Columns\b/.test(text(tableRows(el)[0] || el));
   const empty = (el) => !text(el) && !el.querySelector(`${MEDIA}, table, form, hr, .sectionseparator`)
     && !el.matches('[data-keep], .sectionseparator, hr');
@@ -2878,7 +2962,7 @@ export default function transform(hookName, element, payload) {
   // images with a border class (img.bor-dark_gray_40T: environmental programs' maps), marked
   // on their component before the image classes go (borderedImages; the review build: the
   // Columns image border option, reviewColumnRows)
-  if (!STD_DRAFT_IMPORT) {
+  if (!STD_DRAFT_IMPORT || baseImportPage(doc)) {
     main.querySelectorAll('.c-standalone-image img[class*="bor-"]').forEach((img) => {
       img.closest('.c-standalone-image').setAttribute('data-image-border', '');
     });
@@ -2935,7 +3019,8 @@ export default function transform(hookName, element, payload) {
   // fragment document: its page has the title (a Virtual Learning Center video title stays
   // the underlined Heading 2 it is on the page)
   const isFragment = payload.template.name === 'long-page-detail-corp-fragments';
-  let firstTitle = !hasTitle && !isFragment && [...main.querySelectorAll('.c-largeheadline, .c-rich-text-editor :is(h1, h2, h3, h4, h5, h6)')]
+  const titleHeadings = H1_TITLE_ONLY.includes(payload.template.name) ? 'h1' : ':is(h1, h2, h3, h4, h5, h6)';
+  let firstTitle = !hasTitle && !isFragment && [...main.querySelectorAll(`.c-largeheadline, .c-rich-text-editor ${titleHeadings}`)]
     .find((el) => text(el) && !el.closest('.h1-title'));
   const firstHeadline = firstTitle && firstTitle.matches('.c-largeheadline') ? firstTitle : null;
   if (firstTitle && !firstHeadline) firstTitle = titleFromHeading(firstTitle, doc);

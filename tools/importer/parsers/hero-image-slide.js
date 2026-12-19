@@ -1,6 +1,8 @@
 /* eslint-disable */
 /* global WebImporter */
-import { STD_DRAFT_IMPORT, stdProductPage, stdReviewPage } from '../transformers/corp-text-markers.js';
+import {
+  STD_DRAFT_IMPORT, baseImportPage, stdProductPage, stdReviewPage,
+} from '../transformers/corp-text-markers.js';
 import {
   dropColourTags, introCopy, productSlide, sizeBrackets, slideOptions, slideVideo, takeStripe,
 } from '../hero-corp-std-import.js';
@@ -49,9 +51,13 @@ function headline(overlay, document) {
   const lineEls = [...overlay.querySelectorAll('.line')];
   let lines = headings.length ? headings : [...overlay.querySelectorAll('.line, p')];
   const product = STD_DRAFT_IMPORT && stdProductPage(document);
-  if (headings.length && lineEls.length && product) {
-    // in review (product pages): every heading and paragraph of each line, in order (TPX HD's
-    // "Total Joint and Trauma" heading and its "Prepares you to perform at your best" line)
+  // base-template pages (base/forms.js sets data-keep-hero-copy): the copy of a line is kept
+  // like on product pages — the Code of Conduct intro paragraph sits in the H1's line
+  const keepCopy = STD_DRAFT_IMPORT && document.body.hasAttribute('data-keep-hero-copy');
+  if (headings.length && lineEls.length && (product || keepCopy)) {
+    // in review (product pages and base pages): every heading and paragraph of each line, in
+    // order (TPX HD's "Total Joint and Trauma" heading and its "Prepares you to perform at your
+    // best" line)
     lines = lineEls.flatMap((line) => {
       const parts = [...line.querySelectorAll('h1, h2, h3, h4, h5, h6, p')]
         .filter((el) => !el.parentElement.closest('h1, h2, h3, h4, h5, h6, p'));
@@ -270,7 +276,7 @@ export default function parse(element, context) {
   // review build (standardised pages): a slide holding only an ambient Dynamic Media video
   // (Connected OR) is an image slide with a video background; its poster frame is the image
   let ambient = '';
-  if (!first && stdReviewPage(document)) {
+  if (!first && (stdReviewPage(document) || baseImportPage(document))) {
     // (the video component may already be a Video block: its Dynamic Media link)
     const link = [...slide.querySelectorAll('table a[href*=".m3u8"]')]
       .map((a) => a.getAttribute('href').match(/\/is\/content\/(.+?)\.m3u8/)).find(Boolean);
@@ -426,7 +432,15 @@ export default function parse(element, context) {
         'text-lower', 'mobile-below', 'mobile-above'];
       options.splice(0, options.length, ...options.filter((o) => !placed.includes(o)), 'text-right', 'text-top', 'mobile-above');
     }
-    const video = slideVideo(slide) || ambient;
+    // base pages: the slide's video, already a Video block when the page is built, plays behind the
+    // headline (its block leaves the page)
+    let held = '';
+    if (baseImportPage(document)) {
+      const block = [...slide.querySelectorAll('table')].find((t) => t.querySelector('a[href*=".m3u8"]'));
+      held = block ? block.querySelector('a[href*=".m3u8"]').getAttribute('href') : '';
+      block?.remove();
+    }
+    const video = slideVideo(slide) || ambient || held;
     if (video) {
       const a = document.createElement('a');
       a.setAttribute('href', video);

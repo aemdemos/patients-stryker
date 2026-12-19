@@ -2877,3 +2877,232 @@ body.corp .columns.footnote-last.block > div > div > .prosemirror-editor:has(p:n
     padding-inline: 0;
   }
 }
+
+/* ---- kept for the standardised base pages (stryker.com legal, patents, webinar, people and
+   events pages): looks the Block options vocabulary has no choice for. Each class is one the
+   base importer writes only on those pages (`color-heads` is the `blue-lead` choice) ---- */
+
+/* thumb-list: a thumbnail with a 1px frame, its Bold H3 title and the copy under it (webinar
+   panels) */
+body.corp.standardised .columns.thumb-list.block h3 {
+  font-size: var(--body-font-size-m);
+  line-height: var(--heading-line-height-h4);
+}
+
+@media (width >= 600px) {
+  body.corp.standardised .columns.thumb-list.block h3 {
+    font-size: var(--heading-font-size-m);
+  }
+
+  body.corp.standardised .columns.columns-58-42.block > div > div:first-child {
+    flex: 0 0 58.333%;
+  }
+
+  body.corp.standardised .columns.columns-58-42.block > div > div:last-child {
+    flex: 0 0 41.667%;
+  }
+}
+
+/* large-headline: a Bold + Underline link on its own line (link-strong CTA) stays at the 14px corp size */
+body.corp.standardised .columns.thumb-list.block h3 + p {
+  font-family: var(--heading-font-family);
+}
+
+body.corp.standardised .columns.thumb-list.block :is(h3 + p, h3 + p + p) {
+  font-size: var(--body-font-size-l);
+  line-height: var(--body-line-height-l);
+}
+
+/* no-stack: cells stay side by side on phones (stryker.com board committees, three columns
+   at 375px) */
+body.corp.standardised .columns.no-stack > div {
+  flex-flow: row nowrap;
+}
+
+/* ---- cells ---- */
+body.corp.standardised .columns.no-stack > div > div {
+  flex: 1 1 0;
+}
+
+body.corp.standardised .columns.striped > div > div + div {
+  margin-top: var(--space-section-l);
+}
+
+body.corp.standardised .columns.striped > div > div:first-child {
+  margin-top: calc(var(--space-section-l) - var(--space-block));
+}
+
+@media (width >= 1200px) {
+  body.corp.standardised .columns.striped > div > div + div,
+  body.corp.standardised .columns.striped > div > div:first-child {
+    margin-top: 0;
+  }
+}
+
+body.corp.standardised .columns.no-stack.names.block > div > div > p:last-child {
+  font-family: var(--heading-font-family);
+  font-size: var(--body-font-size-l);
+  line-height: var(--corp-paragraph-line-height-serif-l-nested);
+}
+
+/* contact-lines: a bold body-font label over its data lines (Futura from 900px), phone links
+   in the text colour */
+body.corp.standardised .columns.contact-lines.block h4:has(+ p) {
+  margin-bottom: 0;
+  font-family: var(--body-font-family);
+  font-weight: var(--font-weight-bold);
+  font-size: var(--body-font-size-m);
+}
+
+body.corp.standardised .columns.contact-lines.block a[href^="tel:"] {
+  color: inherit;
+}
+
+@media (width >= 900px) {
+  body.corp.standardised .columns.contact-lines.block h4:has(+ p) {
+    font-family: var(--display-font-family);
+    font-size: var(--heading-font-size-m);
+  }
+}
+
+/* arrow-links: an underlined bold link is an uppercase Futura text link with a trailing arrow */
+body.corp.standardised .columns.arrow-links.block p:has(> strong a > u) > strong {
+  color: var(--link-color);
+}
+
+body.corp.standardised .columns.arrow-links.block p:has(> strong a > u) > strong a:any-link {
+  color: var(--link-color);
+  font-family: var(--display-font-family);
+  font-size: inherit;
+  line-height: inherit;
+  text-transform: uppercase;
+}
+
+body.corp.standardised .columns.arrow-links.block p:has(> strong a > u) > strong a:any-link:is(:hover, :focus-visible) {
+  color: var(--color-primary-pressed);
+}
+
+body.corp.standardised .columns.arrow-links.block p:has(> strong a > u) > strong a:any-link u {
+  text-decoration: none;
+}
+
+body.corp.standardised .columns.arrow-links.block p:has(> strong a > u) > strong a:any-link::after {
+  content: "";
+  display: inline-block;
+  margin-inline-start: calc(var(--space-block) * 0.4);
+  border-style: solid;
+  border-width: 6px 0 6px 6px;
+  border-color: transparent transparent transparent currentcolor;
+}
+
+/* names (with no-stack): a Futura 21px label over 17.5px Egyptienne names (committee lists) */
+body.corp.standardised .columns.no-stack.names.block > div > div > p:first-child strong {
+  font-size: var(--body-font-size-xl);
+  line-height: var(--heading-line-height);
+}
+
+body.corp.standardised .columns.thumb-list.block .columns-img-col img {
+  border: 1px solid var(--color-black);
+  box-sizing: border-box;
+}
+
+body.corp.standardised main .columns.striped.block > div > div > p:first-child {
+  text-align: center;
+}
+
+body.corp.standardised main .columns.striped.block > div > div > p strong {
+  font-size: calc(1.25 * var(--body-font-size-m));
+  color: var(--color-navy-bright);
+}
+
+body.corp.standardised main .columns.striped.block > div > div:nth-child(2) > p strong {
+  color: var(--color-purple);
+}
+
+body.corp.standardised main .columns.striped.block > div > div:nth-child(3) > p strong {
+  color: var(--color-primary);
+}
+
+body.corp.standardised main .columns.striped.block > div > div > ul {
+  margin-block: 0;
+  padding: 0;
+  list-style: none;
+}
+
+body.corp.standardised main .columns.striped.block > div > div > ul > li {
+  padding: var(--corp-table-cell-padding);
+  line-height: var(--body-line-height);
+}
+
+body.corp.standardised main .columns.striped.block > div > div > ul > li:nth-child(odd) {
+  background-color: var(--corp-table-stripe);
+}
+
+body.corp.standardised main .columns.striped.block > div > div > ul > li strong {
+  font-family: var(--body-font-family);
+}
+
+/* stack with two cells (stryker.com col-md-6 col-lg-3, the MRI button pair): one per row below 900px,
+   half the row each from 900px, a quarter each from 1200px */
+@media (width >= 600px) {
+  body.corp.standardised .columns.stack.columns-2-cols > div {
+    flex-direction: column;
+  }
+
+  body.corp.standardised .columns.stack.columns-2-cols > div > div {
+    flex: 0 0 auto;
+  }
+
+  body.corp.standardised .columns.stack.columns-50-50.columns-2-cols > div {
+    align-items: stretch;
+  }
+}
+
+@media (width >= 900px) {
+  body.corp.standardised .columns.stack.columns-2-cols > div {
+    flex-direction: row;
+  }
+
+  body.corp.standardised .columns.stack.columns-2-cols > div > div {
+    flex-basis: 50%;
+  }
+
+  body.corp.standardised .columns.stack.columns-50-50.columns-2-cols > div {
+    align-items: flex-start;
+  }
+}
+
+@media (width >= 1200px) {
+  body.corp.standardised .columns.stack.columns-2-cols > div > div {
+    flex-basis: 25%;
+  }
+}
+
+@media (width >= 1200px) {
+  body.corp.standardised .columns.stack.columns-50-50.columns-2-cols > div > div {
+    flex-basis: 50%;
+  }
+}
+
+/* striped: the stryker.com AEM grid keeps these three cells stacked up to 1200px */
+@media (width >= 600px) {
+  body.corp.standardised .columns.striped > div {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  body.corp.standardised .columns.striped > div > div {
+    flex: 0 0 auto;
+  }
+}
+
+@media (width >= 1200px) {
+  body.corp.standardised .columns.striped > div {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+
+  body.corp.standardised .columns.striped > div > div {
+    flex: 1 1 0;
+  }
+}

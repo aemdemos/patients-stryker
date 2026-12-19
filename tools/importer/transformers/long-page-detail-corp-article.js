@@ -56,7 +56,9 @@
  */
 
 import { videoLink } from '../parsers/video.js';
-import { STD_DRAFT_IMPORT, stdProductPage, stdReviewPage } from './corp-text-markers.js';
+import {
+  STD_DRAFT_IMPORT, baseImportPage, stdProductPage, stdReviewPage,
+} from './corp-text-markers.js';
 import { SECTION_OPTIONS } from '../../block-options/options.js';
 
 const SOURCE_ORIGIN = 'https://www.stryker.com';
@@ -119,6 +121,7 @@ function absoluteAsset(href) {
  */
 function newTabHref(source, href) {
   if (!href || href.includes('#') || /^(mailto|tel):/i.test(href)) return href;
+  if (source.hasAttribute('data-same-tab')) return href;
   const isPdf = /\.pdf(\?|$)/i.test(href);
   const newTab = (source.getAttribute('target') || '').toLowerCase() === '_blank';
   return isPdf || newTab ? `${href}#_blank` : href;
@@ -2310,7 +2313,7 @@ function stdSectionStyle(section, labels) {
       // (stryker.com bg-white headlines draw nothing; Pangea "Related products", "Contact us")
       const coloured = styles.some((o) => o !== st && SECTION_OPTIONS.aliases[o]);
       const doc = elements[0] && elements[0].ownerDocument;
-      if (!coloured && !stdProductPage(doc)) out.push('box-white');
+      if (!coloured && !stdProductPage(doc) && !baseImportPage(doc)) out.push('box-white');
       return;
     }
     if (st === 'body-font-bold') {
@@ -2365,13 +2368,14 @@ function stdDropSpacers(sections) {
     if (sec.kind === 'spacer' && !sec.nodes.length && !sec.keepSpacer) {
       const next = sections.slice(i + 1).find((s) => s.nodes.length);
       if (sec.anchor && next) next.anchor = [sec.anchor, next.anchor].filter(Boolean).join(', ');
+      if (sec.id && next && !next.id) next.id = sec.id;
       // a rule the spacer carried goes to the next section too
       if (/\b(separator|divider)\b/.test(sec.style || '') && next) {
         // (a rule across the window stays across the window)
         const full = /\bseparator-full\b/.test(sec.style) ? 'separator, separator-full' : 'separator';
         next.style = [full, next.style].filter(Boolean).join(', ');
       }
-      if (!sec.anchor || next) sections.splice(i, 1);
+      if ((!sec.anchor && !sec.id) || next) sections.splice(i, 1);
     }
   }
 }
@@ -2577,6 +2581,7 @@ export default function buildArticle(element, {
         style: separatorNext ? `${separatorNext}, spacer${wide}` : `spacer${wide}`,
         nodes: [],
         ...(anchor ? { anchor } : {}),
+        id: component.getAttribute('data-section-id') || undefined,
       });
       separatorNext = false;
       current = null;
@@ -2825,10 +2830,13 @@ export default function buildArticle(element, {
       : { nodes: headlineNodes(component, doc), centred: false };
     const align = (centred && 'center') || (right && 'right') || '';
     if (!nodes.length) return;
+    // a jump target title (`data-section-id`) opens a section of its own that carries the id
+    const anchor = component.getAttribute('data-section-id');
+    if (anchor) current = null;
     // a run of rich text with the same alignment and copy styles is one section; the
     // copy styles sit next to `center` (e.g. `center, p-1-25, serif`). A plain-bold
     // paragraph (boldBody) gets a section of its own with `bold-body`.
-    nodes.forEach((node) => {
+    nodes.forEach((node, i) => {
       const copyStyle = node.copyStyle !== undefined ? node.copyStyle : size;
       const extra = node.headingStyle ? [node.headingStyle]
         : [copyStyle || '', node.boldBody ? 'bold-body' : ''].filter(Boolean);
@@ -2844,6 +2852,7 @@ export default function buildArticle(element, {
       if (!current || current.kind !== kind || otherH3Font) {
         startSection(kind, styles.join(', ') || undefined);
       }
+      if (anchor && !i) current.id = anchor;
       if (h3Font) {
         if (h3Font === 'serif' && current.h3Font !== 'serif') {
           current.style = [current.style, 'h-serif'].filter(Boolean).join(', ');
@@ -2897,6 +2906,7 @@ export default function buildArticle(element, {
       // the anchors of merged spacers (review build) stay on the one section
       const anchors = sections.slice(i, i + n).map((sec) => sec.anchor).filter(Boolean);
       if (anchors.length) sections[i].anchor = anchors.join(', ');
+      sections[i].id = sections.slice(i, i + n).map((sec) => sec.id).find(Boolean);
       sections.splice(i + 1, n - 1);
       sections[i].style = `spacer, ${SIZES[n - 1]}`;
     }
@@ -2934,11 +2944,12 @@ export default function buildArticle(element, {
     // the section's style, then its properties (the hero's `Text position` …; review build: a
     // jump bar anchor)
     const props = section.props || {};
-    if (section.style || section.anchor || Object.keys(props).length) {
+    if (section.style || section.id || section.anchor || Object.keys(props).length) {
       out.push(WebImporter.Blocks.createBlock(doc, {
         name: 'Section Metadata',
         cells: {
           ...(section.style ? { style: section.style } : {}),
+          ...(section.id ? { id: section.id } : {}),
           ...props,
           ...(section.anchor ? { anchor: section.anchor } : {}),
         },

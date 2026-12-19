@@ -1,26 +1,9 @@
 /* eslint-disable */
 var CustomImportScript = (() => {
   var __defProp = Object.defineProperty;
-  var __defProps = Object.defineProperties;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
-  var __getOwnPropDescs = Object.getOwnPropertyDescriptors;
   var __getOwnPropNames = Object.getOwnPropertyNames;
-  var __getOwnPropSymbols = Object.getOwnPropertySymbols;
   var __hasOwnProp = Object.prototype.hasOwnProperty;
-  var __propIsEnum = Object.prototype.propertyIsEnumerable;
-  var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
-  var __spreadValues = (a, b) => {
-    for (var prop in b || (b = {}))
-      if (__hasOwnProp.call(b, prop))
-        __defNormalProp(a, prop, b[prop]);
-    if (__getOwnPropSymbols)
-      for (var prop of __getOwnPropSymbols(b)) {
-        if (__propIsEnum.call(b, prop))
-          __defNormalProp(a, prop, b[prop]);
-      }
-    return a;
-  };
-  var __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
   var __export = (target, all) => {
     for (var name in all)
       __defProp(target, name, { get: all[name], enumerable: true });
@@ -35,10 +18,10 @@ var CustomImportScript = (() => {
   };
   var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-  // tools/importer/import-ivs-footnotes-fragments.js
-  var import_ivs_footnotes_fragments_exports = {};
-  __export(import_ivs_footnotes_fragments_exports, {
-    default: () => import_ivs_footnotes_fragments_default
+  // tools/importer/import-base-fragments.js
+  var import_base_fragments_exports = {};
+  __export(import_base_fragments_exports, {
+    default: () => import_base_fragments_default
   });
 
   // tools/importer/transformers/patients-stryker-cleanup.js
@@ -49,7 +32,7 @@ var CustomImportScript = (() => {
     try {
       const { hostname } = new URL(payload.params.originalURL);
       if (hostname === "www.stryker.com") return CORP_HOST_RE;
-    } catch (e) {
+    } catch {
     }
     return PATIENTS_HOST_RE;
   }
@@ -82,10 +65,8 @@ var CustomImportScript = (() => {
       "long-page-detail-corp-fragments",
       "event-detail",
       "contact-division",
-      "people",
-      "people-fragments",
-      "ivs-footnotes",
-      "ivs-footnotes-fragments",
+      "base",
+      "base-fragments",
       "news-landing"
     ].includes(payload.template.name));
     const isSkinnedContent = isSaResources || isIvsTreatment || isNewsDetail;
@@ -539,7 +520,8 @@ var CustomImportScript = (() => {
 
   // tools/importer/transformers/corp-text-markers.js
   var STD_DRAFT_IMPORT = typeof STD_DRAFT !== "undefined" && STD_DRAFT === true;
-  var STD_REVIEW_IMPORT = STD_DRAFT_IMPORT && typeof STD_REVIEW_PAGES !== "undefined" && STD_REVIEW_PAGES === true;
+  var STD_PAGES_IMPORT = STD_DRAFT_IMPORT && typeof STD_PAGES !== "undefined" && STD_PAGES === true;
+  var STD_REVIEW_IMPORT = STD_DRAFT_IMPORT && (typeof STD_REVIEW_PAGES !== "undefined" && STD_REVIEW_PAGES === true || STD_PAGES_IMPORT);
   var SIZE_WORDS = {
     "0-8": "s",
     "1-25": "l",
@@ -566,55 +548,94 @@ var CustomImportScript = (() => {
     petrol: "petrol",
     ocean: "ocean"
   };
-  var SIZE_SET = /* @__PURE__ */ new Set([...Object.values(SIZE_WORDS), "hl15", "hl2", "hl3", "hl45"]);
+  var SIZE_SET = /* @__PURE__ */ new Set([...Object.values(SIZE_WORDS), "hl15", "hl2", "hl25", "hl3", "hl45"]);
   var COLOUR_SET = /* @__PURE__ */ new Set([...COLOURS, ...Object.values(EXTRA_COLOURS)]);
+
+  // tools/importer/base/shared.js
+  var EVENT_PAGES = /* @__PURE__ */ new Set([
+    ...["2011", "2012", "2013", "2014", "2015", "2016", "2017", "features", "press-kit"].map((n) => `/us/en/about/news/${n}`),
+    ...[
+      "2018/acfas",
+      "2018/aofas2018",
+      "2019/acfas",
+      "2019/asbrs-2019",
+      "2019/global-power-tools",
+      "2019/iahcsmm-2019"
+    ].map((n) => `/us/en/c/${n}`),
+    "/us/en/global-events",
+    "/us/en/global-events/sports-medicine",
+    "/us/en/global-events/sports-medicine/association-meetings",
+    "/us/en/global-events/sports-medicine/training",
+    "/us/en/global-events/trauma-and-extremities/association-meetings/2018/ota-2018",
+    "/us/en/neurovascular/c/linnc-paris",
+    "/us/en/neurovascular/c/linnc-paris/index",
+    "/us/en/training-and-education/orthopaedics/trauma-extremities"
+  ]);
 
   // tools/importer/transformers/long-page-detail-corp-components.js
   var COMPONENT = '[class^="c-"], [class*=" c-"]';
   var UNIT = `[data-keep], ${COMPONENT}, .buttonset, table`;
 
-  // tools/importer/import-ivs-footnotes.js
+  // tools/importer/base/footnotes.js
   var BACK_XF = "/content/experience-fragments/stryker/corporate/en/interventional-spine/footnotes/back-button/master";
 
-  // tools/importer/import-ivs-footnotes-fragments.js
+  // tools/importer/import-base-fragments.js
+  var FRAGMENTS = [
+    "/content/experience-fragments/stryker/corporate/en/about/our_management/back-button/master",
+    "/content/experience-fragments/stryker/corporate/en/about/our_board_of_directo/back-button/master"
+  ];
   var PAGE_TEMPLATE = {
-    name: "ivs-footnotes-fragments",
-    description: "Back link Experience Fragment of the Interventional Spine footnote pages, imported as a fragment document from a detail page: a bold + underlined link in a `no-arrow, back-link` section.",
-    urls: ["https://www.stryker.com/us/en/interventional-spine/footnotes/1000-001-358.html"],
+    name: "base-fragments",
+    description: "Back link Experience Fragments of the base template pages (People bios, Interventional Spine footnotes), imported as fragment documents.",
+    urls: [
+      ...FRAGMENTS.map((p) => `https://www.stryker.com${p}.html`),
+      "https://www.stryker.com/us/en/interventional-spine/footnotes/1000-001-358.html"
+    ],
     blocks: []
   };
   var text = (el) => el ? el.textContent.replace(/[\s\u00a0]+/g, " ").trim() : "";
-  var import_ivs_footnotes_fragments_default = {
-    transform: (payload) => {
-      const { document, url, params } = payload;
-      const path = xfFragmentPath(BACK_XF);
-      const main = document.createElement("div");
-      document.body.querySelectorAll(".experiencefragment .c-rich-text-editor a[href]").forEach((src) => {
-        const p = document.createElement("p");
-        const strong = document.createElement("strong");
-        const a = document.createElement("a");
-        const u = document.createElement("u");
-        a.href = src.getAttribute("href");
-        u.textContent = text(src);
-        a.append(u);
-        strong.append(a);
-        p.append(strong);
-        main.append(p);
-      });
-      if (!main.children.length) throw new Error(`No Back link XF on ${params.originalURL || url}`);
+  function backLink(document, main, footnotes) {
+    const scope = footnotes ? ".experiencefragment .c-rich-text-editor" : ".c-rich-text-editor";
+    document.body.querySelectorAll(`${scope} a[href]`).forEach((src) => {
+      const p = document.createElement("p");
+      const strong = document.createElement("strong");
+      const a = document.createElement("a");
+      const u = document.createElement("u");
+      a.href = src.getAttribute("href");
+      u.textContent = text(src);
+      a.append(u);
+      strong.append(a);
+      p.append(strong);
+      main.append(p);
+    });
+    if (main.children.length) {
       main.append(WebImporter.Blocks.createBlock(document, {
         name: "Section Metadata",
         cells: { style: "no-arrow, back-link" }
       }));
+    }
+  }
+  var import_base_fragments_default = {
+    transform: (payload) => {
+      const { document, url, params } = payload;
+      const source = params.originalURL || url;
+      const key = new URL(source).pathname.replace(/\.html$/, "");
+      const footnotes = key.startsWith("/us/en/interventional-spine/footnotes");
+      const xf = footnotes ? BACK_XF : key;
+      if (!footnotes && !FRAGMENTS.includes(key)) throw new Error(`Not a mapped base fragment: ${key}`);
+      const path = xfFragmentPath(xf);
+      const main = document.createElement("div");
+      backLink(document, main, footnotes);
+      if (!main.children.length) throw new Error(`No Back link XF on ${source}`);
       document.body.replaceChildren(main);
-      transform("afterTransform", main, __spreadProps(__spreadValues({}, payload), { template: PAGE_TEMPLATE }));
+      transform("afterTransform", main, { ...payload, template: PAGE_TEMPLATE });
       WebImporter.rules.adjustImageUrls(main, url, params.originalURL);
       return [{
         element: main,
         path,
-        report: { title: path, template: PAGE_TEMPLATE.name, source: BACK_XF }
+        report: { title: path, template: PAGE_TEMPLATE.name, source: xf }
       }];
     }
   };
-  return __toCommonJS(import_ivs_footnotes_fragments_exports);
+  return __toCommonJS(import_base_fragments_exports);
 })();
