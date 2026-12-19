@@ -3131,7 +3131,7 @@ function filterPanel() {
   }).el;
   const stateCount = (st) => allPages.filter((p) => withInfo(p).state === st).length;
   const search = el('input', {
-    type: 'search', class: 'rv-filter-search', placeholder: 'Words of the title or path', 'aria-label': 'Search for pages: words of the title or path', value: f.search,
+    type: 'search', class: 'rv-filter-search', placeholder: 'Words of the title or path, or paste a page address', 'aria-label': 'Search for pages: words of the title or path, or a stryker.com or migrated page address', title: 'Words of the title or path; or paste whole addresses: the stryker.com page or the migrated one (several: each of them)', value: f.search,
   });
   search.addEventListener('input', () => set({ search: search.value }));
   const states = STATE_ORDER[me.role === 'aoe' ? 'aoe' : 'reviewer'].filter((st) => st !== 'unpublished')

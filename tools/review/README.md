@@ -684,6 +684,13 @@ screen). After three rounds of mockups (`tools/review-mockups/`, local only) the
   dropdown now), Tag, Group, Owner, QA checklist, Template, Area, Only representative pages. Its
   line on top ("Filtered: n") follows every change. The sorts are named as on the Status page's ⇅
   (My team's turn first, Latest activity first, Page path, A–Z).
+- **Search by address** (19 Dec 2026, `batches.js` `searchMatches`): the Search for page(s) box
+  (here, in the review tool's Filter and its page box) takes whole addresses pasted in, besides
+  words: the stryker.com address (matched with the scope table's source, so renamed pages are
+  found too; `.html`, `/index`, letter case, the query and `#` don't matter), the migrated page's
+  on any host (aem.page, aem.live, localhost: named as the importer names pages, `foot---ankle` →
+  `foot-ankle`), a review tool link (`?page=`) or a Document Authoring one (`da.live/edit#/…`).
+  Several addresses show each of their pages; words next to them must match too.
 - **The QA checklist filter** (here and in the review tool's Filter) asks plainly: Still to check
   (at least one of the ticked categories not checked yet) or All checked. Both are greyed out until a
   category is ticked (they do nothing without one), and each tick adds to the ticked ones.

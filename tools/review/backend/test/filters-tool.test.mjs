@@ -161,6 +161,26 @@ try {
   check('Clear all in the tool: no filter on the status page either, every page in the tool', cleared && after.count.endsWith(`/ ${total}`) && !after.on, JSON.stringify(after));
   // (the order stays: it is no filter; back to the default)
   await tool.selectOption('.rv-filter-body select[aria-label="Sort"]', 'waiting');
+  // 6. whole addresses in the search (19 Dec 2026): a page's stryker.com address (from the scope
+  // table) and its migrated one each find that page; both together, two pages
+  const two = await status.evaluate(async () => {
+    const { default: load } = await import('./pages.js');
+    const shown = new Set([...document.querySelectorAll('.st-table .st-col-page small')].map((x) => x.textContent));
+    return (await load({ all: true })).filter((x) => x.source && shown.has(x.path)).slice(0, 2)
+      .map((x) => ({ path: x.path, source: x.source }));
+  });
+  const found = async (text) => {
+    await status.fill('.st-search', text);
+    await status.waitForTimeout(400);
+    return status.$$eval('.st-table .st-col-page small', (xs) => xs.map((x) => x.textContent));
+  };
+  const bySource = await found(`  ${two[0].source}?utm=x#top `);
+  const byMigrated = await found(`https://main--stryker-com--strykerenterprise.aem.page${two[0].path}`);
+  const byBoth = await found(`${two[0].source}\n${two[1].source}`);
+  check('the search takes whole addresses: the stryker.com one, the migrated one, several', bySource.join() === two[0].path && byMigrated.join() === two[0].path && byBoth.length === 2 && byBoth.includes(two[1].path), JSON.stringify({ two, bySource, byMigrated, byBoth }));
+  const toolSees = await tool.waitForFunction(() => document.querySelector('.rv-count').textContent.endsWith('/ 2'), null, { timeout: 10000 }).then(() => true).catch(() => false);
+  check('… the tool lists the same two pages', toolSees, await tool.textContent('.rv-count'));
+  await status.fill('.st-search', '');
   check('no page errors', errors.length === 0, errors.join(' | '));
   await ctx.close();
 } finally {
