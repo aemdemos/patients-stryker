@@ -27728,7 +27728,7 @@ var CustomImportScript = (() => {
     if (figure(el3) || figure(el3.previousElementSibling)) return null;
     return { size: simple.size, runs };
   }
-  function mixedHeading(el3, document2) {
+  function mixedHeading(el3, document2, keepTitle = false) {
     const sizeOf = /* @__PURE__ */ new Map();
     const italics = /* @__PURE__ */ new Set();
     const texts = [];
@@ -27785,6 +27785,8 @@ var CustomImportScript = (() => {
       return size && size !== title && kids.slice(0, i).some((k) => k.nodeName === "BR");
     });
     if (cut < 0) cut = kids.length;
+    const tail = kids.slice(cut).map((n) => n.textContent).join("").replace(/:[a-z0-9-]+:/g, "").trim();
+    if (keepTitle && el3.tagName === "H1" && tail.length <= MAX_TITLE) cut = kids.length;
     let moved = kids.slice(cut);
     const copySize = moved.map(sizeIn).find(Boolean) || "";
     const head = trimEnds(kids.slice(0, cut));
@@ -27805,11 +27807,11 @@ var CustomImportScript = (() => {
     }
     return true;
   }
-  function fixHeading(el3, document2) {
+  function fixHeading(el3, document2, keepTitle = false) {
     const runs = runsOf(el3);
     const simple = runs && simpleSize(runs, HEADING_SIZES2, false);
     if (!simple) {
-      mixedHeading(el3, document2);
+      mixedHeading(el3, document2, keepTitle);
       return;
     }
     if (!runs.some((run) => run.stack.flatMap(wordsOf).some((w) => FONTS.includes(w)))) return;
@@ -28019,7 +28021,7 @@ var CustomImportScript = (() => {
         return;
       }
       splitCopy(el3, document2);
-      if (hasFont(el3) && el3.textContent.replace(/:[a-z0-9-]+:/g, "").trim().length <= MAX_BANNER) fixHeading(el3, document2);
+      if (hasFont(el3) && el3.textContent.replace(/:[a-z0-9-]+:/g, "").trim().length <= MAX_BANNER) fixHeading(el3, document2, true);
     });
     return dropFontWords(main, document2);
   }

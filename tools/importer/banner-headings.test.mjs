@@ -71,6 +71,10 @@ assert.ok(out.includes('<p>:start-box-blue-white-xl:Label:end:</p>'), out);
 out = clean(await runPlain(`<h1>T</h1><h2>:start-hl2:<strong>Advancing</strong>:end:<br>:start-serif-hl2:${'It improves results. '.repeat(4)}:end:</h2>`));
 assert.ok(out.includes('</h2><p>:start-hl2:It improves') && !out.includes('<em>'), out);
 
+// a short second line of the page H1 stays in the H1 (one size marker, serif as italic)
+out = clean(await runPlain('<h1>:start-hl3:<strong>Supplier Code</strong>\n:end:<br>:start-serif-hl25:We do :end::start-hl25:<strong><em>what\'s right</em></strong>:end:</h1>'));
+assert.ok(out.includes('<h1>:start-hl3:<strong>Supplier Code</strong><br><em>We do</em> <strong><em>what\'s right</em></strong>:end:</h1>') && !out.includes('<p'), out);
+
 // decorated, the heading carries no serif class
 const classes = await page.evaluate((h) => {
   document.body.innerHTML = h;

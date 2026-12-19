@@ -145,7 +145,7 @@ function bannerOf(el) {
  * carry just font and size words are touched.
  * @returns {boolean} whether the heading was rewritten
  */
-function mixedHeading(el, document) {
+function mixedHeading(el, document, keepTitle = false) {
   const sizeOf = new Map();
   const italics = new Set();
   const texts = [];
@@ -200,6 +200,9 @@ function mixedHeading(el, document) {
     return size && size !== title && kids.slice(0, i).some((k) => k.nodeName === 'BR');
   });
   if (cut < 0) cut = kids.length;
+  // a short second line of the page H1 is part of its title: it stays in the H1
+  const tail = kids.slice(cut).map((n) => n.textContent).join('').replace(/:[a-z0-9-]+:/g, '').trim();
+  if (keepTitle && el.tagName === 'H1' && tail.length <= MAX_TITLE) cut = kids.length;
   let moved = kids.slice(cut);
   const copySize = moved.map(sizeIn).find(Boolean) || '';
   const head = trimEnds(kids.slice(0, cut));
@@ -223,11 +226,11 @@ function mixedHeading(el, document) {
 }
 
 // a heading that already exists and has serif words: they become italic, one size marker
-function fixHeading(el, document) {
+function fixHeading(el, document, keepTitle = false) {
   const runs = runsOf(el);
   const simple = runs && simpleSize(runs, HEADING_SIZES, false);
   if (!simple) {
-    mixedHeading(el, document);
+    mixedHeading(el, document, keepTitle);
     return;
   }
   if (!runs.some((run) => run.stack.flatMap(wordsOf).some((w) => FONTS.includes(w)))) return;
@@ -486,7 +489,7 @@ export function serifFixes(main, document) {
       return;
     }
     splitCopy(el, document);
-    if (hasFont(el) && el.textContent.replace(/:[a-z0-9-]+:/g, '').trim().length <= MAX_BANNER) fixHeading(el, document);
+    if (hasFont(el) && el.textContent.replace(/:[a-z0-9-]+:/g, '').trim().length <= MAX_BANNER) fixHeading(el, document, true);
   });
   return dropFontWords(main, document);
 }
