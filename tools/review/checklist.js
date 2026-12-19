@@ -5,7 +5,7 @@
  * ticks; who ticked and when shows next to each. Saved as organisation entries
  * (check-<category>: true / false), like the tags: no status depends on it.
  * - checkLabel(category): its name ("Content")
- * - checkCount(checks): "3 of 7 checked"
+ * - checkCount(checks): "3 of 5 checked"
  * - checklistItems(checks, onToggle, when): the list of the review page's Checklist box
  * - checkFilter(filters, set, countLeft): the filter's controls (the status page and the tool):
  *   the categories, and "Not checked yet" (a page with one of them left) or "Checked" (all done)

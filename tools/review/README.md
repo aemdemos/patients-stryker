@@ -604,8 +604,11 @@ important one), so they can tell those apart from the pages reviewed and approve
 The customer's request: per page, which of the QA notes' categories the team has checked, so their
 team keeps track of what was looked at already. The categories are the notes' own
 (`threads.js` `NOTE_CATEGORIES`, one list for the notes, the checklist and the summaries):
-Content, Images & Assets, Layout & Presentation, Responsive Behavior, Links, CTAs & Functionality,
-Accessibility, Other.
+Content, Images & Assets, Layout & Presentation, Responsive Behavior, Links, CTAs & Functionality.
+Since 19 Dec 2026 **Accessibility and Other are no checklist categories** (the client won't use
+them; `RETIRED_CHECKS`): they stay QA note categories. Their ticks saved before stay organisation
+entries (`ORG_KINDS`: never activity), but nothing reads them (`CHECK_CATEGORIES`,
+`checkCategory`) and the backend takes no new one (`REVIEW_KINDS`); saved filters drop them.
 
 - **Stored:** each category a page entry of its own, `check-<category>` on item `page`, `true` or
   `false` (`CHECK_KINDS`): organisation like the tags (`ORG_KINDS`), so a check never changes a

@@ -4,7 +4,7 @@
  * (Stage by default). A reviewer, on the review page: the Checklist box sits between the page's
  * status and its General page comments, closed at first; ticks two categories (saved, with the
  * reviewer's name), unticks one; the box stays open from page to page in the tab. The status
- * buttons each show their status's colour. The Status page: a QA checklist column (2/7), and the
+ * buttons each show their status's colour. The Status page: a QA checklist column (2/5), and the
  * checklist filter, "not checked yet for" and "checked for all of" a category, shared with the
  * tool's filter. Test people on two published pages nobody used (their entries removed after).
  * usage: node tools/review/backend/test/checklist-tool.test.mjs <dev server, e.g. http://localhost:3231>
@@ -63,7 +63,7 @@ try {
     };
   });
   check('the review page: the QA checklist, closed, between the status and the General page comments', !place.open && /rv-statusbox/.test(place.before) && /rv-pagebox/.test(place.after), JSON.stringify(place));
-  check('… the QA notes\' 7 categories, none checked', place.items.join('|') === 'Content|Images & Assets|Layout & Presentation|Responsive Behavior|Links, CTAs & Functionality|Accessibility|Other' && place.count === '0 of 7 checked', JSON.stringify(place));
+  check('… 5 categories (19 Dec 2026: no Accessibility, no Other), none checked', place.items.join('|') === 'Content|Images & Assets|Layout & Presentation|Responsive Behavior|Links, CTAs & Functionality' && place.count === '0 of 5 checked', JSON.stringify(place));
   // the status buttons in their statuses' colours
   const colours = await p.$$eval('.rv-status-actions .rv-page-state', (bs) => bs.map((b) => [b.textContent, getComputedStyle(b).backgroundColor]));
   const want = {
@@ -73,26 +73,26 @@ try {
   // ticks
   await p.click('.rv-checklist > summary');
   await p.check('.rv-check-item:nth-child(1) input');
-  await p.check('.rv-check-item:nth-child(6) input');
+  await p.check('.rv-check-item:nth-child(4) input');
   await p.waitForTimeout(3500);
   const shown = await p.evaluate(() => ({
     count: document.querySelector('.rv-checklist-count').textContent,
     by: [...document.querySelectorAll('.rv-check-done .rv-check-by')].map((x) => x.textContent),
   }));
-  check('two ticked: "2 of 7 checked", each with who ticked it', shown.count === '2 of 7 checked' && shown.by.length === 2 && shown.by.every((x) => x.startsWith(NAME)), JSON.stringify(shown));
+  check('two ticked: "2 of 5 checked", each with who ticked it', shown.count === '2 of 5 checked' && shown.by.length === 2 && shown.by.every((x) => x.startsWith(NAME)), JSON.stringify(shown));
   const ov = (await overview()).find((x) => x.page === A)?.checks || {};
-  check('… saved: Content and Accessibility, by the reviewer', Object.keys(ov).sort().join(',') === 'accessibility,text' && ov.text.by === NAME && !!ov.text.at, JSON.stringify(ov));
+  check('… saved: Content and Responsive Behavior, by the reviewer', Object.keys(ov).sort().join(',') === 'responsive,text' && ov.text.by === NAME && !!ov.text.at, JSON.stringify(ov));
   // another page: the box stays open in this tab, its own (empty) list
   await review(B);
   await p.waitForSelector('.rv-checklist .rv-check-item', { state: 'attached' });
   const onB = await p.evaluate(() => ({ open: document.querySelector('.rv-checklist').open, count: document.querySelector('.rv-checklist-count').textContent }));
-  check('the next page: the box still open, its own list (0 of 7)', onB.open && onB.count === '0 of 7 checked', JSON.stringify(onB));
+  check('the next page: the box still open, its own list (0 of 5)', onB.open && onB.count === '0 of 5 checked', JSON.stringify(onB));
   // back: what was saved shows
   await review(A);
   await p.waitForSelector('.rv-checklist .rv-check-item', { state: 'attached' });
   await p.waitForTimeout(1500);
   const back = await p.$$eval('.rv-check-item input', (xs) => xs.map((x) => x.checked));
-  check('back on the first page: its ticks as saved', back[0] && back[5] && back.filter(Boolean).length === 2, JSON.stringify(back));
+  check('back on the first page: its ticks as saved', back[0] && back[3] && back.filter(Boolean).length === 2, JSON.stringify(back));
 
   // the Status page: the column and the filter
   await p.goto(`${base}/tools/review/status.html#session=${encodeURIComponent(rev.token)}`);
@@ -103,7 +103,7 @@ try {
   const cell = (path) => p.$eval(`${row(path)} .st-checks-n`, (x) => x.textContent).catch(() => 'not listed');
   const heads = await p.$$eval('.st-table thead th', (ths) => ths.map((th) => th.textContent.trim()));
   check('the Status page: a QA checklist column', heads.includes('QA checklist'), JSON.stringify(heads));
-  check('… 2/7 for the page, 0/7 for the other', await cell(A) === '2/7' && await cell(B) === '0/7', `${await cell(A)} | ${await cell(B)}`);
+  check('… 2/5 for the page, 0/5 for the other', await cell(A) === '2/5' && await cell(B) === '0/5', `${await cell(A)} | ${await cell(B)}`);
   const listed = () => p.$$eval('.st-table tbody tr small.rs-muted', (s) => s.map((x) => x.textContent));
   // (the panel's Compact style: the checklist filter as a dropdown, 18 Dec 2026)
   await p.click('.sp-style button[data-style="compact"]');
@@ -133,7 +133,7 @@ try {
   await p.uncheck('.rv-check-item:nth-child(1) input');
   await p.waitForTimeout(3500);
   const ov2 = (await overview()).find((x) => x.page === A)?.checks || {};
-  check('unticked: only Accessibility left', Object.keys(ov2).join() === 'accessibility', JSON.stringify(ov2));
+  check('unticked: only Responsive Behavior left', Object.keys(ov2).join() === 'responsive', JSON.stringify(ov2));
   check('no page errors', errors.length === 0, errors.join(' | '));
   await ctx.close();
 } finally {
