@@ -57,7 +57,7 @@ keeps the invitation, later visits need no link.
 | `summary-dash.js` | The summary page's dashboard (2 Dec 2026): since the last visit, where the work is (statuses from the overview, as the status page counts them), waiting longest, progress by batch and template |
 | `live.js` | Keeps an open page up to date: every 15 s while its tab is visible, at once when it is shown again |
 | `launch.html`, `launch.js`, `launch.css` | The start page (where invitation links open): who you are, where the review stands (kept up to date), a card per page of the review, the way of working between the customer and the AOE team with the statuses in their colours; Adobe red |
-| `help.js`, `help.css` | The help on every page: "Start" and an ⓘ at the right end of the top bar; the ⓘ opens what is on the page and how to use it, for the viewer's side (AOE: theirs first, the reviewers' folded below) |
+| `help.js`, `help.css` | The help on every page: an ⓘ at the right end of the top bar opens a dialog as large as the window, with its contents on the left: the statuses (a diagram + what each means, who sets it, what comes next), step-by-step tasks, then what is on the page; the start page's has the review from start to finish. For the viewer's side (AOE: theirs first, the reviewers' folded below) |
 | `ui.css` | The shared design of every page (25 Nov 2026): tokens (Adobe red = the AOE team, blue = reviewers, the statuses' colours, type sizes in rem, spacing, corners, shadows), base elements (fields, tables, focus rings) and the top bar; in cascade layers, so each page's own stylesheet refines it without specificity fights |
 | `bar.js` | The top bar of every page: the brand (to the start page), the tools in the order of the work (Summary, Status, Review tool, People for the AOE team; the current one underlined in red), who you are with a red AOE team or blue Reviewer chip, Start and ⓘ; pinned at the top on wide screens |
 | `pictures.js`, `pictures.css` | Pictures in the chats: added (button, paste, drop), made smaller, uploaded in parts (backend `images`), shown as thumbnails; the viewer with zoom |
@@ -280,9 +280,19 @@ keeps the invitation, later visits need no link.
   cards, pill buttons, status tiles that filter the list when clicked, tables whose head stays
   while the page scrolls (on phones they scroll sideways in their box). Keep new pages on the
   tokens of `ui.css`; the class names the code and tests use did not change.
-- **Help on every page** (`help.js`): "Start" and an ⓘ at the right end of every top bar; the
-  ⓘ opens a dialog about the page for the viewer's side (customer or AOE team). The texts live
-  in `help.js` (`HELP`): keep them in step with the pages.
+- **Help on every page** (`help.js`): an ⓘ at the right end of every top bar opens a dialog
+  about the page for the viewer's side (reviewers or AOE team). Since 19 Dec 2026 (the client
+  asked for step-by-step guides) the dialog is as large as the window allows, with its contents
+  on the left (from 900px). The Status, Summary and review pages start with **The statuses** (a
+  diagram of a page's way through them, then a table: what each status means, who sets it, what
+  comes next; the AOE team's adds Not published yet), then **Step by step** (the page's tasks as
+  numbered steps, a card each), then the page's parts. The start page starts with **From start
+  to finish**: a diagram of a page between the two teams (a lane each; one under the other on
+  phones) and the end-to-end guides (a reviewer's first review, groups, working as a team; the
+  AOE team's side), then The statuses. The texts live in `help.js` (`HELP` for the parts,
+  `STATUS_ROWS` for the statuses, `TASKS` for the steps: `all` for both sides, `reviewer` /
+  `aoe` for one); the labels come from `threads.js` (`STATE_LABELS`). Keep them in step with the
+  pages.
 - **Kept up to date** (25 Nov 2026, `live.js`): the review page, the status page and the
   summary page ask the backend again every 15 s while their tab is visible (at once when it is
   shown again; nothing in a hidden tab). The review page draws its chats, notes and status again
