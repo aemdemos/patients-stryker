@@ -139,6 +139,10 @@ try {
   await p.click('.sp-vtab[data-tab="filters"]');
   check('a click on the open tab folds the panel away (its tabs stay)', fold.folded && fold.w < 60, JSON.stringify(fold));
   const grip = await p.locator('.sp-resize').boundingBox();
+  // (19 Dec 2026: the drag edge on the panel's left edge, the whole panel's height; it had moved
+  // to the window's left edge when the page stopped scrolling, out of anyone's reach)
+  const edge = await p.evaluate(() => document.querySelector('.sp-panel').getBoundingClientRect().toJSON());
+  check('the panel\'s drag edge sits on its left edge, all along it', Math.abs(grip.x + grip.width / 2 - edge.left) <= 2 && Math.abs(grip.y - edge.top) <= 2 && Math.abs(grip.height - edge.height) <= 2, JSON.stringify({ grip, edge }));
   const w0 = await p.evaluate(() => document.querySelector('[data-body="filters"]').getBoundingClientRect().width);
   await p.mouse.move(grip.x + 4, grip.y + 300);
   await p.mouse.down();
