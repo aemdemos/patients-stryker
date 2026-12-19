@@ -116,17 +116,21 @@ try {
   await tool.click('.rv-pick-path');
   // 3. the order, from the tool to the status page
   await tool.click('.rv-filter summary');
-  await tool.selectOption('.rv-filter-body select[aria-label="Order"]', 'path');
-  const order = await status.waitForFunction(() => document.querySelector('.st-order').value === 'path', null, { timeout: 10000 }).then(() => true).catch(() => false);
+  await tool.selectOption('.rv-filter-body select[aria-label="Sort"]', 'path');
+  const order = await status.waitForFunction(() => document.querySelector('.sp-sort')?.dataset.order === 'path', null, { timeout: 10000 }).then(() => true).catch(() => false);
   check('the tool\'s order reaches the status page', order);
   // 4. several areas (15 Dec 2026: every filter of choices takes several, with a search box):
   // on the status page, two areas by their search; the tool shows the pages of either
   await tool.click('.rv-filter-clear');
   await status.waitForFunction(() => document.querySelector('.st-search').value === '', null, { timeout: 10000 });
+  // (the dropdowns: the panel's Compact style, 18 Dec 2026)
+  await status.click('.sp-style button[data-style="compact"]');
   const areas = await status.evaluate(() => [...document.querySelectorAll('.st-f-area .ui-ms-item')]
     .map((l) => ({ value: l.querySelector('input').value, text: l.textContent, n: Number((l.textContent.match(/\((\d+)\)$/) || [])[1] || 0) }))
     .filter((a) => a.n > 0).slice(0, 2));
   await status.click('.st-f-area summary');
+  // (the search box takes the focus once the dropdown has opened)
+  await status.waitForFunction(() => document.activeElement?.classList.contains('ui-ms-search'), null, { timeout: 3000 }).catch(() => null);
   const open = await status.evaluate(() => ({ focused: document.activeElement?.classList.contains('ui-ms-search'), items: document.querySelectorAll('.st-f-area .ui-ms-item').length }));
   check('a filter of choices opens with its search box focused', open.focused && open.items >= 2, JSON.stringify(open));
   // (the first area's name typed: only it left, Enter ticks it)
@@ -156,7 +160,27 @@ try {
   const after = await tool.evaluate(() => ({ count: document.querySelector('.rv-count').textContent, on: document.querySelector('.rv-filter summary').classList.contains('rv-filter-on') }));
   check('Clear all in the tool: no filter on the status page either, every page in the tool', cleared && after.count.endsWith(`/ ${total}`) && !after.on, JSON.stringify(after));
   // (the order stays: it is no filter; back to the default)
-  await tool.selectOption('.rv-filter-body select[aria-label="Order"]', 'waiting');
+  await tool.selectOption('.rv-filter-body select[aria-label="Sort"]', 'waiting');
+  // 6. whole addresses in the search (19 Dec 2026): a page's stryker.com address (from the scope
+  // table) and its migrated one each find that page; both together, two pages
+  const two = await status.evaluate(async () => {
+    const { default: load } = await import('./pages.js');
+    const shown = new Set([...document.querySelectorAll('.st-table .st-col-page small')].map((x) => x.textContent));
+    return (await load({ all: true })).filter((x) => x.source && shown.has(x.path)).slice(0, 2)
+      .map((x) => ({ path: x.path, source: x.source }));
+  });
+  const found = async (text) => {
+    await status.fill('.st-search', text);
+    await status.waitForTimeout(400);
+    return status.$$eval('.st-table .st-col-page small', (xs) => xs.map((x) => x.textContent));
+  };
+  const bySource = await found(`  ${two[0].source}?utm=x#top `);
+  const byMigrated = await found(`https://main--stryker-com--strykerenterprise.aem.page${two[0].path}`);
+  const byBoth = await found(`${two[0].source}\n${two[1].source}`);
+  check('the search takes whole addresses: the stryker.com one, the migrated one, several', bySource.join() === two[0].path && byMigrated.join() === two[0].path && byBoth.length === 2 && byBoth.includes(two[1].path), JSON.stringify({ two, bySource, byMigrated, byBoth }));
+  const toolSees = await tool.waitForFunction(() => document.querySelector('.rv-count').textContent.endsWith('/ 2'), null, { timeout: 10000 }).then(() => true).catch(() => false);
+  check('… the tool lists the same two pages', toolSees, await tool.textContent('.rv-count'));
+  await status.fill('.st-search', '');
   check('no page errors', errors.length === 0, errors.join(' | '));
   await ctx.close();
 } finally {

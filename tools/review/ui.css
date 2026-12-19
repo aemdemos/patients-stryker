@@ -270,3 +270,8 @@
     .ui-bar { position: sticky; }
   }
 }
+
+/* the QA checklist filter's two ways: greyed out until a category is ticked (checklist.js) */
+:is(.sp-checks-off, .st-checks-off, .rv-checks-off) :is(.sp-checks-way, .st-checks-way, .rv-checks-way) { opacity: 0.5; cursor: default; }
+:is(.sp-checks-hint, .st-checks-hint, .rv-checks-hint) { display: block; margin: 2px 0 4px; color: var(--c-warn); font-size: var(--fs-xs); }
+:is(.sp-checks-hint, .st-checks-hint, .rv-checks-hint)[hidden] { display: none; }

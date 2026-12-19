@@ -20,6 +20,11 @@ const S = '/home/node/.excat-marketplaces/excat-marketplace/excat/skills/excat-c
 const { chromium } = createRequire(`${S}/package.json`)('playwright');
 const base = process.argv[2] || 'http://localhost:3220';
 const admin = async (p) => (await (await fetch(actionUrl(TEST.ns), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ space: REVIEW.space, ...p }) })).json()).body;
+// (the Actions bar, 18 Dec 2026: an action's choices open above the bar)
+const openAction = async (pg, name) => {
+  const b = pg.locator(`.st-bulk .sp-action:has-text("${name}")`);
+  if ((await b.getAttribute('aria-expanded')) !== 'true') await b.click();
+};
 let failed = 0;
 const check = (label, ok, detail = '') => {
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${label}${ok ? '' : ` ${String(detail).slice(0, 300)}`}`);
@@ -48,7 +53,7 @@ try {
   // 1. the header tick: every page the filters show
   await p.click('.st-table th input[type=checkbox]');
   const sel = await p.evaluate(() => document.querySelector('.st-bulk b')?.textContent || '');
-  check(`the header tick selects every page the filters show (${total}), not only the ${loaded} loaded`, sel === `${total} pages selected:` && total > loaded, sel);
+  check(`the header tick selects every page the filters show (${total}), not only the ${loaded} loaded`, sel === `${total} pages selected` && total > loaded, sel);
   // 2. a change that removes what pages are in (their batch), or, in a review without batches,
   // touches selected pages a search hides: asked first, in the shared dialog; Cancel saves nothing
   const batched = (await admin({ op: 'export' })).rows.some((r) => r.kind === 'batch');
@@ -56,16 +61,17 @@ try {
     await p.fill('.st-search', 'zz-nothing-matches-this');
     await p.waitForTimeout(800);
   }
+  await openAction(p, 'Move to a batch');
   await p.click('.st-bulk button:has-text("Take out of their batch")');
   const ask = await p.waitForSelector('dialog.ui-dialog[open]', { timeout: 10000 }).then(() => p.textContent('dialog.ui-dialog')).catch(() => '');
   const barWhileAsked = await p.evaluate(() => document.querySelector('.st-bulk b')?.textContent || '');
-  check('… taking them out of their batch asks first in the shared dialog: their batch now, nothing about loading', /Take \d+ pages out of their batch\?/.test(ask) && /Their batch now/.test(ask) && /Take \d+ pages out/.test(ask) && !/load|on screen|shown in the list/i.test(ask) && barWhileAsked === `${total} pages selected:`, ask.slice(0, 300));
+  check('… taking them out of their batch asks first in the shared dialog: their batch now, nothing about loading', /Take \d+ pages out of their batch\?/.test(ask) && /Their batch now/.test(ask) && /Take \d+ pages out/.test(ask) && !/load|on screen|shown in the list/i.test(ask) && barWhileAsked === `${total} pages selected`, ask.slice(0, 300));
   await p.click('dialog.ui-dialog button:has-text("Cancel")');
   if (!batched) await p.fill('.st-search', '');
   await p.waitForTimeout(1500);
   const after = (await admin({ op: 'export' })).rows.length;
   const barBack = await p.evaluate(() => document.querySelector('.st-bulk b')?.textContent || '');
-  check('… Cancel: the bar as it was, nothing saved', barBack === `${total} pages selected:` && after === before, JSON.stringify({ barBack, before, after }));
+  check('… Cancel: the bar as it was, nothing saved', barBack === `${total} pages selected` && after === before, JSON.stringify({ barBack, before, after }));
   // 3. a filter change: the selected pages the list doesn't show; keep only the listed ones
   const word = await p.evaluate(() => (document.querySelector('.st-table .st-col-page small')?.textContent || '/us/en/about').split('/').filter(Boolean)[2]);
   await p.fill('.st-search', word);
@@ -76,7 +82,7 @@ try {
   await p.click('.st-bulk button:has-text("Keep only the listed ones")');
   await p.waitForTimeout(500);
   const kept = await p.evaluate(() => document.querySelector('.st-bulk b')?.textContent || '');
-  check('… Keep only the listed ones: the selection is the list', kept === `${narrowed} page${narrowed === 1 ? '' : 's'} selected:`, kept);
+  check('… Keep only the listed ones: the selection is the list', kept === `${narrowed} page${narrowed === 1 ? '' : 's'} selected`, kept);
   await p.click('.st-bulk button:has-text("Clear the selection")');
   await p.click('.st-clear');
   await p.waitForTimeout(800);
@@ -107,6 +113,7 @@ try {
     await p.click(`.st-table tbody tr:has(.st-col-page small:text-is("${free}")) input[type=checkbox]`);
     await p.fill('.st-search', 'zz-nothing-matches-this');
     await p.waitForTimeout(800);
+    await openAction(p, 'Move to a batch');
     await p.fill('.st-bulk input[aria-label="Batch number"]', '998');
     await p.click('.st-bulk .st-bulk-group:has(input[aria-label="Batch number"]) button:has-text("Move")');
     const asked = await p.waitForSelector('dialog.ui-dialog[open]', { timeout: 10000 }).then(() => p.textContent('dialog.ui-dialog')).catch(() => '');

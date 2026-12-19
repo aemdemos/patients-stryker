@@ -62,7 +62,11 @@ try {
   // the page's state, then a refresh
   await p.click('.st-tile.st-unreviewed');
   await p.fill('.st-search', 'news');
-  await p.selectOption('.st-order', 'path');
+  // (the sort: ⇅ in the table's first column, 18 Dec 2026)
+  await p.click('.sp-sort');
+  await p.click('.sp-pop input[value="path"]');
+  // (the dropdowns and New since my last visit: the panel's Compact style)
+  await p.click('.sp-style button[data-style="compact"]');
   // (a template: ticked in its filter, several possible since 15 Dec 2026)
   const tpl = await p.$$eval('.st-f-template .ui-ms-item input', (os) => os.map((o) => o.value)[0] || '');
   if (tpl) {
@@ -84,7 +88,7 @@ try {
     count: document.querySelector('.st-count').textContent,
     picked: [...document.querySelectorAll('.st-tile.st-picked')].map((t) => t.className),
     search: document.querySelector('.st-search').value,
-    order: document.querySelector('.st-order').value,
+    order: document.querySelector('.sp-sort').dataset.order,
     template: [...document.querySelectorAll('.st-f-template input:checked')].map((i) => i.value).join(),
   }));
   check('refresh: the picked status kept', after.picked.length === 1 && JSON.stringify(after.picked) === JSON.stringify(before.picked), JSON.stringify({ before, after }));
@@ -99,13 +103,14 @@ try {
     await p.keyboard.press('Escape');
   }
   await p.waitForTimeout(300);
-  await p.evaluate(() => window.scrollTo(0, 1500));
+  // (the list scrolls in its own box under its head, 18 Dec 2026)
+  await p.evaluate(() => document.querySelector('.st-table').scrollTo(0, 1500));
   await p.waitForTimeout(600);
   await p.reload({ waitUntil: 'load' });
   await ready();
-  await p.waitForTimeout(800);
-  const scroll = await p.evaluate(() => Math.round(window.scrollY));
-  check('refresh: the scroll position kept', Math.abs(scroll - 1500) < 40, String(scroll));
+  await p.waitForTimeout(1500);
+  const scroll = await p.evaluate(() => Math.round(document.querySelector('.st-table').scrollTop));
+  check('refresh: the place in the list kept', Math.abs(scroll - 1500) < 40, String(scroll));
   // clean up the stored view for this test browser
   await p.evaluate(() => Object.keys(window.localStorage).filter((k) => /status-view/.test(k)).forEach((k) => window.localStorage.removeItem(k)));
   await ctx.close();

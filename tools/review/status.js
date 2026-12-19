@@ -8,6 +8,12 @@
  * Both sides tick rows (30 Nov 2026): one status for many pages (each side its own), groups and
  * representatives (both sides), batches (the AOE team); groups named by template with a
  * description of what they consist of.
+ * The layout since 18 Dec 2026 (the client's redesign): the status tiles on top; views as tabs
+ * (viewtabs.js) with their description; what is shown, said once (the count, the filters on as
+ * chips, Clear all); the table, its first column with ⚙ Columns, select all and ⇅ Sort; on the
+ * right a panel (resizable, folds away) with two tabs: Filters (as lists with counts, or compact
+ * dropdowns) and Manage (pages from a list, tag names, groups, the migration scope); the Actions
+ * bar at the bottom of the window while pages are ticked.
  */
 import { call, inviteToken } from './store.js';
 import { keepFresh } from './live.js';
@@ -15,10 +21,10 @@ import { mountBar } from './bar.js';
 import ask, { askMessage } from './ask.js';
 import { REVIEW, storageKey } from './config.js';
 import {
-  TAG_COLOURS, tagDots, tagDot, tagLabel, tagName, openTagMenu, setTagNames, saveTagName,
+  TAG_COLOURS, TAG_HEX, tagDots, tagDot, tagLabel, tagName, openTagMenu, setTagNames, saveTagName,
 } from './tags.js';
 import {
-  CHECK_CATEGORIES, checkLabel, checkFilter,
+  CHECK_CATEGORIES, checkLabel, checkFilter, checkFilterWords,
 } from './checklist.js';
 import loadPages, {
   editUrl, scopeFacts, handOverScope, unpublishedPages,
@@ -36,8 +42,8 @@ import {
 import {
   setPeople, ownerChoices, ownerPicker, nameOf, myRef, SIDES,
 } from './owners.js';
-import { mountViews } from './views.js';
-import multiSelect from './multiselect.js';
+import mountViewTabs from './viewtabs.js';
+import multiSelect, { plural } from './multiselect.js';
 
 const { hostname } = window.location;
 const LOCAL = ['localhost', '127.0.0.1'].includes(hostname) || /^preview-aemcoder\.adobe\.io$/.test(hostname);
@@ -70,9 +76,11 @@ const STATE_ACTIONS = {
 function el(tag, attrs = {}, ...children) {
   const e = document.createElement(tag);
   Object.entries(attrs).forEach(([k, v]) => {
+    // (false, null or undefined: no attribute; true: the attribute alone, e.g. checked)
+    if (v === false || v === null || v === undefined) return;
     if (k === 'class') e.className = v;
     else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
-    else e.setAttribute(k, v);
+    else e.setAttribute(k, v === true ? '' : v);
   });
   children.flat()
     .filter((c) => c !== null && c !== undefined && c !== false)
@@ -92,7 +100,7 @@ const picked = {
   get size() { return getFilters().states.length; },
 };
 // the table is drawn further down; the state tiles redraw it through this
-const hooks = { draw: () => {}, load: () => {} };
+const hooks = { draw: () => {}, load: () => {}, show: () => {} };
 // the AOE team's organising: the pages ticked in the table, the page whose row is being edited
 const selected = new Set();
 // the list the filters show now (all of it): for the selection
@@ -423,15 +431,38 @@ async function setStatuses(paths, value) {
 }
 
 /** the bar for the ticked pages: the same change for all of them */
+// (the Actions bar's action whose choices are open)
+let openAction = '';
+// (its choices open above the whole bar, from the action's left edge: never over the bar)
+function placeAction(button, panel) {
+  const bar = $('.st-bulk');
+  const left = button.getBoundingClientRect().left - bar.getBoundingClientRect().left;
+  panel.style.left = `${Math.max(0, Math.min(left, bar.clientWidth - panel.offsetWidth))}px`;
+}
+// (closed by Esc or a click outside it)
+function closeAction() {
+  if (!openAction) return;
+  openAction = '';
+  document.querySelectorAll('.st-bulk .sp-action-pop').forEach((x) => { x.hidden = true; });
+  document.querySelectorAll('.st-bulk .sp-action').forEach((x) => x.setAttribute('aria-expanded', 'false'));
+}
+document.addEventListener('click', (e) => {
+  if (openAction && !e.target.closest('.sp-action-wrap') && !e.target.closest('dialog')) closeAction();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && openAction && !document.querySelector('dialog[open]')) closeAction();
+});
 function drawBulk() {
   const bar = $('.st-bulk');
   const pages = [...selected].filter((path) => all.some((p) => p.path === path));
   bar.hidden = !pages.length;
+  document.body.classList.toggle('sp-selecting', !bar.hidden);
+  if (bar.hidden) openAction = '';
   // (what is said about the organising: in the bar while it shows, which stays in view however
   // far down the list one is (1 Dec 2026); else in its place above the list)
   const msg = $('.st-org-msg');
   if (bar.hidden) {
-    bar.after(msg);
+    $('.st-table').before(msg);
     return;
   }
   const aoe = me.role === 'aoe';
@@ -510,60 +541,54 @@ function drawBulk() {
   const btn = (text, onclick, title = '') => el('button', {
     type: 'button', class: 'rs-btn', onclick, title,
   }, text);
+  // (18 Dec 2026: the Actions bar, at the bottom of the window while pages are ticked; each action
+  // a button named for what it does, its choices in a small panel above the bar)
+  const action = (name, title, ...content) => {
+    // (the open one stays open when the bar is drawn again, e.g. the page's own updates)
+    const isOpen = openAction === name;
+    const panel = el('div', { class: 'st-bulk-group sp-action-pop', hidden: !isOpen }, el('b', { class: 'sp-action-head' }, name), ...content);
+    const open = el('button', {
+      type: 'button',
+      class: 'sp-action',
+      title,
+      'aria-expanded': String(isOpen),
+      onclick: () => {
+        const was = !panel.hidden;
+        bar.querySelectorAll('.sp-action-pop').forEach((x) => { x.hidden = true; });
+        bar.querySelectorAll('.sp-action').forEach((x) => x.setAttribute('aria-expanded', 'false'));
+        panel.hidden = was;
+        openAction = was ? '' : name;
+        open.setAttribute('aria-expanded', String(!was));
+        if (!was) {
+          placeAction(open, panel);
+          panel.querySelector('select, input, button')?.focus();
+        }
+      },
+    }, name);
+    if (isOpen) window.requestAnimationFrame(() => placeAction(open, panel));
+    return el('span', { class: 'sp-action-wrap' }, open, panel);
+  };
+  const tagPick = el('select', { class: 'st-tag-pick', 'aria-label': 'Tag colour' }, ...TAG_COLOURS.map((c) => el('option', { value: c }, tagLabel(c))));
+  const havingTag = () => pages.filter((path) => pageAt(path)?.tags?.includes(tagPick.value));
   bar.replaceChildren(...[
-    el('b', {}, `${n} selected:`),
+    el('span', { class: 'sp-actions-label' }, 'Actions'),
+    el('b', { class: 'sp-actions-n' }, `${n} selected`),
     outside ? el('span', { class: 'st-bulk-note' }, `${outside} of them not in the list the filters show now`, btn('Keep only the listed ones', () => {
       [...selected].filter((p) => !inList.has(p)).forEach((p) => selected.delete(p));
       hooks.draw();
     })) : null,
-    el('span', { class: 'st-bulk-group' }, 'Status ', status, btn('Set', () => {
+    action('Set status…', 'The same status for every selected page (asked first)', status, btn('Set', () => {
       if (!status.value) {
         $('.st-org-msg').textContent = 'Choose the status first.';
         return;
       }
       setStatuses(pages, status.value);
     }, 'The same status for every selected page (asked first)')),
-    aoe ? el('span', { class: 'st-bulk-group' }, 'Batch ', batch, btn('Move', moveBatch), btn('Take out of their batch', sure(`Take ${n} out of their batch`, () => organise([() => markOrg(pages, 'batch', null)], `${n} taken out of their batch`), { yes: `Take ${n} out`, kind: 'batch', touched: withValue('batch') }))) : null,
-    el('span', { class: 'st-bulk-group' }, 'Group ', group.el, btn('Move', moveGroup), btn('Take out of their group', sure(`Take ${n} out of their group`, () => organise([() => markOrg(pages, 'group', null)], `${n} taken out of their group`), {
-      yes: `Take ${n} out`, kind: 'group', touched: withValue('group'), foot: 'A page taken out of its group no longer shares the group\'s approval or representative. Their reviews, comments and notes stay as they are.',
-    }))),
-    // (colour tags, 7 Dec 2026: added at once; taken off asked first when pages have it)
-    (() => {
-      const pick = el('select', { class: 'st-tag-pick', 'aria-label': 'Tag colour' }, ...TAG_COLOURS.map((c) => el('option', { value: c }, tagLabel(c))));
-      const having = () => pages.filter((path) => pageAt(path)?.tags?.includes(pick.value));
-      return el(
-        'span',
-        { class: 'st-bulk-group' },
-        'Tag ',
-        pick,
-        btn('Add', () => tagPages(pages, pick.value, true), 'Tag every selected page with this colour'),
-        btn('Remove', () => {
-          const have = having();
-          if (!have.length) {
-            $('.st-org-msg').textContent = `None of the ${n} has the tag ${tagLabel(pick.value)}.`;
-            return;
-          }
-          sure(`Take the tag ${tagLabel(pick.value)} off ${have.length} page${have.length === 1 ? '' : 's'}`, () => tagPages(have, pick.value, false), {
-            yes: 'Take it off',
-            warn: [{ title: `${have.length} of them ${have.length === 1 ? 'has' : 'have'} it now`, items: have.slice(0, 30).map(titleOf) }],
-            foot: 'Only the tag changes: the pages\' statuses, groups, comments and notes stay as they are.',
-          })();
-        }, 'Take this colour off every selected page that has it (asked first)'),
-      );
-    })(),
-    el(
-      'span',
-      { class: 'st-bulk-group' },
-      btn('Make representatives', sure(`Make ${n} representatives`, () => organise([() => makeRepresentatives(pages, orgMap())], 'Representatives chosen'), {
-        yes: 'Make them representatives', kind: 'group', touched: otherReps, foot: repsFoot,
-      }), 'Each becomes its group\'s representative (one per group)'),
-      btn('Clear representative', sure(`Clear the representative of ${n}`, () => organise([() => clearRepresentatives(pages)], 'Representatives cleared (each group\'s first page stands in)'), { yes: 'Clear them', kind: 'group', touched: chosenReps })),
-    ),
     // (owners, 2 Dec 2026: the AOE team both sides', reviewers their own; only people whose pages
     // include every selected page are offered)
-    ...(aoe ? ['aoe', 'reviewer'] : ['reviewer']).map((side) => {
+    action('Assign owner…', 'Who owns these pages for each team', ...(aoe ? ['aoe', 'reviewer'] : ['reviewer']).map((side) => {
       const pick = ownerPicker(side, pages);
-      return el('span', { class: 'st-bulk-group' }, `Owner for ${SIDES[side]} `, pick, btn('Assign', async () => {
+      return el('span', { class: 'sp-action-line' }, `For ${SIDES[side]} `, pick, btn('Assign', async () => {
         const ref = pick.value || null;
         const name = ref ? nameOf(ref) : '';
         const others = pages.filter((path) => {
@@ -588,11 +613,47 @@ function drawBulk() {
         });
         if (await ask(message, [[ref ? `Assign ${n}` : 'Take it off', true, 'primary'], ['Cancel', false]])) go();
       }, `Who owns these pages for ${SIDES[side]}`));
-    }),
-    btn('Clear the selection', () => {
-      selected.clear();
-      hooks.draw();
-    }),
+    })),
+    // (colour tags, 7 Dec 2026: added at once; taken off asked first when pages have it)
+    action(
+      'Add or remove a tag…',
+      'Tag the selected pages with a colour, or take it off',
+      tagPick,
+      btn('Add', () => tagPages(pages, tagPick.value, true), 'Tag every selected page with this colour'),
+      btn('Remove', () => {
+        const have = havingTag();
+        if (!have.length) {
+          $('.st-org-msg').textContent = `None of the ${n} has the tag ${tagLabel(tagPick.value)}.`;
+          return;
+        }
+        sure(`Take the tag ${tagLabel(tagPick.value)} off ${have.length} page${have.length === 1 ? '' : 's'}`, () => tagPages(have, tagPick.value, false), {
+          yes: 'Take it off',
+          warn: [{ title: `${have.length} of them ${have.length === 1 ? 'has' : 'have'} it now`, items: have.slice(0, 30).map(titleOf) }],
+          foot: 'Only the tag changes: the pages\' statuses, groups, comments and notes stay as they are.',
+        })();
+      }, 'Take this colour off every selected page that has it (asked first)'),
+    ),
+    action('Move to a group…', 'Put the selected pages in a group (or a new one), or take them out of theirs', group.el, btn('Move', moveGroup), btn('Take out of their group', sure(`Take ${n} out of their group`, () => organise([() => markOrg(pages, 'group', null)], `${n} taken out of their group`), {
+      yes: `Take ${n} out`, kind: 'group', touched: withValue('group'), foot: 'A page taken out of its group no longer shares the group\'s approval or representative. Their reviews, comments and notes stay as they are.',
+    }))),
+    aoe ? action('Move to a batch…', 'Put the selected pages in a review batch, or take them out of theirs', batch, btn('Move', moveBatch), btn('Take out of their batch', sure(`Take ${n} out of their batch`, () => organise([() => markOrg(pages, 'batch', null)], `${n} taken out of their batch`), { yes: `Take ${n} out`, kind: 'batch', touched: withValue('batch') }))) : null,
+    action(
+      'Representatives…',
+      'Make the selected pages their groups\' representatives, or clear that',
+      btn('Make representatives', sure(`Make ${n} representatives`, () => organise([() => makeRepresentatives(pages, orgMap())], 'Representatives chosen'), {
+        yes: 'Make them representatives', kind: 'group', touched: otherReps, foot: repsFoot,
+      }), 'Each becomes its group\'s representative (one per group)'),
+      btn('Clear representative', sure(`Clear the representative of ${n}`, () => organise([() => clearRepresentatives(pages)], 'Representatives cleared (each group\'s first page stands in)'), { yes: 'Clear them', kind: 'group', touched: chosenReps })),
+    ),
+    el('span', { class: 'sp-spacer' }),
+    el('button', {
+      type: 'button',
+      class: 'sp-link st-bulk-clear',
+      onclick: () => {
+        selected.clear();
+        hooks.draw();
+      },
+    }, 'Clear the selection'),
   ].filter(Boolean), msg);
 }
 
@@ -681,47 +742,63 @@ function saveView(extra = {}) {
   }));
 }
 
+/** the views as tabs (viewtabs.js), mounted once the viewer is known */
+let views = null;
+
 /**
- * the QA checklist filter (14 Dec 2026, shared with the tool): its summary says what it shows;
- * a change filters at once
+ * a change of the filters, from here (opts.keep: the control that changed keeps its place, e.g.
+ * a tick in the lists) or from the review tool in another tab
+ */
+function filtersChanged({ keep = null, fromElsewhere = false } = {}) {
+  shown = PAGE_SIZE;
+  saveView();
+  views?.changed();
+  hooks.show({ fromElsewhere, keep });
+  hooks.draw();
+}
+
+/**
+ * the QA checklist filter (14 Dec 2026, shared with the tool; 18 Dec 2026: Still to check / All
+ * checked): its summary says what it shows; a change filters at once
  */
 function drawCheckFilter(f = getFilters()) {
-  $('.st-checks-sum').textContent = f.checks.length
-    ? `QA checklist: ${f.checkMode === 'done' ? 'checked' : 'not checked yet'} · ${f.checks.map(checkLabel).join(', ')}`
-    : 'QA checklist: any';
+  $('.st-checks-sum').textContent = f.checks.length ? `QA checklist: ${checkFilterWords(f)}` : 'QA checklist: All';
   $('.st-checks-sum').classList.toggle('st-checks-on', f.checks.length > 0);
   // (not while a tick in it is in use: it keeps its focus)
   if ($('.st-checks-body').contains(document.activeElement)) return;
   $('.st-checks-body').replaceChildren(checkFilter(f, (change) => {
     setFilters(change);
-    shown = PAGE_SIZE;
-    saveView();
-    drawCheckFilter();
-    hooks.draw();
+    filtersChanged();
   }, (c) => all.filter((p) => !p.checks?.[c]).length, 'st'));
 }
 
 /**
- * the filters of several choices (15 Dec 2026, multiselect.js): template, area, group, owner and
- * tag, each a dropdown of ticks with a search box (before, one choice each)
+ * the filters of several choices (15 Dec 2026, multiselect.js): template, area, group, batch,
+ * owner and tag; in the panel's Compact style a dropdown each, in its Lists style a list each
+ * (18 Dec 2026). values: a choice's value (a string) to the filter's (a batch is a number)
  */
 const MULTI = {
-  template: ['Template', 'templates'], area: ['Area', 'areas'], group: ['Group', 'groups'], owner: ['Owner', 'owners'], tag: ['Tag', 'tags'],
+  template: ['Template', 'templates'],
+  area: ['Area', 'areas'],
+  group: ['Group', 'groups'],
+  batch: ['Batch', 'batches', (v) => (v === 'none' ? 'none' : Number(v))],
+  owner: ['Owner', 'owners'],
+  tag: ['Tag', 'tags'],
 };
 const multis = {};
+// the choices of each, with their pages (drawn with the pages: load)
+let choices = {};
 function mountMultis() {
   document.querySelectorAll('.st-ms').forEach((slot) => {
     const key = slot.dataset.for;
-    const [name, list] = MULTI[key];
+    const [name, list, toValue = (v) => v] = MULTI[key];
     const m = multiSelect({
       name,
       cls: `st-f-${key}`,
-      picked: getFilters()[list],
+      picked: getFilters()[list].map(String),
       onChange: (values) => {
-        setFilters({ [list]: values });
-        shown = PAGE_SIZE;
-        saveView();
-        hooks.draw();
+        setFilters({ [list]: values.map(toValue) });
+        filtersChanged();
       },
     });
     slot.replaceWith(m.el);
@@ -729,39 +806,187 @@ function mountMultis() {
   });
 }
 
-/** the filter fields from the shared filters (after a change here, in the tool or Clear all) */
-function showFilters({ fromElsewhere = false } = {}) {
-  const f = getFilters();
-  // (not while typing in it here; always when the tool changed it)
-  if (fromElsewhere || document.activeElement !== $('.st-search')) $('.st-search').value = f.search;
-  Object.entries(MULTI).forEach(([key, [, list]]) => multis[key]?.update({ picked: f[list] }));
-  $('.st-reps').checked = f.reps;
-  $('.st-order').value = f.order;
-  drawCheckFilter(f);
+// (owners.js ownerMatches, on a page of this list)
+const ownerMatchesPage = (p, who) => {
+  if (who === 'me') return !!myRef() && (p.owners?.aoe === myRef() || p.owners?.reviewer === myRef());
+  if (who === 'none') return !p.owners?.[me.role === 'aoe' ? 'aoe' : 'reviewer'];
+  return p.owners?.aoe === who || p.owners?.reviewer === who;
+};
+
+/** every filter's choices, with how many pages each has (the review's pages, all of them) */
+function filterChoices() {
+  const n = (test) => all.filter(test).length;
+  const batches = [...new Set(all.map((p) => p.batch).filter(Boolean))].sort((a, b) => a - b);
+  return {
+    template: [...new Set(all.map((p) => p.template).filter(Boolean))].sort()
+      .map((t) => ({ value: t, label: t, n: n((p) => p.template === t) })),
+    area: [...new Set(all.map((p) => p.unit).filter(Boolean))].sort()
+      .map((u) => ({ value: u, label: areaLabel(u), n: n((p) => p.unit === u) })),
+    group: [
+      ...groupsOf(all).map((g) => ({
+        value: g, label: groupName(g, groupInfo), short: g, n: n((p) => p.group === g),
+      })),
+      {
+        value: 'none', label: 'In no group', short: 'no group', n: n((p) => !p.group),
+      },
+    ],
+    batch: batches.length ? [
+      ...batches.map((b) => ({ value: String(b), label: `Batch ${b}`, n: n((p) => p.batch === b) })),
+      { value: 'none', label: 'No batch', n: n((p) => !p.batch) },
+    ] : [],
+    owner: ownerChoices().map((o) => ({ ...o, n: n((p) => ownerMatchesPage(p, o.value)) })),
+    tag: [
+      ...TAG_COLOURS.map((c) => ({
+        value: c, label: tagLabel(c), dot: c, n: n((p) => p.tags?.includes(c)),
+      })),
+      {
+        value: 'none', label: 'No tag', short: 'no tag', n: n((p) => !p.tags?.length),
+      },
+    ],
+  };
 }
 
-/** the saved views of the filters (views.js), next to the filters; drawn again with the people */
-let views = null;
-function drawViews() {
-  if (views) {
-    views.draw();
-    return;
-  }
-  views = mountViews($('.st-views'), {
-    onApply: () => {
-      shown = PAGE_SIZE;
-      showFilters();
-      hooks.draw();
-    },
+/** the dropdowns' choices (Compact): their names with the counts */
+function updateMultis() {
+  Object.entries(MULTI).forEach(([key, [, list]]) => {
+    const m = multis[key];
+    if (!m) return;
+    m.update({
+      choices: (choices[key] || []).map((c) => ({
+        value: c.value, label: `${c.label} (${c.n})`, short: c.short || c.label, dot: c.dot ? TAG_HEX[c.dot] : undefined,
+      })),
+    });
+    m.el.hidden = !(choices[key] || []).length;
+    m.update({ picked: getFilters()[list].map(String) });
   });
 }
 
-/** the shared filters from the fields (the states: the tiles; the lists: their dropdowns) */
+/**
+ * the filters as lists (the panel's Lists style, 18 Dec 2026, like an online shop's): each
+ * filter's choices with their pages, ticked in place; the long ones with a search box and Show
+ * all (the ticked ones always shown); then the QA checklist, the switches
+ */
+const SHOWN_CHOICES = 6;
+const expanded = new Set();
+const facetSearch = {};
+function drawFacets(f = getFilters()) {
+  const box = $('.sp-lists');
+  const list = (key, title) => {
+    const [, field, toValue = (v) => v] = MULTI[key];
+    const items = choices[key] || [];
+    if (!items.length) return null;
+    const ticked = new Set(f[field].map(String));
+    const words = (facetSearch[key] || '').toLowerCase().split(/\s+/).filter(Boolean);
+    const hit = (c) => words.every((w) => `${c.label} ${c.short || ''}`.toLowerCase().includes(w));
+    const found = items.filter(hit);
+    const open = expanded.has(key) || words.length;
+    const shownItems = open
+      ? found : found.filter((c, i) => i < SHOWN_CHOICES || ticked.has(c.value));
+    const search = items.length > 8 ? el('input', {
+      type: 'search', class: 'sp-facet-search', placeholder: `Search ${plural(title.toLowerCase())}`, 'aria-label': `Search the ${title.toLowerCase()} choices`, value: facetSearch[key] || '',
+    }) : null;
+    search?.addEventListener('input', () => {
+      facetSearch[key] = search.value;
+      drawFacets();
+      const again = box.querySelector(`[data-facet="${key}"] .sp-facet-search`);
+      again?.focus();
+      again?.setSelectionRange(search.value.length, search.value.length);
+    });
+    return el(
+      'section',
+      { class: 'sp-facet', 'data-facet': key },
+      el('h3', {}, title),
+      search,
+      ...shownItems.map((c) => el(
+        'label',
+        { class: 'sp-choice' },
+        el('input', {
+          type: 'checkbox',
+          value: c.value,
+          checked: ticked.has(c.value),
+          onchange: (e) => {
+            const now = getFilters()[field].map(String).filter((v) => v !== c.value);
+            setFilters({ [field]: (e.target.checked ? [...now, c.value] : now).map(toValue) });
+            filtersChanged({ keep: 'lists' });
+          },
+        }),
+        c.dot ? tagDot(c.dot) : null,
+        el('span', { class: 'sp-choice-name' }, c.label),
+        el('em', {}, String(c.n)),
+      )),
+      words.length && !found.length ? el('p', { class: 'rs-muted' }, 'Nothing matches.') : null,
+      !words.length && found.length > SHOWN_CHOICES ? el('button', {
+        type: 'button',
+        class: 'sp-link sp-more',
+        onclick: () => {
+          if (expanded.has(key)) expanded.delete(key);
+          else expanded.add(key);
+          drawFacets();
+        },
+      }, expanded.has(key) ? 'Show fewer' : `Show all ${found.length}`) : null,
+    );
+  };
+  const toggle = (title, checked, onchange, hint) => el(
+    'section',
+    { class: 'sp-facet sp-facet-switch' },
+    el('label', { class: 'sp-choice' }, el('input', { type: 'checkbox', checked, onchange }), el('span', { class: 'sp-choice-name' }, title), hint ? el('em', {}, hint) : null),
+  );
+  const checklist = el(
+    'section',
+    { class: 'sp-facet', 'data-facet': 'checks' },
+    el('h3', {}, 'QA checklist'),
+    checkFilter(f, (change) => {
+      setFilters(change);
+      filtersChanged({ keep: 'lists' });
+    }, (c) => all.filter((p) => !p.checks?.[c]).length, 'sp'),
+  );
+  const newCount = all.filter((p) => p.isNew).length;
+  // (19 Dec 2026: the same order as the Compact style, then the switches)
+  box.replaceChildren(...[
+    list('batch', 'Batch'),
+    list('tag', 'Tag'),
+    list('group', 'Group'),
+    list('owner', 'Owner'),
+    checklist,
+    list('template', 'Template'),
+    list('area', 'Area'),
+    toggle('Only representative pages', f.reps, (e) => {
+      setFilters({ reps: e.target.checked });
+      filtersChanged({ keep: 'lists' });
+    }, 'one per group'),
+    toggle('New since my last visit', $('.st-new').checked, (e) => {
+      $('.st-new').checked = e.target.checked;
+      filtersChanged({ keep: 'lists' });
+    }, String(newCount)),
+  ].filter(Boolean));
+}
+
+/** how many filters are on (the panel's Filters tab says it) */
+const filtersOn = () => filtersSet() + ($('.st-new').checked ? 1 : 0);
+
+/**
+ * the filter fields from the shared filters (after a change here, in the tool or Clear all);
+ * keep 'lists': the lists keep their place (a tick there changed it)
+ */
+function showFilters({ fromElsewhere = false, keep = null } = {}) {
+  const f = getFilters();
+  // (not while typing in it here; always when the tool changed it)
+  if (fromElsewhere || document.activeElement !== $('.st-search')) $('.st-search').value = f.search;
+  Object.entries(MULTI)
+    .forEach(([key, [, list]]) => multis[key]?.update({ picked: f[list].map(String) }));
+  $('.st-reps').checked = f.reps;
+  drawCheckFilter(f);
+  if (keep !== 'lists') drawFacets(f);
+  const n = filtersOn();
+  $('.sp-filter-n').hidden = !n;
+  $('.sp-filter-n').textContent = String(n);
+}
+
+/** the shared filters from the fields (the states: the tiles; the lists: their own) */
 function takeFilters() {
   setFilters({
     search: $('.st-search').value,
     reps: $('.st-reps').checked,
-    order: $('.st-order').value,
   });
 }
 
@@ -790,15 +1015,9 @@ function tiles() {
     onclick: () => {
       const states = getFilters().states.filter((x) => x !== s);
       setFilters({ states: picked.has(s) ? states : [...states, s] });
-      showFilters();
-      saveView();
-      shown = PAGE_SIZE;
-      hooks.draw();
+      filtersChanged();
     },
   }, el('b', {}, String(count(s))), el('span', {}, label(s)))));
-  $('.st-meter').replaceChildren(...rank.filter(count).map((s) => el('div', {
-    class: `st-${s}`, style: `flex-grow: ${count(s)}`, title: `${label(s)}: ${count(s)}`,
-  })));
 }
 
 /** the group mark's explanation */
@@ -814,6 +1033,14 @@ function approvedText(p) {
   if (!p.groupApproved) return '';
   const g = p.groupApproved;
   return el('span', { class: 'st-group-ok', title: `Approved with its group: its representative ${g.page} was approved` }, `With its group · ${g.by} · ${when(g.at)}`);
+}
+
+/** Manage's tab says how many things the migration scope has to look at (the AOE team's) */
+function drawManageCount() {
+  const m = /· (\d+) to look at/.exec($('.st-scope-sum').textContent || '');
+  const n = me.role === 'aoe' && !$('.st-scope').hidden && m ? Number(m[1]) : 0;
+  $('.sp-manage-n').hidden = !n;
+  $('.sp-manage-n').textContent = String(n);
 }
 
 /** the migration scope's facts for the AOE team: counts and what to look at */
@@ -854,37 +1081,6 @@ function threadsText(t) {
   return [t.open && `${t.open} open`, t.done && `${t.done} done`].filter(Boolean).join(' · ');
 }
 
-/** the batch chips: every batch with its page count, and the pages in no batch; several at once */
-function batchChips() {
-  const { batches: chosen } = getFilters();
-  const numbers = [...new Set(all.map((p) => p.batch).filter(Boolean))].sort((a, b) => a - b);
-  const count = (b) => all.filter((p) => (p.batch || 'none') === b).length;
-  const toggle = (b) => {
-    const f = getFilters();
-    f.batches = f.batches.includes(b) ? f.batches.filter((x) => x !== b) : [...f.batches, b];
-    setFilters(f);
-    shown = PAGE_SIZE;
-    hooks.draw();
-  };
-  const chip = (b, text) => el('button', {
-    type: 'button', class: 'st-batch', 'aria-pressed': String(chosen.includes(b)), onclick: () => toggle(b),
-  }, text);
-  $('.st-batches').replaceChildren(...[
-    el('span', {}, 'Batches:'),
-    el('button', {
-      type: 'button',
-      class: 'st-batch',
-      'aria-pressed': String(!chosen.length),
-      onclick: () => {
-        setFilters({ ...getFilters(), batches: [] });
-        hooks.draw();
-      },
-    }, `All (${all.length})`),
-    ...numbers.map((b) => chip(b, `Batch ${b} (${count(b)})`)),
-    count('none') ? chip('none', `No batch (${count('none')})`) : null,
-  ].filter(Boolean));
-}
-
 /** a page's Tags cell: its dots, a click opens the 8 colours to tick */
 function tagsCell(p) {
   const btn = el('button', {
@@ -898,7 +1094,7 @@ function tagsCell(p) {
 function drawTags() {
   const count = (c) => all.filter((p) => p.tags?.includes(c)).length;
   const tagged = all.filter((p) => p.tags?.length).length;
-  $('.st-tags-sum').textContent = `Tags${tagged ? ` · ${tagged} page${tagged === 1 ? '' : 's'} tagged` : ''}`;
+  $('.st-tags-sum').textContent = `Tag names${tagged ? ` · ${tagged} page${tagged === 1 ? '' : 's'} tagged` : ''}`;
   // (not while someone types a name in it)
   if ($('.st-tags-body').contains(document.activeElement)) return;
   $('.st-tags-body').replaceChildren(...TAG_COLOURS.map((c) => {
@@ -930,10 +1126,7 @@ function drawTags() {
         ...(n ? {} : { disabled: '' }),
         onclick: () => {
           setFilters({ tags: [c] });
-          shown = PAGE_SIZE;
-          showFilters();
-          saveView();
-          hooks.draw();
+          filtersChanged();
         },
       }, `${n} page${n === 1 ? '' : 's'}`),
       said,
@@ -952,9 +1145,14 @@ const COLS_KEY = storageKey('status-columns');
 function colPrefs() {
   try {
     const v = JSON.parse(window.localStorage.getItem(COLS_KEY)) || {};
-    return { widths: v.widths && typeof v.widths === 'object' ? v.widths : {}, sort: v.sort?.key ? v.sort : null };
+    return {
+      widths: v.widths && typeof v.widths === 'object' ? v.widths : {},
+      sort: v.sort?.key ? v.sort : null,
+      // (the columns hidden with ⚙, 18 Dec 2026; every column shows at first)
+      hidden: Array.isArray(v.hidden) ? v.hidden : [],
+    };
   } catch (e) {
-    return { widths: {}, sort: null };
+    return { widths: {}, sort: null, hidden: [] };
   }
 }
 function saveColPrefs(change) {
@@ -980,7 +1178,7 @@ function columnsFor(aoe, templates) {
   const rank = ORDER[aoe ? 'aoe' : 'reviewer'];
   return [
     {
-      key: 'state', label: 'State', width: 200, sort: byNumber((p) => rank.indexOf(p.state)), cell: (p) => el('span', { class: `st-chip st-${p.state}` }, label(p.state)),
+      key: 'state', label: 'Status', width: 200, sort: byNumber((p) => rank.indexOf(p.state)), cell: (p) => el('span', { class: `st-chip st-${p.state}` }, label(p.state)),
     },
     {
       key: 'page',
@@ -1048,7 +1246,7 @@ function columnsFor(aoe, templates) {
       key: 'template', label: 'Template', width: 160, sort: byText((p) => p.template), cell: (p) => p.template,
     } : null,
     {
-      key: 'threads', label: 'Threads', width: 120, sort: byNumber((p) => -((p.threads?.open || 0) * 1000 + (p.threads?.done || 0))), cell: (p) => threadsText(p.threads),
+      key: 'threads', label: 'Chats', width: 120, sort: byNumber((p) => -((p.threads?.open || 0) * 1000 + (p.threads?.done || 0))), cell: (p) => threadsText(p.threads),
     },
     REVIEW.design ? {
       key: 'design', label: 'Design choices', width: 120, sort: byNumber((p) => -(p.choices || 0)), cell: (p) => (p.choices ? String(p.choices) : ''),
@@ -1131,16 +1329,166 @@ function headCell(col, sort, colEl) {
   return th;
 }
 
+// (the table's first column: ⚙ Columns, select all, ⇅ Sort)
+const TICK_W = 104;
+
+/** a small menu under its button (⚙, ⇅): one at a time, closed by Esc or a click away */
+let pop = null;
+function closePop() {
+  pop?.box.remove();
+  pop?.button.setAttribute('aria-expanded', 'false');
+  pop = null;
+}
+// (under its button, also when the page or the table scrolls)
+function placePop() {
+  if (!pop) return;
+  const r = pop.button.getBoundingClientRect();
+  pop.box.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - pop.box.offsetWidth - 8))}px`;
+  pop.box.style.top = `${r.bottom + 6}px`;
+}
+function openPop(button, content) {
+  const again = pop?.button === button;
+  closePop();
+  if (again) return;
+  const box = el('div', { class: 'sp-pop', role: 'dialog' }, ...content);
+  document.body.append(box);
+  pop = { box, button, content };
+  placePop();
+  button.setAttribute('aria-expanded', 'true');
+}
+document.addEventListener('click', (e) => {
+  if (pop && !pop.box.contains(e.target) && !pop.button.contains(e.target)) closePop();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && pop) {
+    const { button } = pop;
+    closePop();
+    button.focus();
+  }
+});
+window.addEventListener('scroll', placePop, { passive: true });
+
+/** ⚙: which columns show (all at first; Status and Page always) */
+function columnsButton(every) {
+  const b = el('button', {
+    type: 'button', class: 'sp-icon sp-cols', title: 'Columns: choose which ones show', 'aria-label': 'Columns', 'aria-haspopup': 'dialog', 'aria-expanded': 'false',
+  }, '⚙');
+  const { hidden } = colPrefs();
+  if (hidden.length) b.classList.add('sp-icon-set');
+  b.addEventListener('click', () => openPop(b, [
+    el('b', {}, 'Columns'),
+    ...every.map((c) => el('label', { class: `sp-pop-row${['state', 'page'].includes(c.key) ? ' sp-locked' : ''}` }, el('input', {
+      type: 'checkbox',
+      checked: !colPrefs().hidden.includes(c.key),
+      disabled: ['state', 'page'].includes(c.key),
+      onchange: (e) => {
+        const now = colPrefs().hidden.filter((k) => k !== c.key);
+        saveColPrefs({ hidden: e.target.checked ? now : [...now, c.key] });
+        hooks.draw();
+      },
+    }), c.label)),
+    el('small', { class: 'rs-muted' }, 'Drag a heading\'s right edge to make a column wider; the table scrolls sideways.'),
+    el('button', {
+      type: 'button',
+      class: 'sp-link',
+      onclick: () => {
+        saveColPrefs({ hidden: [] });
+        closePop();
+        hooks.draw();
+      },
+    }, 'Show every column again'),
+  ]));
+  return b;
+}
+
+/** ⇅: the list's order (a column's heading sorts by it too) */
+const SORTS = [['waiting', 'My team\'s turn first', 'the usual'], ['recent', 'Latest activity first', ''], ['path', 'Page path, A–Z', '']];
+function sortButton() {
+  const { order } = getFilters();
+  const col = colPrefs().sort;
+  const b = el('button', {
+    type: 'button',
+    class: 'sp-icon sp-sort',
+    title: `Sort: ${col ? 'by a column' : SORTS.find(([v]) => v === order)?.[1] || ''}`,
+    'aria-label': 'Sort',
+    'aria-haspopup': 'dialog',
+    'aria-expanded': 'false',
+    'data-order': col ? `column:${col.key}` : order,
+  }, '⇅');
+  if (order !== 'waiting' || col) b.classList.add('sp-icon-set');
+  b.addEventListener('click', () => openPop(b, [
+    el('b', {}, 'Sort the list'),
+    col ? el('p', { class: 'rs-muted' }, 'Sorted by a column now (its heading): choose a sort here to go back.') : null,
+    ...SORTS.map(([v, text, hint]) => el('label', { class: 'sp-pop-row' }, el('input', {
+      type: 'radio',
+      name: 'sp-sort',
+      value: v,
+      checked: !col && order === v,
+      onchange: () => {
+        saveColPrefs({ sort: null });
+        setFilters({ order: v });
+        saveView();
+        views?.changed();
+        closePop();
+        hooks.draw();
+      },
+    }), text, hint ? el('small', { class: 'rs-muted' }, ` (${hint})`) : null)),
+    el('small', { class: 'rs-muted' }, 'Or click a column\'s heading to sort by it (again: the other way).'),
+  ].filter(Boolean)));
+  return b;
+}
+
+/** what the list shows, said once: the count, each filter on as a chip (× off), Clear all */
+function drawSummary(list) {
+  const f = getFilters();
+  const onlyNew = $('.st-new').checked;
+  const names = (key, values) => values.map((v) => {
+    const c = (choices[key] || []).find((x) => String(x.value) === String(v));
+    return c ? (c.short || c.label) : String(v);
+  }).join(', ');
+  const off = (change) => () => {
+    if (change === 'new') $('.st-new').checked = false;
+    else setFilters(change);
+    filtersChanged();
+  };
+  const chips = [
+    f.search.trim() && [`"${f.search.trim()}"`, { search: '' }],
+    f.states.length && [`Status: ${f.states.map(label).join(', ')}`, { states: [] }],
+    f.templates.length && [`Template: ${f.templates.join(', ')}`, { templates: [] }],
+    f.areas.length && [`Area: ${f.areas.map(areaLabel).join(', ')}`, { areas: [] }],
+    f.checks.length && [`QA checklist: ${checkFilterWords(f)}`, { checks: [] }],
+    f.tags.length && [`Tag: ${names('tag', f.tags)}`, { tags: [] }],
+    f.owners.length && [`Owner: ${names('owner', f.owners)}`, { owners: [] }],
+    f.groups.length && [`Group: ${names('group', f.groups)}`, { groups: [] }],
+    f.reps && ['Only representative pages', { reps: false }],
+    f.batches.length && [`Batch: ${names('batch', f.batches)}`, { batches: [] }],
+    onlyNew && ['New since my last visit', 'new'],
+  ].filter(Boolean);
+  const news = all.filter((p) => p.isNew).length;
+  $('.st-count').replaceChildren(el('b', {}, String(list.length)), ` of ${all.length} pages`, news && !onlyNew ? el('span', { class: 'rs-muted' }, ` · ${news} with news since your last visit`) : '');
+  $('.sp-chips').replaceChildren(...chips.map(([text, change]) => el(
+    'span',
+    { class: 'sp-chip' },
+    text,
+    el('button', {
+      type: 'button', class: 'sp-chip-x', 'aria-label': `Remove the filter ${text}`, title: 'Remove this filter', onclick: off(change),
+    }, '×'),
+  )));
+  $('.st-clear').hidden = !chips.length;
+  $('.st-clear').disabled = !chips.length;
+  $('.sp-clear-all').disabled = !chips.length;
+}
+
 function draw() {
-  batchChips();
   tiles();
-  $('.st-clear').disabled = !filtersSet() && !$('.st-new').checked;
   // (template and design choices: only where the pages have them)
   const templates = all.some((p) => p.template);
   const aoe = me.role === 'aoe';
-  const columns = columnsFor(aoe, templates);
-  const list = inOrder(filtered(), columns);
-  $('.st-count').textContent = `${list.length} of ${all.length} pages${all.some((p) => p.isNew) ? ` · ${all.filter((p) => p.isNew).length} with news since your last visit` : ''}`;
+  const every = columnsFor(aoe, templates);
+  const { hidden } = colPrefs();
+  const columns = every.filter((c) => !hidden.includes(c.key) || ['state', 'page'].includes(c.key));
+  const list = inOrder(filtered(), every);
+  drawSummary(list);
   const visible = list.slice(0, shown);
   listed = list;
   // (a tick per page, and one for every page the filters show: both sides, 30 Nov 2026)
@@ -1175,31 +1523,32 @@ function draw() {
   drawBulk();
   drawGroups();
   drawTags();
-  if (!list.length) {
-    $('.st-table').replaceChildren(el('p', { class: 'rs-none' }, 'No pages match.'));
-  } else {
+  {
+    // (the head always, ⚙ and ⇅ with it; no row: "No pages match.")
     const { widths, sort } = colPrefs();
-    const cols = [el('col', { class: 'st-col-tick', style: 'width: 44px' }),
+    const cols = [el('col', { class: 'st-col-tick', style: `width: ${TICK_W}px` }),
       ...columns.map((c) => el('col', { style: `width: ${widths[c.key] || c.width}px` }))];
-    const total = 44 + columns.reduce((sum, c) => sum + (widths[c.key] || c.width), 0);
+    const total = TICK_W + columns.reduce((sum, c) => sum + (widths[c.key] || c.width), 0);
     // (the scroll box keeps its place when the list is drawn again)
     const box = $('.st-table');
     const { scrollLeft, scrollTop } = box;
+    // (Show more: at the end of the list, in its scroll box)
+    const more = $('.st-more');
     box.replaceChildren(el(
       'table',
       { class: 'st-list', style: `width: ${total}px` },
       el('colgroup', {}, ...cols),
-      el('thead', {}, el('tr', {}, el('th', { class: 'st-col-tick' }, tickAll), ...columns.map((c, i) => headCell(c, sort, cols[i + 1])))),
-      el('tbody', {}, ...rows),
-    ));
+      el('thead', {}, el('tr', {}, el('th', { class: 'st-col-tick' }, el('span', { class: 'sp-headtools' }, columnsButton(every), tickAll, sortButton())), ...columns.map((c, i) => headCell(c, sort, cols[i + 1])))),
+      el('tbody', {}, ...(rows.length ? rows : [el('tr', { class: 'st-none-row' }, el('td', { colspan: String(columns.length + 1), class: 'rs-none' }, 'No pages match.'))])),
+    ), more);
     Object.assign(box, { scrollLeft, scrollTop });
   }
-  $('.st-order').classList.toggle('st-order-off', !!colPrefs().sort);
   $('.st-more').hidden = list.length <= shown;
   $('.st-more').textContent = `Show more (${Math.max(0, list.length - shown)} more)`;
 }
 
 hooks.draw = draw;
+hooks.show = showFilters;
 
 // the pages of the review, kept between loads (they change only with the scope or publishing)
 let pagesKept = null;
@@ -1262,32 +1611,30 @@ async function load({ quick = false, rebuild = false, quiet = false } = {}) {
   markFirstRepresentatives(all.filter((p) => p.published !== false));
   drawScope();
   // (the choices of the filters, with their pages; the chosen ones: the shared filters)
-  const n = (test) => all.filter(test).length;
-  multis.template.update({
-    choices: [...new Set(all.map((p) => p.template).filter(Boolean))].sort()
-      .map((t) => ({ value: t, label: `${t} (${n((p) => p.template === t)})`, short: t })),
-  });
-  multis.template.el.hidden = !all.some((p) => p.template);
-  multis.area.update({
-    choices: [...new Set(all.map((p) => p.unit).filter(Boolean))].sort()
-      .map((u) => ({ value: u, label: `${areaLabel(u)} (${n((p) => p.unit === u)})`, short: areaLabel(u) })),
-  });
-  multis.group.update({
-    choices: [
-      ...groupsOf(all).map((g) => ({ value: g, label: `${groupName(g, groupInfo)} (${n((p) => p.group === g)})`, short: g })),
-      { value: 'none', label: `In no group (${n((p) => !p.group)})`, short: 'no group' },
-    ],
-  });
-  multis.owner.update({ choices: ownerChoices() });
-  // (the colours by their names, with their pages; 7 Dec 2026)
-  multis.tag.update({
-    choices: [
-      ...TAG_COLOURS.map((c) => ({ value: c, label: `${tagLabel(c)} (${n((p) => p.tags?.includes(c))})`, short: tagLabel(c) })),
-      { value: 'none', label: `No tag (${n((p) => !p.tags?.length)})`, short: 'no tag' },
-    ],
-  });
+  choices = filterChoices();
+  updateMultis();
   $('.st-reps').checked = getFilters().reps;
-  drawViews();
+  // the views as tabs, once the viewer's side is known (their own turn, Assigned to me)
+  if (!views) {
+    views = mountViewTabs({ tabs: $('.sp-views'), desc: $('.sp-desc') }, {
+      role: () => me.role,
+      hasMe: () => !!myRef(),
+      // (each person's own views, also when two people use one browser)
+      person: () => myRef() || me.name || me.role,
+      onlyNew: () => $('.st-new').checked,
+      setOnlyNew: (v) => {
+        $('.st-new').checked = v;
+        saveView();
+      },
+      applied: () => {
+        shown = PAGE_SIZE;
+        saveView();
+        showFilters();
+        draw();
+      },
+    });
+  }
+  drawManageCount();
   // pages selected from a pasted list (4 Dec 2026: both sides; before, the AOE team's batches only)
   $('.st-mark').hidden = false;
   $('.st-mark-aoe').hidden = me.role !== 'aoe';
@@ -1298,6 +1645,94 @@ async function load({ quick = false, rebuild = false, quiet = false } = {}) {
 }
 
 hooks.load = load;
+
+/**
+ * the panel on the right (18 Dec 2026, like the review page's): Filters or Manage (a click on
+ * the open tab folds the panel away), the filters as Lists or Compact (both kept in this
+ * browser, to compare), its width dragged at its left edge (double-click: the usual width);
+ * the views' description folds away once the list is scrolled
+ */
+const PANEL_KEY = storageKey('status-panel');
+function panelPrefs() {
+  try {
+    return JSON.parse(window.localStorage.getItem(PANEL_KEY)) || {};
+  } catch (e) {
+    return {};
+  }
+}
+const savePanel = (change) => window.localStorage
+  .setItem(PANEL_KEY, JSON.stringify({ ...panelPrefs(), ...change }));
+function setUpPanel() {
+  const panel = $('.sp-panel');
+  const show = (tab, folded) => {
+    panel.classList.toggle('sp-folded', !!folded);
+    document.body.classList.toggle('sp-panel-folded', !!folded);
+    document.querySelectorAll('.sp-vtab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === tab && !folded)));
+    document.querySelectorAll('.sp-body').forEach((b) => { b.hidden = b.dataset.body !== tab; });
+    savePanel({ tab, folded: !!folded });
+  };
+  const prefs = panelPrefs();
+  show(prefs.tab === 'manage' ? 'manage' : 'filters', prefs.folded);
+  document.querySelectorAll('.sp-vtab').forEach((b) => b.addEventListener('click', () => {
+    const now = panelPrefs();
+    const open = !panel.classList.contains('sp-folded') && now.tab === b.dataset.tab;
+    show(b.dataset.tab, open);
+  }));
+  const style = (which) => {
+    document.querySelectorAll('.sp-style button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.style === which)));
+    document.querySelectorAll('[data-style-body]').forEach((b) => { b.hidden = b.dataset.styleBody !== which; });
+    savePanel({ style: which });
+  };
+  style(prefs.style === 'compact' ? 'compact' : 'lists');
+  // (Compact: one dropdown open at a time, the QA checklist's too; a click elsewhere closes it)
+  const compact = $('.sp-compact');
+  compact.addEventListener('toggle', (e) => {
+    if (!e.target.open) return;
+    compact.querySelectorAll('details[open]').forEach((d) => {
+      if (d !== e.target && !d.contains(e.target)) d.open = false;
+    });
+  }, true);
+  document.addEventListener('click', (e) => {
+    const box = $('.st-checks-box');
+    if (box.open && !box.contains(e.target)) box.open = false;
+  });
+  document.querySelectorAll('.sp-style button').forEach((b) => b.addEventListener('click', () => style(b.dataset.style)));
+  if (prefs.width) panel.style.setProperty('--panel-w', `${prefs.width}px`);
+  const grip = $('.sp-resize');
+  grip.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    grip.setPointerCapture(e.pointerId);
+    grip.classList.add('sp-dragging');
+    const x0 = e.clientX;
+    const w0 = panel.querySelector('.sp-body:not([hidden])').getBoundingClientRect().width;
+    let w = w0;
+    const move = (m) => {
+      w = Math.round(Math.min(560, Math.max(240, w0 + (x0 - m.clientX))));
+      panel.style.setProperty('--panel-w', `${w}px`);
+    };
+    const up = () => {
+      grip.classList.remove('sp-dragging');
+      grip.removeEventListener('pointermove', move);
+      grip.removeEventListener('pointerup', up);
+      savePanel({ width: w });
+    };
+    grip.addEventListener('pointermove', move);
+    grip.addEventListener('pointerup', up);
+  });
+  grip.addEventListener('dblclick', () => {
+    panel.style.removeProperty('--panel-w');
+    savePanel({ width: null });
+  });
+  // (19 Dec 2026: the status tiles and the description fold away while the list is scrolled,
+  // back at its top; the list alone: the page itself doesn't scroll, nor does the panel move it)
+  const fold = () => {
+    const top = $('.st-table').scrollTop;
+    const on = document.body.classList.contains('sp-scrolled');
+    if (!on && top > 40) document.body.classList.add('sp-scrolled');
+    else if (on && top <= 0) document.body.classList.remove('sp-scrolled');
+  };
+  $('.st-table').addEventListener('scroll', fold, { passive: true });
+}
 
 async function start() {
   if (!PREVIEW) {
@@ -1332,19 +1767,15 @@ async function start() {
   $('.st-new').checked = !!view.onlyNew;
   mountMultis();
   showFilters();
-  $('.st-clear').addEventListener('click', () => {
+  // (Clear all: in the summary under the tabs, and on top of the panel's filters)
+  ['.st-clear', '.sp-clear-all'].forEach((sel) => $(sel).addEventListener('click', () => {
     clearFilters();
     $('.st-new').checked = false;
-    shown = PAGE_SIZE;
-    saveView();
-    showFilters();
-    draw();
-  });
-  // (the tool changed them, in another tab)
-  onFiltersChange(() => {
-    showFilters({ fromElsewhere: true });
-    draw();
-  });
+    filtersChanged();
+  }));
+  // (the tool changed them, in another tab: they are the open view's)
+  onFiltersChange(() => filtersChanged({ fromElsewhere: true }));
+  setUpPanel();
   const result = (text) => {
     $('.st-mark-result').textContent = text;
   };
@@ -1391,14 +1822,10 @@ async function start() {
     // (the source of the scope table: the EDS path doesn't give it back)
     $('.st-mark-list').value = sorted(filtered()).map((p) => p.source || `https://www.stryker.com${p.path}.html`).join('\n');
   });
-  ['.st-search', '.st-reps', '.st-order', '.st-new'].forEach((sel) => {
+  ['.st-search', '.st-reps', '.st-new'].forEach((sel) => {
     $(sel).addEventListener(sel === '.st-search' ? 'input' : 'change', () => {
-      if (sel === '.st-order') saveColPrefs({ sort: null });
-      shown = PAGE_SIZE;
       if (sel !== '.st-new') takeFilters();
-      saveView();
-      showFilters();
-      draw();
+      filtersChanged();
     });
   });
   // the scroll position, kept too (put back once the table is there)
@@ -1409,20 +1836,26 @@ async function start() {
       saveView({ scroll: Math.round(window.scrollY), shown });
     }, 200);
   });
+  // (and the list's own scroll box: the place in the table, 18 Dec 2026)
+  let tableTimer = 0;
+  $('.st-table').addEventListener('scroll', () => {
+    window.clearTimeout(tableTimer);
+    tableTimer = window.setTimeout(() => saveView({ tableScroll: Math.round($('.st-table').scrollTop), shown }), 200);
+  }, { passive: true });
   if (view.shown > PAGE_SIZE) shown = view.shown;
   $('.st-more').addEventListener('click', () => {
     shown += PAGE_SIZE;
     draw();
   });
-  $('.st-refresh').addEventListener('click', () => load({ rebuild: true }));
   bar = mountBar('status', $('.rs-bar'));
   await load();
   if (view.scroll) window.scrollTo(0, view.scroll);
+  if (view.tableScroll) $('.st-table').scrollTop = view.tableScroll;
   // kept up to date (live.js), not while a row is being edited or a field of the selection bar
   // or the groups box is in use
   keepFresh(() => {
     const active = document.activeElement;
-    const busy = editing !== null || (active && /^(INPUT|SELECT|TEXTAREA)$/.test(active.tagName) && active.closest('.st-bulk, .st-groups, table'));
+    const busy = editing !== null || (active && /^(INPUT|SELECT|TEXTAREA)$/.test(active.tagName) && active.closest('.st-bulk, .st-groups, .sp-panel, table'));
     return busy ? null : load({ quick: true, quiet: true });
   });
 }

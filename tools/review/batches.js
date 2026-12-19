@@ -83,7 +83,8 @@ export const areaLabel = (area) => {
 
 // the orders of the page list, and each side's "what waits for me first"
 // (7 Dec 2026: by the page path, as the customer reads the pages; it was the title)
-export const ORDERS = { waiting: 'Assigned to me first', recent: 'Latest activity first', path: 'Page path (A–Z)' };
+// (the sorts, named as on the Status page's ⇅, 19 Dec 2026)
+export const ORDERS = { waiting: 'My team\'s turn first', recent: 'Latest activity first', path: 'Page path, A–Z' };
 export const STATE_ORDER = {
   reviewer: ['waiting-customer', 'waiting-aoe', 'in-review', 'resolved', 'approved', 'provisional', 'unreviewed', 'skipped', 'unpublished'],
   aoe: ['waiting-aoe', 'waiting-customer', 'in-review', 'resolved', 'approved', 'provisional', 'unreviewed', 'skipped', 'unpublished'],
@@ -165,10 +166,55 @@ export function onFiltersChange(fn) {
     if (e.key === FILTER_KEY) fn(getFilters());
   });
 }
-/** every word of a search in the title or the path */
+/** a segment as the importer names it (lowercase, other characters one '-', none at the ends) */
+const clean = (seg) => seg.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+// (quotes and brackets around a pasted address left out, like a spreadsheet cell's)
+const unwrap = (l) => l.trim().replace(/^["'“”‘’«»<([{]+/, '').replace(/["'“”‘’«»>)\]}.;:]+$/, '');
+/**
+ * an address's page path (https://…, www.…), or null for a plain word; a review tool link
+ * (…/index.html?page=/us/en/…) gives its page, a Document Authoring one
+ * (da.live/edit#/<org>/<site>/us/en/…) the document's
+ */
+function addressPath(word) {
+  if (!/^(https?:\/\/|www\.)/i.test(word)) return null;
+  try {
+    const url = new URL(/^www\./i.test(word) ? `https://${word}` : word);
+    const own = url.searchParams.get('page');
+    if (own?.startsWith('/')) return own;
+    if (/(^|\.)da\.live$/.test(url.hostname) && url.hash.startsWith('#/')) {
+      return `/${url.hash.slice(2).split('/').slice(2).join('/')}`;
+    }
+    return decodeURIComponent(url.pathname);
+  } catch (e) {
+    return null;
+  }
+}
+/** a path as a page path: no .html, no /index, no trailing slash, lowercase */
+const pagePath = (path) => path.toLowerCase().replace(/\.html$/, '').replace(/\/index$/, '').replace(/\/+$/, '') || '/';
+/**
+ * does an address name the page: its stryker.com address (the scope table's source, renamed
+ * pages too) or the migrated page's (any host: aem.page, aem.live, …), the query and # left out
+ */
+function addressMatches(path, page) {
+  if (page.source) {
+    const source = addressPath(page.source);
+    if (source && pagePath(source) === pagePath(path)) return true;
+  }
+  const segments = pagePath(path).split('/').filter(Boolean).map(clean);
+  return `/${segments.join('/')}` === pagePath(page.path || '');
+}
+/**
+ * every word of a search in the title or the path; whole addresses pasted in (19 Dec 2026: a
+ * stryker.com one or the migrated page's, copied from the browser) name their pages: several
+ * addresses show each of them
+ */
 export function searchMatches(search, page) {
-  const words = String(search || '').toLowerCase().split(/\s+/).filter(Boolean);
-  if (!words.length) return true;
+  // (addresses run together, a pasted list's line breaks lost, are split too)
+  const parts = String(search || '').split(/\s+|(?=https?:\/\/)/).map(unwrap).filter(Boolean);
+  if (!parts.length) return true;
+  const addresses = parts.map(addressPath).filter(Boolean);
+  const words = parts.filter((w) => !addressPath(w)).map((w) => w.toLowerCase());
+  if (addresses.length && !addresses.some((a) => addressMatches(a, page))) return false;
   const text = `${page.title || ''} ${page.path || ''}`.toLowerCase();
   return words.every((w) => text.includes(w));
 }
@@ -232,9 +278,6 @@ export const orgLabel = (o) => {
   ].filter(Boolean).join(' · ');
 };
 
-/** a segment as the importer names it (lowercase, other characters one '-', none at the ends) */
-const clean = (seg) => seg.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-
 /**
  * Pasted lines (client URLs https://www.stryker.com/us/en/….html, this site's URLs or paths) →
  * the pages they name: { found: [path], missing: [line] }; never guessed. bySource: the scope
@@ -247,7 +290,6 @@ export function pagesOf(text, paths, bySource = new Map()) {
   // (2 Dec 2026: quotes and brackets around an address left out, e.g. a spreadsheet's cell with a
   // line break, copied as "https://….html⏎"; a piece with no letters at all, like the lone
   // closing quote, is no page)
-  const unwrap = (l) => l.trim().replace(/^["'“”‘’«»<([{]+/, '').replace(/["'“”‘’«»>)\]}.;:]+$/, '');
   text.split(/[\s,]+/).map(unwrap).filter((l) => /[a-z0-9]/i.test(l)).forEach((line) => {
     let path = line;
     try {

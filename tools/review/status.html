@@ -10,74 +10,94 @@
   <link rel="stylesheet" href="./status.css">
   <script type="module" src="./status.js"></script>
 </head>
-<body>
+<body class="sp-page">
   <header class="rs-bar"></header>
-  <div class="ui-pagehead">
-    <div>
-      <h1>Status of every page</h1>
-      <span class="rs-updated" aria-live="polite">Loading…</span>
-    </div>
-    <div class="ui-actions">
-      <button type="button" class="rs-btn st-refresh">Refresh</button>
-    </div>
-  </div>
-  <main class="rs-main">
-    <section class="rs-section">
-      <div class="st-tiles" role="group" aria-label="Pages per state (click to filter)"></div>
-      <p class="st-tiles-hint">Click a status to list only its pages; click it again to show them all.</p>
-      <div class="st-meter" aria-hidden="true"></div>
-      <div class="st-batches" role="group" aria-label="Review batches (click to show only those)"></div>
-      <div class="st-filters">
-        <label>Search <input type="search" class="st-search" placeholder="Words of the title or path"></label>
-        <span class="st-ms" data-for="template"></span>
-        <span class="st-ms" data-for="area"></span>
-        <span class="st-ms" data-for="group"></span>
-        <span class="st-ms" data-for="owner"></span>
-        <span class="st-ms" data-for="tag"></span>
-        <details class="st-checks-box">
-          <summary class="st-checks-sum">QA checklist: any</summary>
-          <div class="st-checks-body"></div>
-        </details>
-        <label class="st-check"><input type="checkbox" class="st-reps"> Representative pages only</label>
-        <label>Order <select class="st-order">
-          <option value="waiting">Assigned to me first</option>
-          <option value="recent">Latest activity first</option>
-          <option value="path">Page path (A–Z)</option>
-        </select></label>
-        <label class="st-check"><input type="checkbox" class="st-new"> Only new since my last visit</label>
-        <span class="st-views"></span>
-        <button type="button" class="rs-btn st-clear" title="Every filter off (the order stays); the review tool's filters are the same">Clear all filters</button>
-      </div>
-      <details class="st-mark" hidden>
-        <summary>Select pages from a list</summary>
-        <p class="rs-muted">Paste the pages you already have in a list (stryker.com addresses such as https://www.stryker.com/us/en/….html, one per line, straight from a spreadsheet; this site's addresses and paths work too), then <b>Select these pages</b>. They are ticked in the list below, and the selection bar does the rest: put them in a group (or a new one), set their status, their owner or the representative<span class="st-mark-aoe">, or move them to a batch</span>.</p>
-        <textarea class="st-mark-list" rows="6" aria-label="Pages to select, one per line"></textarea>
-        <div class="st-mark-row">
-          <button type="button" class="rs-btn rs-primary st-mark-select">Select these pages</button>
-          <button type="button" class="rs-btn st-mark-shown" title="Fill the box with the pages the filters show (their stryker.com addresses), e.g. to copy them into a spreadsheet">Use the pages shown</button>
+  <div class="sp-wrap">
+    <main class="sp-main">
+      <!-- (the page's name and when it was read: said to screen readers and tests, not shown) -->
+      <h1 class="ui-visually-hidden">Status of every page</h1>
+      <span class="rs-updated ui-visually-hidden" aria-live="polite">Loading…</span>
+      <div class="st-tiles" role="group" aria-label="Pages per status (click one or several to show only those)"></div>
+      <div class="sp-listhead">
+        <div class="sp-views" role="tablist" aria-label="Views"></div>
+        <p class="sp-desc"></p>
+        <div class="sp-summary">
+          <span class="st-count"></span>
+          <span class="sp-chips"></span>
+          <button type="button" class="sp-link st-clear" title="Every filter off (the sort stays); the review tool's filters are the same">Clear all</button>
         </div>
-        <p class="st-mark-result" aria-live="polite"></p>
-      </details>
-      <details class="st-tags-box">
-        <summary class="st-tags-sum">Tags</summary>
-        <p class="rs-muted">Eight colours to tag pages with, for whatever you want them to mean (both teams see and set them). Give a colour a name so everyone knows what it stands for; a colour without a name is just its colour. Tag pages in a row's Tags cell, or many at once with the selection bar.</p>
-        <div class="st-tags-body"></div>
-      </details>
-      <details class="st-groups" hidden>
-        <summary class="st-groups-sum">Groups and their representatives</summary>
-        <div class="st-groups-body"></div>
-      </details>
-      <details class="st-scope" hidden>
-        <summary class="st-scope-sum">Migration scope</summary>
-        <div class="st-scope-body"></div>
-      </details>
-      <p class="st-count rs-muted"></p>
-      <div class="st-bulk" hidden></div>
+      </div>
       <p class="st-org-msg" aria-live="polite"></p>
       <div class="st-table"></div>
       <button type="button" class="rs-btn st-more" hidden>Show more</button>
-    </section>
-  </main>
+    </main>
+    <aside class="sp-panel" aria-label="Filters and tools">
+      <div class="sp-vtabs" role="tablist" aria-label="Panel">
+        <button type="button" class="sp-vtab" data-tab="filters" role="tab" aria-selected="true">Filters <b class="sp-filter-n" hidden></b></button>
+        <button type="button" class="sp-vtab" data-tab="manage" role="tab" aria-selected="false">Manage <b class="sp-manage-n" hidden></b></button>
+      </div>
+      <div class="sp-body" data-body="filters">
+        <div class="sp-body-head">
+          <b>Filters</b>
+          <span class="sp-style" role="group" aria-label="How the filters are shown" title="Two ways to show the filters: tell us which you prefer">
+            <button type="button" data-style="lists" aria-pressed="true">Lists</button>
+            <button type="button" data-style="compact" aria-pressed="false">Compact</button>
+          </span>
+        </div>
+        <button type="button" class="rs-btn sp-clear-all" title="Every filter off (the sort stays); the review tool's filters are the same">Clear all filters</button>
+        <h3 class="sp-search-head"><label for="sp-search">Search for page(s)</label></h3>
+        <input type="search" id="sp-search" class="st-search" placeholder="Words of the title or path, or paste a page address" aria-label="Search for pages: words of the title or path, or a stryker.com or migrated page address" title="Words of the title or path; or paste whole addresses: the stryker.com page or the migrated one (several: each of them)">
+        <div class="sp-lists" data-style-body="lists"></div>
+        <div class="sp-compact" data-style-body="compact" hidden>
+          <!-- (19 Dec 2026: one list, in this order) -->
+          <div class="sp-compact-list">
+            <span class="st-ms" data-for="batch"></span>
+            <span class="st-ms" data-for="tag"></span>
+            <span class="st-ms" data-for="group"></span>
+            <span class="st-ms" data-for="owner"></span>
+            <details class="st-checks-box">
+              <summary class="st-checks-sum">QA checklist</summary>
+              <div class="st-checks-body"></div>
+            </details>
+            <span class="st-ms" data-for="template"></span>
+            <span class="st-ms" data-for="area"></span>
+          </div>
+          <div class="sp-compact-switches">
+            <label class="st-check"><input type="checkbox" class="st-reps"> Only representative pages <small>(one per group)</small></label>
+            <label class="st-check"><input type="checkbox" class="st-new"> New since my last visit</label>
+          </div>
+        </div>
+      </div>
+      <div class="sp-body" data-body="manage" hidden>
+        <div class="sp-body-head"><b>Manage</b><span class="rs-muted">tools, not filters</span></div>
+        <details class="st-mark" hidden>
+          <summary>Select pages from a list</summary>
+          <p class="rs-muted">Paste the pages you already have in a list (stryker.com addresses such as https://www.stryker.com/us/en/….html, one per line, straight from a spreadsheet; this site's addresses and paths work too), then <b>Select these pages</b>. They are ticked in the list, and the Actions bar does the rest: set their status, their owner, their tags, put them in a group (or a new one) or choose representatives<span class="st-mark-aoe">, or move them to a batch</span>.</p>
+          <textarea class="st-mark-list" rows="6" aria-label="Pages to select, one per line"></textarea>
+          <div class="st-mark-row">
+            <button type="button" class="rs-btn rs-primary st-mark-select">Select these pages</button>
+            <button type="button" class="rs-btn st-mark-shown" title="Fill the box with the pages the filters show (their stryker.com addresses), e.g. to copy them into a spreadsheet">Use the pages shown</button>
+          </div>
+          <p class="st-mark-result" aria-live="polite"></p>
+        </details>
+        <details class="st-tags-box">
+          <summary class="st-tags-sum">Tag names</summary>
+          <p class="rs-muted">Eight colours to tag pages with, for whatever you want them to mean (both teams see and set them). Give a colour a name so everyone knows what it stands for; a colour without a name is just its colour. Tag pages in a row's Tags cell, or many at once with the Actions bar.</p>
+          <div class="st-tags-body"></div>
+        </details>
+        <details class="st-groups" hidden>
+          <summary class="st-groups-sum">Groups and their representatives</summary>
+          <div class="st-groups-body"></div>
+        </details>
+        <details class="st-scope" hidden>
+          <summary class="st-scope-sum">Migration scope</summary>
+          <div class="st-scope-body"></div>
+        </details>
+      </div>
+      <div class="sp-resize" title="Drag to make the panel wider or narrower (double-click: its usual width)" aria-hidden="true"></div>
+    </aside>
+  </div>
+  <div class="st-bulk" role="region" aria-label="Actions for the selected pages" hidden></div>
   <div class="rs-blocked" hidden>The review status opens on the review preview only.</div>
 </body>
 </html>

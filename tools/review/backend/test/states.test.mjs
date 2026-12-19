@@ -8,7 +8,7 @@
 import {
   pageState, threadState, stateAllowed, batchProblem, orgProblem, withdrawnOf, withdrawalProblem,
   withGroupApproval, approvedWithGroup, nextGroupId, compareGroups, groupOf, ORG_BY_ROLE,
-  STATE_LABELS, isApprovedState,
+  STATE_LABELS, isApprovedState, CHECK_CATEGORIES, checkCategory, isOrg, NOTE_CATEGORIES, CHECK_KINDS,
 } from '../../threads.js';
 
 let n = 0;
@@ -158,5 +158,11 @@ const groupStates = withGroupApproval([
 check('… a provisionally approved representative: the group counts as provisionally approved', groupStates[1].state === 'provisional' && groupStates[1].groupApproved?.provisional === true && isApprovedState(groupStates[1].state), JSON.stringify(groupStates[1]));
 check('the names (18 Dec 2026)', STATE_LABELS['waiting-aoe'] === 'Assigned to Adobe' && STATE_LABELS['waiting-customer'] === 'Assigned to Stryker' && STATE_LABELS.resolved === 'Resolved & Approved' && STATE_LABELS.approved === 'Approved' && STATE_LABELS.provisional === 'Provisionally Approved' && STATE_LABELS.unreviewed === 'Not reviewed');
 check('approved: Resolved & Approved, Approved, Provisionally Approved only', ['resolved', 'approved', 'provisional'].every(isApprovedState) && !['in-review', 'unreviewed', 'skipped', 'waiting-aoe'].some(isApprovedState));
+// (19 Dec 2026: Accessibility and Other no checklist categories any more; still note categories)
+check('the checklist: 5 categories, no Accessibility, no Other', CHECK_CATEGORIES.join() === 'text,image,layout,responsive,link' && !!NOTE_CATEGORIES.accessibility && !!NOTE_CATEGORIES.other, CHECK_CATEGORIES.join());
+const old = pageState([row('page', 'check-accessibility', true), row('page', 'check-other', true), row('page', 'check-text', true)]);
+check('… their earlier ticks: no activity (Not reviewed), not read', old.state === 'unreviewed' && Object.keys(old.checks).join() === 'text' && checkCategory('check-other') === null && isOrg({ kind: 'check-accessibility' }), JSON.stringify(old));
+// (the backend takes CHECK_KINDS only: lib/core.mjs REVIEW_KINDS)
+check('… no new one saved (not a kind the backend takes)', !CHECK_KINDS.includes('check-accessibility') && !CHECK_KINDS.includes('check-other') && CHECK_KINDS.includes('check-text'));
 console.log(failures ? `${failures} failures` : 'all passed');
 process.exit(failures ? 1 : 0);

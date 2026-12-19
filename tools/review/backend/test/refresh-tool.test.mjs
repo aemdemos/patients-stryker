@@ -140,12 +140,30 @@ try {
     // (an open help is not drawn again by the page's updates: that made it flicker)
     await l.p.waitForTimeout(17000);
     check('… the open help is not drawn again by the 15 s update', await l.p.evaluate(() => document.querySelector('.hp-dialog .hp-part').dataset.mark === 'kept'));
+    const guide = await l.p.evaluate(() => ({
+      toc: document.querySelector('.hp-toc-item')?.textContent,
+      lanes: document.querySelectorAll('.hp-lanes .hp-lane-step').length,
+      tasks: [...document.querySelectorAll('.hp-content > .hp-guide .hp-task h4')].map((t) => t.textContent),
+    }));
+    check('… the help starts with the review from start to finish: the two teams\' lanes, the guides', guide.toc === 'From start to finish' && guide.lanes === 6 && guide.tasks.length === (aoeSide ? 1 : 3), JSON.stringify(guide));
     await l.ctx.close();
   }
   for (const path of ['status.html', 'summary.html', `index.html?page=${encodeURIComponent(PAGE)}`]) {
     const x = await open(rev.token, path);
     const has = await x.p.waitForFunction(() => document.querySelector('.hp-info') && !document.querySelector('.hp-start') && document.querySelector('.ui-brand[href="./launch.html"]'), null, { timeout: 60000 }).then(() => true).catch(() => false);
     check(`${path.split('?')[0]}: ⓘ in its top bar, the brand to the start page (no Start link since 3 Dec 2026)`, has);
+    // (19 Dec 2026: the help as large as the window, first the statuses, then step by step)
+    await x.p.click('.hp-info');
+    const hp = await x.p.evaluate(() => {
+      const d = document.querySelector('.hp-dialog');
+      return {
+        wide: d.getBoundingClientRect().width / window.innerWidth,
+        toc: [...d.querySelectorAll('.hp-toc-item')].map((b) => b.textContent).slice(0, 2),
+        chips: [...d.querySelectorAll('.hp-table .hp-chip')].map((c) => c.textContent),
+        steps: d.querySelectorAll('.hp-task .hp-steps li').length,
+      };
+    });
+    check('… its help: as wide as the window, The statuses first (8 statuses), then Step by step', hp.wide > 0.95 && hp.toc.join('|') === 'The statuses|Step by step' && hp.chips.length === 8 && hp.chips.includes('Provisionally Approved') && hp.steps > 5, JSON.stringify(hp));
     await x.ctx.close();
   }
   const old = await open(rev.token, 'results.html');

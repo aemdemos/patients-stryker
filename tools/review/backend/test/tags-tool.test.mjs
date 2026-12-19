@@ -98,12 +98,17 @@ try {
   await p.waitForTimeout(2500);
   check('a row\'s menu: the page tagged red', /Red/.test(await tagsOf(A)), await tagsOf(A));
   // a colour's name
+  // (the panel's Manage tab, 18 Dec 2026)
+  if (await p.locator('.sp-vtab[data-tab="manage"]').getAttribute('aria-selected') !== 'true') await p.click('.sp-vtab[data-tab="manage"]');
   await p.click('.st-tags-box > summary');
   await p.fill('.st-tag-row:nth-child(2) .st-tag-name', 'tool test: hero to check');
   await p.press('.st-tag-row:nth-child(2) .st-tag-name', 'Enter');
   await p.waitForFunction(() => /Saved/.test(document.querySelector('.st-tag-row:nth-child(2) .st-tag-said')?.textContent || ''), null, { timeout: 15000 }).catch(() => null);
   await p.waitForTimeout(800);
   check('the colour\'s name in the row', /tool test: hero to check/.test(await tagsOf(A)), await tagsOf(A));
+  // (the dropdowns: the panel's Filters tab, its Compact style, 18 Dec 2026)
+  if (await p.locator('.sp-vtab[data-tab="filters"]').getAttribute('aria-selected') !== 'true') await p.click('.sp-vtab[data-tab="filters"]');
+  await p.click('.sp-style button[data-style="compact"]');
   const opts = await p.$$eval('.st-f-tag .ui-ms-item', (o) => o.map((x) => x.textContent));
   // (other pages may carry the colour already: people try tags on Stage too)
   check('… and in the Tag filter', opts.some((t) => /tool test: hero to check \(\d+\)/.test(t)), JSON.stringify(opts));
@@ -131,11 +136,14 @@ try {
   await p.waitForTimeout(800);
   await p.check(`${row(A)} input[type=checkbox]`);
   await p.check(`${row(B)} input[type=checkbox]`);
+  // (the Actions bar, 18 Dec 2026: the action's choices open above it)
+  await p.click('.st-bulk .sp-action:has-text("Add or remove a tag")');
   await p.selectOption('.st-bulk .st-tag-pick', 'red');
   await p.click('.st-bulk .st-bulk-group:has(.st-tag-pick) button:has-text("Add")');
   await p.waitForFunction(() => /tagged/.test(document.querySelector('.st-org-msg')?.textContent || ''), null, { timeout: 30000 }).catch(() => null);
   await p.waitForTimeout(1000);
   check('the selection bar: both pages tagged', /hero to check/.test(await tagsOf(A)) && /hero to check/.test(await tagsOf(B)), `${await tagsOf(A)} | ${await tagsOf(B)}`);
+  if (await p.locator('.st-bulk .st-tag-pick').isHidden()) await p.click('.st-bulk .sp-action:has-text("Add or remove a tag")');
   await p.selectOption('.st-bulk .st-tag-pick', 'red');
   await p.click('.st-bulk .st-bulk-group:has(.st-tag-pick) button:has-text("Remove")');
   const asked = await p.waitForSelector('dialog.ui-dialog', { timeout: 5000 }).catch(() => null);
@@ -151,11 +159,13 @@ try {
   await p.goto(`${base}/tools/review/index.html?page=${encodeURIComponent(B)}&mode=side#session=${encodeURIComponent(rev.token)}`);
   await p.waitForSelector('.rv-tags-btn');
   await p.click('.rv-tags-btn');
+  // (the colour's name as the review shows it now: people name the colours on Stage too)
+  const picked = (await p.textContent('.ui-tag-menu .ui-tag-item:nth-child(6) .ui-tag-name')).trim();
   await p.click('.ui-tag-menu .ui-tag-item:nth-child(6)');
   await p.keyboard.press('Escape');
   await p.waitForTimeout(3000);
   const line = await p.textContent('.rv-status-tags');
-  check('the review page: the page\'s tag under its status', /Blue/.test(line), line);
+  check('the review page: the page\'s tag under its status', line.includes(picked), `${line} (wanted ${picked})`);
   const ov2 = await (await fetch(`${WEB}/overview`, { headers: { 'x-review-invite': rev.token } })).json();
   check('… saved', JSON.stringify(ov2.pages.find((pg) => pg.page === B)?.tags) === '["blue"]', JSON.stringify(ov2.pages.find((pg) => pg.page === B)?.tags));
   check('no page errors', errors.length === 0, errors.join(' | '));

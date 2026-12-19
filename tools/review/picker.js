@@ -77,7 +77,7 @@ export function mountPicker(box, hooks) {
   const search = el('input', {
     type: 'search',
     class: 'rv-pick-search',
-    placeholder: 'Search: words of the title or path…',
+    placeholder: 'Search: words of the title or path, or a page address…',
     'aria-label': 'Search the pages',
     'aria-controls': 'rv-pick-list',
     autocomplete: 'off',

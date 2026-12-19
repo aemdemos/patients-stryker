@@ -5,7 +5,7 @@
  * ticks; who ticked and when shows next to each. Saved as organisation entries
  * (check-<category>: true / false), like the tags: no status depends on it.
  * - checkLabel(category): its name ("Content")
- * - checkCount(checks): "3 of 7 checked"
+ * - checkCount(checks): "3 of 5 checked"
  * - checklistItems(checks, onToggle, when): the list of the review page's Checklist box
  * - checkFilter(filters, set, countLeft): the filter's controls (the status page and the tool):
  *   the categories, and "Not checked yet" (a page with one of them left) or "Checked" (all done)
@@ -57,29 +57,60 @@ export function checklistItems(checks, onToggle, when, readOnly = false) {
   });
 }
 
+/** the QA checklist filter's two ways, said plainly (18 Dec 2026) */
+export const CHECK_MODES = [
+  ['missing', 'Still to check', 'at least one of them not checked yet'],
+  ['done', 'All checked', 'every one of them checked'],
+];
+/** the filter in words, for a summary or a chip: "Content still to check" */
+export const checkFilterWords = (f) => `${f.checks.map(checkLabel).join(', ')} ${f.checkMode === 'done' ? 'all checked' : 'still to check'}`;
+
 /**
- * The checklist filter's controls: which categories, and whether the pages shown are those not
- * checked yet for one of them or those checked for all of them.
+ * The checklist filter's controls (18 Dec 2026: a plain question, "Still to check" or "All
+ * checked", with what each means): which categories, and whether the pages shown are those with
+ * one of them not checked yet or those with all of them checked.
  * @param {object} f the filters (batches.js getFilters)
  * @param {Function} set (change) the filters to change
  * @param {Function} [countLeft] (category) how many pages are not checked yet for it
  * @param {string} [prefix] the class prefix of the page it is on ('rv' or 'st')
  */
 export function checkFilter(f, set, countLeft = null, prefix = 'rv') {
-  const mode = el('select', {
-    'aria-label': 'Checklist: which pages',
-    class: `${prefix}-checks-mode`,
-    onchange: (e) => set({ checkMode: e.target.value }),
-  }, el('option', { value: 'missing' }, 'Not checked yet for one of'), el('option', { value: 'done' }, 'Checked for all of'));
-  mode.value = f.checkMode === 'done' ? 'done' : 'missing';
+  const name = `${prefix}-checks-mode-${Math.random().toString(36).slice(2, 7)}`;
+  const now = f.checkMode === 'done' ? 'done' : 'missing';
+  // (the categories ticked now: each tick adds to them, even before the list is drawn again)
+  let ticked = [...f.checks];
+  const hint = el('small', { class: `${prefix}-checks-hint` }, 'Tick one or more categories below first.');
+  const radios = [];
+  const modes = el(
+    'div',
+    { class: `${prefix}-checks-mode`, role: 'radiogroup', 'aria-label': 'QA checklist: which pages' },
+    el('p', { class: `${prefix}-checks-q` }, 'Show the pages where the categories ticked below are…'),
+    ...CHECK_MODES.map(([value, label, help]) => {
+      const radio = el('input', {
+        type: 'radio', name, value, checked: now === value, onchange: () => set({ checkMode: value }),
+      });
+      radios.push(radio);
+      return el('label', { class: `${prefix}-checks-way` }, radio, el('span', {}, el('b', {}, label), el('small', {}, help)));
+    }),
+    hint,
+  );
+  // (19 Dec 2026: the two ways do nothing without a category: greyed out until one is ticked)
+  const sync = () => {
+    radios.forEach((r) => { r.disabled = !ticked.length; });
+    modes.classList.toggle(`${prefix}-checks-off`, !ticked.length);
+    hint.hidden = ticked.length > 0;
+  };
   const boxes = CHECK_CATEGORIES.map((c) => el('label', { class: `${prefix}-check ${prefix}-checks-cat` }, el('input', {
     type: 'checkbox',
     checked: f.checks.includes(c),
     'data-category': c,
     onchange: (e) => {
-      const now = f.checks.filter((x) => x !== c);
-      set({ checks: e.target.checked ? [...now, c] : now });
+      ticked = ticked.filter((x) => x !== c);
+      if (e.target.checked) ticked.push(c);
+      sync();
+      set({ checks: [...ticked] });
     },
-  }), `${checkLabel(c)}${countLeft ? ` (${countLeft(c)} left)` : ''}`));
-  return el('div', { class: `${prefix}-checks-filter` }, mode, el('div', { class: `${prefix}-checks-cats` }, ...boxes));
+  }), `${checkLabel(c)}${countLeft ? ` (${countLeft(c)} to check)` : ''}`));
+  sync();
+  return el('div', { class: `${prefix}-checks-filter` }, modes, el('div', { class: `${prefix}-checks-cats` }, ...boxes));
 }

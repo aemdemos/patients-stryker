@@ -44,6 +44,7 @@ keeps the invitation, later visits need no link.
 | `ask.js` | The one confirmation dialog of every page (below) |
 | `batches.js` | Review batches, groups and representative pages, and the filters (batches, groups, representatives, areas, templates, owners, tags, states, QA checklist; several choices each) shared by the status page and the tool (below) |
 | `multiselect.js` | A filter of several choices: a dropdown of ticks with a search box (template, area, group, owner, tag; status page and the tool's Filter) |
+| `viewtabs.js` | The Status page's views as tabs: built-in, saved and unsaved views, their menu and description (18 Dec 2026) |
 | `sync.js` | Text-matched scroll sync between the page and the snapshot (since 1 Dec 2026 with the two pages' ends matched too, `withEnds` in `review.js`: both sides reach their top and their end together, however different their layouts) |
 | `notes.js` | Pinned QA notes: a click on the page drops a pin tied to the nearest text run or image, so it keeps its place on reflow; category, text, width, open / resolved |
 | `store.js` | Saving and loading through the review backend (invitation in the browser, `rev` per change, conflicts refused, pending changes kept until confirmed) |
@@ -56,7 +57,7 @@ keeps the invitation, later visits need no link.
 | `summary-dash.js` | The summary page's dashboard (2 Dec 2026): since the last visit, where the work is (statuses from the overview, as the status page counts them), waiting longest, progress by batch and template |
 | `live.js` | Keeps an open page up to date: every 15 s while its tab is visible, at once when it is shown again |
 | `launch.html`, `launch.js`, `launch.css` | The start page (where invitation links open): who you are, where the review stands (kept up to date), a card per page of the review, the way of working between the customer and the AOE team with the statuses in their colours; Adobe red |
-| `help.js`, `help.css` | The help on every page: "Start" and an ⓘ at the right end of the top bar; the ⓘ opens what is on the page and how to use it, for the viewer's side (AOE: theirs first, the reviewers' folded below) |
+| `help.js`, `help.css` | The help on every page: an ⓘ at the right end of the top bar opens a dialog as large as the window, with its contents on the left: the statuses (a diagram + what each means, who sets it, what comes next), step-by-step tasks, then what is on the page; the start page's has the review from start to finish. For the viewer's side (AOE: theirs first, the reviewers' folded below) |
 | `ui.css` | The shared design of every page (25 Nov 2026): tokens (Adobe red = the AOE team, blue = reviewers, the statuses' colours, type sizes in rem, spacing, corners, shadows), base elements (fields, tables, focus rings) and the top bar; in cascade layers, so each page's own stylesheet refines it without specificity fights |
 | `bar.js` | The top bar of every page: the brand (to the start page), the tools in the order of the work (Summary, Status, Review tool, People for the AOE team; the current one underlined in red), who you are with a red AOE team or blue Reviewer chip, Start and ⓘ; pinned at the top on wide screens |
 | `pictures.js`, `pictures.css` | Pictures in the chats: added (button, paste, drop), made smaller, uploaded in parts (backend `images`), shown as thumbnails; the viewer with zoom |
@@ -279,9 +280,19 @@ keeps the invitation, later visits need no link.
   cards, pill buttons, status tiles that filter the list when clicked, tables whose head stays
   while the page scrolls (on phones they scroll sideways in their box). Keep new pages on the
   tokens of `ui.css`; the class names the code and tests use did not change.
-- **Help on every page** (`help.js`): "Start" and an ⓘ at the right end of every top bar; the
-  ⓘ opens a dialog about the page for the viewer's side (customer or AOE team). The texts live
-  in `help.js` (`HELP`): keep them in step with the pages.
+- **Help on every page** (`help.js`): an ⓘ at the right end of every top bar opens a dialog
+  about the page for the viewer's side (reviewers or AOE team). Since 19 Dec 2026 (the client
+  asked for step-by-step guides) the dialog is as large as the window allows, with its contents
+  on the left (from 900px). The Status, Summary and review pages start with **The statuses** (a
+  diagram of a page's way through them, then a table: what each status means, who sets it, what
+  comes next; the AOE team's adds Not published yet), then **Step by step** (the page's tasks as
+  numbered steps, a card each), then the page's parts. The start page starts with **From start
+  to finish**: a diagram of a page between the two teams (a lane each; one under the other on
+  phones) and the end-to-end guides (a reviewer's first review, groups, working as a team; the
+  AOE team's side), then The statuses. The texts live in `help.js` (`HELP` for the parts,
+  `STATUS_ROWS` for the statuses, `TASKS` for the steps: `all` for both sides, `reviewer` /
+  `aoe` for one); the labels come from `threads.js` (`STATE_LABELS`). Keep them in step with the
+  pages.
 - **Kept up to date** (25 Nov 2026, `live.js`): the review page, the status page and the
   summary page ask the backend again every 15 s while their tab is visible (at once when it is
   shown again; nothing in a hidden tab). The review page draws its chats, notes and status again
@@ -593,8 +604,11 @@ important one), so they can tell those apart from the pages reviewed and approve
 The customer's request: per page, which of the QA notes' categories the team has checked, so their
 team keeps track of what was looked at already. The categories are the notes' own
 (`threads.js` `NOTE_CATEGORIES`, one list for the notes, the checklist and the summaries):
-Content, Images & Assets, Layout & Presentation, Responsive Behavior, Links, CTAs & Functionality,
-Accessibility, Other.
+Content, Images & Assets, Layout & Presentation, Responsive Behavior, Links, CTAs & Functionality.
+Since 19 Dec 2026 **Accessibility and Other are no checklist categories** (the client won't use
+them; `RETIRED_CHECKS`): they stay QA note categories. Their ticks saved before stay organisation
+entries (`ORG_KINDS`: never activity), but nothing reads them (`CHECK_CATEGORIES`,
+`checkCategory`) and the backend takes no new one (`REVIEW_KINDS`); saved filters drop them.
 
 - **Stored:** each category a page entry of its own, `check-<category>` on item `page`, `true` or
   `false` (`CHECK_KINDS`): organisation like the tags (`ORG_KINDS`), so a check never changes a
@@ -611,6 +625,77 @@ Accessibility, Other.
 
 The status buttons under the page's status (14 Dec 2026) each show their status's colour (the
 same as the status banner and the Status page's tiles); the one chosen has a ring and a tick.
+
+## The Status page, redesigned (18 Dec 2026)
+
+The client found the page confusing (filters, tools and settings mixed, the list below the first
+screen). After three rounds of mockups (`tools/review-mockups/`, local only) the page is:
+
+- **The status tiles on top**, in one row (the title, "Last read" and Refresh are gone: the page
+  updates itself every 15 seconds). They are the status filter (one or several); Status is in no
+  other place.
+- **Views as tabs** (`viewtabs.js`): a set of filters with a name and a description (the line
+  under the tabs, ✎ to edit it on your own views; it folds away while the list is scrolled). The
+  built-in views can't be overwritten: My team's turn (the pages assigned to the viewer's team),
+  Assigned to me, New for me (New since my last visit), All pages. Then your saved views, then
+  views not saved yet (in italics; closed from their ▾, no × on the tab so none is closed by
+  accident). **+ New view** opens one with no filters. The open
+  tab's **▾**: Save changes, Save as a new view, Discard changes, Duplicate (a copy, not saved),
+  Rename, Edit description, Delete (asked first); the names in the shared dialog (ask.js). A view
+  changed since it was saved gets a yellow dot before its name. Every tab keeps its own filters, changes
+  included, in this browser until saved, discarded or closed (a refresh keeps them). **Your views
+  are yours only** (19 Dec 2026): kept in this browser under your name (two people on one browser
+  each have their own), never sent to the backend, so they don't follow you to another browser;
+  the built-in views are everyone's. The open
+  tab's filters are the shared filters (`batches.js`): **the review tool lists the pages of the
+  view open on the Status page**, and a change made in the tool is the open view's change. A
+  first visit opens All pages; filters set before the views become an unsaved "My filters" view.
+  The saved views of before (`views.js`, removed) become saved views here once.
+- **What is shown, said once**: "37 of 2 563 pages", each filter that is on as a chip (× takes it
+  off), **Clear all**.
+- **The table**: every column at first, sideways scroll; its first column holds **⚙** (which
+  columns show; Status and Page always) and **⇅** (the order: My team's turn first, Latest
+  activity first, Page path A–Z; a column's heading still sorts by it). The table scrolls in its
+  own box under the list's head (its place kept on refresh). "Threads" is now **Chats**.
+- **The panel on the right** (like the review page's): vertical tabs **Filters** (with how many
+  are on) and **Manage** (with how many scope items to look at), its own scroll, its width dragged
+  at its left edge (double-click: 300 px), a click on the open tab folds it away; all kept in this
+  browser (`status-panel`). Filters come in two styles to compare: **Lists** (each filter's
+  choices with their pages, ticked in place; a search box and Show all in the long ones: like an
+  online shop) and **Compact** (`multiselect.js` dropdowns grouped by question). Batch is a filter
+  there too (the batch chips are gone). Manage holds the tools that are no filters: Select pages
+  from a list, Tag names, Groups and their representatives, the Migration scope (AOE team).
+- **The Actions bar** (was the selection bar): at the bottom of the window, only while pages are
+  ticked; each action named for what it does (Set status…, Assign owner…, Add or remove a tag…,
+  Move to a group…, Move to a batch… for the AOE team, Representatives…), its choices in a small
+  panel above the bar; Clear the selection. What a change did is said in the bar.
+- **No page scroll** (19 Dec 2026, from 900 px wide): the window holds the list and the panel,
+  each scrolling on its own (overscroll contained: the end of one never scrolls the other); the
+  list reaches the window's bottom edge (Show more at its end); the status tiles and the
+  description fold away while the list is scrolled, back at its top. The list is the containing
+  block of what is positioned inside it (each row's hidden tag labels made the page as tall as
+  the list before). Narrower, the page scrolls as before, the panel under the list.
+- **The panel's filters** (19 Dec 2026): Clear all filters on top (the same as the summary's),
+  then **Search for page(s)** as the first filter; both styles list the filters in the order Batch,
+  Tag, Group, Owner, QA checklist, Template, Area, then the switches (only representative pages, new
+  since my last visit); FILTERS and MANAGE in capitals.
+- **The review tool's Filter** (19 Dec 2026) in the same order and words: Clear all filters,
+  Search for page(s), Status (its ticks stand for the Status page's tiles), Sort, then Batch (a
+  dropdown now), Tag, Group, Owner, QA checklist, Template, Area, Only representative pages. Its
+  line on top ("Filtered: n") follows every change. The sorts are named as on the Status page's ⇅
+  (My team's turn first, Latest activity first, Page path, A–Z).
+- **Search by address** (19 Dec 2026, `batches.js` `searchMatches`): the Search for page(s) box
+  (here, in the review tool's Filter and its page box) takes whole addresses pasted in, besides
+  words: the stryker.com address (matched with the scope table's source, so renamed pages are
+  found too; `.html`, `/index`, letter case, the query and `#` don't matter), the migrated page's
+  on any host (aem.page, aem.live, localhost: named as the importer names pages, `foot---ankle` →
+  `foot-ankle`), a review tool link (`?page=`) or a Document Authoring one (`da.live/edit#/…`).
+  Several addresses show each of their pages; words next to them must match too.
+- **The QA checklist filter** (here and in the review tool's Filter) asks plainly: Still to check
+  (at least one of the ticked categories not checked yet) or All checked. Both are greyed out until a
+  category is ticked (they do nothing without one), and each tick adds to the ticked ones.
+- Test: `status-views-tool.test.mjs`; the other Status page tests use the Compact style or open
+  the action they need.
 
 ## The status page's table (7 Dec 2026)
 
@@ -835,6 +920,7 @@ node tools/review/backend/test/tags-live.test.mjs   # colour tags on the deploye
 node tools/review/backend/test/notes-live-tool.test.mjs <dev server whose pages come from the preview>   # notes on what is on screen: a note over an open modal (its picture shows it), the outlines hidden while adding and the toggle, a note on Render and on Live (extension 0.5.0: the window's capture)
 node tools/review/backend/test/checklist-tool.test.mjs <dev server>   # the QA checklist in the browser: the review page's box (closed, between the status and the page comments; ticks saved with who and when; open from page to page), the status buttons' colours, the Status page's column and filter (not checked yet / checked for all), the same filter in the tool
 node tools/review/backend/test/filters-model.test.mjs   # the shared filters' model: several templates, areas, groups, owners, tags (any one of them; "none"), one value from before read as a list (no backend, no browser)
+node tools/review/backend/test/status-views-tool.test.mjs <dev server>   # the Status page's layout (18 Dec 2026): views as tabs (built-in, changed, new, saved, duplicated, deleted), the description folding, the panel (Lists / Compact, Manage, folding, width), ⚙ and ⇅, the summary's chips, the review tool following the open view (a test person)
 node tools/review/backend/test/tags-tool.test.mjs <dev server>   # tags in the browser (row menu, Tags box names, filter, selection bar) and the table (order by Page path both ways, a dragged width kept, sideways scroll); the review page's tags
 node tools/review/backend/test/notes-area-tool.test.mjs <dev server> [page]   # QA notes as areas: drags, across both sides, a click; pictures, outlines (a test person)
 node tools/review/backend/test/view-switch-tool.test.mjs <dev server>   # the AOE team's name menu: view as a reviewer (test) on the same page and back; reviewers get no menu, the backend refuses them (test people)

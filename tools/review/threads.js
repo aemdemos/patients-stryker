@@ -79,10 +79,16 @@ export const NOTE_CATEGORIES = {
  * was looked at already. Either side ticks; organisation like the tags: no status, approval or
  * activity depends on it. pageState gives { <category>: { by, at } } for the ticked ones.
  */
-export const CHECK_CATEGORIES = Object.keys(NOTE_CATEGORIES);
+// (19 Dec 2026: Accessibility and Other are no checklist categories any more, the client's
+// choice; they stay QA note categories. Their ticks saved before are organisation still, so
+// they never count as activity, but nothing reads them and no new one is accepted.)
+export const RETIRED_CHECKS = ['accessibility', 'other'];
+export const CHECK_CATEGORIES = Object.keys(NOTE_CATEGORIES)
+  .filter((c) => !RETIRED_CHECKS.includes(c));
 export const CHECK_KINDS = CHECK_CATEGORIES.map((c) => `check-${c}`);
 export const checkCategory = (kind) => (CHECK_KINDS.includes(kind) ? kind.slice(6) : null);
-export const ORG_KINDS = ['batch', 'group', 'representative', 'owner-aoe', 'owner-reviewer', ...TAG_KINDS, ...CHECK_KINDS];
+const RETIRED_CHECK_KINDS = RETIRED_CHECKS.map((c) => `check-${c}`);
+export const ORG_KINDS = ['batch', 'group', 'representative', 'owner-aoe', 'owner-reviewer', ...TAG_KINDS, ...CHECK_KINDS, ...RETIRED_CHECK_KINDS];
 export const isOrg = (r) => ORG_KINDS.includes(r.kind);
 // who organises what (30 Nov 2026): batches are the AOE team's plan; groups and their
 // representatives both sides' (the customer often knows best which pages are alike)

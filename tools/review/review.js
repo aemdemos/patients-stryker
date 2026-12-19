@@ -34,10 +34,10 @@ import {
 } from './batches.js';
 import { mountPicker } from './picker.js';
 import {
-  TAG_COLOURS, tagDots, tagLabel, openTagMenu,
+  TAG_COLOURS, TAG_HEX, tagDots, tagLabel, openTagMenu,
 } from './tags.js';
 import {
-  CHECK_CATEGORIES, checkLabel, checkCount, checklistItems, checkFilter,
+  CHECK_CATEGORIES, checkCount, checklistItems, checkFilter, checkFilterWords,
 } from './checklist.js';
 import {
   ownerPicker, nameOf, myRef, candidates, ownerChoices, SIDES, OWNER_KINDS,
@@ -3073,7 +3073,7 @@ function filterWords(f = getFilters()) {
     f.areas.length ? f.areas.map(areaLabel).join(', ') : '',
     f.owners.length ? `owner ${f.owners.map((o) => ownerChoices().find((c) => c.value === o)?.label || o).join(', ')}` : '',
     f.tags.length ? `tag ${f.tags.map((t) => (t === 'none' ? 'none' : tagLabel(t))).join(', ')}` : '',
-    f.checks.length ? `${f.checkMode === 'done' ? 'checked' : 'not checked yet'}: ${f.checks.map(checkLabel).join(', ')}` : '',
+    f.checks.length ? `QA checklist: ${checkFilterWords(f)}` : '',
   ].filter(Boolean).join(' · ');
 }
 
@@ -3098,26 +3098,23 @@ function applyFilters() {
 
 /**
  * the filter popover: the same filters as the status page (batches.js, shared with it): a search,
- * states, templates, areas, batches, groups, representatives only, owners, tags, the QA
- * checklist and the order; Clear all
+ * states, the sort, then batches, tags, groups, owners, the QA checklist, templates, areas and
+ * representatives only (the Status page panel's order); Clear all
  */
 function filterPanel() {
   const f = getFilters();
   const set = (change) => {
     setFilters(change);
     applyFilters();
+    // (the line on top says how many filters are on, whichever control changed them)
+    const on = filtersSet();
+    const top = $('.rv-filter-top b');
+    if (top) top.textContent = on ? `Filtered: ${on}` : 'No filter';
+    $('.rv-filter-clear')?.toggleAttribute('disabled', !on);
   };
   const numbers = [...new Set(allPages.map((p) => orgOf.get(p.path)?.batch).filter(Boolean))]
     .sort((a, b) => a - b);
   const count = (b) => allPages.filter((p) => (orgOf.get(p.path)?.batch || 'none') === b).length;
-  const box = (b, text) => el('label', { class: 'rv-check' }, el('input', {
-    type: 'checkbox',
-    ...(f.batches.includes(b) ? { checked: '' } : {}),
-    onchange: (e) => {
-      const now = getFilters();
-      set({ batches: e.target.checked ? [...now.batches, b] : now.batches.filter((x) => x !== b) });
-    },
-  }), text);
   const select = (name, value, choices, onchange) => {
     const sel = el('select', { 'aria-label': name, onchange: (e) => onchange(e.target.value) }, ...choices.map(([v, t]) => el('option', { value: v }, t)));
     sel.value = value;
@@ -3129,12 +3126,12 @@ function filterPanel() {
     .sort(compareGroups);
   const n = (test) => allPages.filter((p) => test(p, orgOf.get(p.path) || {})).length;
   // (several choices each, with a search box: 15 Dec 2026, multiselect.js)
-  const multi = (name, list, choices) => multiSelect({
-    name, choices, picked: f[list], inline: true, cls: `rv-f-${list}`, onChange: (values) => set({ [list]: values }),
+  const multi = (name, list, choices, { toValue = (v) => v } = {}) => multiSelect({
+    name, choices, picked: f[list].map(String), inline: true, cls: `rv-f-${list}`, onChange: (values) => set({ [list]: values.map(toValue) }),
   }).el;
   const stateCount = (st) => allPages.filter((p) => withInfo(p).state === st).length;
   const search = el('input', {
-    type: 'search', class: 'rv-filter-search', placeholder: 'Words of the title or path', 'aria-label': 'Search', value: f.search,
+    type: 'search', class: 'rv-filter-search', placeholder: 'Words of the title or path, or paste a page address', 'aria-label': 'Search for pages: words of the title or path, or a stryker.com or migrated page address', title: 'Words of the title or path; or paste whole addresses: the stryker.com page or the migrated one (several: each of them)', value: f.search,
   });
   search.addEventListener('input', () => set({ search: search.value }));
   const states = STATE_ORDER[me.role === 'aoe' ? 'aoe' : 'reviewer'].filter((st) => st !== 'unpublished')
@@ -3146,53 +3143,59 @@ function filterPanel() {
         set({ states: e.target.checked ? [...now, st] : now });
       },
     }), el('span', { class: `rv-dot st-${st}` }), `${stateName(st)} (${stateCount(st)})`));
+  // (19 Dec 2026: the same order and words as the Status page's panel: Search for page(s), then
+  // Batch, Tag, Group, Owner, QA checklist, Template, Area, then the switch; the statuses (the
+  // Status page's tiles) and the sort after the search)
   $('.rv-filter-body').replaceChildren(...[
     el('div', { class: 'rv-filter-top' }, el('b', {}, filtersSet(f) ? `Filtered: ${filtersSet(f)}` : 'No filter'), el('button', {
       type: 'button',
       class: 'rv-btn-light rv-filter-clear',
       ...(filtersSet(f) ? {} : { disabled: '' }),
-      title: 'Every filter off (the order stays); the status page\'s filters are the same',
+      title: 'Every filter off (the sort stays); the status page\'s filters are the same',
       onclick: () => {
         clearFilters();
         applyFilters();
         filterPanel();
       },
     }, 'Clear all filters')),
-    el('p', { class: 'rv-filter-note' }, 'The same filters as on the status page: a change here shows there too.'),
-    el('p', { class: 'rv-filter-head' }, 'Search'),
+    el('p', { class: 'rv-filter-note' }, 'The same filters as on the status page (the view open there): a change here shows there too.'),
+    el('p', { class: 'rv-filter-head' }, 'Search for page(s)'),
     search,
-    el('p', { class: 'rv-filter-head' }, 'Order'),
-    select('Order', f.order, Object.entries(ORDERS), (v) => set({ order: v })),
     el('p', { class: 'rv-filter-head' }, 'Status (none ticked: all)'),
     el('div', { class: 'rv-filter-states' }, ...states),
-    templates.length ? multi('Template', 'templates', templates.map((t) => ({ value: t, label: `${t} (${n((p) => p.template === t)})`, short: t }))) : null,
-    multi('Area', 'areas', areas.map((a) => ({ value: a, label: `${areaLabel(a)} (${n((p) => areaOf(p.path) === a)})`, short: areaLabel(a) }))),
-    el('p', { class: 'rv-filter-head' }, 'Batches (none ticked: all)'),
-    ...numbers.map((b) => box(b, `Batch ${b} (${count(b)})`)),
-    count('none') && numbers.length ? box('none', `No batch (${count('none')})`) : null,
-    numbers.length ? null : el('p', { class: 'rv-none' }, 'No batches yet.'),
+    el('p', { class: 'rv-filter-head' }, 'Sort'),
+    select('Sort', f.order, Object.entries(ORDERS), (v) => set({ order: v })),
+    el('p', { class: 'rv-filter-head' }, 'Filters'),
+    numbers.length ? multi('Batch', 'batches', [
+      ...numbers.map((b) => ({ value: String(b), label: `Batch ${b} (${count(b)})`, short: `Batch ${b}` })),
+      { value: 'none', label: `No batch (${count('none')})`, short: 'no batch' },
+    ], { toValue: (v) => (v === 'none' ? 'none' : Number(v)) }) : null,
+    // (colour tags, 7 Dec 2026: shared with the status page)
+    multi('Tag', 'tags', [
+      ...TAG_COLOURS.map((c) => ({
+        value: c, label: `${tagLabel(c)} (${n((p, o) => o.tags?.includes(c))})`, short: tagLabel(c), dot: TAG_HEX[c],
+      })),
+      { value: 'none', label: `No tag (${n((p, o) => !o.tags?.length)})`, short: 'no tag' },
+    ]),
     multi('Group', 'groups', [
       ...groups.map((g) => ({ value: g, label: `${groupName(g, groupInfo)} (${n((p, o) => o.group === g)})`, short: g })),
       { value: 'none', label: `In no group (${n((p, o) => !o.group)})`, short: 'no group' },
     ]),
-    el('label', { class: 'rv-check' }, el('input', {
-      type: 'checkbox',
-      ...(f.reps ? { checked: '' } : {}),
-      onchange: (e) => set({ reps: e.target.checked }),
-    }), 'Representative pages only'),
     // (owners, 2 Dec 2026: shared with the status page)
     multi('Owner', 'owners', ownerChoices()),
-    // (colour tags, 7 Dec 2026: shared with the status page)
-    multi('Tag', 'tags', [
-      ...TAG_COLOURS.map((c) => ({ value: c, label: `${tagLabel(c)} (${n((p, o) => o.tags?.includes(c))})`, short: tagLabel(c) })),
-      { value: 'none', label: `No tag (${n((p, o) => !o.tags?.length)})`, short: 'no tag' },
-    ]),
-    // (the QA checklist, 14 Dec 2026: shared with the status page; none ticked: all)
-    el('p', { class: 'rv-filter-head' }, 'QA checklist (none ticked: all)'),
+    // (the QA checklist, 14 Dec 2026: shared with the status page)
+    el('p', { class: 'rv-filter-head' }, 'QA checklist'),
     checkFilter(f, (change) => {
       set(change);
       filterPanel();
     }, (c) => allPages.filter((p) => !orgOf.get(p.path)?.checks?.[c]).length),
+    templates.length ? multi('Template', 'templates', templates.map((t) => ({ value: t, label: `${t} (${n((p) => p.template === t)})`, short: t }))) : null,
+    multi('Area', 'areas', areas.map((a) => ({ value: a, label: `${areaLabel(a)} (${n((p) => areaOf(p.path) === a)})`, short: areaLabel(a) }))),
+    el('label', { class: 'rv-check' }, el('input', {
+      type: 'checkbox',
+      ...(f.reps ? { checked: '' } : {}),
+      onchange: (e) => set({ reps: e.target.checked }),
+    }), 'Only representative pages (one per group)'),
   ].filter(Boolean));
 }
 
