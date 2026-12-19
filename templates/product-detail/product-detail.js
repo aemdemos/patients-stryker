@@ -155,11 +155,18 @@ function productSummary(main) {
   if (hero < 0 && sections[0] && sections[0].querySelector('.block')?.matches('.fragment')) hero = 0;
   // (no hero block: the page title and its image as text, Target Tetra; the summary row is the
   // first section holding a block)
-  const firstBlock = sections.findIndex((s) => s.querySelector('.block'));
+  // (a carousel's slides, Malis's split slides under its title, come before the summary row)
+  const firstBlock = sections.findIndex((s) => s.querySelector('.block') && !s.matches('.carousel, .carousel-corp-container'));
   if (hero < 0 && firstBlock > 0) hero = firstBlock - 1;
   // (the hero's image as its own desktop-only / mobile-only sections, under a hero without
   // one: Trevo NXT, Reprocessed HARMONIC; the summary row is the next section after them)
-  const section = sections.slice(hero + 1).find((s) => !s.matches('.desktop-only, .mobile-only'));
+  const after = sections.slice(hero + 1).filter((s) => !s.matches('.desktop-only, .mobile-only, .carousel, .carousel-corp-container'));
+  // (a banner fragment between the hero and the summary row, Niagara's "Now sold by VB Spine":
+  // stryker.com sets it in the hero area, so the summary row is the section after it)
+  const only = (s) => s.querySelectorAll('.block').length === 1 && s.querySelector('.block').matches('.fragment');
+  const banner = after[0] && after[1] && only(after[0]) && sections[hero]?.querySelector('.hero-corp')
+    && after[1].querySelector('.block')?.matches('.columns.columns-50-50');
+  const section = banner ? after[1] : after[0];
   const block = section && section.querySelector('.block');
   const cells = block && block.matches('.columns.columns-50-50') && block.children.length === 1
     ? [...block.firstElementChild.children] : [];

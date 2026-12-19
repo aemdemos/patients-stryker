@@ -52,11 +52,22 @@ function headline(overlay, document) {
   if (headings.length && lineEls.length && product) {
     // in review (product pages): every heading and paragraph of each line, in order (TPX HD's
     // "Total Joint and Trauma" heading and its "Prepares you to perform at your best" line)
-    lines = lineEls.flatMap((line) => {
-      const parts = [...line.querySelectorAll('h1, h2, h3, h4, h5, h6, p')]
-        .filter((el) => !el.parentElement.closest('h1, h2, h3, h4, h5, h6, p'));
+    // (a line's text block that is neither, AlphaVent's "AlphaVent provides a comprehensive…"
+    // div under its headings, is a paragraph too; so is a rich text after the Large Headline,
+    // Suture and tape's "100+ configurations" headings, in the overlay's order)
+    const HP = 'h1, h2, h3, h4, h5, h6, p';
+    const lineParts = (line) => {
+      const parts = [...line.querySelectorAll(`${HP}, div`)]
+        .filter((el) => !el.parentElement.closest(HP)
+          && (el.tagName !== 'DIV' || (!el.querySelector(`${HP}, div`) && clean(el.textContent))));
       return parts.length ? parts : [line];
-    });
+    };
+    const buttonOnly = (el) => el.tagName === 'P' && el.querySelector('a')
+      && clean(el.textContent) === clean(el.querySelector('a').textContent);
+    lines = [...overlay.querySelectorAll(`.line, ${HP}`)]
+      .filter((el) => el.matches('.line') || (!el.closest('.line') && !el.parentElement.closest(HP)
+        && !el.closest('.curatedcta, .buttonset, .c-curatedcta') && !buttonOnly(el)))
+      .flatMap((el) => (el.matches('.line') ? lineParts(el) : [el]));
   } else if (!headings.length && lineEls.length && product && stdReviewPage(document)) {
     // …and lines of paragraphs: each paragraph once (Connected OR "Stryker's Connected OR
     // Integration Platform" / "Created to Connect.", two paragraphs in one line)

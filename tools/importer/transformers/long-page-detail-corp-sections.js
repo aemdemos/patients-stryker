@@ -350,6 +350,88 @@ function text(el) {
   return (el.textContent || '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
+// the band colours of the large hero carousel's slides → the split slide's band (Carousel corp)
+const SPLIT_BANDS = {
+  'bg-dark-purple-gradient': 'box-purple-gradient',
+  'bg-purple-gradient': 'box-purple-gradient',
+  'bg-dark-blue-gradient': 'box-blue-gradient',
+  'bg-blue-gradient': 'box-blue-gradient',
+  'bg-dark': 'box-dark',
+  'bg-black': 'box-dark',
+};
+
+/**
+ * Standardised pages build: the large hero carousel (.c-hero-large-carousel) → Carousel (corp)
+ * split slides, each a section (`carousel, split, <band>`) holding a Columns row: the slide's
+ * title (h2, line breaks and ® kept), subtitle (its bold as bold) and link (gold: Bold + Italic),
+ * and its desktop image, in the stryker.com order. Its header title is the page title.
+ */
+function largeHeroCarousels(main, doc) {
+  main.querySelectorAll('.c-hero-large-carousel').forEach((carousel) => {
+    if (carousel.closest('.slick-cloned')) return;
+    const header = carousel.parentElement && carousel.parentElement.querySelector(':scope > .c-hero-large-header');
+    if (header && header.querySelector('h1') && text(header.querySelector('h1'))) header.classList.add('h1-title');
+    const slides = [...carousel.querySelectorAll('.slide')]
+      .filter((s) => !s.closest('.slick-cloned') && !s.classList.contains('slick-cloned'));
+    const parts = slides.map((slide) => {
+      const box = slide.querySelector('.slide-container');
+      const band = Object.keys(SPLIT_BANDS).find((c) => box && box.classList.contains(c));
+      const copy = doc.createElement('div');
+      const title = slide.querySelector('.slide-title');
+      if (title && text(title)) {
+        const h = doc.createElement('h2');
+        h.innerHTML = title.innerHTML.trim();
+        copy.append(h);
+      }
+      const sub = slide.querySelector('.slide-subtitle');
+      if (sub && text(sub)) {
+        const p = doc.createElement('p');
+        p.innerHTML = sub.innerHTML.trim();
+        p.querySelectorAll('b').forEach((b) => {
+          const strong = doc.createElement('strong');
+          while (b.firstChild) strong.append(b.firstChild);
+          b.replaceWith(strong);
+        });
+        p.querySelectorAll('span').forEach((span) => span.replaceWith(...span.childNodes));
+        copy.append(p);
+      }
+      slide.querySelectorAll('.slide-text a[href]').forEach((link) => {
+        if (!text(link)) return;
+        const p = doc.createElement('p');
+        const strong = doc.createElement('strong');
+        const em = doc.createElement('em');
+        const a = doc.createElement('a');
+        a.setAttribute('href', link.getAttribute('href'));
+        a.textContent = text(link);
+        em.append(a);
+        strong.append(em);
+        p.append(strong);
+        copy.append(p);
+      });
+      const media = slide.querySelector('.slide-image-container.hidden-xs') || slide.querySelector('.slide-image-container');
+      const source = media && media.querySelector('img');
+      const image = doc.createElement('div');
+      if (source) {
+        const img = doc.createElement('img');
+        img.setAttribute('src', source.getAttribute('src'));
+        img.setAttribute('alt', (source.getAttribute('alt') || '').trim());
+        image.append(img);
+      }
+      const textFirst = !media || !!(slide.querySelector('.slide-text-container')
+        && slide.querySelector('.slide-text-container').compareDocumentPosition(media) & 4);
+      const out = doc.createElement('div');
+      out.setAttribute('data-keep', 'nodes');
+      out.setAttribute('data-section-style', ['carousel', 'split', SPLIT_BANDS[band] || 'box-purple-gradient'].join(', '));
+      out.append(WebImporter.Blocks.createBlock(doc, {
+        name: 'Columns (columns-50-50)',
+        cells: [textFirst ? [copy, image] : [image, copy]],
+      }));
+      return out;
+    });
+    if (parts.length) carousel.replaceWith(...parts);
+  });
+}
+
 function sourcePath(payload) {
   try {
     return new URL(payload.params.originalURL).pathname;
@@ -560,6 +642,60 @@ export function markPlainBoldCells(document) {
     // (around the bold: Text style markers go outside the formatting)
     b.before(document.createTextNode('[[body-font]'));
     b.after(document.createTextNode(']'));
+  });
+  // …and a plain bold run inside a text (MEDPOR's "Adaptable" before its description, Adherus's
+  // disclaimer "References"): the body font in bold too; a bold run in Egyptienne (MEDPOR's
+  // "Adaptable. Comprehensive." in its title) stays serif, as stryker.com draws them
+  const serifOf = (b) => !!b.closest('.urw-egyptienne') || [...b.querySelectorAll('.urw-egyptienne')]
+    .some((el) => squash(el.textContent) === squash(b.textContent));
+  document.querySelectorAll('.c-rich-text-editor b, .c-disclaimer b').forEach((b) => {
+    if (b.parentElement.closest('b') || !squash(b.textContent) || /\[\[/.test(b.textContent)) return;
+    if (b.closest('.futura-bold') || b.querySelector('.futura-bold, a, img')) return;
+    // (already marked as a whole paragraph above)
+    const prev = b.previousSibling;
+    if (prev && prev.nodeType === 3 && /\[\[body-font\]$/.test(prev.textContent)) return;
+    const serif = serifOf(b);
+    // (a heading's own bold stays the heading's: Futura in an h2, as stryker.com)
+    if (!serif && b.closest('h1, h2, h3, h4, h5, h6')) return;
+    b.before(document.createTextNode(serif ? '[[serif]' : '[[body-font]'));
+    b.after(document.createTextNode(']'));
+  });
+}
+
+/**
+ * In review (product pages, staging build; run from the import's preprocess): an Egyptienne run
+ * on part of a line (ToeTac Xpress "Cannulated tap:" before its Humanist description; a list
+ * item's own line above its sub-list, Pro Pelvis "Longer speed locks") keeps its font as Text
+ * style (`[[serif]…]` → Serif): the copy styles only see lines that are serif as a whole.
+ * @param {Document} document The source document
+ */
+export function markPartialSerif(document) {
+  if (!stdProductPage(document)) return;
+  // Egyptienne set as an inline font (Gravity plantar plate's list: `font-family:
+  // URWEgyptienneW01-Light`) is the Egyptienne class
+  document.querySelectorAll('.c-rich-text-editor [style*="Egyptienne" i]').forEach((el) => {
+    if (/font-family\s*:[^;]*egyptienne/i.test(el.getAttribute('style') || '')) el.classList.add('urw-egyptienne');
+  });
+  const squash = (v) => (v || '').replace(/[\s\u00a0]+/g, '');
+  // the line's own text: a list item without its sub-lists
+  const ownText = (line) => [...line.childNodes]
+    .filter((n) => !(n.nodeType === 1 && n.matches('ul, ol'))).map((n) => n.textContent).join('');
+  document.querySelectorAll('.c-rich-text-editor .urw-egyptienne').forEach((span) => {
+    if (span.parentElement.closest('.urw-egyptienne') || !squash(span.textContent)) return;
+    if (/\[\[|\]/.test(span.textContent) || span.closest('b, strong, a, h1, h2, h3, h4, h5, h6')) return;
+    const line = span.closest('p, li');
+    if (!line || span.querySelector('p, li, ul, ol, img')) return;
+    const nested = !!line.querySelector(':scope > ul, :scope > ol');
+    const own = squash(ownText(line));
+    // a whole line in Egyptienne is the copy style's (copyStyles: its Futura bold words don't
+    // count), except a list item's own line
+    const serifText = [...line.querySelectorAll('.urw-egyptienne, .futura-bold')]
+      .filter((el) => !el.parentElement.closest('.urw-egyptienne, .futura-bold'))
+      .map((el) => squash(el.textContent)).join('');
+    if (!nested && serifText.length === squash(line.textContent).length) return;
+    if (nested && squash(span.textContent) !== own && !own.includes(squash(span.textContent))) return;
+    span.before(document.createTextNode('[[serif]'));
+    span.after(document.createTextNode(']'));
   });
 }
 
@@ -987,7 +1123,8 @@ function relatedProducts(main, doc) {
     }
     const intro = grid.querySelector('.intro');
     if (intro && text(intro)) {
-      const p = doc.createElement('p');
+      // (a Heading 3 when stryker.com writes one: Egyptienne Light, the h3 size)
+      const p = doc.createElement(intro.matches('h3') || intro.querySelector('h3') ? 'h3' : 'p');
       p.textContent = text(intro);
       nodes.push(p);
     }
@@ -3334,6 +3471,12 @@ export default function transform(hookName, element, payload) {
       if (parts.length) (carousel.closest('.carouselslidegroup') || carousel).replaceWith(...parts);
     });
   }
+  // standardised pages build: the large hero carousel (.c-hero-large-carousel, Malis: split
+  // slides, an image beside a white title and subtitle on a coloured band) is a Carousel (corp)
+  // of split slides, one section per slide (`carousel, split` and its band colour), each a
+  // Columns row in the stryker.com order (text | image); its header title (.c-hero-large-header
+  // h1 "Malis") is the page title
+  if (STD_PAGES_IMPORT && stdProductPage(doc)) largeHeroCarousels(main, doc);
   sectionTitles(main, doc);
   downloadTitles(main, doc);
   videoCaptions(main, doc);
@@ -3341,6 +3484,9 @@ export default function transform(hookName, element, payload) {
   const hasTitle = productXf
     || !!(main.querySelector('.h1-title h1') && text(main.querySelector('.h1-title h1')))
     || !!main.querySelector('.fullWidthImageHero h1, .c-autocarousel h1, [data-std-fw-hero] h1')
+    // standardised pages build: a page intro's H1 (.c-hero h1.title: Reprocessed HARMONIC
+    // Shears, XprESS) is the page title, so "Resources and downloads" stays the Heading 2 it is
+    || (STD_PAGES_IMPORT && [...main.querySelectorAll('.c-hero h1, .c-hero-content h1')].some((x) => text(x)))
     || main.hasAttribute('data-banner-title')
     // standardised pages build: a page hero's H1 (.c-page-hero .title, made the hero's title
     // below) is the page title too, so the first section title (Audion's "Features and
@@ -3357,7 +3503,11 @@ export default function transform(hookName, element, payload) {
   // the underlined Heading 2 it is on the page)
   const isFragment = payload.template.name === 'long-page-detail-corp-fragments';
   let firstTitle = !hasTitle && !isFragment && [...main.querySelectorAll('.c-largeheadline, .c-rich-text-editor :is(h1, h2, h3, h4, h5, h6)')]
-    .find((el) => text(el) && !el.closest('.h1-title'));
+    .find((el) => text(el) && !el.closest('.h1-title')
+      // standardised pages build, product pages: a section title (an underlined Heading 2:
+      // Target Xtra's "Features and benefits") or the Related categories title stays what it
+      // is on stryker.com, which has no H1 on those pages
+      && !(STD_PAGES_IMPORT && stdProductPage(doc) && (el.querySelector('u') || text(el) === 'Related categories')));
   const firstHeadline = firstTitle && firstTitle.matches('.c-largeheadline') ? firstTitle : null;
   if (firstTitle && !firstHeadline) firstTitle = titleFromHeading(firstTitle, doc);
   // review build, product pages: the H1 in the first slide's text is the page title (stryker.com
@@ -3377,9 +3527,13 @@ export default function transform(hookName, element, payload) {
     const serif = squash(bold.map((b) => b.textContent).join('')) !== squash(h.textContent);
     const big = [...h.querySelectorAll('.fontsize-1-75em')].filter((s) => !s.parentElement.closest('.fontsize-1-75em'));
     const statement = squash(big.map((s) => s.textContent).join('')) === squash(h.textContent);
-    const tag = [statement ? 'text-3-5' : 'text-2', serif ? 'serif' : ''].filter(Boolean).join(',');
+    // (standardised pages build, product pages: a size tag in a heading counts from the
+    // heading's own size, so the H2 is 28px without one: Dekompressor's "Step by step")
+    const h2Size = STD_PAGES_IMPORT && stdProductPage(doc) ? '' : 'text-2';
+    const tag = [statement ? 'text-3-5' : h2Size, serif ? 'serif' : ''].filter(Boolean).join(',');
     if (statement) big.forEach((span) => span.classList.remove('fontsize-1-75em'));
-    sizeTagged(renameTo(h, statement ? 'p' : 'h2', doc), tag, doc);
+    const renamed = renameTo(h, statement ? 'p' : 'h2', doc);
+    if (tag) sizeTagged(renamed, tag, doc);
   });
   if (firstHeadline) {
     firstHeadline.setAttribute('data-page-title', '');
@@ -3402,6 +3556,9 @@ export default function transform(hookName, element, payload) {
   // fragments: the desktop one shown on desktop, the phone one on phones, each in a section of its
   // own; the export lists each slide's pair in page order (slideFragments skips the pairs done)
   const pageSlides = stdPageList(doc, 'slides') || SLIDE_XFS[path];
+  // (the slides in page order, before any is replaced: the export's pairs are in that order)
+  const sourceSlides = [...main.querySelectorAll('.carouselslide')].filter((s) => !s.closest('.slick-cloned')
+    && !s.classList.contains('slick-cloned'));
   if (stdProductPage(doc) && pageSlides) {
     const slides = [...main.querySelectorAll('.carouselslide')].filter((s) => !s.closest('.slick-cloned')
       && !s.classList.contains('slick-cloned'));
@@ -3420,6 +3577,63 @@ export default function transform(hookName, element, payload) {
         return box;
       };
       slide.replaceWith(kept(pair[0], 'desktop-only'), kept(pair[1], 'mobile-only'));
+      const done = doc.documentElement.getAttribute('data-std-media-slides');
+      doc.documentElement.setAttribute('data-std-media-slides', [done, pair[0]].filter(Boolean).join('|'));
+    });
+  }
+  // standardised pages: a one-slide carousel whose slide is a content fragment, its image beside
+  // its text in one grid row on a plain background, with no headline over it (Dual Mobility,
+  // Triathlon Hinge, Triathlon Revision, GMRS: a 3-4/12 product image beside the 5-7/12 title and
+  // copy) is no image hero: it is those fragments, each in a section of its own (the desktop one
+  // on desktop, the phone one on phones). A slide whose text sits above a wide image (Mako "Are
+  // you ready for more?", 5/12 + 10/12) stays a hero.
+  if (STD_PAGES_IMPORT && stdProductPage(doc) && pageSlides) {
+    const width = (el) => {
+      const m = (el.className || '').match(/aem-GridColumn--default--(\d+)/);
+      return m ? Number(m[1]) : 12;
+    };
+    const offset = (el) => {
+      const m = (el.className || '').match(/aem-GridColumn--offset--default--(\d+)/);
+      return m ? Number(m[1]) : 0;
+    };
+    const sideBySide = (xf) => {
+      if (!xf) return false;
+      const cols = [...xf.querySelectorAll('.aem-GridColumn')]
+        .filter((c) => !c.parentElement.closest('.aem-GridColumn'));
+      // the grid's rows: columns fill 12 then wrap
+      let used = 0;
+      let row = [];
+      const rows = [row];
+      cols.forEach((c) => {
+        const w = offset(c) + width(c);
+        if (used + w > 12) { row = []; rows.push(row); used = 0; }
+        row.push(c);
+        used += w;
+      });
+      return rows.some((r) => r.some((c) => c.matches('.standaloneimage') && c.querySelector('img'))
+        && r.some((c) => !c.matches('.standaloneimage') && text(c)));
+    };
+    sourceSlides.forEach((slide, i) => {
+      const pair = pageSlides[i];
+      const carousel = main.contains(slide) && slide.closest('.c-autocarousel');
+      const overlay = slide.querySelector('.overlayparsys');
+      if (!pair || !pair[0] || !carousel || (overlay && text(overlay))) return;
+      if ([...carousel.querySelectorAll('.carouselslide')].filter((s) => !s.closest('.slick-cloned')
+        && !s.classList.contains('slick-cloned')).length !== 1) return;
+      if (!sideBySide(slide.querySelector('.experienceFragment-ef'))) return;
+      const kept = (xf, style) => {
+        const a = doc.createElement('a');
+        a.setAttribute('href', reviewFragmentPath(xf));
+        a.textContent = reviewFragmentPath(xf);
+        const box = doc.createElement('div');
+        box.setAttribute('data-keep', 'nodes');
+        if (style) box.setAttribute('data-section-style', style);
+        box.append(WebImporter.Blocks.createBlock(doc, { name: 'Fragment', cells: [[a]] }));
+        return box;
+      };
+      const parts = pair[1] && pair[1] !== pair[0]
+        ? [kept(pair[0], 'desktop-only'), kept(pair[1], 'mobile-only')] : [kept(pair[0], '')];
+      (carousel.closest('.carouselslidegroup') || carousel).replaceWith(...parts);
       const done = doc.documentElement.getAttribute('data-std-media-slides');
       doc.documentElement.setAttribute('data-std-media-slides', [done, pair[0]].filter(Boolean).join('|'));
     });

@@ -1734,6 +1734,13 @@ body.corp .columns.icon-text.block > div > div:last-child:nth-child(n) {
   body.corp .columns.icon-text.block > div > div:first-child:nth-child(n) {
     flex: 0 0 calc(100% / 12);
   }
+
+  /* …in a narrow column (a fragment in a third of the row, Power-PRO 2's "Maximize your
+     investment"), a twelfth less its gutters is a few pixels: the icon keeps stryker.com's
+     size, into the gutter */
+  body.corp .columns.icon-text.block > div > div:first-child:nth-child(n) img {
+    min-width: var(--corp-icon-text-min);
+  }
 }
 
 /* product-tiles: a row of product category tiles, each an image at its own size with a 1px

@@ -484,6 +484,14 @@ export function longTextHeroes(document) {
       h1.textContent = title.textContent.trim();
       textBox.append(h1);
     }
+    // (its lead line as a heading of its own: iSuite EHR's "A solution that allows
+    // bi-directional communication with your EHR")
+    hero.querySelectorAll('h2').forEach((lead) => {
+      if (lead.closest('.description, .longtext') || !lead.textContent.trim()) return;
+      const h2 = el('h2');
+      h2.textContent = lead.textContent.trim();
+      textBox.append(h2);
+    });
     hero.querySelectorAll('.description').forEach((d) => {
       const paras = d.querySelectorAll('p');
       (paras.length ? [...paras] : [d]).forEach((p) => {

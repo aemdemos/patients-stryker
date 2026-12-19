@@ -910,6 +910,16 @@ export function pageHeroes(main, doc, h) {
     if (STD_DRAFT_IMPORT) {
       const copy = [];
       const pics = [];
+      // the text after a list in the intro (the browser ends the text paragraph before the
+      // list, so the rest is loose text in the column: Masimo LNCS "Sustainability Solutions
+      // offers…"): a paragraph of its own
+      cols.forEach((col) => [...col.childNodes]
+        .filter((n) => n.nodeType === 3 && n.textContent.trim())
+        .forEach((n) => {
+          const p = doc.createElement('p');
+          n.replaceWith(p);
+          p.append(n);
+        }));
       cols.forEach((col) => col.querySelectorAll('h1, h2, p, img, ul, ol').forEach((el) => {
         // a list in the intro text (stryker.com writes it inside the text paragraph, which the
         // browser closes before it: Save Simply "• One vendor to order from"): its items as a
@@ -1557,10 +1567,12 @@ function chartBlock(component, doc) {
   };
   const pie = component.matches('[data-widget="pie-chart"]');
   const rows = [];
-  const title = value('chartTitle');
-  if (title) {
-    const cell = doc.createElement('div');
-    if (/<p[\s>]/.test(title)) {
+  // the title, then its subtitle (Clottriever's "(P<0.0001)" under "Flow by duplex
+  // ultrasound"), each a paragraph of the title cell
+  const cell = doc.createElement('div');
+  [value('chartTitle'), value('chartSubTitle')].forEach((title) => {
+    if (!title.replace(/<[^>]*>|&nbsp;/g, '').trim()) return;
+    if (/<[a-z]/i.test(title)) {
       const parsed = new DOMParser().parseFromString(title, 'text/html');
       // the title's sizes and fonts → bracket tags (Text style markers, corp-text-markers.js);
       // Futura bold → bold
@@ -1578,14 +1590,22 @@ function chartBlock(component, doc) {
         if (tags.length) span.replaceWith(doc.createTextNode(`[[${tags.join(',')}]`), ...inner, doc.createTextNode(']'));
         else span.replaceWith(...inner);
       });
-      cell.append(...parsed.body.childNodes);
+      // (a title without paragraphs, its runs and a trailing line break: one paragraph)
+      if (parsed.body.querySelector('p')) {
+        cell.append(...parsed.body.childNodes);
+      } else {
+        const p = doc.createElement('p');
+        p.append(...parsed.body.childNodes);
+        while (p.lastChild && (p.lastChild.nodeName === 'BR' || (p.lastChild.nodeType === 3 && !p.lastChild.textContent.trim()))) p.lastChild.remove();
+        cell.append(p);
+      }
     } else {
       const p = doc.createElement('p');
       p.textContent = title;
       cell.append(p);
     }
-    rows.push([cell]);
-  }
+  });
+  if (cell.childNodes.length) rows.push([cell]);
   [...component.querySelectorAll('select option')].forEach((option) => {
     const raw = option.textContent.trim();
     // bars: "rgba(…)|label|true"; slices: "label + value +rgba(…)"
@@ -1777,7 +1797,9 @@ function numberCounters(main, doc, h) {
     const label = [...widget.children].find((el) => !el.querySelector('.numbercounter-number') && h.text(el));
     if (label) {
       if (p.childNodes.length) p.append(doc.createElement('br'));
-      const sized = label.querySelector('[class*="fontsize-"]');
+      // (the first sized run with text: Blu62's label starts with an empty size span before
+      // its "decrease in repairs")
+      const sized = [...label.querySelectorAll('[class*="fontsize-"]')].find((el) => h.text(el));
       const size = sized && (VW.exec(sized.className) || [])[1];
       const source = sized && size ? sized : (label.querySelector('[style*="text-align"]') || label);
       const nodes = [...source.cloneNode(true).childNodes];

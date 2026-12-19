@@ -73,7 +73,10 @@ async function hydrateLinkRows(block) {
   const isVideo = block.classList.contains('video');
   const linkRows = [...block.children].filter((row) => {
     const links = row.querySelectorAll('a[href]');
+    // (a link to a part of the page, Futura CSI's "SPECIFICATION OVERVIEW" link bar, is a
+    // card's own text, not a page to fill in)
     return links.length === 1 && !row.querySelector('picture, img, h1, h2, h3, h4, h5, h6')
+      && !links[0].getAttribute('href').startsWith('#')
       && row.textContent.trim() === links[0].textContent.trim()
       && !(isVideo && isVideoUrl(links[0].getAttribute('href')));
   });

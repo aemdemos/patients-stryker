@@ -24,6 +24,7 @@
   /* header-corp: 90px chrome below 900px; 87px white row + 60px gold nav bar from 900px */
   --corp-chrome-height: 90px;
   --corp-headline-unit: 2vw; /* 1 of a large headline size word (hl15, hl2, hl3, hl45) below 600px */
+  --corp-icon-text-min: 41px; /* measured: stryker.com icon beside its text in a third-width column (Power-PRO 2 "Maximize your investment", 41px at 1280px) */
   --corp-header-gap: var(--space-block-s);
   --corp-back-link-top: 2%; /* measured: stryker.com footnote Back link sits 2% of the page width (+ the header gap) below the header (15px @375, 36px @1440) */
   --corp-back-link-bottom: 44px; /* measured: stryker.com footnote Back link → page title, 66-69px */
@@ -825,6 +826,12 @@ body.corp main > .section:has(+ .section.spacer.small) {
    "#:~:text=…" link, or the AHRQ toolkit URL of "Innovation inspired by insights") wraps
    anywhere instead of widening the page on phones */
 :where(body.corp) main > .section.disclaimer :is(p, li) {
+  overflow-wrap: anywhere;
+}
+
+/* …also in a Columns cell (SPY-PHI's "*https://www.accessdata.fda.gov/…lbl.pdf" footnote, which
+   otherwise made the page 523px wide on a 390px phone) */
+:where(body.corp) main .columns > div > div > :where(p, li) {
   overflow-wrap: anywhere;
 }
 

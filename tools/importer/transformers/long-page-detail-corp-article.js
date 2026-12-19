@@ -200,7 +200,10 @@ function copyStyles(root) {
   const candidates = root.matches && root.matches('p, li') ? [root] : [...root.querySelectorAll('p, li')];
   const copy = candidates.filter((el) => text(el) && !el.querySelector('p, li'));
   if (!copy.length) return null;
-  const squash = (value) => value.replace(/[\s\u00a0]+/g, '');
+  // product pages: a line's Text style tags (the `[[box-gold]…]` of a box line, Pivot Guardian
+  // "2. Traction force gauge") are not its text
+  const tags = stdProductPage(root.ownerDocument || root);
+  const squash = (value) => (tags ? value.replace(/\[\[[^\][]+\]|\]/g, '') : value).replace(/[\s\u00a0]+/g, '');
   const covers = (cls) => copy.every((el) => {
     const spans = [...el.querySelectorAll(`.${cls}`)].filter((span) => !span.parentElement.closest(`.${cls}`));
     return squash(spans.map((span) => span.textContent).join('')) === squash(el.textContent);
@@ -2785,7 +2788,8 @@ export default function buildArticle(element, {
       if (STD_PAGES_IMPORT) {
         component.querySelectorAll('.c-customizable-description').forEach((desc) => {
           if (text(desc)) {
-            const p = doc.createElement('p');
+            // (a Heading 3 as on stryker.com: Egyptienne Light, the h3 size)
+            const p = doc.createElement(desc.matches('h3') ? 'h3' : 'p');
             p.textContent = text(desc);
             section.nodes.push(p);
           }

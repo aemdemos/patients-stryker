@@ -679,7 +679,9 @@ export function decorateInlineBold(main) {
         const line = lines[lines.length - 1];
         line.text += node.textContent;
         const bold = node.parentElement.closest('strong');
-        if (bold && block.contains(bold)) {
+        // only the block's own bold: a tab panel waits in a <p> cell of its tabs block until the
+        // block decorates it (buildTabPanelSections), and its headings' bold isn't inline
+        if (bold && block.contains(bold) && bold.closest('p, li, div, h1, h2, h3, h4, h5, h6, td, th') === block) {
           line.boldText += node.textContent;
           line.bolds.add(bold);
         }

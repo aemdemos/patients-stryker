@@ -284,12 +284,20 @@ function dropRepeatedSizes(texts) {
       const list = words.split('-');
       const size = list.find((w) => SIZE_WORD.test(w));
       const outer = [...stack].reverse().find((o) => o.size);
-      if (size && outer && outer.size === size) {
-        const rest = list.filter((w) => w !== size);
-        stack.push({ size, gone: !rest.length });
+      // …and a serif marker inside a serif marker (MEDPOR's Egyptienne bold title words in its
+      // serif title): the inner one says nothing. A sans marker in between ends the serif.
+      const font = [...stack].reverse().find((o) => o.font);
+      let fontWord = null;
+      if (list.includes('serif')) fontWord = 'serif';
+      else if (list.includes('sans') || list.includes('body')) fontWord = 'other';
+      const repeatSerif = list.includes('serif') && font && font.font === 'serif';
+      if ((size && outer && outer.size === size) || repeatSerif) {
+        const rest = list.filter((w) => !(w === size && outer && outer.size === size)
+          && !(w === 'serif' && repeatSerif));
+        stack.push({ size: size || null, font: fontWord, gone: !rest.length });
         return rest.length ? `:start-${rest.join('-')}:` : '';
       }
-      stack.push({ size: size || null, gone: false });
+      stack.push({ size: size || null, font: fontWord, gone: false });
       return all;
     });
   });
@@ -461,6 +469,32 @@ export function markersOutsideLinks(main) {
   });
 }
 
+/**
+ * A product page's H1 outside a hero with the 2.5× text step (Ortho Q Guidance system's
+ * "Ortho Q Guidance system" in a Columns (50-50) block, 70px on stryker.com: 2.5em of its 28px
+ * heading): the step multiplies our 56px H1 to 140px, so it takes the XL headline size (hl45)
+ * the product heroes use for the same 70px headlines.
+ * @param {Element} main The page content
+ */
+export function headingHeadlineSizes(main) {
+  const inHero = (h) => {
+    const table = h.closest('table');
+    const head = table?.querySelector('tr th, tr td');
+    return !!head && /^hero/i.test(head.textContent.trim());
+  };
+  [...main.querySelectorAll('h1')].filter((h) => !inHero(h)).forEach((h) => {
+    const tw = h.ownerDocument.createTreeWalker(h, 4);
+    for (let t = tw.nextNode(); t; t = tw.nextNode()) {
+      t.nodeValue = t.nodeValue.replace(/:start-([a-z0-9-]+):/g, (all, words) => {
+        const list = words.split('-');
+        if (!list.includes('xxxxl')) return all;
+        const rest = list.filter((w) => w !== 'xxxxl');
+        return `:start-${[...rest, 'hl45'].join('-')}:`;
+      });
+    }
+  });
+}
+
 export default function transform(hookName, element, payload) {
   if (hookName !== 'afterTransform' || !STD_DRAFT_IMPORT) return;
   const dropped = bracketsToMarkers(element);
@@ -468,6 +502,13 @@ export default function transform(hookName, element, payload) {
   keepMarkersReadable(element);
   if (stdProductPage(element.ownerDocument)) spacesOutsideFormatting(element);
   if (stdProductPage(element.ownerDocument)) contentImageLinks(element);
+  if (stdProductPage(element.ownerDocument)) headingHeadlineSizes(element);
+  // product pages: formatting left empty by a dropped marker (`<em>:start-serif:</em>`) goes
+  if (stdProductPage(element.ownerDocument)) {
+    element.querySelectorAll('em, strong, i, b').forEach((el) => {
+      if (!el.textContent && !el.querySelector('img, br, picture')) el.remove();
+    });
+  }
   // the classes without a word, for the import report
   if (payload && dropped.length) payload.textMarkersDropped = dropped;
 }
